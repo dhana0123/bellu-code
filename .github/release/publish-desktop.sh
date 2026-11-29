@@ -18,7 +18,7 @@ esac
 
 feed() {
   for file in "$@"; do
-    jq -n --arg url "https://opencode.ai/files/bin/$OPENCODE_VERSION/$(basename "$file")" \
+    jq -n --arg url "https://opencode.ai/files/bin/$BELLUCODE_VERSION/$(basename "$file")" \
       --arg sha512 "$(openssl dgst -sha512 -binary "$file" | base64 | tr -d '\n')" --argjson size "$(size "$file")" \
       '{url: $url, sha512: $sha512, size: $size}'
   done | jq -s --arg date "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" '{files: ., releaseDate: $date}'

@@ -5,8 +5,9 @@ import { makeEventListener } from "@solid-primitives/event-listener"
 import { createSimpleContext } from "../context/helper"
 import oc2ThemeJson from "./themes/oc-2.json"
 import { resolveThemeVariant, themeToCss } from "./resolve"
-import { resolveThemeVariantV2, themeV2ToCss } from "./v2/resolve"
+import { resolveBrandTokens, resolveThemeVariantV2, themeV2ToCss } from "./v2/resolve"
 import type { DesktopTheme } from "./types"
+import { assertThemeRegistrable } from "./validate"
 import {
   createThemeState,
   DEFAULT_THEME_ID,
@@ -149,12 +150,33 @@ function getSystemMode(): "light" | "dark" {
   return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
+// Token names already logged during the current theme load; cleared at the start of each run.
+const warned = new Set<string>()
+
+/** v2 declarations followed by `--brand-*` declarations, so one style element carries both (Requirement 19.3). */
+function variantCss(variant: DesktopTheme["light"], isDark: boolean, report: boolean) {
+  const v2 = resolveThemeVariantV2(variant, isDark)
+  const brand = resolveBrandTokens(v2, isDark ? "dark" : "light")
+  if (report) {
+    for (const name of brand.unresolved) {
+      if (warned.has(name)) continue
+      warned.add(name)
+      console.warn(`[theme] brand token ${name} unresolved; using oc-2 value`)
+    }
+  }
+  const brandCss = Object.entries(brand.tokens)
+    .map(([key, value]) => `${key}: ${value};`)
+    .join("\n  ")
+  return `${themeV2ToCss(v2)}\n  ${brandCss}`
+}
+
 function applyThemeCss(theme: DesktopTheme, themeId: string, mode: "light" | "dark") {
   const isDark = mode === "dark"
   const variant = isDark ? theme.dark : theme.light
   const tokens = resolveThemeVariant(variant, isDark)
   const css = themeToCss(tokens)
-  const v2 = themeV2ToCss(resolveThemeVariantV2(variant, isDark))
+  warned.clear()
+  const v2 = variantCss(variant, isDark, true)
 
   const fullCss = `:root {
   color-scheme: ${mode};
@@ -181,7 +203,7 @@ function cacheThemeVariants(theme: DesktopTheme) {
     const variant = isDark ? theme.dark : theme.light
     const tokens = resolveThemeVariant(variant, isDark)
     const css = themeToCss(tokens)
-    const v2 = themeV2ToCss(resolveThemeVariantV2(variant, isDark))
+    const v2 = variantCss(variant, isDark, false)
     write(isDark ? STORAGE_KEYS.THEME_CSS_DARK : STORAGE_KEYS.THEME_CSS_LIGHT, `${css}\n  ${v2}`)
   }
 }
@@ -339,8 +361,10 @@ export const { use: useTheme, provider: ThemeProvider } = createSimpleContext({
       themes: () => state().themes,
       setTheme: (id: string) => dispatch({ type: "theme.selected", id }),
       setColorScheme: (scheme: ColorScheme) => dispatch({ type: "scheme.selected", scheme }),
-      /** Lists a theme beside the bundled ones until the returned function withdraws it. */
+      /** Lists a theme beside the bundled ones until the returned function withdraws it. Throws `ThemeRegistrationError` for a theme with missing palette entries. */
       registerTheme: (theme: DesktopTheme) => {
+        // Validates before any state change; throws `ThemeRegistrationError` and keeps the active theme.
+        assertThemeRegistrable(theme)
         dispatch({ type: "theme.registered", theme })
 
         return () => dispatch({ type: "theme.unregistered", theme })

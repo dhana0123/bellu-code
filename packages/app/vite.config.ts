@@ -22,6 +22,21 @@ const sentry =
       })
     : false
 
+// Opt-in dev proxy: BELLUCODE_DEV_PROXY=http://127.0.0.1:4096 forwards API calls to a password-protected server and
+// adds Basic auth on the Vite side, so the browser stays same-origin and never sees the password.
+const devProxyTarget = process.env.BELLUCODE_DEV_PROXY
+const devProxyAuth = process.env.BELLUCODE_PASSWORD
+  ? { Authorization: `Basic ${Buffer.from(`bellucode:${process.env.BELLUCODE_PASSWORD}`).toString("base64")}` }
+  : undefined
+const devProxy = devProxyTarget
+  ? Object.fromEntries(
+      ["/api", "/auth"].map((path) => [
+        path,
+        { target: devProxyTarget, changeOrigin: true, ws: true, headers: devProxyAuth },
+      ]),
+    )
+  : undefined
+
 export default defineConfig({
   plugins: [
     desktopPlugin,
@@ -33,6 +48,7 @@ export default defineConfig({
     host: "0.0.0.0",
     allowedHosts: true,
     port: 3000,
+    proxy: devProxy,
   },
   build: {
     ...(process.env.VITE_BELLUCODE_TEST_FIXTURES === "1"

@@ -6,6 +6,7 @@ import { Icon } from "@bellucode/ui/icon"
 import { IconButton } from "@bellucode/ui/icon-button"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useOpenExternal } from "@/runtime/platform/open-external"
 import { useWorkspaceLocation } from "@/workspaces/location"
 import { isFreeModel } from "@/providers/models/models"
 import type { ModelSelection } from "@/providers/models/selection"
@@ -43,6 +44,7 @@ export function SessionGoLimitTray(props: {
 }) {
   const language = useLanguage()
   const platform = usePlatform()
+  const openExternal = useOpenExternal(platform)
   const location = useWorkspaceLocation()
   const [limit, setLimit] = createSignal<GoLimit>()
 
@@ -104,7 +106,7 @@ export function SessionGoLimitTray(props: {
               size="small"
               variant={freeModel() ? "ghost-faint" : "contrast"}
               class="![font-weight:530]"
-              onClick={() => platform.openExternal(current.link)}
+              onClick={() => openExternal(current.link)}
             >
               {language.t("session.goLimit.extraUsage")}
             </Button>

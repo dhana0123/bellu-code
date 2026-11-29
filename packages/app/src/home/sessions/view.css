@@ -43,6 +43,12 @@
   }
 }
 
+/* Square corners and flat theme-derived fills; beats the rounded utility classes on the placeholder spans. */
+[data-component="home-session-skeleton"] span {
+  border-radius: var(--brand-radius, 0);
+  background-color: color-mix(in srgb, var(--brand-ink, var(--v2-text-text-base)) 8%, var(--brand-paper, var(--v2-background-bg-base)) 92%);
+}
+
 [data-component="home-session-skeleton"]:dir(rtl) {
   animation-direction: reverse;
 }
@@ -64,6 +70,15 @@
 @keyframes home-sessions-reveal {
   from {
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-component="home-session-skeleton"],
+  [data-slot="home-sessions-list"][data-reveal] > :not([data-component="home-session-skeleton"]) {
+    animation: none;
+    mask-image: none;
+    transition: none;
   }
 }
 

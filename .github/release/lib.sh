@@ -57,7 +57,7 @@ upload_files() {
       fi
       upload_file "$file" "$name" "$type" || die "Upload failed: $name"
     fi
-    jq -n --arg name "$name" --arg url "https://opencode.ai/files/bin/$OPENCODE_VERSION/$name" \
+    jq -n --arg name "$name" --arg url "https://opencode.ai/files/bin/$BELLUCODE_VERSION/$name" \
       --arg sha256 "$(sha256 "$file" | cut -c1-64)" --argjson size "$(size "$file")" \
       '{($name): {url: $url, sha256: $sha256, size: $size}}'
   done | jq -s 'add'

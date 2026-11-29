@@ -207,33 +207,55 @@ function RootSettings() {
       .filter((item) => item.value.group === group)
       .map((item) => ({ value: item.value.id, icon: item.value.icon ?? pageIcons.extensions, label: item.value.title }))
 
+  const serverTab = (value: (typeof serverTabs)[number]["value"]) => {
+    const item = serverTabs.find((tab) => tab.value === value)!
+    return {
+      ...item,
+      label: language.t(item.label),
+      onPrefetch: value === "workspaces" ? prefetchWorkspaces : undefined,
+    }
+  }
+  const clientTab = (value: (typeof rootClientTabs)[number]["value"]) => {
+    const item = rootClientTabs.find((tab) => tab.value === value)!
+    return { ...item, label: language.t(item.label) }
+  }
+
+  // Bellu order: security first, then AI, work, personal preferences and system pages.
   const groups = createMemo<SettingsNavGroup[]>(() => [
     {
+      label: language.t("settings.nav.group.security"),
+      items: [serverTab("security-graph"), serverTab("extensions")],
+    },
+    {
+      label: language.t("settings.nav.group.ai"),
+      items: [serverTab("models"), serverTab("providers")],
+    },
+    {
+      label: language.t("settings.nav.group.work"),
+      items: [serverTab("projects"), serverTab("workspaces")],
+    },
+    {
+      label: language.t("settings.nav.group.personal"),
       items: [
-        ...serverTabs.map((item) => ({
-          ...item,
-          label: language.t(item.label),
-          onPrefetch: item.value === "workspaces" ? prefetchWorkspaces : undefined,
-        })),
+        clientTab("appearance"),
+        clientTab("general"),
+        clientTab("shortcuts"),
+        clientTab("notifications"),
+        ...pluginTabs(),
       ],
     },
     {
+      label: language.t("settings.nav.group.system"),
       items: [
-        ...rootClientTabs.map((item) => ({ ...item, label: language.t(item.label) })),
-        ...pluginTabs(),
         {
           value: "servers",
           icon: pageIcons.servers,
           label: language.t(multiple() ? "settings.tab.servers" : pageLabels.servers),
         },
-      ],
-    },
-    {
-      items: [
-        ...pluginTabs("about"),
         ...(experimentalSettingsAvailable
           ? experimentalTab.map((item) => ({ ...item, label: language.t(item.label) }))
           : []),
+        ...pluginTabs("about"),
         ...aboutTab.map((item) => ({ ...item, label: language.t(item.label) })),
       ],
     },

@@ -24,7 +24,22 @@ export interface ButtonProps
 
 // A native button with the attributes Kobalte's Button sets on one, without its per-instance computations.
 export function Button(props: ButtonProps) {
-  const [split, rest] = splitProps(props, ["variant", "size", "icon", "class", "classList", "disabled"])
+  const [split, rest] = splitProps(props, ["variant", "size", "icon", "class", "classList", "disabled", "onClick"])
+
+  const loading = () => split.variant === "loading"
+
+  // Loading stays focusable (no native `disabled`, which would drop focus and change layout), so the click that
+  // Enter/Space synthesizes is swallowed here instead. Tuple handlers are Solid's [handler, data] form.
+  const onClick = (e: MouseEvent & { currentTarget: HTMLButtonElement; target: Element }) => {
+    if (loading()) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      return
+    }
+    const h = split.onClick as unknown
+    if (typeof h === "function") h(e)
+    else if (Array.isArray(h)) h[0](h[1], e)
+  }
 
   return (
     <button
@@ -33,6 +48,9 @@ export function Button(props: ButtonProps) {
       disabled={split.disabled}
       data-disabled={split.disabled ? "" : undefined}
       {...rest}
+      onClick={onClick}
+      aria-disabled={loading() ? "true" : rest["aria-disabled"]}
+      aria-busy={loading() ? "true" : rest["aria-busy"]}
       data-component="button-v2"
       data-size={split.size || "normal"}
       data-variant={split.variant || "neutral"}

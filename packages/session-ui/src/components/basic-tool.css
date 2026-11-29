@@ -480,3 +480,90 @@
     }
   }
 }
+
+/* Brand restyle (Requirement 13): tool cards, code blocks and diffs. Class and attribute selectors only. */
+/* Accent per tool category. Unknown categories set no accent and fall back to paper. */
+[data-component="reasoning-part"] {
+  --tool-accent: var(--brand-pastel-lilac);
+}
+[data-component="edit-tool"],
+[data-component="write-tool"],
+[data-component="apply-patch-tool"],
+[data-component="read-tool-group"],
+[data-component="context-tool-group-list"],
+[data-component="collapsed-tool-group"] {
+  --tool-accent: var(--brand-pastel-mint);
+}
+[data-component="execute-tool-calls"],
+[data-component="bash-output"] {
+  --tool-accent: var(--brand-pastel-peach);
+}
+[data-component="task-tool-card"] {
+  --tool-accent: var(--brand-pastel-pink);
+}
+[data-component="collapsible"].tool-collapsible > [data-slot="collapsible-trigger"] {
+  background-color: var(--tool-accent, var(--brand-paper, var(--v2-background-bg-base)));
+  border: var(--brand-border-width, 1px) solid var(--brand-border-color, var(--v2-border-border-base));
+  border-radius: var(--brand-radius, 0px);
+  box-shadow: none;
+  color: var(--brand-ink, var(--v2-text-text-base));
+  padding-inline: 8px;
+  &:focus-visible {
+    outline: var(--brand-focus-ring, 2px solid var(--v2-border-border-focus));
+    outline-offset: -2px;
+  }
+  [data-slot="basic-tool-tool-title"],
+  [data-slot="basic-tool-tool-subtitle"],
+  [data-slot="basic-tool-tool-arg"] {
+    color: var(--brand-ink, var(--v2-text-text-base));
+  }
+}
+[data-component="collapsible"].tool-collapsible > [data-slot="collapsible-content"] {
+  border-radius: var(--brand-radius, 0px);
+}
+[data-component="task-tool-card"] {
+  border-radius: var(--brand-radius, 0px);
+  border: var(--brand-border-width, 1px) solid var(--brand-border-color, var(--v2-border-border-base));
+  background: var(--tool-accent);
+  box-shadow: none;
+  &:focus-visible {
+    outline: var(--brand-focus-ring, 2px solid var(--v2-border-border-focus));
+    outline-offset: -2px;
+  }
+}
+:root body [data-component="task-tool-card"] {
+  border: 0;
+  background: transparent;
+  [data-component="task-tool-surface"] {
+    background: var(--tool-accent);
+    border: var(--brand-border-width, 1px) solid var(--brand-border-color, var(--v2-border-border-base));
+    border-radius: var(--brand-radius, 0px);
+  }
+  [data-component="task-tool-title"],
+  [data-slot="basic-tool-tool-subtitle"] {
+    color: var(--brand-ink, var(--v2-text-text-base));
+  }
+}
+[data-component="bash-output"],
+[data-component="edit-content"],
+[data-component="write-content"],
+[data-component="tool-output"] {
+  border-radius: var(--brand-radius, 0px);
+  box-shadow: none;
+}
+[data-component="bash-output"],
+[data-component="edit-content"],
+[data-component="write-content"] {
+  border: var(--brand-border-width, 1px) solid var(--brand-border-color, var(--v2-border-border-base));
+}
+/* Code blocks and diffs: IBM Plex Mono. Syntax and diff colours stay on the theme tokens. */
+[data-component="file"],
+[data-component="code"],
+[data-component="diff"],
+[data-component="bash-output"],
+[data-component="tool-output"],
+[data-component="edit-content"],
+[data-component="write-content"] {
+  --font-family-mono: var(--brand-font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  border-radius: var(--brand-radius, 0px);
+}

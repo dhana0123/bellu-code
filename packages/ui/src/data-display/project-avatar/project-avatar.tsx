@@ -13,7 +13,8 @@ import {
 import { motionTuning } from "../../motion-tuning"
 import { attachGeneratedAvatar } from "./animation"
 import { generateProjectIcon, GENERATED_PROJECT_ICON_STYLE, type GeneratedProjectIcon } from "./generated"
-import { PROJECT_AVATAR_COLOR_SHAPES, PROJECT_AVATAR_SHAPE_PATHS, projectAvatarColor } from "./shape"
+import { BRAND_MARK_COLORS, BRAND_MARK_FACES } from "./brand-mark"
+import { projectAvatarColor } from "./shape"
 import "./project-avatar.css"
 
 export { generateProjectIcon, GENERATED_PROJECT_ICON_STYLE, type GeneratedProjectIcon } from "./generated"
@@ -168,12 +169,11 @@ export function ProjectAvatar(props: ProjectAvatarProps) {
   const generated = () =>
     split.src || split.variant === "outline" || avatarStyle() === "letters" ? undefined : split.generated
 
-  // Default mark: the first letter on a solid shape. The color is the chosen one, or picked from the key when none was
-  // chosen, and each color always draws the same shape.
+  // Default mark: the Bellu isometric block. The color is the chosen one, or picked from the key when none was chosen.
   const mark = createMemo(() => {
     if (split.src || split.variant === "outline" || generated()) return
     const color = split.generated ? projectAvatarColor(split.generated) : (split.variant ?? "gray")
-    return { color, shape: PROJECT_AVATAR_COLOR_SHAPES[color] }
+    return { color }
   })
 
   return (
@@ -193,7 +193,7 @@ export function ProjectAvatar(props: ProjectAvatarProps) {
         data-variant={mark()?.color ?? split.variant ?? "gray"}
         data-has-image={split.src ? "" : undefined}
         data-generated={generated() ? "" : undefined}
-        data-shape={mark()?.shape}
+        data-mark={mark() ? "brand" : undefined}
       >
         <Show
           when={split.src}
@@ -202,14 +202,7 @@ export function ProjectAvatar(props: ProjectAvatarProps) {
               when={generated()}
               fallback={
                 <Show when={mark()} fallback={first(split.fallback)}>
-                  {(current) => (
-                    <>
-                      <svg data-slot="project-avatar-shape" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d={PROJECT_AVATAR_SHAPE_PATHS[current().shape]} fill="var(--project-avatar-shape-fill)" />
-                      </svg>
-                      <span data-slot="project-avatar-letter">{first(split.fallback)}</span>
-                    </>
-                  )}
+                  {(current) => <BrandMark color={current().color} />}
                 </Show>
               }
             >
@@ -224,6 +217,17 @@ export function ProjectAvatar(props: ProjectAvatarProps) {
         <span data-slot="project-avatar-unread-dot" aria-hidden="true" />
       </Show>
     </div>
+  )
+}
+
+function BrandMark(props: { color: keyof typeof BRAND_MARK_COLORS }) {
+  const colors = () => BRAND_MARK_COLORS[props.color]
+  return (
+    <svg data-slot="project-avatar-mark" viewBox="0 0 18 18" aria-hidden="true">
+      <polygon points={BRAND_MARK_FACES.top} fill={colors().top} />
+      <polygon points={BRAND_MARK_FACES.front} fill={colors().front} />
+      <polygon points={BRAND_MARK_FACES.side} fill={colors().side} />
+    </svg>
   )
 }
 

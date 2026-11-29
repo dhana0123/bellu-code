@@ -1,0 +1,58 @@
+/* Bellu Code theme (oc-2): exact Brand_Palette pins. Unlayered on purpose: the theme engine writes resolved
+   --brand-* values into an unlayered :root style element, which would beat any layered rule. These selectors
+   (:root[data-theme="oc-2"], specificity 0,2,0) outrank that :root block (0,1,0), so the pins always apply. */
+:root[data-theme="oc-2"] {
+  --brand-paper: #ffffff;
+  --brand-ink: #0a0a0a;
+  --brand-hover-bg: #eef1ec;
+  --brand-pressed-bg: #e1e6df;
+  --brand-border-color: rgba(10, 10, 10, 0.12);
+  --brand-border-color-strong: rgba(10, 10, 10, 0.4);
+  --brand-active-bg: #0a0a0a;
+  --brand-active-text: #ffffff;
+  --brand-pastel-lilac: #e4dbf8;
+  --brand-pastel-mint: #d8f4de;
+  --brand-pastel-sky: #d3e4ff;
+  --brand-pastel-peach: #ffe4c6;
+  --brand-pastel-pink: #fbd3f2;
+}
+:root[data-theme="oc-2"][data-color-scheme="dark"] {
+  --brand-paper: #0b0b0b;
+  --brand-ink: #f4f4f2;
+  --brand-hover-bg: #1d1f1c;
+  --brand-pressed-bg: #272a26;
+  --brand-border-color: rgba(244, 244, 242, 0.14);
+  --brand-border-color-strong: rgba(244, 244, 242, 0.4);
+  --brand-active-bg: #f4f4f2;
+  --brand-active-text: #0b0b0b;
+  --brand-pastel-lilac: #3b3158;
+  --brand-pastel-mint: #1f3d29;
+  --brand-pastel-sky: #1e2c44;
+  --brand-pastel-peach: #3d2e1d;
+  --brand-pastel-pink: #4a2340;
+}
+
+/* Bellu Code theme: the logo orange stays on the logo. Accent, primary action and focus use ink app-wide (as the
+   website does), accent text and icons use the brand purple, and selection uses lilac. */
+:root[data-theme="oc-2"] {
+  --v2-background-bg-accent: #0a0a0a;
+  --v2-background-bg-action-primary: #0a0a0a;
+  --v2-text-text-on-action-primary: #ffffff;
+  --v2-border-border-focus: #0a0a0a;
+  --v2-background-bg-selection: #e4dbf8;
+  --v2-text-text-accent: #7c4fd6;
+  --v2-text-text-accent-hover: #0a0a0a;
+  --v2-icon-icon-accent: #7c4fd6;
+  --v2-icon-icon-accent-hover: #0a0a0a;
+}
+:root[data-theme="oc-2"][data-color-scheme="dark"] {
+  --v2-background-bg-accent: #f4f4f2;
+  --v2-background-bg-action-primary: #f4f4f2;
+  --v2-text-text-on-action-primary: #0b0b0b;
+  --v2-border-border-focus: #f4f4f2;
+  --v2-background-bg-selection: #3b3158;
+  --v2-text-text-accent: #c9b5f3;
+  --v2-text-text-accent-hover: #f4f4f2;
+  --v2-icon-icon-accent: #c9b5f3;
+  --v2-icon-icon-accent-hover: #f4f4f2;
+}

@@ -21,9 +21,9 @@
     min-block-size: 0;
     overflow: clip;
     padding: 8px 12px 12px;
-    background-color: var(--v2-background-bg-base);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--v2-elevation-raised);
+    background-color: var(--brand-paper, var(--v2-background-bg-base));
+    border-radius: var(--brand-radius, 0px);
+    box-shadow: var(--brand-elevation, var(--v2-elevation-raised));
   }
 
   [data-slot="question-header"] {
@@ -46,10 +46,11 @@
 
   [data-slot="question-header-title"] {
     min-inline-size: 0;
+    font-family: var(--brand-font-sans, var(--v2-font-family-sans));
     font-size: 13px;
-    font-weight: 440;
+    font-weight: 400;
     line-height: var(--line-height-compact);
-    color: var(--v2-text-text-muted);
+    color: var(--brand-text-muted, var(--v2-text-text-muted));
     overflow-wrap: anywhere;
   }
 
@@ -118,7 +119,7 @@
     block-size: 20px;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--brand-radius, 0px);
     background: transparent;
     cursor: pointer;
     touch-action: manipulation;
@@ -204,9 +205,9 @@
     inline-size: 100%;
     padding: 10px;
     border: 0;
-    border-radius: var(--radius-md);
-    background-color: var(--v2-background-bg-layer-01);
-    box-shadow: inset 0 0 0 0.5px var(--v2-border-border-base);
+    border-radius: var(--brand-radius, 0px);
+    background-color: var(--brand-paper, var(--v2-background-bg-layer-01));
+    box-shadow: inset 0 0 0 var(--brand-border-width, 1px) var(--brand-border-color, var(--v2-border-border-base));
     color: var(--v2-text-text-base);
     text-align: start;
     cursor: pointer;
@@ -266,7 +267,7 @@
     flex: 0 0 16px;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--brand-radius, 0px);
     background: linear-gradient(180deg, var(--v2-alpha-light-6), var(--v2-alpha-light-0)), var(--v2-background-bg-base);
     box-shadow: inset 0 0 0 0.5px var(--v2-border-border-strong);
 
@@ -409,7 +410,7 @@
     padding: 0;
     gap: 0;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--brand-radius, 0px);
     background: transparent;
     box-shadow: none;
     outline: none;
@@ -462,12 +463,9 @@
     padding-block: 16px 8px;
     padding-inline: 8px;
     margin-block-start: -9px;
-    border: 0.5px solid var(--v2-border-border-base);
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-    border-end-start-radius: var(--radius-xl);
-    border-end-end-radius: var(--radius-xl);
-    background-color: var(--v2-background-bg-layer-01);
+    border: var(--brand-border-width, 1px) solid var(--brand-border-color, var(--v2-border-border-base));
+    border-radius: var(--brand-radius, 0px);
+    background-color: var(--brand-paper, var(--v2-background-bg-layer-01));
 
     > [data-component="button-v2"][data-variant="ghost"] {
       color: var(--v2-text-text-muted);

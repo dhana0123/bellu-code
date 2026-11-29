@@ -33,3 +33,4 @@ export { resolveThemeVariant, themeToCss } from "./resolve"
 export { resolveThemeVariantV2, resolveThemeV2, themeV2ToCss, generateV2Primitives } from "./v2/resolve"
 
 export { ThemeProvider, useTheme, type ColorScheme } from "./context"
+export { ThemeRegistrationError, assertThemeRegistrable, missingThemeEntries } from "./validate"

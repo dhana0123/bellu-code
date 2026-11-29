@@ -488,3 +488,41 @@
     animation: none;
   }
 }
+
+/* Brand layer: session tabs are square; the active tab is the Active_Block, the rest are unfilled and muted. */
+[data-titlebar-tab][data-slot="titlebar-tab-item"],
+[data-titlebar-tab-action] {
+  border-radius: var(--brand-radius);
+  box-shadow: none;
+  --tab-base: transparent;
+}
+[data-titlebar-tab][data-active="true"] {
+  --tab-base: var(--brand-active-bg);
+  --tab-overlay: transparent;
+  --tab-separator: transparent;
+}
+[data-titlebar-tab][data-active="true"] :is([data-slot="tab-title"], [data-slot="tab-project"], [data-slot="tab-link"]),
+[data-titlebar-tab][data-active="true"] [data-slot="tab-close"] > button {
+  color: var(--brand-active-text);
+}
+[data-titlebar-tab]:not([data-active="true"]) [data-slot="tab-title"] {
+  color: var(--brand-text-muted);
+}
+@media (hover: hover) {
+  [data-titlebar-tab]:not([data-active="true"]):not([data-editing="true"]):hover,
+  [data-titlebar-tab-action]:hover {
+    --tab-base: var(--brand-hover-bg);
+    --tab-overlay: transparent;
+  }
+  [data-titlebar-tab]:not([data-active="true"]):hover [data-slot="tab-title"] {
+    color: var(--brand-text);
+  }
+}
+[data-titlebar-tab]:focus-within:has(:focus-visible) {
+  outline: var(--brand-focus-ring);
+  outline-offset: -2px;
+}
+/* The rounded divider pills give way to square edges: no separators between tabs. */
+[data-titlebar-tab-slot]::before {
+  display: none !important;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { contrastRatio } from "../color"
 import type { DesktopTheme, HexColor, ResolvedV2Theme } from "../types"
-import { resolveThemeV2, resolveThemeVariantV2, themeV2ToCss } from "./resolve"
+import { BRAND_TOKEN_SPECS, resolveBrandTokens, resolveThemeV2, resolveThemeVariantV2, themeV2ToCss } from "./resolve"
 
 const theme: DesktopTheme = await Bun.file(new URL("../themes/oc-2.json", import.meta.url)).json()
 
@@ -97,3 +97,50 @@ function expectIconEmphasis(tokens: ResolvedV2Theme) {
   expect(contrast("faint")).toBeLessThan(contrast("muted"))
   expect(contrast("muted")).toBeLessThan(contrast("base"))
 }
+
+describe("resolveBrandTokens", () => {
+  const names = BRAND_TOKEN_SPECS.map((s) => `--${s.name}`)
+
+  test("emits a non-empty value for every Brand_Token with nothing unresolved for oc-2", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const out = resolveBrandTokens(resolveThemeV2(theme)[mode], mode)
+      expect(out.unresolved).toEqual([])
+      for (const name of names) expect(out.tokens[name]).toBeTruthy()
+    }
+  })
+
+  test("substitutes the oc-2 value for the active scheme and records the token when a source key is missing", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const v2 = { ...resolveThemeV2(theme)[mode] }
+      delete v2["v2-overlay-simple-overlay-hover"]
+      const out = resolveBrandTokens(v2, mode)
+      expect(out.unresolved).toEqual(["brand-hover-bg"])
+      expect(out.tokens["--brand-hover-bg"]).toBe(mode === "light" ? "#eef1ec" : "#1d1f1c")
+    }
+  })
+
+  test("falls back to base text when the muted text pair is below 4.5:1, leaving theme values unchanged", () => {
+    const v2: ResolvedV2Theme = {
+      ...resolveThemeV2(theme).light,
+      "v2-background-bg-base": "#ffffffff",
+      "v2-text-text-muted": "#dddddd",
+    }
+    const before = { ...v2 }
+    const out = resolveBrandTokens(v2, "light")
+    expect(out.tokens["--brand-text-muted"]).toBe("var(--v2-text-text-base)")
+    expect(v2).toEqual(before)
+  })
+
+  test("keeps the preferred icon token at 3:1 or better and falls back below it", () => {
+    const base = resolveThemeV2(theme).light
+    const ok = resolveBrandTokens({ ...base, "v2-icon-icon-muted": "#767676" }, "light")
+    expect(ok.tokens["--brand-icon"]).toBe("var(--v2-icon-icon-muted)")
+    const bad = resolveBrandTokens({ ...base, "v2-icon-icon-muted": "#cccccc" }, "light")
+    expect(bad.tokens["--brand-icon"]).toBe("var(--v2-text-text-base)")
+  })
+
+  test("is a pure function of its input", () => {
+    const v2 = resolveThemeV2(theme).dark
+    expect(resolveBrandTokens(v2, "dark")).toEqual(resolveBrandTokens(v2, "dark"))
+  })
+})

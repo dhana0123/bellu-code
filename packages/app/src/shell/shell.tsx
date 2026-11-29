@@ -1,4 +1,5 @@
 import { Show, startTransition, Suspense, type ParentProps } from "solid-js"
+import { useLocation } from "@solidjs/router"
 import { createStore } from "solid-js/store"
 import { createMediaQuery } from "@solid-primitives/media"
 import { ResizeHandle } from "@bellucode/ui/resize-handle"
@@ -203,10 +204,15 @@ export default function Layout(props: ParentProps) {
     },
   ])
   const bottomTitlebar = () => mobile() && preferences.general.mobileTitlebarPosition() === "bottom"
+  const location = useLocation()
+  // Settings takes the whole window: the top bar and the sessions sidebar slide out while it is open. Desktop keeps its
+  // titlebar for window dragging and native controls; mobile keeps its own navigation.
+  const settingsFocus = () => location.pathname === "/settings" && !mobile() && platform.platform !== "desktop"
   const dragInset = () => windowDragEnabled(platform) && !mobile()
 
   return (
     <div
+      data-settings-focus={settingsFocus() ? "" : undefined}
       class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
       style={{
         // Mobile panels only need clearance for their outer border.

@@ -1,4 +1,5 @@
 import { createMemo, For, type JSX, onCleanup, Show, splitProps } from "solid-js"
+import { SettingsNavIcon } from "@/settings/nav-icons"
 import { createStore } from "solid-js/store"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Popover } from "@kobalte/core/popover"
@@ -236,7 +237,7 @@ function HomeProjectsPanel(props: HomeProjectsViewProps) {
               data-selected={!props.selection.directory ? "" : undefined}
               onClick={() => props.onFocusServer(props.servers[0])}
             >
-              <Icon name="folder" size="small" />
+              <SettingsNavIcon name="folder" />
               <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("home.projects.all")}</span>
             </HomeProjectNavButton>
           </Show>
@@ -259,7 +260,7 @@ function HomeProjectsPanel(props: HomeProjectsViewProps) {
                           disabled={isServerFailed(props.serverHealth(server()))}
                           onClick={() => props.onChooseProject(server())}
                         >
-                          <Icon name="folder-add-left" size="small" />
+                          <SettingsNavIcon name="folder-add-left" />
                           <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("home.project.add")}</span>
                         </HomeProjectNavButton>
                       </Show>
@@ -346,7 +347,7 @@ export function HomeUtilityNav(props: {
         class="text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted"
         onClick={props.onOpenSettings}
       >
-        <Icon name="settings-gear" size="small" />
+        <SettingsNavIcon name="settings-gear" />
         <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.settings")}</span>
       </HomeProjectNavButton>
       <HomeProjectNavButton
@@ -354,7 +355,7 @@ export function HomeUtilityNav(props: {
         class="text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted"
         onClick={props.onOpenHelp}
       >
-        <Icon name="help" size="small" />
+        <SettingsNavIcon name="help" />
         <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.help")}</span>
       </HomeProjectNavButton>
     </div>
@@ -582,7 +583,7 @@ function HomeProjectEmpty(props: HomeProjectsViewProps & { server: ServerConnect
       disabled={unreachable()}
       onClick={() => props.onChooseProject(props.server)}
     >
-      <Icon name="folder-add-left" size="small" />
+      <SettingsNavIcon name="folder-add-left" />
       <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("home.project.add")}</span>
     </HomeProjectNavButton>
   )

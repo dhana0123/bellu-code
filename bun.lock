@@ -846,6 +846,7 @@
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "devicon": "2.18.0",
+        "fast-check": "catalog:",
         "simple-icons": "16.37.0",
         "solid-js": "catalog:",
         "tailwindcss": "catalog:",

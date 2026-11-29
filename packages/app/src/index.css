@@ -2,6 +2,7 @@
 @import "@bellucode/session-ui/styles";
 @import "@bellucode/ui/styles/tokens";
 @import "tw-animate-css";
+@import "./landing-theme.css";
 
 /* Set on the timeline viewport and changed on every frame while the composer region grows. Neither inherits, so a change
    restyles the viewport alone instead of every row inside it. */

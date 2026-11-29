@@ -43,13 +43,13 @@
   --container-6xl: 72rem;
   --container-7xl: 80rem;
 
-  /* Bellu Code shape scale: square-cut corners to match the brand mark. */
+  /* Bellu Code shape scale: every corner is square (0px). Round shapes set their own border-radius. */
   --radius-xs: 0px;
-  --radius-sm: 1px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 3px;
-  --radius-2xl: 4px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
 
   --shadow-xs:
     0 1px 2px -0.5px light-dark(hsl(0 0% 0% / 0.04), hsl(0 0% 0% / 0.06)),

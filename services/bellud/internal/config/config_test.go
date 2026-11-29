@@ -29,8 +29,7 @@ func TestPasswordPrecedence(t *testing.T) {
 		want string
 	}{
 		{"bellu only", map[string]string{"BELLUCODE_PASSWORD": "b"}, "b"},
-		{"legacy opencode fallback", map[string]string{"OPENCODE_PASSWORD": "o"}, "o"},
-		{"bellu wins", map[string]string{"BELLUCODE_PASSWORD": "b", "OPENCODE_PASSWORD": "o"}, "b"},
+		{"legacy opencode name ignored", map[string]string{"OPENCODE_PASSWORD": "o"}, ""},
 		{"none", nil, ""},
 	}
 	for _, tc := range cases {
@@ -84,11 +83,10 @@ func TestPathHelpers(t *testing.T) {
 }
 
 func TestLoadEnv(t *testing.T) {
-	t.Setenv("BELLUCODE_PASSWORD", "")
-	t.Setenv("OPENCODE_PASSWORD", "fallback")
+	t.Setenv("BELLUCODE_PASSWORD", "from-env")
 	t.Setenv("BELLUCODE_PORT", "")
 	c, err := LoadEnv()
-	if err != nil || c.Password != "fallback" {
+	if err != nil || c.Password != "from-env" {
 		t.Fatalf("got %+v err=%v", c, err)
 	}
 }

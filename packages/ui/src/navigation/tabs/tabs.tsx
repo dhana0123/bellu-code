@@ -2,6 +2,7 @@ import { Content, List, Root, Trigger } from "@kobalte/core/tabs"
 import { createContext, Show, splitProps, useContext, type JSX } from "solid-js"
 import type { Component, ComponentProps, ParentProps } from "solid-js"
 import { useI18n } from "../../context/i18n"
+import { stepIndex } from "../index-navigation"
 import "./tabs-current.css"
 
 export type TabsVariant = "panel" | "underline" | "surface" | "line" | "pill" | "settings"
@@ -61,13 +62,38 @@ function TabsRoot(props: TabsProps) {
   )
 }
 
+/** Arrow keys step to the enabled tab before/after the focused one, wrapping at both ends. Left/Right mirror in RTL. */
+function handleTabsArrowKey(event: KeyboardEvent, list: HTMLElement) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const vertical = list.getAttribute("aria-orientation") === "vertical"
+  const rtl = getComputedStyle(list).direction === "rtl"
+  const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight"
+  const backward = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft"
+  const direction = event.key === forward ? "next" : event.key === backward ? "previous" : undefined
+  if (!direction) return
+  const tabs = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]')).filter(
+    (tab) => !tab.hasAttribute("data-disabled") && !tab.hasAttribute("disabled"),
+  )
+  const index = tabs.indexOf(event.target as HTMLElement)
+  if (index < 0) return
+  const next = tabs[stepIndex(index, tabs.length, direction)]
+  if (!next) return
+  event.preventDefault()
+  event.stopPropagation()
+  next.focus()
+}
+
 function TabsList(props: TabsListProps) {
   const ctx = useContext(TabsContext)
-  const [local, rest] = splitProps(props, ["class", "classList"])
+  const [local, rest] = splitProps(props, ["class", "classList", "ref"])
 
   return (
     <List
       {...rest}
+      ref={(el: HTMLDivElement) => {
+        el.addEventListener("keydown", (event) => handleTabsArrowKey(event, el), { capture: true })
+        if (typeof local.ref === "function") local.ref(el)
+      }}
       data-slot={ctx.current() ? "tabs-v2-list" : "tabs-list"}
       classList={{
         ...local.classList,

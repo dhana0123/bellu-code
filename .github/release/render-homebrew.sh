@@ -5,7 +5,7 @@
 
 macos=$1 archives=$2 tap=$3
 sum() { sha256 "$1" | cut -c1-64; }
-base="https://opencode.ai/files/bin/$OPENCODE_VERSION"
+base="https://opencode.ai/files/bin/$BELLUCODE_VERSION"
 cat > "$tap/bellucode-v2.rb" <<FORMULA
 # typed: false
 # frozen_string_literal: true

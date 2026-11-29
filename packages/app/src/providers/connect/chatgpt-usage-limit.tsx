@@ -4,11 +4,13 @@ import { Dialog, DialogTitle } from "@bellucode/ui/dialog"
 import { ProviderIcon } from "@bellucode/ui/provider-icon"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useOpenExternal } from "@/runtime/platform/open-external"
 
 export function DialogChatGPTUsageLimit() {
   const dialog = useDialog()
   const language = useLanguage()
   const platform = usePlatform()
+  const openExternal = useOpenExternal(platform)
 
   return (
     <Dialog fit containerClass="!w-[min(calc(100vw_-_32px),390px)] !rounded-xl">
@@ -28,7 +30,7 @@ export function DialogChatGPTUsageLimit() {
           class="mt-8 w-full"
           autofocus
           onClick={() => {
-            platform.openExternal("https://chatgpt.com/settings/usage")
+            openExternal("https://chatgpt.com/settings/usage")
             dialog.close()
           }}
         >

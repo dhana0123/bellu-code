@@ -1,8 +1,7 @@
-import { withAlpha } from "@bellucode/ui/theme/color"
 import { useTheme } from "@bellucode/ui/theme/context"
 import { resolveThemeVariant } from "@bellucode/ui/theme/resolve"
 import { resolveThemeVariantV2 } from "@bellucode/ui/theme/v2/resolve"
-import type { HexColor, ResolvedV2Theme } from "@bellucode/ui/theme/types"
+import type { ResolvedV2Theme } from "@bellucode/ui/theme/types"
 import { createPersistentPtyClient } from "@bellucode/client/solid"
 import type { FitAddon, Terminal as Term } from "ghostty-web"
 import { createMemo, createSignal, onCleanup, onMount, Show, untrack } from "solid-js"
@@ -23,29 +22,13 @@ import type { TerminalProps } from "./props"
 import { disposeIfDisposable, getHoveredLinkText, setOptionIfSupported } from "./runtime-adapters"
 import { consumeTerminalMetaKey, terminalKeyInput } from "./terminal-key-event"
 import { TerminalQuote } from "./quote"
+import { deriveTerminalPalette, type TerminalPalette } from "./palette"
 
-type TerminalColors = {
-  background: string
-  foreground: string
-  cursor: string
-  selectionBackground: string
-}
-
+type TerminalColors = TerminalPalette
 const DEFAULT_TERMINAL_COLORS = {
-  light: {
-    background: "#fcfcfc",
-    foreground: "#211e1e",
-    cursor: "#211e1e",
-    selectionBackground: withAlpha("#211e1e", 0.2),
-  },
-  dark: {
-    background: "#191515",
-    foreground: "#d4d4d4",
-    cursor: "#d4d4d4",
-    selectionBackground: withAlpha("#d4d4d4", 0.25),
-  },
-} as const satisfies Record<"light" | "dark", TerminalColors>
-
+  light: { background: "#fcfcfc", foreground: "#211e1e" },
+  dark: { background: "#191515", foreground: "#d4d4d4" },
+} as const
 type Loaded = Awaited<ReturnType<TerminalProps["ghostty"]>>
 
 /**
@@ -66,7 +49,6 @@ type PaneHandles = {
 
 const MEASURE_REQUESTED: PaneEvent<Loaded, Term> = { type: "measure.requested" }
 
-const isHexColor = (value: string): value is HexColor => value.startsWith("#")
 
 const resolveV2Token = (tokens: ResolvedV2Theme, key: string) => {
   let current = tokens[key]
@@ -221,29 +203,20 @@ export const Terminal = (props: TerminalProps) => {
     const mode = theme.mode() === "dark" ? "dark" : "light"
     const fallback = DEFAULT_TERMINAL_COLORS[mode]
     const currentTheme = theme.themes()[theme.themeId()]
-
-    if (!currentTheme) return fallback
-    const variant = mode === "dark" ? currentTheme.dark : currentTheme.light
-
-    if (!variant?.seeds && !variant?.palette) return fallback
+    const variant = currentTheme ? (mode === "dark" ? currentTheme.dark : currentTheme.light) : undefined
+    if (!variant?.seeds && !variant?.palette) {
+      return deriveTerminalPalette({ mode, ...fallback, tokens: {} })
+    }
     const resolved = resolveThemeVariant(variant, mode === "dark")
-    const text = resolved["text-stronger"] ?? fallback.foreground
-
     const background =
       resolveV2Token(resolveThemeVariantV2(variant, mode === "dark"), "v2-background-bg-base") ?? fallback.background
-
-    const alpha = mode === "dark" ? 0.25 : 0.2
-    const base = isHexColor(text) ? text : fallback.foreground
-    const selectionBackground = withAlpha(base, alpha)
-
-    return {
+    return deriveTerminalPalette({
+      mode,
       background,
-      foreground: text,
-      cursor: text,
-      selectionBackground,
-    }
+      foreground: resolved["text-stronger"] ?? fallback.foreground,
+      tokens: resolved,
+    })
   }
-
   const terminalColors = createMemo(getTerminalColors)
 
   // The terminal follows the theme and font; it is created with the current ones, so changes before then wait.

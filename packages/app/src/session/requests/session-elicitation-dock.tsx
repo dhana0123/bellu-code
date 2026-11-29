@@ -10,6 +10,7 @@ import { DockPrompt } from "@bellucode/session-ui/dock-prompt"
 import { LinkedText } from "@bellucode/session-ui/linked-text"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useOpenExternal } from "@/runtime/platform/open-external"
 import { useServerSDK } from "@/runtime/server/client"
 import { useData } from "@/runtime/server/current"
 import { createElicitationDock } from "./elicitation-controller"
@@ -30,6 +31,7 @@ export function SessionElicitationDock(props: {
 }) {
   const language = useLanguage()
   const platform = usePlatform()
+  const openExternal = useOpenExternal(platform)
 
   const dock = createElicitationDock({
     sdk: useServerSDK(),
@@ -181,7 +183,7 @@ export function SessionElicitationDock(props: {
                             variant="neutral"
                             size="small"
                             disabled={dock.busy()}
-                            onClick={() => platform.openExternal(external().url)}
+                            onClick={() => openExternal(external().url)}
                           >
                             {language.t("common.open")}
                           </Button>

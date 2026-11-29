@@ -7,10 +7,11 @@ export function createWebPlatform(version: string) {
     draftStore: createBrowserDraftStore(),
     version,
     openExternal(value) {
-      if (!URL.canParse(value)) return
+      if (!URL.canParse(value)) throw new Error("Invalid URL")
       const url = new URL(value)
 
-      if (url.protocol !== "http:" && url.protocol !== "https:" && url.protocol !== "mailto:") return
+      if (url.protocol !== "http:" && url.protocol !== "https:" && url.protocol !== "mailto:")
+        throw new Error("Unsupported URL protocol")
       window.open(url.href, "_blank", "noopener,noreferrer")
     },
     restart: async () => window.location.reload(),
@@ -54,7 +55,7 @@ function getCurrentServerUrl() {
 
     const host = import.meta.env.VITE_BELLUCODE_SERVER_HOST ?? (loopback ? location.hostname : "localhost")
 
-    return `http://${host}:${import.meta.env.VITE_OPENCODE_SERVER_PORT ?? "4096"}`
+    return `http://${host}:${import.meta.env.VITE_BELLUCODE_SERVER_PORT ?? "4096"}`
   }
 
   return location.origin

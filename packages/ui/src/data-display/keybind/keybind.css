@@ -6,79 +6,58 @@
 
 [data-component="keybind-v2"] {
   box-sizing: border-box;
-  font-variant-numeric: tabular-nums;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
   padding: 0;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
+  font-family: var(--brand-font-mono);
+  font-size: inherit;
+  color: currentColor;
 }
-
 [data-component="keybind-v2"] *,
 [data-component="keybind-v2"] *::before,
 [data-component="keybind-v2"] *::after {
   box-sizing: border-box;
 }
-
+/* Every variant shares radius, hairline and font; only colours differ. */
 [data-component="keybind-v2"] [data-slot="keybind-v2-key"] {
   display: flex;
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  padding: 0;
-  padding-inline: 4px;
-  gap: 4px;
-  min-width: 14px;
-  height: 14px;
-  border-radius: var(--radius-xs);
+  padding: 0 4px;
+  min-width: 1.5em;
+  height: 1.5em;
+  border: 0;
+  border-radius: var(--brand-radius);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--brand-border-width) var(--keybind-border-color, var(--brand-border-color-strong));
+  color: currentColor;
   flex: none;
-  flex-grow: 0;
-  transition:
-    background-color var(--keybind-transition-duration, 0s) ease,
-    box-shadow var(--keybind-transition-duration, 0s) ease;
 }
-
 [data-component="keybind-v2"][data-variant="neutral"] [data-slot="keybind-v2-key"] {
-  background: var(--v2-background-bg-layer-03);
+  --keybind-border-color: var(--brand-border-color-strong);
 }
-
 [data-component="keybind-v2"][data-variant="ghost"] [data-slot="keybind-v2-key"] {
-  background: transparent;
+  --keybind-border-color: var(--brand-border-color);
 }
-
 [data-component="keybind-v2"][data-variant="outline"] [data-slot="keybind-v2-key"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--v2-border-border-strong);
+  --keybind-border-color: var(--brand-border-color-strong);
 }
-
 [data-component="keybind-v2"] [data-slot="keybind-v2-label"] {
   display: flex;
-  flex-direction: row;
   justify-content: center;
   align-items: center;
-  height: 11px;
-  padding: 0;
-  flex: none;
+  font-family: inherit;
   font-style: normal;
-  font-weight: var(--keybind-font-weight, 530);
-  font-size: var(--keybind-font-size, 11px);
+  font-weight: 400;
+  font-size: inherit;
   line-height: 1;
   text-align: center;
-  letter-spacing: 0.05px;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings:
-    "tnum" on,
-    "lnum" on;
-  font-variation-settings: "slnt" 0;
+  text-transform: none;
+  letter-spacing: 0;
+  color: inherit;
   user-select: none;
-}
-
-[data-component="keybind-v2"]:is([data-variant="neutral"], [data-variant="outline"]) [data-slot="keybind-v2-label"] {
-  color: var(--v2-text-text-muted);
-}
-
-[data-component="keybind-v2"][data-variant="ghost"] [data-slot="keybind-v2-label"] {
-  color: var(--v2-text-text-faint);
 }

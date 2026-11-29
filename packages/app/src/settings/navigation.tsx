@@ -7,6 +7,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { ErrorPage } from "@/shell/errors/error"
 import { CollapsedSidebarToggleSpace } from "@/shell/sidebar-toggle"
 import { useSettingsSurface } from "./surface"
+import { SettingsNavIcon } from "./nav-icons"
 import { SettingsSearch } from "./search"
 import "./search.css"
 
@@ -104,7 +105,7 @@ export function SettingsNavigation(props: {
                               }}
                               onFocus={() => !item.disabled && item.onPrefetch?.()}
                             >
-                              <Icon name={item.icon} />
+                              <SettingsNavIcon name={item.icon} />
                               {item.label}
                             </Menu.RadioItem>
                           )}
@@ -149,7 +150,7 @@ export function SettingsNavigation(props: {
                           }}
                           onFocus={() => !item.disabled && item.onPrefetch?.()}
                         >
-                          <Icon name={item.icon} />
+                          <SettingsNavIcon name={item.icon} />
                           {item.label}
                         </Tabs.Trigger>
                       )}

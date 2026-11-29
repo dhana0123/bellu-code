@@ -9,13 +9,13 @@
   min-width: 200px;
   max-width: 320px;
   max-height: calc(100vh - 1rem);
-  border-radius: var(--radius-lg);
+  border-radius: var(--brand-radius);
   background-color: var(--surface-raised-stronger-non-alpha);
   pointer-events: auto;
 
-  border: 1px solid var(--v2-border-border-muted);
+  border: var(--brand-border-width) solid var(--brand-border-color);
   background-clip: padding-box;
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
 
   transform-origin: var(--kb-hovercard-content-transform-origin);
 
@@ -57,5 +57,20 @@
   to {
     opacity: 0;
     transform: scale(0.96);
+  }
+}
+
+:root[data-motion="reduce"] [data-component="hover-card-content"] {
+  &[data-closed],
+  &[data-expanded] {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-component="hover-card-content"] {
+    &[data-closed],
+    &[data-expanded] {
+      animation: none;
+    }
   }
 }

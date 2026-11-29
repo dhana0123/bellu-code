@@ -1,3 +1,4 @@
+import { NavGlyph } from "@/settings/nav-icons"
 import { HoverCard } from "@kobalte/core/hover-card"
 import { For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
@@ -27,7 +28,7 @@ function SecurityRows(props: { security: SecurityItems; inset?: boolean }) {
       class={row()}
       onClick={() => props.security.open(item.page)}
     >
-      <Icon name={item.icon} class="shrink-0" />
+      <NavGlyph name={item.icon} />
       <span class="min-w-0 truncate">{language.t(item.label)}</span>
     </button>
   )
@@ -43,7 +44,7 @@ function SecurityRows(props: { security: SecurityItems; inset?: boolean }) {
             class={row()}
             onClick={() => props.security.announce(item.label)}
           >
-            <Icon name={item.icon} class="shrink-0" />
+            <NavGlyph name={item.icon} />
             <span class="min-w-0 truncate">{language.t(item.label)}</span>
           </button>
         )}
@@ -85,7 +86,7 @@ export function SecuritySidebarNav() {
             aria-expanded={expanded()}
             onClick={() => setState("open", !expanded())}
           >
-            <Icon name="security-dashboard" class="shrink-0" />
+            <NavGlyph name="security-dashboard" />
             <span class="min-w-0 flex-1 truncate">{language.t("home.security")}</span>
             <Icon
               name="chevron-down"
@@ -123,7 +124,7 @@ export function SecurityFlyout() {
           class="!w-9 shrink-0"
           data-action="titlebar-security"
           state={security.active() ? "pressed" : undefined}
-          icon={<Icon name="security-dashboard" />}
+          icon={<NavGlyph name="security-dashboard" />}
           aria-label={language.t("home.security")}
           onClick={() => security.open(security.active() ?? security.items()[0].page)}
         />

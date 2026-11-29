@@ -31,9 +31,9 @@
   [data-slot="timeline-detail-track"] {
     position: absolute;
     inset-inline: 0;
-    top: 12px;
-    height: 4px;
-    border-radius: var(--radius-xs);
+    top: 13px;
+    height: 2px;
+    border-radius: var(--brand-radius);
     background: var(--timeline-detail-track-background);
     pointer-events: none;
 
@@ -44,7 +44,7 @@
       width: var(--timeline-detail-progress);
       height: 100%;
       border-radius: inherit;
-      background: var(--v2-background-bg-accent);
+      background: var(--brand-active-bg);
     }
 
     span {
@@ -55,11 +55,11 @@
       width: 6px;
       height: 6px;
       border: 2px solid var(--v2-background-bg-layer-01);
-      border-radius: 50%;
+      border-radius: var(--brand-radius);
       background: var(--timeline-detail-marker-background);
 
       &[data-selected] {
-        background: var(--v2-background-bg-accent);
+        background: var(--brand-active-bg);
       }
 
       &:dir(rtl) {
@@ -86,7 +86,7 @@
     }
 
     &::-webkit-slider-runnable-track {
-      height: 4px;
+      height: 2px;
       background: transparent;
     }
 
@@ -94,9 +94,9 @@
       appearance: none;
       width: 16px;
       height: 16px;
-      margin-top: -6px;
+      margin-top: -7px;
       border: 0;
-      border-radius: 50%;
+      border-radius: var(--brand-radius);
       background:
         linear-gradient(
           180deg,
@@ -104,11 +104,11 @@
           var(--v2-overlay-gradient-depth-overlay-depth-bot) 100%
         ),
         var(--v2-grey-300);
-      box-shadow: var(--v2-elevation-button-neutral);
+      box-shadow: none;
     }
 
     &::-moz-range-track {
-      height: 4px;
+      height: 2px;
       background: transparent;
     }
 
@@ -117,7 +117,7 @@
       width: 16px;
       height: 16px;
       border: 0;
-      border-radius: 50%;
+      border-radius: var(--brand-radius);
       background:
         linear-gradient(
           180deg,
@@ -125,7 +125,7 @@
           var(--v2-overlay-gradient-depth-overlay-depth-bot) 100%
         ),
         var(--v2-grey-300);
-      box-shadow: var(--v2-elevation-button-neutral);
+      box-shadow: none;
     }
   }
 

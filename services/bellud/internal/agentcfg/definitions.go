@@ -13,7 +13,7 @@ import (
 
 const (
 	// EnvConfigDir is the compatibility name of the child config directory variable.
-	EnvConfigDir = "OPENCODE_CONFIG_DIR"
+	EnvConfigDir = "BELLUCODE_CONFIG_DIR"
 	// SkillName is the embedded skill name.
 	SkillName = "security-context"
 	// AgentName is the embedded agent name.
@@ -118,9 +118,9 @@ func splitFrontmatter(s string) (map[string]string, string) {
 
 // Plan is how the definitions reach the child.
 type Plan struct {
-	// ConfigDir is set as OPENCODE_CONFIG_DIR when non-empty.
+	// ConfigDir is set as BELLUCODE_CONFIG_DIR when non-empty.
 	ConfigDir string
-	// Inject means the definitions must go through OPENCODE_CONFIG_CONTENT.
+	// Inject means the definitions must go through BELLUCODE_CONFIG_CONTENT.
 	Inject bool
 	// Warn is a non-fatal write failure to log.
 	Warn error

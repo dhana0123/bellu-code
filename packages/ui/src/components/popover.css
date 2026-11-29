@@ -6,12 +6,11 @@
   z-index: 50;
   min-width: 200px;
   max-width: 320px;
-  border-radius: var(--radius-md);
-  background-color: var(--surface-raised-stronger-non-alpha);
-
-  border: 1px solid var(--v2-border-border-muted);
+  border-radius: var(--brand-radius);
+  background-color: var(--brand-paper, var(--v2-background-bg-base));
+  border: var(--brand-border-width) solid var(--brand-border-color);
   background-clip: padding-box;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--brand-elevation);
 
   &:focus-within {
     outline: none;
@@ -61,6 +60,6 @@
   }
 
   [data-slot="popover-arrow"] {
-    fill: var(--surface-raised-stronger-non-alpha);
+    fill: var(--brand-paper, var(--v2-background-bg-base));
   }
 }

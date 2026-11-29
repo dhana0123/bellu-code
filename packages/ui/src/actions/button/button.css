@@ -1,7 +1,8 @@
 /* Vite can link this before the app entry CSS, so name every layer here or `components` ranks below Tailwind's base reset. */
 @layer properties, theme, base, components, utilities;
 @import "../submit.css";
-
+/* Brand buttons: 0px radius, flat, every colour from --brand-* tokens.
+   State cascade order (later wins): default < hover < pressed/expanded < disabled; focus ring is independent. */
 @layer components {
   [data-component="button-v2"] {
     -webkit-font-smoothing: antialiased;
@@ -11,320 +12,168 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    border-radius: var(--radius-md);
+    border: var(--brand-border-width, 1px) solid transparent;
+    border-radius: var(--brand-radius, 0px);
+    background-color: transparent;
+    font-family: var(--brand-font-sans, inherit);
     font-style: normal;
     font-weight: 530;
     font-size: 13px;
     line-height: 20px;
-    color: var(--v2-text-text-base);
+    color: var(--brand-text);
     text-shadow: none;
+    box-shadow: none;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.04px;
     user-select: none;
     cursor: pointer;
     outline: none;
+    transition-property: background-color, color, border-color;
+    transition-duration: 120ms;
   }
-
   [data-component="button-v2"] > * {
     pointer-events: none;
   }
-
   [data-component="button-v2"]:focus {
     outline: none;
   }
-
   [data-component="button-v2"]:is(:focus-visible, [data-state="focus"]):not(:disabled):not([data-variant="loading"]) {
-    outline: 2px solid var(--v2-border-border-focus);
-    outline-offset: 2.5px;
+    outline: var(--brand-focus-ring);
+    outline-offset: 2px;
   }
-
   [data-component="button-v2"][data-size="normal"] {
     height: 28px;
     padding: 0 11px;
   }
-
   [data-component="button-v2"][data-size="small"] {
     height: 24px;
     padding: 0 9px;
-    border-radius: var(--radius-sm);
   }
-
   [data-component="button-v2"][data-size="large"] {
     height: 32px;
     padding: 0 15px;
   }
-
   [data-component="button-v2"][data-icon][data-size="small"] {
     padding-left: 9px;
   }
-
   [data-component="button-v2"][data-icon][data-size="normal"] {
     padding-left: 11px;
   }
-
   [data-component="button-v2"][data-icon][data-size="large"] {
     padding-left: 15px;
   }
-
   [data-component="button-v2"] [data-slot="icon-svg"] {
     color: currentColor;
   }
-
-  /* Neutral */
-  [data-component="button-v2"][data-variant="neutral"] {
-    background-color: var(--v2-background-bg-layer-02);
-    color: var(--v2-text-text-base);
-    box-shadow: none;
-  }
-
-  [data-component="button-v2"][data-variant="neutral"]:is(:hover, [data-state="hover"]):not(:disabled) {
-    background-image:
-      linear-gradient(90deg, var(--v2-overlay-simple-overlay-hover) 0%, var(--v2-overlay-simple-overlay-hover) 100%),
-      linear-gradient(90deg, var(--v2-background-bg-layer-02) 0%, var(--v2-background-bg-layer-02) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="neutral"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-image:
-      linear-gradient(
-        90deg,
-        var(--v2-overlay-simple-overlay-pressed) 0%,
-        var(--v2-overlay-simple-overlay-pressed) 100%
-      ),
-      linear-gradient(90deg, var(--v2-background-bg-layer-02) 0%, var(--v2-background-bg-layer-02) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="neutral"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* Danger */
-  [data-component="button-v2"][data-variant="danger"] {
-    background-color: var(--v2-background-bg-layer-02);
-    color: var(--v2-state-fg-danger);
-    box-shadow: none;
-  }
-
-  [data-component="button-v2"][data-variant="danger"]:is(:hover, [data-state="hover"]):not(:disabled) {
-    background-image:
-      linear-gradient(90deg, var(--v2-overlay-simple-overlay-hover) 0%, var(--v2-overlay-simple-overlay-hover) 100%),
-      linear-gradient(90deg, var(--v2-background-bg-layer-02) 0%, var(--v2-background-bg-layer-02) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="danger"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-image:
-      linear-gradient(
-        90deg,
-        var(--v2-overlay-simple-overlay-pressed) 0%,
-        var(--v2-overlay-simple-overlay-pressed) 100%
-      ),
-      linear-gradient(90deg, var(--v2-background-bg-layer-02) 0%, var(--v2-background-bg-layer-02) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="danger"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  [data-component="button-v2"][data-variant="warning"] {
-    background-color: var(--v2-background-bg-layer-02);
-    color: var(--v2-state-fg-warning);
-    box-shadow: none;
-  }
-
-  [data-component="button-v2"][data-variant="warning"]:is(:hover, [data-state="hover"]):not(:disabled) {
-    background-image:
-      linear-gradient(90deg, var(--v2-overlay-simple-overlay-hover) 0%, var(--v2-overlay-simple-overlay-hover) 100%),
-      linear-gradient(90deg, var(--v2-background-bg-layer-02) 0%, var(--v2-background-bg-layer-02) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="warning"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-image:
-      linear-gradient(
-        90deg,
-        var(--v2-overlay-simple-overlay-pressed) 0%,
-        var(--v2-overlay-simple-overlay-pressed) 100%
-      ),
-      linear-gradient(90deg, var(--v2-background-bg-layer-02) 0%, var(--v2-background-bg-layer-02) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="warning"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* Outline */
+  /* Variant colours. --btn-bg is the resting background, --btn-hover/--btn-pressed the state backgrounds. */
+  [data-component="button-v2"][data-variant="neutral"],
   [data-component="button-v2"][data-variant="outline"] {
-    background-color: var(--v2-background-bg-layer-02);
-    color: var(--v2-text-text-base);
-    box-shadow: none;
+    --btn-bg: var(--brand-paper, var(--v2-background-bg-base));
+    --btn-hover: var(--brand-hover-bg);
+    --btn-pressed: var(--brand-pressed-bg);
+    background-color: var(--btn-bg);
+    color: var(--brand-ink, var(--brand-text));
+    border-color: var(--brand-border-color);
   }
-
-  [data-component="button-v2"][data-variant="outline"]:is(:hover, [data-state="hover"]):not(:disabled) {
-    background-image: linear-gradient(90deg, var(--v2-overlay-simple-overlay-hover) 0%, var(--v2-overlay-simple-overlay-hover) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="outline"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-image: linear-gradient(90deg, var(--v2-overlay-simple-overlay-pressed) 0%, var(--v2-overlay-simple-overlay-pressed) 100%);
-  }
-
-  [data-component="button-v2"][data-variant="outline"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* Contrast */
-  /* Primary action ("contrast" variant): the brand action colour. */
   [data-component="button-v2"][data-variant="contrast"] {
-    background-image:
-      linear-gradient(90deg, var(--v2-background-bg-action-primary) 0%, var(--v2-background-bg-action-primary) 100%);
-    color: var(--v2-text-text-on-action-primary);
-    text-shadow: none;
-    box-shadow: none;
+    --btn-bg: var(--brand-ink, var(--v2-background-bg-contrast));
+    --btn-hover: color-mix(in srgb, var(--btn-bg) 85%, var(--brand-paper, var(--v2-background-bg-base)) 15%);
+    --btn-pressed: color-mix(in srgb, var(--btn-bg) 70%, var(--brand-paper, var(--v2-background-bg-base)) 30%);
+    background-color: var(--btn-bg);
+    color: var(--brand-paper, var(--v2-text-text-contrast));
+    border-color: var(--btn-bg);
   }
-
-  [data-component="button-v2"][data-variant="contrast"]:is(:hover, [data-state="hover"]):not(:disabled) {
-    background-image:
-      linear-gradient(
-        90deg,
-        var(--v2-overlay-simple-overlay-contrast-hover) 0%,
-        var(--v2-overlay-simple-overlay-contrast-hover) 100%
-      ),
-      linear-gradient(90deg, var(--v2-background-bg-action-primary) 0%, var(--v2-background-bg-action-primary) 100%);
+  [data-component="button-v2"][data-variant="danger"] {
+    --btn-bg: var(--v2-state-fg-danger);
+    --btn-hover: color-mix(in srgb, var(--btn-bg) 85%, var(--brand-ink, #0a0a0a) 15%);
+    --btn-pressed: color-mix(in srgb, var(--btn-bg) 70%, var(--brand-ink, #0a0a0a) 30%);
+    background-color: var(--btn-bg);
+    color: var(--brand-paper, #ffffff);
+    border-color: var(--btn-bg);
   }
-
-  [data-component="button-v2"][data-variant="contrast"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-image:
-      linear-gradient(
-        90deg,
-        var(--v2-overlay-simple-overlay-contrast-pressed) 0%,
-        var(--v2-overlay-simple-overlay-contrast-pressed) 100%
-      ),
-      linear-gradient(90deg, var(--v2-background-bg-action-primary) 0%, var(--v2-background-bg-action-primary) 100%);
+  [data-component="button-v2"][data-variant="warning"] {
+    --btn-bg: var(--v2-state-fg-warning);
+    --btn-hover: color-mix(in srgb, var(--btn-bg) 85%, var(--brand-ink, #0a0a0a) 15%);
+    --btn-pressed: color-mix(in srgb, var(--btn-bg) 70%, var(--brand-ink, #0a0a0a) 30%);
+    background-color: var(--btn-bg);
+    /* Warning hues are light in every scheme, so the label stays near-black. */
+    color: #0a0a0a;
+    border-color: var(--btn-bg);
   }
-
-  [data-component="button-v2"][data-variant="contrast"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  /* Loading */
-  [data-component="button-v2"][data-variant="loading"] {
-    background: var(--v2-background-bg-layer-02);
-    color: var(--v2-text-text-base);
-    box-shadow: none;
-    cursor: default;
-    pointer-events: none;
-  }
-
-  /* Ghost */
   [data-component="button-v2"][data-variant="ghost"] {
-    background-color: transparent;
-    color: var(--v2-text-text-base);
+    --btn-hover: var(--brand-hover-bg);
+    --btn-pressed: var(--brand-pressed-bg);
+    color: var(--brand-ink, var(--brand-text));
   }
-
-  [data-component="button-v2"][data-variant="ghost"]:is(:hover, [data-state="hover"]):not(:disabled):not(
-      [data-expanded]
-    ) {
-    background-color: var(--v2-overlay-simple-overlay-hover);
-  }
-
-  [data-component="button-v2"][data-variant="ghost"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
-  }
-
-  [data-component="button-v2"][data-variant="ghost"]:where([data-expanded]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
-  }
-
-  [data-component="button-v2"][data-variant="ghost"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* Ghost muted */
   [data-component="button-v2"][data-variant="ghost-muted"] {
-    background-color: transparent;
-    color: var(--v2-text-text-muted);
+    --btn-hover: var(--brand-hover-bg);
+    --btn-pressed: var(--brand-pressed-bg);
+    color: var(--brand-text-muted);
     font-weight: 440;
   }
-
   [data-component="button-v2"][data-variant="ghost-muted"] [data-slot="icon-svg"] {
-    color: var(--v2-icon-icon-muted);
+    color: var(--brand-icon);
   }
-
-  @media (hover: hover) {
-    [data-component="button-v2"][data-variant="ghost-muted"]:is(:hover, [data-state="hover"]):not(:disabled):not(
-        [data-expanded]
-      ) {
-      background-color: var(--v2-overlay-simple-overlay-hover);
-    }
-  }
-
-  [data-component="button-v2"][data-variant="ghost-muted"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
-  }
-
-  [data-component="button-v2"][data-variant="ghost-muted"]:where([data-expanded]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
-    color: var(--v2-text-text-base);
-  }
-
-  [data-component="button-v2"][data-variant="ghost-muted"]:where([data-expanded]):not(:disabled)
-    [data-slot="icon-svg"] {
-    color: var(--v2-icon-icon-base);
-  }
-
-  [data-component="button-v2"][data-variant="ghost-muted"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* Ghost danger: a destructive action that sits beside other ghost buttons */
-  [data-component="button-v2"][data-variant="ghost-danger"] {
-    background-color: transparent;
-    color: var(--v2-state-fg-danger);
-  }
-
-  [data-component="button-v2"][data-variant="ghost-danger"]:is(:hover, [data-state="hover"]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-hover);
-  }
-
-  [data-component="button-v2"][data-variant="ghost-danger"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
-  }
-
-  [data-component="button-v2"][data-variant="ghost-danger"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* Ghost faint */
   [data-component="button-v2"][data-variant="ghost-faint"] {
-    background-color: transparent;
+    --btn-hover: var(--brand-hover-bg);
+    --btn-pressed: var(--brand-pressed-bg);
     color: var(--v2-text-text-faint);
   }
-
   [data-component="button-v2"][data-variant="ghost-faint"] [data-slot="icon-svg"] {
     color: var(--v2-icon-icon-faint);
   }
-
-  [data-component="button-v2"][data-variant="ghost-faint"]:is(:hover, [data-state="hover"]):not(:disabled):not(
-      [data-expanded]
-    ) {
-    background-color: var(--v2-overlay-simple-overlay-hover);
+  [data-component="button-v2"][data-variant="ghost-danger"] {
+    --btn-hover: var(--brand-hover-bg);
+    --btn-pressed: var(--brand-pressed-bg);
+    color: var(--v2-state-fg-danger);
   }
-
-  [data-component="button-v2"][data-variant="ghost-faint"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
+  /* Hover: pointer devices only */
+  @media (hover: hover) {
+    [data-component="button-v2"]:is(:hover, [data-state="hover"]):not(:disabled):not([data-variant="loading"]):not(
+        [data-expanded]
+      ) {
+      background-color: var(--btn-hover);
+    }
   }
-
-  [data-component="button-v2"][data-variant="ghost-faint"]:where([data-expanded]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
+  [data-component="button-v2"][data-state="hover"]:not(:disabled):not([data-variant="loading"]) {
+    background-color: var(--btn-hover);
   }
-
-  [data-component="button-v2"][data-variant="ghost-faint"]:is(:disabled, [data-state="disabled"]) {
-    opacity: 0.5;
+  /* Pressed and expanded */
+  [data-component="button-v2"]:is(:active, [data-state="pressed"]):not(:disabled):not([data-variant="loading"]),
+  [data-component="button-v2"]:where([data-expanded]):not(:disabled) {
+    background-color: var(--btn-pressed);
+  }
+  [data-component="button-v2"][data-variant="ghost-muted"]:where([data-expanded]):not(:disabled) {
+    color: var(--brand-text);
+  }
+  [data-component="button-v2"][data-variant="ghost-muted"]:where([data-expanded]):not(:disabled) [data-slot="icon-svg"] {
+    color: var(--brand-text);
+  }
+  /* Disabled */
+  [data-component="button-v2"]:is(:disabled, [data-state="disabled"]),
+  [data-component="button-v2"][data-disabled] {
+    opacity: var(--brand-disabled-opacity);
     cursor: not-allowed;
+  }
+  [data-component="button-v2"]:is([data-variant="neutral"], [data-variant="outline"], [data-variant="contrast"], [data-variant="danger"], [data-variant="warning"]):is(:disabled, [data-state="disabled"], [data-disabled]) {
+    background-color: var(--brand-disabled-bg);
+    color: var(--brand-text-muted);
+    border-color: var(--brand-border-color);
+  }
+  /* Loading: keeps its width, ignores pointer activation, no focus ring or state shift */
+  [data-component="button-v2"][data-variant="loading"] {
+    background-color: var(--brand-paper, var(--v2-background-bg-base));
+    color: var(--brand-text-muted);
+    border-color: var(--brand-border-color);
+    cursor: default;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-component="button-v2"] {
+      transition: none;
+    }
+  }
+  :root[data-motion="reduce"] [data-component="button-v2"] {
+    transition: none;
   }
 }

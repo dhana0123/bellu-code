@@ -6,7 +6,7 @@
 
 cli=$1 desktop=$2 out=$3
 sum() { sha256 "$1" | cut -c1-64 | tr a-f A-F; }
-base="https://opencode.ai/files/bin/$OPENCODE_VERSION"
+base="https://opencode.ai/files/bin/$BELLUCODE_VERSION"
 date=$(date -u +%F)
 header() {
   printf '# yaml-language-server: $schema=https://aka.ms/winget-manifest.%s.1.12.0.schema.json\n\nPackageIdentifier: %s\nPackageVersion: %s\n' \

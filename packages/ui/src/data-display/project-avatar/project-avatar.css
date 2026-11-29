@@ -99,39 +99,29 @@
   height: 100%;
 }
 
-/* Default mark: a solid shape in the project color on a clear tile. */
-[data-slot="project-avatar-surface"][data-shape] {
+/* Default mark: the Bellu isometric block (see brand-mark.ts). It carries its own colours. */
+[data-slot="project-avatar-surface"][data-mark="brand"] {
   background: none;
   box-shadow: none;
   border-radius: 0;
   overflow: visible;
-  font-size: var(--project-avatar-letter-size, 9px);
-  --project-avatar-shape-fill: var(--project-avatar-bg);
 }
-
-/* Dark mode: the dimmed avatar fills read as muddy shapes, so shapes use the bright accent of each color instead. */
-[data-color-scheme="dark"] [data-slot="project-avatar-surface"][data-shape] {
-  --project-avatar-shape-fill: var(--project-avatar-border);
-}
-
-[data-slot="project-avatar-surface"] [data-slot="project-avatar-shape"] {
+[data-slot="project-avatar-surface"] [data-slot="project-avatar-mark"] {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
-
-/* Tinted: a soft square in the mark's own color behind it. It paints first, so the shape and letter draw on top. */
-[data-component="project-avatar-v2"][data-tinted] [data-slot="project-avatar-surface"][data-shape]::before {
+/* Tinted: a soft square in the project colour behind the mark. It paints first, so the mark draws on top. */
+[data-component="project-avatar-v2"][data-tinted] [data-slot="project-avatar-surface"][data-mark="brand"]::before {
   content: "";
   position: absolute;
   inset: -4px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--project-avatar-shape-fill) 24%, transparent);
+  background: color-mix(in srgb, var(--project-avatar-bg) 24%, transparent);
   pointer-events: none;
 }
-
 [data-slot="project-avatar-surface"] [data-slot="project-avatar-letter"] {
   position: relative;
 }

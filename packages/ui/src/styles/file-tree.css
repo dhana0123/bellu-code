@@ -52,9 +52,9 @@ file-tree-container.bellucode-pierre-file-tree {
   padding-inline-end: 8px;
   overflow: clip;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--brand-radius, 0px);
   background-color: transparent;
-  color: var(--v2-text-text-muted);
+  color: var(--brand-text-muted);
   text-align: start;
   cursor: pointer;
   scroll-margin-block: 8px;
@@ -68,25 +68,38 @@ file-tree-container.bellucode-pierre-file-tree {
   margin-inline-end: 12px;
 }
 
-[data-component="file-tree-v2"] [data-slot="file-tree-v2-row"]:is(:hover, [data-item-context-hover="true"]) {
-  --file-tree-v2-row-overlay: var(--v2-overlay-simple-overlay-hover);
-
-  background-color: var(--v2-overlay-simple-overlay-hover);
+@media (hover: hover) {
+  [data-component="file-tree-v2"]
+    [data-slot="file-tree-v2-row"]:is(:hover, [data-item-context-hover="true"]):not([data-selected]) {
+    --file-tree-v2-row-overlay: var(--brand-hover-bg);
+    background-color: var(--brand-hover-bg);
+  }
 }
 
-[data-component="file-tree-v2"] [data-slot="file-tree-v2-row"][data-selected] {
-  --file-tree-v2-row-overlay: var(--v2-overlay-simple-overlay-pressed);
-
-  color: var(--v2-text-text-base);
-  background-color: var(--v2-overlay-simple-overlay-pressed);
-}
-
+[data-component="file-tree-v2"] [data-slot="file-tree-v2-row"][data-selected],
 [data-component="file-tree-v2"] [data-slot="file-tree-v2-row"][data-selected]:hover {
-  background-color: var(--v2-overlay-simple-overlay-pressed);
+  --file-tree-v2-row-overlay: var(--brand-active-bg);
+  color: var(--brand-active-text);
+  background-color: var(--brand-active-bg);
+}
+
+[data-component="file-tree-v2"] [data-slot="file-tree-v2-row"]:focus-visible {
+  outline: var(--brand-focus-ring);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-component="file-tree-v2"] [data-slot="file-tree-v2-row"] {
+    transition: none;
+  }
+}
+
+:root[data-motion="reduce"] [data-component="file-tree-v2"] [data-slot="file-tree-v2-row"] {
+  transition: none;
 }
 
 [data-component="file-tree-v2"] [data-slot="file-tree-v2-row"] > svg[data-icon-token] {
-  color: var(--v2-icon-icon-muted);
+  color: var(--brand-icon);
 }
 
 [data-component="file-tree-v2"]
@@ -227,8 +240,8 @@ file-tree-container.bellucode-pierre-file-tree {
 [data-component="file-tree-v2"] :is([data-slot="file-tree-v2-change"], [data-slot="file-tree-v2-end"])::after {
   inset-inline: 0 calc(-1 * var(--file-tree-v2-end-inset));
   z-index: -1;
-  border-start-end-radius: var(--radius-md);
-  border-end-end-radius: var(--radius-md);
+  border-start-end-radius: var(--brand-radius, 0px);
+  border-end-end-radius: var(--brand-radius, 0px);
   background:
     linear-gradient(var(--file-tree-v2-row-overlay), var(--file-tree-v2-row-overlay)), var(--v2-background-bg-base);
   box-shadow: 8px 0 0 6px var(--v2-background-bg-base);

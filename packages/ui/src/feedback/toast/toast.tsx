@@ -5,6 +5,7 @@ import type { ComponentProps, JSX } from "solid-js"
 import { createContext, onCleanup, splitProps, useContext } from "solid-js"
 import { Portal } from "solid-js/web"
 import { useI18n } from "../../context/i18n"
+import { Icon } from "../../icons/icon/icon"
 import "../../actions/button/button.css"
 import "./toast.css"
 import { prefersReducedMotion } from "../../motion"
@@ -32,6 +33,22 @@ function ToastRegion(props: ToastRegionProps) {
         element.tabIndex = hidden ? -1 : 0
       })
     }
+
+    // solid-sonner pauses its countdown while the region counts as hovered (`expanded`). Keyboard focus inside the
+    // region drives the same handlers, so focus pauses and leaving the region resumes.
+    const region = () => container.querySelector<HTMLElement>("ol[data-sonner-toaster]")
+    const onFocusIn = () => region()?.dispatchEvent(new MouseEvent("mouseenter"))
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget
+      if (next instanceof Node && region()?.contains(next)) return
+      region()?.dispatchEvent(new MouseEvent("mouseleave"))
+    }
+    container.addEventListener("focusin", onFocusIn)
+    container.addEventListener("focusout", onFocusOut)
+    onCleanup(() => {
+      container.removeEventListener("focusin", onFocusIn)
+      container.removeEventListener("focusout", onFocusOut)
+    })
 
     const observer = new MutationObserver(sync)
     observer.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-visible"] })
@@ -183,7 +200,7 @@ export interface ToastOptions {
   description?: string
   /** An element, or a render function the toast calls under its own owner, for icons created from imperative code. */
   icon?: JSX.Element | (() => JSX.Element)
-  variant?: "default" | "success" | "error" | "loading"
+  variant?: "default" | "success" | "error" | "warning" | "info" | "loading"
   duration?: number
   persistent?: boolean
   actions?: ToastAction[]
@@ -243,7 +260,7 @@ function publishToast(id: number, options: ToastOptions) {
     description: options.description,
     // SAFETY: solid-sonner inserts `icon` as a JSX child, and Solid calls a function child under the toast's render
     // owner; solid-sonner's type omits function children.
-    icon: options.icon as JSX.Element,
+    icon: (options.icon ?? statusIcon(options.variant)) as JSX.Element,
     action: createToastActions(id, options.actions),
     closeButton: true,
     duration: options.persistent ? Number.POSITIVE_INFINITY : options.duration,
@@ -253,6 +270,14 @@ function publishToast(id: number, options: ToastOptions) {
     onDismiss: release,
     onAutoClose: release,
   })
+}
+
+/** Default icon for the statuses that have no caller-supplied icon; a function so Solid creates it under the toast's owner. */
+function statusIcon(variant: ToastOptions["variant"]) {
+  if (variant === "warning") return () => <Icon name="circle-exclamation" />
+  if (variant === "info") return () => <Icon name="info" />
+
+  return undefined
 }
 
 function createToastActions(id: number, actions: ToastAction[] | undefined) {
