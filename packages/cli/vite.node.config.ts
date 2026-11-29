@@ -131,7 +131,7 @@ function nodePrelude(input: NodeBuildInput) {
     input.target.platform === "darwin"
       ? `${input.target.nodePtyPackage}/prebuilds/darwin-${input.target.arch}/spawn-helper`
       : undefined
-  const bellucodePtyAsset = input.target.bellucodePtyAsset
+  const bellucodeTerminalAsset = input.target.bellucodeTerminalAsset
   const promiseModule = `const sdk = globalThis[Symbol.for("bellucode.plugin.v2.promise")]
 if (!sdk) throw new Error("BelluCode Promise plugin SDK is unavailable")
 export const Agent = sdk.Agent
@@ -212,7 +212,7 @@ if (__ocIsSea()) {
 const __ocAssetRoot = __ocIsSea()
   ? __ocPath.join(__ocCacheRoot, ${JSON.stringify(`${input.assetHash}-${input.target.platform}-${input.target.arch}`)})
   : __ocFileURLToPath(new URL("./assets/", import.meta.url))
-const __ocPersistentPty = ${JSON.stringify(bellucodePtyAsset)}
+const __ocPersistentPty = ${JSON.stringify(bellucodeTerminalAsset)}
 if (__ocIsSea()) {
   const __ocPtySpawnHelper = ${JSON.stringify(nodePtySpawnHelper)}
   for (const __ocKey of __ocAssetKeys()) {
@@ -239,7 +239,7 @@ process.env.BELLUCODE_PARCEL_WATCHER_PATH = __ocPath.join(__ocAssetRoot, ${JSON.
 process.env.BELLUCODE_PHOTON_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(photonWasmAsset)})
 process.env.FFF_BINARY_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(input.target.fffAsset)})
 process.env.BELLUCODE_FFF_FFI_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(input.target.fffFfiAsset)})
-if (__ocPersistentPty && !process.env.BELLUCODE_PTY_BIN) process.env.BELLUCODE_PTY_BIN = __ocPath.join(__ocAssetRoot, __ocPersistentPty)
+if (__ocPersistentPty && !process.env.BELLUCODE_TERMINAL_BIN) process.env.BELLUCODE_TERMINAL_BIN = __ocPath.join(__ocAssetRoot, __ocPersistentPty)
 try {
   globalThis.__BELLUCODE_FFF_FFI = require(process.env.BELLUCODE_FFF_FFI_PATH)
 } catch {}

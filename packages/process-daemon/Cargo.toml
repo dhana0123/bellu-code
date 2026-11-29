@@ -1,9 +1,9 @@
 [package]
-name = "bellucode-pty"
-version = "0.5.0"
+name = "bellucode-terminal"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.90"
-description = "Persistent PTY service for BelluCode"
+description = "Persistent PTY service for Bellu Code"
 license = "MIT"
 repository = "https://github.com/anomalyco/opencode"
 links = "ghostty-vt"

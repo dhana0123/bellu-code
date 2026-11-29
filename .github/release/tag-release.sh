@@ -5,7 +5,7 @@
 . "$(dirname "$0")/lib.sh"
 
 tag="v$BELLUCODE_VERSION"
-# @opencode/pty is versioned separately, by process-daemon-v<version> tags.
+# @bellucode/terminal is versioned separately, by process-daemon-v<version> tags.
 git ls-files -z -- '*package.json' bun.lock ':!packages/process-daemon/**' | xargs -0 sed -i -E "s/\"version\": \"[^\"]+\"/\"version\": \"$BELLUCODE_VERSION\"/g"
 
 if [ -n "${BELLUCODE_RELEASE_NOTES:-}" ] && ! grep -qF -x "## $tag" CHANGELOG.md && ! grep -qF "## $tag " CHANGELOG.md; then

@@ -14,10 +14,11 @@ pub struct Registration {
     /// Opaque local transport endpoint, not necessarily a filesystem entry.
     pub socket: PathBuf,
     pub token: String,
+    #[serde(default)]
     pub features: Vec<String>,
 }
 
-/// Shared parent of runtime directories, inside BelluCode's state directory.
+/// Shared parent of runtime directories, inside Bellu Code's state directory.
 /// Registration files must not live in temporary directories, which macOS purges
 /// while daemons run.
 pub fn default_runtime_root() -> PathBuf {
@@ -65,8 +66,8 @@ pub fn read_registration(directory: &Path) -> Result<Registration> {
     {
         use anyhow::Context;
         let data = std::fs::read(registration_path(directory))
-            .context("bellucode-pty registration is unavailable")?;
-        serde_json::from_slice(&data).context("invalid bellucode-pty registration")
+            .context("bellucode-terminal registration is unavailable")?;
+        serde_json::from_slice(&data).context("invalid bellucode-terminal registration")
     }
 }
 
@@ -93,7 +94,7 @@ pub use crate::transport::windows::Connection as PipeConnection;
 
 #[cfg(not(any(unix, windows)))]
 pub fn run(_directory: &Path) -> Result<()> {
-    anyhow::bail!("persistent bellucode-pty transport is not implemented on this platform")
+    anyhow::bail!("persistent bellucode-terminal transport is not implemented on this platform")
 }
 
 #[cfg(test)]

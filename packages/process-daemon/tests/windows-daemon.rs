@@ -13,12 +13,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use base64::Engine;
-use bellucode_pty::daemon::{PipeConnection, Registration};
-use bellucode_pty::protocol::{
+use bellucode_terminal::daemon::{PipeConnection, Registration};
+use bellucode_terminal::protocol::{
     AttachmentRole, Envelope, Request, Response, SubscriptionEvent, read_frame,
     read_subscription_event, write_frame,
 };
-use bellucode_pty::service::{CreatePty, ProcessInfo, ProcessMode, TerminalLifecycle};
+use bellucode_terminal::service::{CreateTerminal, TerminalInfo, TerminalLifecycle};
 use terminal_fixture::{Command as FixtureCommand, Deadline, Fixture, TempDir};
 use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
 use windows_sys::Win32::System::Threading::{
@@ -83,28 +83,28 @@ impl Daemon {
         (stream, response)
     }
 
-    fn create(&self, request: CreatePty) -> ProcessInfo {
-        let CreatePty {
+    fn create(&self, request: CreateTerminal) -> TerminalInfo {
+        let CreateTerminal {
             program,
             args,
             cwd,
-            env,
-            group_id,
             title,
+            group_id,
+            env,
             cols,
             rows,
         } = request;
-        match self.request(Request::CreatePty {
+        match self.request(Request::Create {
             program,
             args,
             cwd,
-            env,
-            group_id,
             title,
+            group_id,
+            env,
             cols,
             rows,
         }) {
-            Response::Created { process } => process,
+            Response::Created { terminal } => terminal,
             response => panic!("create: {response:?}"),
         }
     }
@@ -135,14 +135,14 @@ impl Daemon {
         (stream, response)
     }
 
-    fn snapshot(&self, id: u64) -> (ProcessInfo, String) {
+    fn snapshot(&self, id: u64) -> (TerminalInfo, String) {
         match self.request(Request::Snapshot { id }) {
-            Response::Snapshot { process, text, .. } => (process, text),
+            Response::Snapshot { terminal, text, .. } => (terminal, text),
             response => panic!("snapshot: {response:?}"),
         }
     }
 
-    fn wait_text(&self, id: u64, expected: &str) -> (ProcessInfo, String) {
+    fn wait_text(&self, id: u64, expected: &str) -> (TerminalInfo, String) {
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             let snapshot = self.snapshot(id);
@@ -178,7 +178,7 @@ impl Drop for Daemon {
 }
 
 fn spawn(directory: &Path) -> Child {
-    Command::new(env!("CARGO_BIN_EXE_bellucode-pty"))
+    Command::new(env!("CARGO_BIN_EXE_bellucode-terminal"))
         .args(["daemon", "--name"])
         .arg(directory.file_name().unwrap())
         .arg("--runtime-dir")
@@ -193,14 +193,14 @@ fn registration(child: &mut Child, directory: &Path) -> Registration {
     let deadline = Instant::now() + Duration::from_secs(4);
     loop {
         // The checked reader also proves the published file is private.
-        if let Ok(registration) = bellucode_pty::daemon::read_registration(directory)
+        if let Ok(registration) = bellucode_terminal::daemon::read_registration(directory)
             && registration.pid == child.id()
         {
-            assert_eq!(registration.protocol, 8);
+            assert_eq!(registration.protocol, 7);
             assert_eq!(
                 registration.socket,
                 PathBuf::from(format!(
-                    r"\\.\pipe\bellucode-pty-{}",
+                    r"\\.\pipe\bellucode-terminal-{}",
                     registration.instance_id
                 ))
             );
@@ -479,7 +479,6 @@ fn natural_exit_delivers_contiguous_output_and_retains_final_state() {
                 Response::Exited {
                     exit_code,
                     final_offset,
-                    ..
                 } => {
                     assert_eq!(final_offset, offset);
                     break exit_code;
@@ -505,17 +504,11 @@ fn natural_exit_delivers_contiguous_output_and_retains_final_state() {
     assert_eq!(exit_code, Some(actual_exit));
 
     let (info, text) = daemon.snapshot(terminal.id);
-    assert_eq!(
-        info.lifecycle,
-        TerminalLifecycle::Exited {
-            exit_code,
-            signal: None
-        }
-    );
+    assert_eq!(info.lifecycle, TerminalLifecycle::Exited { exit_code });
     assert_eq!(info.output_tail, offset);
     assert!(text.contains("FINAL_DAEMON_MARKER"), "{text:?}");
     let Response::Rows {
-        process: rows_info,
+        terminal: rows_info,
         lines,
         ..
     } = daemon.request(Request::ReadRows {
@@ -564,7 +557,7 @@ fn natural_exit_delivers_contiguous_output_and_retains_final_state() {
         Response::Ok
     ));
     assert!(
-        matches!(daemon.request(Request::List { mode: ProcessMode::Pty }), Response::Processes { processes: terminals } if terminals.is_empty())
+        matches!(daemon.request(Request::List), Response::Terminals { terminals } if terminals.is_empty())
     );
     assert!(matches!(daemon.request(Request::Shutdown), Response::Ok));
     drop(owner);
@@ -655,10 +648,10 @@ fn observer_disconnect_and_control_input_preserve_independent_terminals() {
     assert!(!first_text.contains("SECOND_ONLY_MARKER"));
     assert!(!second_text.contains("FIRST_ONLY_MARKER"));
     assert!(
-        matches!(daemon.request(Request::List { mode: ProcessMode::Pty }), Response::Processes { processes: terminals } if terminals.len() == 2)
+        matches!(daemon.request(Request::List), Response::Terminals { terminals } if terminals.len() == 2)
     );
     assert!(
-        matches!(daemon.request(Request::Ping), Response::Pong { instance_id, pid, protocol: 8, .. }
+        matches!(daemon.request(Request::Ping), Response::Pong { instance_id, pid, protocol: 7, .. }
         if instance_id == daemon.registration.instance_id && pid == daemon.registration.pid)
     );
     assert!(matches!(daemon.own(None).1, Response::Error { .. }));
@@ -669,7 +662,7 @@ fn observer_disconnect_and_control_input_preserve_independent_terminals() {
     ));
     drop(first_control);
     assert!(
-        matches!(daemon.request(Request::List { mode: ProcessMode::Pty }), Response::Processes { processes: terminals }
+        matches!(daemon.request(Request::List), Response::Terminals { terminals }
         if terminals.len() == 1 && terminals[0].id == second.id)
     );
     let input = b"after-first-exit";

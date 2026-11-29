@@ -1,10 +1,10 @@
-# bellucode-pty
+# bellucode-terminal
 
-Moved from [anomalyco/bellucode-pty](https://github.com/anomalyco/opencode-pty)
+Moved from [anomalyco/bellucode-terminal](https://github.com/anomalyco/bellucode-terminal)
 (at 443945a, v0.3.1). It lives in the Bellu Code monorepo at
 `packages/process-daemon`; run the commands below from that directory.
 
-Experimental threaded PTY service core for BelluCode.
+Experimental threaded PTY service core for Bellu Code.
 
 It uses `portable-pty` to own terminal child processes and `libghostty-vt` to
 maintain authoritative terminal state and answer terminal protocol queries.
@@ -17,7 +17,7 @@ terminals. Observer commands connect to an existing daemon without taking owners
 The service uses a private authenticated local byte stream (Unix socket or Windows
 named pipe) and an atomic registration file.
 
-Integrations launch `bellucode-pty daemon --name NAME [--runtime-dir DIR]` (protocol 8).
+Integrations launch `bellucode-terminal daemon --name NAME [--runtime-dir DIR]` (protocol 7).
 The server must claim the daemon within 5 seconds by sending the authenticated
 framed envelope `{"token":"...","request":{"op":"own","instance_id":"..."}}`.
 The response is `{"type":"owned"}`; that connection stays open as the sole
@@ -44,14 +44,14 @@ directory, `${XDG_STATE_HOME:-~/.local/state}/bellucode/pty`. Names are a single
 path component of letters, digits, `.`, `_`, or `-`. The registration
 (`service.json`) and lock (`service.lock`) live in that directory. They only
 default to a temporary directory when no home directory exists, because macOS deletes unaccessed regular files
-there after three days. The socket defaults to `/tmp/bellucode-pty-<uid>/` to fit
+there after three days. The socket defaults to `/tmp/bellucode-terminal-<uid>/` to fit
 socket path limits; temporary cleaners skip sockets. A stopping daemon removes
 its own files and runtime directory, and a starting daemon removes abandoned
 sibling runtime directories older than ten minutes.
 
-On Unix, set `BELLUCODE_PTY_SOCKET_DIR` to use a different socket directory. The
+On Unix, set `BELLUCODE_TERMINAL_SOCKET_DIR` to use a different socket directory. The
 value must be an absolute path without `..` components. Sockets go in an
-`bellucode-pty-<uid>` child of that directory, which gets the existing ownership
+`bellucode-terminal-<uid>` child of that directory, which gets the existing ownership
 and symlink checks and mode `0700`; the directory itself is left unchanged.
 Socket path length limits still apply. Registration and lock files continue to
 use the runtime directory.
@@ -70,9 +70,9 @@ socket pair until a connection arrives, a stop or ownership change wakes it, an
 ownership deadline is due, or a two-second safety net elapses. Windows still
 polls every 25 ms.
 
-The Windows named-pipe backend keeps protocol 8 and the registration fields
+The Windows named-pipe backend keeps protocol 7 and the registration fields
 `instance_id`, `pid`, `protocol`, `socket`, `token`, and `features`. Treat `socket` as an opaque
-local endpoint: on Windows it is `\\.\pipe\bellucode-pty-<instance_id>`, not a
+local endpoint: on Windows it is `\\.\pipe\bellucode-terminal-<instance_id>`, not a
 filesystem socket. A random per-instance name, exclusive first pipe instance,
 current-user access control, and rejection of remote clients protect the endpoint;
 the private registration file remains the discovery and authentication source.
@@ -92,7 +92,7 @@ it never calls the potentially unbounded `FlushFileBuffers`. Stopping acceptance
 retains a pipe instance until registration is removed, preventing namespace
 squatting during cleanup.
 
-On Windows, `bellucode-pty daemon --name NAME [--runtime-dir DIR]` uses the same
+On Windows, `bellucode-terminal daemon --name NAME [--runtime-dir DIR]` uses the same
 `DIR/NAME` runtime directory; the default `DIR` resolves through `XDG_STATE_HOME`
 or the user profile's `.local\state\bellucode\pty`, matching Bellu Code's state
 directory. The runtime directory must be absolute. Storage entries must not be
@@ -111,7 +111,7 @@ so the runtime directory must be on a local NTFS volume (Windows 10 1709 or
 later); there is no non-atomic fallback.
 
 The Windows Rust `TerminalClient` and interactive CLI are not ported. Integrations
-can use protocol 8 directly and the minimal `daemon::PipeConnection` byte-stream
+can use protocol 7 directly and the minimal `daemon::PipeConnection` byte-stream
 helper. Connect with `PipeConnection::connect_to(socket, pid)`, which rejects a
 pipe whose server is not the registered daemon process: after a crash the stale
 registration's pipe name is free for another local user to create. Integrations
@@ -121,7 +121,7 @@ sending the token. Discard a connection after any read/write timeout.
 ## Architecture
 
 ```text
-bellucode-pty process
+bellucode-terminal process
 ├── atomic private service registration
 ├── authenticated framed IPC
 ├── terminal registry
@@ -211,9 +211,9 @@ return all available rows. Soft-wrapped rows stay separate, trailing whitespace
 is trimmed, and blank rows (including trailing blank rows) are empty strings.
 The alternate screen never exposes primary-screen history.
 
-The protocol 8 request is `{"op":"read_rows","id":1,"rows":30}`;
+The protocol 7 request is `{"op":"read_rows","id":1,"rows":30}`;
 omitted or `null` `rows` uses the current height. Its response is
-`{"type":"rows","process":{...},"lines":[...],"cursor_x":0,"cursor_y":0}`.
+`{"type":"rows","terminal":{...},"lines":[...],"cursor_x":0,"cursor_y":0}`.
 Metadata, lines, and zero-based active-screen cursor coordinates come from one
 actor snapshot. Reading does not move the viewport, change selection, or take
 control. Existing snapshots, checkpoints, and replay are unchanged.
@@ -299,7 +299,7 @@ stack-trace helper, which otherwise fails to compile for ARM64.
 The workflow runs on pull requests and pushes to `dev` that touch
 `packages/process-daemon`, independently of the release workflow.
 It checks formatting, builds the executable, runs all enabled tests, and checks
-`bellucode-pty.exe --version`. It also copies the library test executable out of
+`bellucode-terminal.exe --version`. It also copies the library test executable out of
 the build tree and runs it without Cargo's DLL search paths, verifying that
 libghostty is statically linked. It does not publish packages or releases.
 
@@ -311,7 +311,7 @@ can consume application terminal queries itself; the tests also check its
 cursor-inheritance query reaches our reader and Ghostty parser.
 
 The reusable fixture in `tests/support/terminal_fixture.rs` returns a
-`CreatePty` request and uses a separate control/observation channel, so
+`CreateTerminal` request and uses a separate control/observation channel, so
 daemon tests can reuse it without a shell or Rust client. Include it as
 `terminal_fixture`, call `Fixture::request`, create the terminal, then call
 `Fixture::connect`. `Command::Output` writes real console stdout; `Command::Read`
@@ -382,17 +382,17 @@ instruction-set extensions from CI runners (Windows builds set
 `BELLUCODE_ZIG_CPU=baseline`, since the Unix Zig wrapper is a shell script).
 Linux GNU artifacts support glibc 2.30 and newer.
 
-Tagged releases also publish `@opencode/pty` to npm with optional,
+Tagged releases also publish `@bellucode/terminal` to npm with optional,
 platform-specific binary packages. Installing the npm package selects the native
-binary for the current platform (`bellucode-pty.exe` on Windows) and exposes
+binary for the current platform (`bellucode-terminal.exe` on Windows) and exposes
 its path as `binaryPath`:
 
 ```js
-import { binaryPath } from "@opencode/pty"
+import { binaryPath } from "@bellucode/terminal"
 ```
 
 npm publishing uses trusted publishing with provenance. Each of the nine
-packages (`@opencode/pty` and the eight `@bellucode/pty-<platform>`
+packages (`@bellucode/terminal` and the eight `@bellucode/terminal-<platform>`
 packages) must list anomalyco/opencode with workflow
 `release-process-daemon.yml` as its trusted publisher, with no environment
 (the release job does not use one).

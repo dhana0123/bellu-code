@@ -3,7 +3,7 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { expect } from "bun:test"
-import { binaryPath } from "@opencode/pty"
+import binaryPath from "../../core/src/persistent-pty/pty-binding"
 import { PersistentPty } from "@bellucode/schema/persistent-pty"
 import { Session } from "@bellucode/schema/session"
 import { Effect, Exit, Schema, Scope } from "effect"
@@ -14,7 +14,10 @@ import { it } from "../../core/test/lib/effect"
 import { ServerProcess } from "../src/process"
 
 // These tests drive Unix shell commands, so they skip Windows; the package resolves no binary on unsupported platforms.
-const binary = process.platform === "win32" ? undefined : (process.env.BELLUCODE_PTY_BIN ?? binaryPath)
+const binary =
+  process.platform === "win32"
+    ? undefined
+    : (process.env.BELLUCODE_TERMINAL_BIN ?? (typeof binaryPath === "string" ? binaryPath : undefined))
 const smoke = binary !== undefined && existsSync(binary) ? it.live : it.live.skip
 
 smoke(
@@ -649,9 +652,9 @@ smoke(
 function testDirectory() {
   return Effect.acquireRelease(
     Effect.promise(async () => {
-      const environment = { binary: process.env.BELLUCODE_PTY_BIN, shell: process.env.SHELL }
-      const root = await fs.mkdtemp(path.join(os.tmpdir(), "bellucode-pty-server-test-"))
-      process.env.BELLUCODE_PTY_BIN = binary
+      const environment = { binary: process.env.BELLUCODE_TERMINAL_BIN, shell: process.env.SHELL }
+      const root = await fs.mkdtemp(path.join(os.tmpdir(), "bellucode-terminal-server-test-"))
+      process.env.BELLUCODE_TERMINAL_BIN = binary
       process.env.SHELL = "/bin/sh"
       return {
         database: path.join(root, "bellucode.db"),
@@ -663,7 +666,7 @@ function testDirectory() {
     (fixture) =>
       Effect.promise(async () => {
         await fs.rm(fixture.root, { recursive: true, force: true })
-        restore("BELLUCODE_PTY_BIN", fixture.environment.binary)
+        restore("BELLUCODE_TERMINAL_BIN", fixture.environment.binary)
         restore("SHELL", fixture.environment.shell)
       }),
   )
@@ -820,7 +823,7 @@ async function verifySharedControl(base: string, ptyID: string) {
     second.socket.send(inputFrame(70, 20, "from-second\n"))
     await waitForSocketOutput([first, second], "from-second")
 
-    // bellucode-pty reads the foreground process from /proc on Linux and reports none elsewhere
+    // bellucode-terminal reads the foreground process from /proc on Linux and reports none elsewhere
     // (foreground_process in packages/process-daemon/src/service.rs).
     if (process.platform === "linux") await waitForForegroundProcess([first, second], "cat")
     if (process.platform !== "linux") {

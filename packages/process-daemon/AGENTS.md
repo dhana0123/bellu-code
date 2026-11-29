@@ -1,4 +1,4 @@
-# bellucode-pty
+# bellucode-terminal
 
 ## Objective
 

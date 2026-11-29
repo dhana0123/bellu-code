@@ -9,11 +9,11 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
-use bellucode_pty::daemon::Registration;
-use bellucode_pty::protocol::{
+use bellucode_terminal::daemon::Registration;
+use bellucode_terminal::protocol::{
     AttachmentRole, Envelope, Request, Response, read_frame, write_frame,
 };
-use bellucode_pty::service::{ProcessInfo, ProcessMode};
+use bellucode_terminal::service::TerminalInfo;
 
 struct Daemon {
     child: Child,
@@ -25,11 +25,11 @@ struct Daemon {
 impl Daemon {
     fn start() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "bellucode-pty-ownership-{:032x}",
+            "bellucode-terminal-ownership-{:032x}",
             rand::random::<u128>()
         ));
         let directory = root.join("test");
-        let mut child = Command::new(env!("CARGO_BIN_EXE_bellucode-pty"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_bellucode-terminal"))
             .args(["daemon", "--name", "test", "--runtime-dir"])
             .arg(&root)
             .stdin(Stdio::null())
@@ -52,7 +52,7 @@ impl Daemon {
             }
             thread::sleep(Duration::from_millis(10));
         };
-        assert_eq!(registration.protocol, 8);
+        assert_eq!(registration.protocol, 7);
         Self {
             child,
             root,
@@ -100,18 +100,18 @@ impl Daemon {
         (stream, response)
     }
 
-    fn terminal(&self, command: &str) -> ProcessInfo {
-        match self.request(Request::CreatePty {
+    fn terminal(&self, command: &str) -> TerminalInfo {
+        match self.request(Request::Create {
             program: "/bin/sh".into(),
             args: vec!["-c".into(), command.into()],
             cwd: self.directory.clone(),
-            env: Default::default(),
-            group_id: "ownership".into(),
             title: "ownership".into(),
+            group_id: "ownership".into(),
+            env: Default::default(),
             cols: 80,
             rows: 24,
         }) {
-            Response::Created { process } => process,
+            Response::Created { terminal } => terminal,
             response => panic!("create: {response:?}"),
         }
     }
@@ -162,7 +162,7 @@ impl Drop for Daemon {
     }
 }
 
-fn assert_terminal_stopped(terminal: &ProcessInfo) {
+fn assert_terminal_stopped(terminal: &TerminalInfo) {
     // SAFETY: signal zero only checks whether this child PID still exists.
     assert_eq!(unsafe { libc::kill(terminal.pid.unwrap() as i32, 0) }, -1);
     assert_eq!(
@@ -225,7 +225,7 @@ fn owner_loss_stops_terminals_despite_blocked_clients() {
 
 #[test]
 fn subscription_delivers_final_exit_frame_before_closing() {
-    use bellucode_pty::protocol::{SubscriptionEvent, read_subscription_event};
+    use bellucode_terminal::protocol::{SubscriptionEvent, read_subscription_event};
 
     let mut daemon = Daemon::start();
     let (owner, response) = daemon.own(None);
@@ -261,7 +261,6 @@ fn subscription_delivers_final_exit_frame_before_closing() {
                 Response::Exited {
                     exit_code,
                     final_offset,
-                    ..
                 } => {
                     assert_eq!(exit_code, Some(0));
                     assert_eq!(final_offset, output.len() as u64);
@@ -310,14 +309,14 @@ fn shutdown_ends_an_idle_subscription() {
 }
 
 #[test]
-fn rename_is_served() {
-    use bellucode_pty::protocol::{SubscriptionEvent, read_subscription_event};
+fn rename_is_advertised_and_served() {
+    use bellucode_terminal::protocol::{SubscriptionEvent, read_subscription_event};
 
     let mut daemon = Daemon::start();
-    assert!(daemon.registration.features.is_empty());
+    assert_eq!(daemon.registration.features, ["rename"]);
     assert!(matches!(
         daemon.request(Request::Ping),
-        Response::Pong { protocol: 8, features, .. } if features.is_empty()
+        Response::Pong { features, .. } if features == ["rename"]
     ));
     let (owner, response) = daemon.own(None);
     assert!(matches!(response, Response::Owned));
@@ -353,9 +352,9 @@ fn rename_is_served() {
         }
     }
     assert!(
-        matches!(daemon.request(Request::List { mode: ProcessMode::Pty }), Response::Processes { processes }
-        if processes.len() == 1 && processes[0].pty.as_ref().unwrap().title == "renamed"
-            && processes[0].pty.as_ref().unwrap().user_title.as_deref() == Some("renamed"))
+        matches!(daemon.request(Request::List), Response::Terminals { terminals }
+        if terminals.len() == 1 && terminals[0].title == "renamed"
+            && terminals[0].user_title.as_deref() == Some("renamed"))
     );
     assert!(matches!(
         daemon.request(Request::Rename {
@@ -409,7 +408,7 @@ fn handoff_preserves_daemon_and_terminal_and_shutdown_overrides_it() {
         if instance_id == daemon.registration.instance_id && pid == daemon.child.id())
     );
     assert!(
-        matches!(daemon.request(Request::List { mode: ProcessMode::Pty }), Response::Processes { processes: terminals }
+        matches!(daemon.request(Request::List), Response::Terminals { terminals }
         if terminals.len() == 1 && terminals[0].id == terminal.id && terminals[0].pid == terminal.pid)
     );
     assert!(matches!(
@@ -536,182 +535,4 @@ fn shutdown_keeps_a_replaced_socket() {
     assert!(daemon.registration.socket.exists());
     drop(replacement);
     std::fs::remove_file(&daemon.registration.socket).unwrap();
-}
-
-#[test]
-fn stop_signals_stop_terminals_and_clean_up() {
-    for signal in [libc::SIGTERM, libc::SIGINT] {
-        let mut daemon = Daemon::start();
-        let (_owner, response) = daemon.own(None);
-        assert!(matches!(response, Response::Owned));
-        let terminal = daemon.terminal("exec sleep 1000");
-
-        // The daemon blocks these signals on its own threads; its children must not
-        // inherit that mask, so a terminal's process still dies from the signal.
-        let probe = daemon.terminal("exec sleep 1000");
-        // SAFETY: the probe PID belongs to this test's live terminal.
-        assert_eq!(unsafe { libc::kill(probe.pid.unwrap() as i32, signal) }, 0);
-        let deadline = Instant::now() + Duration::from_secs(3);
-        loop {
-            let Response::Processes {
-                processes: terminals,
-            } = daemon.request(Request::List {
-                mode: ProcessMode::Pty,
-            })
-            else {
-                panic!("list failed");
-            };
-            let exited = terminals.iter().any(|value| {
-                value.id == probe.id
-                    && !matches!(
-                        value.lifecycle,
-                        bellucode_pty::service::TerminalLifecycle::Running
-                    )
-            });
-            if exited {
-                break;
-            }
-            assert!(Instant::now() < deadline, "probe ignored signal {signal}");
-            thread::sleep(Duration::from_millis(10));
-        }
-
-        // SAFETY: the PID belongs to the daemon this test spawned.
-        assert_eq!(unsafe { libc::kill(daemon.child.id() as i32, signal) }, 0);
-        daemon.wait();
-        assert_terminal_stopped(&terminal);
-    }
-}
-
-#[test]
-fn pipe_processes_survive_handoff_and_stay_out_of_pty_lists() {
-    let mut daemon = Daemon::start();
-    let (owner, response) = daemon.own(None);
-    assert!(matches!(response, Response::Owned));
-    let terminal = daemon.terminal("exec cat");
-    let output_file = daemon.root.join("pipe.out");
-    let Response::Created { process } = daemon.request(Request::CreatePipe {
-        program: "/bin/sh".into(),
-        args: vec![
-            "-c".into(),
-            "echo before; sleep 1; echo after; exit 4".into(),
-        ],
-        cwd: daemon.directory.clone(),
-        env: Default::default(),
-        group_id: "ownership".into(),
-        output_path: output_file.clone(),
-        metadata: Default::default(),
-    }) else {
-        panic!("create pipe");
-    };
-    assert_eq!(process.mode, ProcessMode::Pipe);
-    let ids = |mode| match daemon.request(Request::List { mode }) {
-        Response::Processes { processes } => processes
-            .into_iter()
-            .map(|process| process.id)
-            .collect::<Vec<_>>(),
-        response => panic!("list: {response:?}"),
-    };
-    assert_eq!(ids(ProcessMode::Pty), vec![terminal.id]);
-    assert_eq!(ids(ProcessMode::Pipe), vec![process.id]);
-    assert!(matches!(
-        daemon.request(Request::Snapshot { id: process.id }),
-        Response::Error { message } if message.contains("pipe process")
-    ));
-
-    // Restart handoff: the old owner goes away while the process runs.
-    let mut old = owner;
-    let Response::Handoff { ticket, .. } = daemon.send(&mut old, Request::PrepareHandoff) else {
-        panic!("handoff");
-    };
-    let (successor, response) = daemon.own(Some(ticket));
-    assert!(matches!(response, Response::Owned));
-    drop(old);
-
-    let mut wait = daemon.connect();
-    wait.set_read_timeout(Some(Duration::from_secs(10)))
-        .unwrap();
-    let Response::Exited {
-        exit_code,
-        output_lines,
-        final_offset,
-        ..
-    } = daemon.send(&mut wait, Request::Wait { id: process.id })
-    else {
-        panic!("wait");
-    };
-    assert_eq!(exit_code, Some(4));
-    assert_eq!((output_lines, final_offset), (Some(2), 13));
-    assert_eq!(
-        std::fs::read_to_string(&output_file).unwrap(),
-        "before\nafter\n"
-    );
-    assert!(matches!(
-        daemon.request(Request::Terminate { id: process.id }),
-        Response::Ok
-    ));
-    drop(wait);
-    drop(successor);
-    daemon.wait();
-    assert_terminal_stopped(&terminal);
-}
-
-#[test]
-fn pipe_processes_do_not_inherit_the_daemons_blocked_signals() {
-    use bellucode_pty::service::TerminalLifecycle;
-
-    let mut daemon = Daemon::start();
-    let (_owner, response) = daemon.own(None);
-    assert!(matches!(response, Response::Owned));
-    for (signal, name) in [(libc::SIGTERM, "SIGTERM"), (libc::SIGINT, "SIGINT")] {
-        let Response::Created { process } = daemon.request(Request::CreatePipe {
-            program: "/bin/sh".into(),
-            args: vec!["-c".into(), "exec sleep 1000".into()],
-            cwd: daemon.directory.clone(),
-            env: Default::default(),
-            group_id: "ownership".into(),
-            output_path: daemon.root.join(format!("{name}.out")),
-            metadata: Default::default(),
-        }) else {
-            panic!("create pipe");
-        };
-        // SAFETY: the PID belongs to this test's pipe process.
-        assert_eq!(
-            unsafe { libc::kill(process.pid.unwrap() as i32, signal) },
-            0
-        );
-        let deadline = Instant::now() + Duration::from_secs(5);
-        loop {
-            let Response::Processes {
-                processes: terminals,
-            } = daemon.request(Request::List {
-                mode: ProcessMode::Pipe,
-            })
-            else {
-                panic!("list failed");
-            };
-            let lifecycle = terminals
-                .into_iter()
-                .find(|value| value.id == process.id)
-                .unwrap()
-                .lifecycle;
-            if lifecycle != TerminalLifecycle::Running {
-                assert_eq!(
-                    lifecycle,
-                    TerminalLifecycle::Exited {
-                        exit_code: None,
-                        signal: Some(name.into()),
-                    }
-                );
-                break;
-            }
-            assert!(Instant::now() < deadline, "pipe process ignored {name}");
-            thread::sleep(Duration::from_millis(10));
-        }
-        assert!(matches!(
-            daemon.request(Request::Terminate { id: process.id }),
-            Response::Ok
-        ));
-    }
-    assert!(matches!(daemon.request(Request::Shutdown), Response::Ok));
-    daemon.wait();
 }

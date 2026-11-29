@@ -10,8 +10,8 @@ const suffix = [process.platform, arch, libc].filter(Boolean).join("-")
 export const binaryPath =
   supported && arch
     ? path.join(
-        path.dirname(require.resolve(`@bellucode/pty-${suffix}/package.json`)),
+        path.dirname(require.resolve(`@bellucode/terminal-${suffix}/package.json`)),
         "bin",
-        process.platform === "win32" ? "bellucode-pty.exe" : "bellucode-pty",
+        process.platform === "win32" ? "bellucode-terminal.exe" : "bellucode-terminal",
       )
     : undefined

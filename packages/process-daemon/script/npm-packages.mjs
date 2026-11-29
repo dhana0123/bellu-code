@@ -26,14 +26,14 @@ await mkdir(output, { recursive: true })
 
 for (const target of targets) {
   const suffix = [target.platform, target.arch, target.suffix].filter(Boolean).join("-")
-  const name = `@bellucode/pty-${suffix}`
-  const directory = path.join(output, `bellucode-pty-${suffix}`)
-  const archive = path.join(dist, `bellucode-pty-${manifest.version}-${target.target}.tar.gz`)
-  const binary = target.platform === "win32" ? "bellucode-pty.exe" : "bellucode-pty"
-  const temporary = await mkdtemp(path.join(os.tmpdir(), "bellucode-pty-npm-"))
+  const name = `@bellucode/terminal-${suffix}`
+  const directory = path.join(output, `bellucode-terminal-${suffix}`)
+  const archive = path.join(dist, `bellucode-terminal-${manifest.version}-${target.target}.tar.gz`)
+  const binary = target.platform === "win32" ? "bellucode-terminal.exe" : "bellucode-terminal"
+  const temporary = await mkdtemp(path.join(os.tmpdir(), "bellucode-terminal-npm-"))
   try {
     execFileSync("tar", ["-xzf", archive, "-C", temporary])
-    const executable = path.join(temporary, `bellucode-pty-${manifest.version}-${target.target}`, binary)
+    const executable = path.join(temporary, `bellucode-terminal-${manifest.version}-${target.target}`, binary)
     await mkdir(path.join(directory, "bin"), { recursive: true })
     await copyFile(executable, path.join(directory, "bin", binary))
     await copyFile(path.join(root, "LICENSE"), path.join(directory, "LICENSE"))
@@ -63,7 +63,7 @@ for (const target of targets) {
   console.log(name)
 }
 
-const dispatcher = path.join(output, "bellucode-pty")
+const dispatcher = path.join(output, "bellucode-terminal")
 await cp(path.join(root, "npm"), dispatcher, { recursive: true })
 await copyFile(path.join(root, "LICENSE"), path.join(dispatcher, "LICENSE"))
 console.log(manifest.name)

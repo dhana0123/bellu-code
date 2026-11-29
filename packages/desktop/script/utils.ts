@@ -169,5 +169,6 @@ async function prepareCli(dest: string) {
 export function windowsify(path: string) {
   if (path.endsWith(".exe")) return path
 
-  return `${path}${process.platform === "win32" ? ".exe" : ""}`
+  // Follow the build target (BELLUCODE_TARGET), not the host, so Windows cross-builds get .exe names.
+  return `${path}${getCurrentCli().os === "win32" ? ".exe" : ""}`
 }

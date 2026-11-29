@@ -128,7 +128,7 @@ impl Wake {
                 Ok(_) => return,
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => return,
                 Err(error) => {
-                    eprintln!("bellucode-pty wake failed: {error}");
+                    eprintln!("bellucode-terminal wake failed: {error}");
                     return;
                 }
             }
@@ -146,7 +146,7 @@ impl Wake {
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => return woken,
                 Err(error) => {
-                    eprintln!("bellucode-pty wake drain failed: {error}");
+                    eprintln!("bellucode-terminal wake drain failed: {error}");
                     return woken;
                 }
             }
@@ -391,11 +391,7 @@ mod tests {
                 &mut server,
                 &Response::Exited {
                     exit_code: Some(0),
-                    signal: None,
                     final_offset: 123,
-                    output_lines: None,
-                    output_error: None,
-                    exited_at: 1,
                 },
             )
             .unwrap();
@@ -405,11 +401,7 @@ mod tests {
             read_frame(&mut client).unwrap(),
             Response::Exited {
                 exit_code: Some(0),
-                signal: None,
                 final_offset: 123,
-                output_lines: None,
-                output_error: None,
-                exited_at: 1,
             }
         ));
         assert_eq!(client.read(&mut [0]).unwrap(), 0);

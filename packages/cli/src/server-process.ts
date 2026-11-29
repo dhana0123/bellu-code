@@ -46,8 +46,8 @@ export const run = Effect.fnUntraced(function* (options: Options) {
 })
 
 const processEffect = Effect.fnUntraced(function* (options: Options) {
-  const inherited = process.env.BELLUCODE_PTY_HANDOFF
-  delete process.env.BELLUCODE_PTY_HANDOFF
+  const inherited = process.env.BELLUCODE_TERMINAL_HANDOFF
+  delete process.env.BELLUCODE_TERMINAL_HANDOFF
   const handoff =
     inherited === undefined
       ? undefined

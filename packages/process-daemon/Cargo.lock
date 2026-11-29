@@ -183,8 +183,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "bellucode-pty"
-version = "0.5.0"
+name = "bellucode-terminal"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64",

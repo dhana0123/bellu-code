@@ -170,7 +170,7 @@ const makeLayer = (options: Options = {}) =>
         input: Parameters<Interface["create"]>[1],
       ) {
         const cwd = path.resolve(input.cwd ?? "/")
-        // bellucode-pty's PTY library silently falls back to $HOME when the cwd is not a directory.
+        // bellucode-terminal's PTY library silently falls back to $HOME when the cwd is not a directory.
         const directory = yield* Effect.promise(() =>
           stat(cwd).then(
             (info) => info.isDirectory(),
@@ -413,7 +413,7 @@ const optionalRequest = (daemon: DaemonTransport, value: object) =>
   daemon.requestIfRunning(value).pipe(Effect.mapError(unavailable))
 
 const unexpected = (response: WireResponse) =>
-  Effect.fail(new UnavailableError({ message: `unexpected bellucode-pty response: ${response.type}` }))
+  Effect.fail(new UnavailableError({ message: `unexpected bellucode-terminal response: ${response.type}` }))
 
 const unavailable = (error: unknown) =>
   new UnavailableError({ message: error instanceof Error ? error.message : String(error) })
