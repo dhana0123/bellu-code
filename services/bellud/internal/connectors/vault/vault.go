@@ -34,6 +34,8 @@ type OwnerKind string
 const (
 	OwnerConnection OwnerKind = "connection"
 	OwnerAuthConfig OwnerKind = "authconfig"
+	// OwnerSetting holds one daemon setting secret (for example cve/bskg_api_key).
+	OwnerSetting OwnerKind = "setting"
 )
 
 // Limits and file names.

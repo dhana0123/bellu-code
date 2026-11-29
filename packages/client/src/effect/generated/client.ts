@@ -347,6 +347,10 @@ import type {
   ExperimentalFindingsGetOutput,
   ExperimentalFindingsSetStatusInput,
   ExperimentalFindingsSetStatusOutput,
+  ExperimentalFindingsConfirmInput,
+  ExperimentalFindingsConfirmOutput,
+  ExperimentalFindingsDismissInput,
+  ExperimentalFindingsDismissOutput,
   ExperimentalScansEnqueueInput,
   ExperimentalScansEnqueueOutput,
   ExperimentalScansListInput,
@@ -370,6 +374,8 @@ import type {
   ExperimentalCveStatusOutput,
   ExperimentalCveSetModeInput,
   ExperimentalCveSetModeOutput,
+  ExperimentalCveRegisterKeyOutput,
+  ExperimentalCveRemoveKeyOutput,
   ExperimentalCveGetInput,
   ExperimentalCveGetOutput,
   ExperimentalIdentityPathsInput,
@@ -2230,6 +2236,7 @@ const EndpointExperimentalFindingsList =
           severity: input?.["severity"],
           status: input?.["status"],
           type: input?.["type"],
+          verification_state: input?.["verification_state"],
           asset: input?.["asset"],
           source: input?.["source"],
           from: input?.["from"],
@@ -2255,10 +2262,24 @@ const EndpointExperimentalFindingsSetStatus =
       }).pipe(Effect.mapError(mapClientError)),
     )
 
+const EndpointExperimentalFindingsConfirm =
+  (raw: RawClient["server.findings"]) => (input: ExperimentalFindingsConfirmInput) =>
+    preserveEffect<ExperimentalFindingsConfirmOutput>()(
+      raw["confirm"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalFindingsDismiss =
+  (raw: RawClient["server.findings"]) => (input: ExperimentalFindingsDismissInput) =>
+    preserveEffect<ExperimentalFindingsDismissOutput>()(
+      raw["dismiss"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
 const adaptGroupExperimentalFindings = (raw: RawClient["server.findings"]) => ({
   list: EndpointExperimentalFindingsList(raw),
   get: EndpointExperimentalFindingsGet(raw),
   setStatus: EndpointExperimentalFindingsSetStatus(raw),
+  confirm: EndpointExperimentalFindingsConfirm(raw),
+  dismiss: EndpointExperimentalFindingsDismiss(raw),
 })
 
 const EndpointExperimentalScansEnqueue = (raw: RawClient["server.scans"]) => (input: ExperimentalScansEnqueueInput) =>
@@ -2369,6 +2390,12 @@ const EndpointExperimentalCveSetMode = (raw: RawClient["server.cve"]) => (input:
     raw["setMode"]({ payload: { mode: input["mode"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointExperimentalCveRegisterKey = (raw: RawClient["server.cve"]) => () =>
+  preserveEffect<ExperimentalCveRegisterKeyOutput>()(raw["registerKey"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalCveRemoveKey = (raw: RawClient["server.cve"]) => () =>
+  preserveEffect<ExperimentalCveRemoveKeyOutput>()(raw["removeKey"]({}).pipe(Effect.mapError(mapClientError)))
+
 const EndpointExperimentalCveGet = (raw: RawClient["server.cve"]) => (input: ExperimentalCveGetInput) =>
   preserveEffect<ExperimentalCveGetOutput>()(
     raw["get"]({ params: { id: input["id"] }, query: { mode: input["mode"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2379,6 +2406,8 @@ const adaptGroupExperimentalCve = (raw: RawClient["server.cve"]) => ({
   graph: EndpointExperimentalCveGraph(raw),
   status: EndpointExperimentalCveStatus(raw),
   setMode: EndpointExperimentalCveSetMode(raw),
+  registerKey: EndpointExperimentalCveRegisterKey(raw),
+  removeKey: EndpointExperimentalCveRemoveKey(raw),
   get: EndpointExperimentalCveGet(raw),
 })
 
@@ -3016,6 +3045,10 @@ const adaptClient = (raw: RawClient) => {
       get: client.experimental.findings.get,
       /** @deprecated Use `client.experimental.findings.setStatus`. Removed in the next minor. */
       setStatus: client.experimental.findings.setStatus,
+      /** @deprecated Use `client.experimental.findings.confirm`. Removed in the next minor. */
+      confirm: client.experimental.findings.confirm,
+      /** @deprecated Use `client.experimental.findings.dismiss`. Removed in the next minor. */
+      dismiss: client.experimental.findings.dismiss,
     },
     /** @deprecated Use `client.experimental.scans`. Removed in the next minor. */
     scans: {
@@ -3051,6 +3084,10 @@ const adaptClient = (raw: RawClient) => {
       status: client.experimental.cve.status,
       /** @deprecated Use `client.experimental.cve.setMode`. Removed in the next minor. */
       setMode: client.experimental.cve.setMode,
+      /** @deprecated Use `client.experimental.cve.registerKey`. Removed in the next minor. */
+      registerKey: client.experimental.cve.registerKey,
+      /** @deprecated Use `client.experimental.cve.removeKey`. Removed in the next minor. */
+      removeKey: client.experimental.cve.removeKey,
       /** @deprecated Use `client.experimental.cve.get`. Removed in the next minor. */
       get: client.experimental.cve.get,
     },

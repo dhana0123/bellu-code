@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"sync"
 
+	apiscans "github.com/bellu/bellucode/services/bellud/internal/api/scans"
+	"github.com/bellu/bellucode/services/bellud/internal/bskg"
+	"github.com/bellu/bellucode/services/bellud/internal/bskgkey"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors"
 	"github.com/bellu/bellucode/services/bellud/internal/config"
 	"github.com/bellu/bellucode/services/bellud/internal/cvesource"
@@ -18,6 +21,7 @@ import (
 	intelstore "github.com/bellu/bellucode/services/bellud/internal/intel/store"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/aiinv"
+	"github.com/bellu/bellucode/services/bellud/internal/scanners/codescan"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/misconfig"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/sbomstore"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/secretscan"
@@ -50,6 +54,7 @@ type findingsWiring struct {
 	eng      graph.Engine       // set by attachScanners when the graph is ready
 	adapters []scanners.Adapter // registered with mgr by attachScanners
 	cve      *cvesource.DB      // set by attachScanners; serves /api/experimental/cve
+	bskgKeys *bskgkey.Manager   // set by attachScanners when Graph_Mode is configured
 
 	// Posture hooks, set late by openPosture; nil until then.
 	onBatch func(ctx context.Context, b graph.Batch) error
@@ -96,7 +101,7 @@ func openFindings(logger interface{ Println(...any) }, getenv func(string) strin
 			}
 		},
 		SinkFor: func(j scanners.Job) scanners.JobSink {
-			return scanners.FindingsSink{JobSink: w.store.JobSink(ctx, findings.ScanRef{JobID: j.ID}), Ingest: w.ingest(ctx)}
+			return scanners.FindingsSink{JobSink: w.store.JobSink(ctx, findings.ScanRef{JobID: j.ID}), Ingest: w.ingest(ctx), OnResolved: codescan.MarkResolved}
 		},
 	})
 	if err == nil {
@@ -134,6 +139,20 @@ func (w *findingsWiring) scannerList() []scanners.Adapter {
 	return append([]scanners.Adapter(nil), w.adapters...)
 }
 
+// codeStatus reports the code scanner health. Bellud has no LLM client yet, so
+// the provider is reported as not configured. It returns false when the code
+// scanner is not registered.
+func (w *findingsWiring) codeStatus(ctx context.Context) (apiscans.CodeStatus, bool) {
+	for _, a := range w.scannerList() {
+		if ca, ok := a.(*codescan.Adapter); ok {
+			st := ca.Status(ctx, false)
+			return apiscans.CodeStatus{BinaryFound: st.BinaryFound, Version: st.Version,
+				VerifierEnabled: st.VerifierEnabled, ProviderConfigured: st.ProviderConfigured}, true
+		}
+	}
+	return apiscans.CodeStatus{}, false
+}
+
 // attachScanners registers the syft, vulnmatch, misconfig and secretscan adapters when security_scanners
 // is on, and gives job sinks the graph ingest when the engine is ready. The
 // CVE_Source reads the intel store (nil is fine: lookups then report a gap);
@@ -147,13 +166,21 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 		is = intel.store
 	}
 	opts := cvesource.Options{Store: is, Audit: w.db}
+	var (
+		bskgMgr *bskgkey.Manager
+		srcRef  *cvesource.DB
+	)
 	if config.FeatureEnabled(getenv, cveGraphFlag, graph.IsRelease()) {
-		// TODO: set config.VaultLookup to the connectors vault (entry cve/bskg_api_key)
-		// once the connectors service is open before this point; the env var
-		// BELLUCODE_CVE_BSKG_API_KEY works meanwhile.
 		if cc, cerr := config.LoadCVE(lookup); cerr != nil {
 			logger.Println("warning: cve graph mode unavailable:", cerr)
 		} else {
+			// The key manager owns the BSKG key: environment key, vault entry
+			// cve/bskg_api_key, or a self-service registration (see finishBSKGKey).
+			bskgMgr = bskgkey.New(cc, func(c *bskg.Client) {
+				if srcRef != nil {
+					srcRef.SetBSKG(c)
+				}
+			})
 			opts.Mode, opts.GraphCacheTTL, opts.StaleLimit, opts.BSKG = cc.Mode, cc.GraphCacheTTL, cc.StaleLimit, cvesource.NewBSKGClient(cc)
 		}
 	}
@@ -188,10 +215,18 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 	}
 	cfgDir, _ := config.ConfigDir()
 	ai := aiinv.New(filepath.Join(cfgDir, "ai-signatures.d"))
-	w.adapters = []scanners.Adapter{sy, vm, mc, ss, ai}
+	adapters := []scanners.Adapter{sy, vm, mc, ss, ai}
+	if csOpts, cerr := codescan.LoadOptions(lookup, slog.Default()); cerr != nil {
+		logger.Println("warning: code scanner unavailable:", cerr)
+	} else {
+		adapters = append(adapters, codescan.NewAdapter(csOpts, slog.Default()))
+	}
+	w.adapters = adapters
 	w.cve = src
+	srcRef = src
+	w.bskgKeys = bskgMgr
 	w.mu.Unlock()
-	w.mgr.Register(sy, vm, mc, ss, ai)
+	w.mgr.Register(adapters...)
 }
 
 // mcpExtras returns the read-only security MCP tools, or nil without wiring.

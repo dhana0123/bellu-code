@@ -1,5 +1,6 @@
 # kind|type|finding_type <TAB> name <TAB> overview category. Regenerate: go test ./internal/graph/schema -run TestOverviewMappingGolden -update
 finding_type	ai_risk	ai_security
+finding_type	code_vulnerability	code_and_dependencies
 finding_type	data_exposure	data_security
 finding_type	identity_risk	identity
 finding_type	license	vulnerabilities

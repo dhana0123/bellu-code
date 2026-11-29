@@ -5,10 +5,14 @@ import "strings"
 // severityTable is the documented (scanner, raw) mapping (Requirement 3.13).
 // Scanner and raw keys are lower case; MapSeverity folds case before lookup.
 var severityTable = map[string]map[string]Severity{
-	"grype":  grypeScale,
-	"osv":    grypeScale,
-	"cvss":   grypeScale,
-	"trivy":  {"critical": SevCritical, "high": SevHigh, "medium": SevMedium, "low": SevLow, "unknown": SevInfo},
+	"grype": grypeScale,
+	"osv":   grypeScale,
+	"cvss":  grypeScale,
+	"trivy": {"critical": SevCritical, "high": SevHigh, "medium": SevMedium, "low": SevLow, "unknown": SevInfo},
+	"foxguard": {
+		"critical": SevCritical, "high": SevHigh, "medium": SevMedium, "low": SevLow, "info": SevInfo,
+		"error": SevHigh, "warning": SevMedium, "note": SevLow, "none": SevInfo,
+	},
 	"rego":   metadataScale,
 	"sensor": metadataScale,
 }

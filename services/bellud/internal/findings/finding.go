@@ -15,15 +15,16 @@ import (
 type Type string
 
 const (
-	TypeVulnerability    Type = "vulnerability"
-	TypeMisconfiguration Type = "misconfiguration"
-	TypeSecret           Type = "secret"
-	TypeLicense          Type = "license"
-	TypeMalware          Type = "malware"
-	TypeRuntimeThreat    Type = "runtime_threat"
-	TypeAIRisk           Type = "ai_risk"
-	TypeDataExposure     Type = "data_exposure"
-	TypeIdentityRisk     Type = "identity_risk"
+	TypeVulnerability     Type = "vulnerability"
+	TypeMisconfiguration  Type = "misconfiguration"
+	TypeSecret            Type = "secret"
+	TypeLicense           Type = "license"
+	TypeMalware           Type = "malware"
+	TypeRuntimeThreat     Type = "runtime_threat"
+	TypeAIRisk            Type = "ai_risk"
+	TypeDataExposure      Type = "data_exposure"
+	TypeIdentityRisk      Type = "identity_risk"
+	TypeCodeVulnerability Type = "code_vulnerability"
 )
 
 // Status is the lifecycle state of a Finding.

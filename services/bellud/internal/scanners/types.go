@@ -6,6 +6,7 @@ package scanners
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/bellu/bellucode/services/bellud/internal/findings"
@@ -23,6 +24,7 @@ const (
 	KindPosture            Kind = "posture"
 	KindDataClassification Kind = "data_classification"
 	KindAIInventory        Kind = "ai_inventory"
+	KindCode               Kind = "code"
 )
 
 // TargetType is the kind of thing a scan runs against.
@@ -133,6 +135,53 @@ type Job struct {
 	ContentDigest   string
 	ScannerVersions map[string]string
 	Duration        *time.Duration // recorded for every job that ran, even past a time target (22.9)
+	// Code scan stats (Requirement 12.9); zero for other kinds.
+	CostUSD         float64
+	Reviewed        int
+	Unverified      int
+	FoxguardVersion string
+}
+
+// JobStats carries the code scan stats from an adapter to the job record. The
+// manager puts one in the job context; the adapter reads it with JobStatsFrom.
+type JobStats struct {
+	mu              sync.Mutex
+	CostUSD         float64
+	Reviewed        int
+	Unverified      int
+	FoxguardVersion string
+}
+
+// Set records the stats.
+func (s *JobStats) Set(cost float64, reviewed, unverified int, foxguardVersion string) {
+	s.mu.Lock()
+	s.CostUSD, s.Reviewed, s.Unverified = cost, reviewed, unverified
+	if foxguardVersion != "" {
+		s.FoxguardVersion = foxguardVersion
+	}
+	s.mu.Unlock()
+}
+
+// Snapshot returns the recorded stats.
+func (s *JobStats) Snapshot() (cost float64, reviewed, unverified int, foxguardVersion string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.CostUSD, s.Reviewed, s.Unverified, s.FoxguardVersion
+}
+
+type jobStatsKey struct{}
+
+// WithJobStats returns ctx carrying s.
+func WithJobStats(ctx context.Context, s *JobStats) context.Context {
+	return context.WithValue(ctx, jobStatsKey{}, s)
+}
+
+// JobStatsFrom returns the job stats in ctx, or a throwaway value when absent.
+func JobStatsFrom(ctx context.Context) *JobStats {
+	if s, ok := ctx.Value(jobStatsKey{}).(*JobStats); ok {
+		return s
+	}
+	return &JobStats{}
 }
 
 // JobQuery filters List. Zero values mean no filter; Limit 0 means 100.

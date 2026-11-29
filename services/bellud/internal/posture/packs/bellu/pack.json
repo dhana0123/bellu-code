@@ -88,6 +88,20 @@
       "rego": "toxic_secret_reachable.rego"
     },
     {
+      "id": "toxic_code_vuln_exposed",
+      "title": "Code vulnerability in a repository with a vulnerable dependency or an internet-exposed deployment",
+      "description": "A high or critical open code vulnerability finding affects a repository that declares a vulnerable dependency or is deployed as an internet-exposed workload. Findings the AI check rejected are still evaluated at their mapped severity.",
+      "severity": "high",
+      "category": "vulnerabilities",
+      "applies_to": [
+        "finding"
+      ],
+      "remediation": "Fix the flagged code, update the vulnerable dependency, or remove the workload's internet exposure.",
+      "benchmarks": [],
+      "kind": "toxic_combination",
+      "rego": "toxic_code_vuln_exposed.rego"
+    },
+    {
       "id": "toxic_k8s_privileged_admin",
       "title": "Privileged pod bound to cluster-admin",
       "description": "A Kubernetes pod with a privileged container runs under a service account bound to cluster-admin. Matches once Kubernetes entities exist (Phase 7).",

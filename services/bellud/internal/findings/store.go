@@ -92,6 +92,9 @@ type ListQuery struct {
 	Severities []Severity
 	Types      []Type
 	Categories []schema.OverviewCategory
+	// VerificationStates filters code findings by Details.verification_state.
+	// An undefined value is rejected with an InvalidError and no results.
+	VerificationStates []string
 	// AssetID and Source are single-value filters; AssetIDs and Sources
 	// match any of several values. Both forms combine as OR.
 	AssetID  string
@@ -247,12 +250,12 @@ func (s *Store) upsert(ctx context.Context, tx *sql.Tx, scan ScanRef, f Finding,
 	}
 
 	var prev Status
-	var title, category, asset string
+	var title, category, asset, oldBody string
 	var sev Severity
 	var occ int
 	err = tx.QueryRowContext(ctx,
-		`SELECT status, title, category, asset_id, severity, occurrences FROM finding WHERE workspace_id=? AND id=?`,
-		s.ws, f.ID).Scan(&prev, &title, &category, &asset, &sev, &occ)
+		`SELECT status, title, category, asset_id, severity, occurrences, body FROM finding WHERE workspace_id=? AND id=?`,
+		s.ws, f.ID).Scan(&prev, &title, &category, &asset, &sev, &occ, &oldBody)
 	if errors.Is(err, sql.ErrNoRows) {
 		occ = max(1, f.Occurrences)
 		initial := StatusOpen
@@ -297,6 +300,7 @@ func (s *Store) upsert(ctx context.Context, tx *sql.Tx, scan ScanRef, f Finding,
 	if prev == StatusResolved {
 		next = StatusOpen
 	}
+	body = carryHumanDecision(oldBody, body)
 	if f.Type == TypeRuntimeThreat {
 		occ += max(1, f.Occurrences)
 	}
@@ -376,7 +380,7 @@ func validate(f Finding) error {
 func validType(t Type) bool {
 	switch t {
 	case TypeVulnerability, TypeMisconfiguration, TypeSecret, TypeLicense, TypeMalware,
-		TypeRuntimeThreat, TypeAIRisk, TypeDataExposure, TypeIdentityRisk:
+		TypeRuntimeThreat, TypeAIRisk, TypeDataExposure, TypeIdentityRisk, TypeCodeVulnerability:
 		return true
 	}
 	return false
@@ -394,28 +398,35 @@ func validSeverity(v Severity) bool {
 // whose id is not in seen. The caller invokes it only after a successful,
 // uncancelled scan (3.6, 3.7). Each chunk of up to MaxBatch rows is one transaction.
 func (s *Store) ResolveMissing(ctx context.Context, scan ScanRef, asset, source string, seen map[string]struct{}) (int, error) {
+	n, _, err := s.ResolveMissingIDs(ctx, scan, asset, source, seen)
+	return n, err
+}
+
+// ResolveMissingIDs is ResolveMissing that also returns the ids it resolved.
+func (s *Store) ResolveMissingIDs(ctx context.Context, scan ScanRef, asset, source string, seen map[string]struct{}) (int, []string, error) {
+	var resolvedIDs []string
 	rows, err := s.db.DB().QueryContext(ctx,
 		`SELECT id FROM finding WHERE workspace_id=? AND asset_id=? AND source=? AND status IN ('open','in_progress')`,
 		s.ws, asset, source)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	var missing []string
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
-			return 0, err
+			return 0, nil, err
 		}
 		if _, ok := seen[id]; !ok {
 			missing = append(missing, id)
 		}
 	}
 	if err := rows.Close(); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	if err := rows.Err(); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 
 	at := scan.CompletedAt
@@ -460,12 +471,15 @@ func (s *Store) ResolveMissing(ctx context.Context, scan ScanRef, asset, source 
 			return nil
 		})
 		if err != nil {
-			return total, err
+			return total, resolvedIDs, err
 		}
 		total += n
+		for _, c := range changes {
+			resolvedIDs = append(resolvedIDs, c.ID)
+		}
 		s.publish(changes)
 	}
-	return total, nil
+	return total, resolvedIDs, nil
 }
 
 func currentStatus(ctx context.Context, tx *sql.Tx, ws, id string) (Status, bool, error) {

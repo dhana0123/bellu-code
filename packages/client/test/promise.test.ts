@@ -210,6 +210,8 @@ test("nests a method under client.experimental exactly when its route is experim
     "cve.get",
     "cve.graph",
     "cve.lookup",
+    "cve.registerKey",
+    "cve.removeKey",
     "cve.setMode",
     "cve.status",
     "data.store",

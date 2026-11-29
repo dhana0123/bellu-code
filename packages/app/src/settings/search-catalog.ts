@@ -245,6 +245,11 @@ export const serverSettings: Entry<SettingsServerTab | "servers">[] = [
   { tab: "models", label: "settings.models.title", keywords: "model picker visibility" },
   { tab: "extensions", label: "settings.tab.extensions" },
   {
+    tab: "security-graph",
+    label: "settings.tab.securityGraph",
+    keywords: "bskg cve vulnerability knowledge graph api key connect security",
+  },
+  {
     tab: "extensions",
     subtab: "mcps",
     label: "settings.extensions.tab.mcps",

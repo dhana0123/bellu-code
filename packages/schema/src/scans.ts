@@ -10,6 +10,7 @@ export const Kind = Schema.Literals([
   "posture",
   "data_classification",
   "ai_inventory",
+  "code",
 ]).annotate({ identifier: "Scans.Kind" })
 export type Kind = typeof Kind.Type
 export const TargetType = Schema.Literals(["repository", "image", "host", "cloud_account", "cluster"]).annotate({
@@ -45,6 +46,10 @@ export const Job = Schema.Struct({
   resolved: Schema.Int,
   durationMs: optional(Schema.Int),
   scannerVersions: Schema.Record(Schema.String, Schema.String),
+  costUsd: optional(Schema.Number),
+  reviewedCount: optional(Schema.Int),
+  unverifiedCount: optional(Schema.Int),
+  foxguardVersion: optional(Schema.String),
 }).annotate({ identifier: "Scans.Job" })
 export interface Job extends Schema.Schema.Type<typeof Job> {}
 export const JobPage = Schema.Struct({
@@ -62,10 +67,19 @@ export const Scanner = Schema.Struct({
   lastRun: optional(Job),
 }).annotate({ identifier: "Scans.Scanner" })
 export interface Scanner extends Schema.Schema.Type<typeof Scanner> {}
+export const CodeScannerStatus = Schema.Struct({
+  foxguardBinaryFound: Schema.Boolean,
+  foxguardVersion: Schema.String,
+  verifierEnabled: Schema.Boolean,
+  verifierProviderConfigured: Schema.Boolean,
+}).annotate({ identifier: "Scans.CodeScannerStatus" })
+export interface CodeScannerStatus extends Schema.Schema.Type<typeof CodeScannerStatus> {}
 export const ScannerPage = Schema.Struct({
   items: Schema.Array(Scanner),
   nextCursor: optional(Schema.String),
   truncated: Schema.Boolean,
+  unavailableKinds: optional(Schema.Array(Kind)),
+  codeScanner: optional(CodeScannerStatus),
 }).annotate({ identifier: "Scans.ScannerPage" })
 export interface ScannerPage extends Schema.Schema.Type<typeof ScannerPage> {}
 export const EnqueueInput = Schema.Struct({

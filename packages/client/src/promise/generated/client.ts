@@ -349,6 +349,10 @@ import type {
   ExperimentalFindingsGetOutput,
   ExperimentalFindingsSetStatusInput,
   ExperimentalFindingsSetStatusOutput,
+  ExperimentalFindingsConfirmInput,
+  ExperimentalFindingsConfirmOutput,
+  ExperimentalFindingsDismissInput,
+  ExperimentalFindingsDismissOutput,
   ExperimentalScansEnqueueInput,
   ExperimentalScansEnqueueOutput,
   ExperimentalScansListInput,
@@ -372,6 +376,8 @@ import type {
   ExperimentalCveStatusOutput,
   ExperimentalCveSetModeInput,
   ExperimentalCveSetModeOutput,
+  ExperimentalCveRegisterKeyOutput,
+  ExperimentalCveRemoveKeyOutput,
   ExperimentalCveGetInput,
   ExperimentalCveGetOutput,
   ExperimentalIdentityPathsInput,
@@ -2386,6 +2392,7 @@ export function make(options: ClientOptions) {
                 severity: input?.["severity"],
                 status: input?.["status"],
                 type: input?.["type"],
+                verification_state: input?.["verification_state"],
                 asset: input?.["asset"],
                 source: input?.["source"],
                 from: input?.["from"],
@@ -2417,6 +2424,28 @@ export function make(options: ClientOptions) {
               method: "POST",
               path: `/api/experimental/findings/${encodeURIComponent(input.id)}/status`,
               body: { status: input["status"], reason: input["reason"], until: input["until"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        confirm: (input: ExperimentalFindingsConfirmInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalFindingsConfirmOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/findings/${encodeURIComponent(input.id)}/confirm`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        dismiss: (input: ExperimentalFindingsDismissInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalFindingsDismissOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/findings/${encodeURIComponent(input.id)}/dismiss`,
               successStatus: 200,
               declaredStatuses: [400, 401, 404, 409, 500],
               empty: false,
@@ -2592,6 +2621,28 @@ export function make(options: ClientOptions) {
               method: "PUT",
               path: `/api/experimental/cve/mode`,
               body: { mode: input["mode"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        registerKey: (requestOptions?: RequestOptions) =>
+          request<ExperimentalCveRegisterKeyOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/cve/bskg/key`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        removeKey: (requestOptions?: RequestOptions) =>
+          request<ExperimentalCveRemoveKeyOutput>(
+            {
+              method: "DELETE",
+              path: `/api/experimental/cve/bskg/key`,
               successStatus: 200,
               declaredStatuses: [400, 401, 404, 500],
               empty: false,
@@ -4059,6 +4110,10 @@ export function make(options: ClientOptions) {
       get: client.experimental.findings.get,
       /** @deprecated Use `client.experimental.findings.setStatus`. Removed in the next minor. */
       setStatus: client.experimental.findings.setStatus,
+      /** @deprecated Use `client.experimental.findings.confirm`. Removed in the next minor. */
+      confirm: client.experimental.findings.confirm,
+      /** @deprecated Use `client.experimental.findings.dismiss`. Removed in the next minor. */
+      dismiss: client.experimental.findings.dismiss,
     },
     /** @deprecated Use `client.experimental.scans`. Removed in the next minor. */
     scans: {
@@ -4094,6 +4149,10 @@ export function make(options: ClientOptions) {
       status: client.experimental.cve.status,
       /** @deprecated Use `client.experimental.cve.setMode`. Removed in the next minor. */
       setMode: client.experimental.cve.setMode,
+      /** @deprecated Use `client.experimental.cve.registerKey`. Removed in the next minor. */
+      registerKey: client.experimental.cve.registerKey,
+      /** @deprecated Use `client.experimental.cve.removeKey`. Removed in the next minor. */
+      removeKey: client.experimental.cve.removeKey,
       /** @deprecated Use `client.experimental.cve.get`. Removed in the next minor. */
       get: client.experimental.cve.get,
     },

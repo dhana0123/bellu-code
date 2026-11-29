@@ -85,6 +85,7 @@ func findingTypes() []schema.FindingTypeDeclaration {
 		{Type: "runtime_threat", Overview: schema.OvRuntime},
 		{Type: "ai_risk", Overview: schema.OvAI},
 		{Type: "data_exposure", Overview: schema.OvData},
+		{Type: "code_vulnerability", Overview: schema.OvCode},
 	}
 }
 

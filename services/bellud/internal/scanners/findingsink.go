@@ -21,13 +21,21 @@ var ErrNoGraphIngest = errors.New("scanners: sink has no graph ingest")
 type FindingsSink struct {
 	*findings.JobSink
 	Ingest func(batch.Batch) error
+	// OnResolved, when set, is called after ResolveMissing with the ids it
+	// resolved, so a scanner can mirror the change into the graph. Its error
+	// is not returned: the findings are already resolved.
+	OnResolved func(t Target, k Kind, ids []string, ingest func(batch.Batch) error)
 }
 
 var _ JobSink = FindingsSink{}
 
 // ResolveMissing implements JobSink.
 func (s FindingsSink) ResolveMissing(ctx context.Context, t Target, k Kind) (int, error) {
-	return s.JobSink.ResolveMissing(ctx, t.ID, string(k))
+	n, err := s.JobSink.ResolveMissing(ctx, t.ID, string(k))
+	if err == nil && s.OnResolved != nil && s.Ingest != nil {
+		s.OnResolved(t, k, s.JobSink.ResolvedIDs(), s.Ingest)
+	}
+	return n, err
 }
 
 // Batch implements Sink by calling Ingest.

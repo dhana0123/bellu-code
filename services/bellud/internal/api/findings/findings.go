@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -32,7 +33,7 @@ const maxIDLen = 128
 
 // Spec is the list query contract of GET /findings.
 var Spec = listquery.Spec{
-	Filters:     listquery.AllFilters,
+	Filters:     append(slices.Clone(listquery.AllFilters), listquery.VerificationState),
 	Sorts:       []string{findings.SortLastSeen, findings.SortFirstSeen, findings.SortSeverity, findings.SortRiskScore},
 	DefaultSort: "-" + findings.SortLastSeen,
 }
@@ -50,8 +51,9 @@ func New(store *findings.Store, enabled bool) http.Handler {
 // is off (enabled false) or there is no store, the routes answer 404.
 func Mount(mux *http.ServeMux, store *findings.Store, enabled bool) {
 	list, get, set := "GET "+Prefix, "GET "+Prefix+"/{id}", "POST "+Prefix+"/{id}/status"
+	confirm, dismiss := "POST "+Prefix+"/{id}/confirm", "POST "+Prefix+"/{id}/dismiss"
 	if !enabled || store == nil {
-		for _, p := range []string{list, get, set} {
+		for _, p := range []string{list, get, set, confirm, dismiss} {
 			mux.HandleFunc(p, func(w http.ResponseWriter, _ *http.Request) { notFound(w, "findings are not enabled") })
 		}
 		return
@@ -60,6 +62,8 @@ func Mount(mux *http.ServeMux, store *findings.Store, enabled bool) {
 	mux.HandleFunc(list, h.list)
 	mux.HandleFunc(get, h.get)
 	mux.HandleFunc(set, h.setStatus)
+	mux.HandleFunc(confirm, h.decide(findings.VerificationConfirmed))
+	mux.HandleFunc(dismiss, h.decide(findings.VerificationDismissed))
 }
 
 // ---- wire types ----
@@ -85,6 +89,92 @@ type wireFinding struct {
 	RiskScore       *float64               `json:"riskScore,omitempty"`
 	Unmapped        bool                   `json:"unmappedSeverity,omitempty"`
 	Details         json.RawMessage        `json:"details,omitempty"`
+	// Code finding fields, set only for type code_vulnerability.
+	File              string `json:"file,omitempty"`
+	StartLine         int    `json:"startLine,omitempty"`
+	EndLine           int    `json:"endLine,omitempty"`
+	VerificationState string `json:"verificationState,omitempty"`
+	EvidenceMethod    string `json:"evidenceMethod,omitempty"`
+	// AIAssessment is the labelled model assessment, set on the detail only.
+	AIAssessment *wireAssessment `json:"aiAssessment,omitempty"`
+}
+
+// wireAssessment is the model's assessment, always labelled "AI assessment".
+type wireAssessment struct {
+	Label      string          `json:"label"`
+	Verdict    string          `json:"verdict"`
+	Reason     string          `json:"reason"`
+	Evidence   json.RawMessage `json:"evidence"`
+	Model      string          `json:"model"`
+	ReviewedAt string          `json:"reviewedAt"`
+}
+
+// AILabel labels every model assessment (Requirement 9.10).
+const AILabel = "AI assessment"
+
+// codeDetails is the part of a code finding's Details the API reads.
+type codeDetails struct {
+	EndLine           int    `json:"end_line"`
+	VerificationState string `json:"verification_state"`
+	EvidenceMethod    string `json:"evidence_method"`
+	Assessment        *struct {
+		Verdict        string          `json:"verdict"`
+		Reason         string          `json:"reason"`
+		Evidence       json.RawMessage `json:"evidence"`
+		Model          string          `json:"model"`
+		ReviewedAt     time.Time       `json:"reviewed_at"`
+		EvidenceMethod string          `json:"evidence_method"`
+	} `json:"assessment"`
+}
+
+// CodeFields returns the code finding view shared with the MCP tools:
+// file, start and end line, verification state and evidence method.
+func CodeFields(f findings.Finding) (file string, start, end int, state, method string) {
+	var w wireFinding
+	addCode(&w, f, false)
+	return w.File, w.StartLine, w.EndLine, w.VerificationState, w.EvidenceMethod
+}
+
+// addCode fills the code finding fields. confirmed shows only with a
+// deterministic or human evidence method; otherwise the state falls back to
+// the AI state of the assessment, or unverified (Requirement 9.10).
+func addCode(w *wireFinding, f findings.Finding, detail bool) {
+	var d codeDetails
+	if len(f.Details) > 0 {
+		_ = json.Unmarshal(f.Details, &d)
+	}
+	if len(f.Evidence) > 0 {
+		w.File, w.StartLine = f.Evidence[0].Ref, f.Evidence[0].Line
+	}
+	w.EndLine = d.EndLine
+	method := d.EvidenceMethod
+	if method == "" && d.Assessment != nil {
+		method = d.Assessment.EvidenceMethod
+	}
+	state := d.VerificationState
+	if state == "" {
+		state = findings.VerificationUnverified
+	}
+	if state == findings.VerificationConfirmed && method != "deterministic" && method != findings.EvidenceHuman {
+		state = findings.VerificationUnverified
+		if d.Assessment != nil {
+			switch d.Assessment.Verdict {
+			case "supports":
+				state = findings.VerificationAISupports
+			case "rejects":
+				state = findings.VerificationAIRejects
+			}
+		}
+		method = ""
+	}
+	w.VerificationState, w.EvidenceMethod = state, method
+	if detail && d.Assessment != nil {
+		w.AIAssessment = &wireAssessment{Label: AILabel, Verdict: d.Assessment.Verdict, Reason: d.Assessment.Reason,
+			Evidence: d.Assessment.Evidence, Model: d.Assessment.Model, ReviewedAt: ts(d.Assessment.ReviewedAt)}
+		if len(w.AIAssessment.Evidence) == 0 {
+			w.AIAssessment.Evidence = json.RawMessage("[]")
+		}
+	}
 }
 
 type wireEvent struct {
@@ -115,6 +205,9 @@ func toWire(f findings.Finding) wireFinding {
 	if f.ResolvedAt != nil {
 		w.ResolvedAt = ts(*f.ResolvedAt)
 	}
+	if f.Type == findings.TypeCodeVulnerability {
+		addCode(&w, f, false)
+	}
 	return w
 }
 
@@ -122,6 +215,9 @@ func toDetail(f findings.Finding, events []findings.StatusEvent) wireDetail {
 	d := wireDetail{wireFinding: toWire(f), Events: make([]wireEvent, 0, len(events))}
 	for _, e := range events {
 		d.Events = append(d.Events, wireEvent{Seq: e.Seq, At: ts(e.At), Actor: e.Actor, Prev: string(e.Prev), New: string(e.New), Reason: e.Reason})
+	}
+	if f.Type == findings.TypeCodeVulnerability {
+		addCode(&d.wireFinding, f, true)
 	}
 	return d
 }
@@ -213,6 +309,29 @@ func (h *handler) setStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, toDetail(f, events))
+}
+
+// decide records a Human_Decision (Requirement 9.8). The front door
+// authenticates every findings route and answers an unauthenticated call with
+// an authentication error before this handler runs, leaving the finding unchanged.
+func (h *handler) decide(state string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := idParam(w, r)
+		if !ok {
+			return
+		}
+		user := actorOf(r.Context())
+		if err := h.store.RecordHumanDecision(r.Context(), id, state, findings.Actor{ID: user}); err != nil {
+			fail(w, err)
+			return
+		}
+		f, events, err := h.store.Get(r.Context(), id)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, toDetail(f, events))
+	}
 }
 
 // actorOf is the authenticated local identity, or LocalActor when none is attached.

@@ -179,7 +179,7 @@ func TestToxicPhaseRulesCompile(t *testing.T) {
 			t.Errorf("%s not loaded", id)
 		}
 	}
-	if len(found) != 6 {
-		t.Errorf("want 6 toxic rules, got %v", found)
+	if len(found) != 7 {
+		t.Errorf("want 7 toxic rules, got %v", found)
 	}
 }

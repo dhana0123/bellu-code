@@ -427,6 +427,20 @@
     "stream": false
   },
   {
+    "method": "DELETE",
+    "path": "/api/experimental/cve/bskg/key",
+    "operationId": "experimental.cve.removeKey",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/cve/bskg/key",
+    "operationId": "experimental.cve.registerKey",
+    "group": "experimental",
+    "stream": false
+  },
+  {
     "method": "GET",
     "path": "/api/experimental/cve/graph",
     "operationId": "experimental.cve.graph",
@@ -479,6 +493,20 @@
     "method": "GET",
     "path": "/api/experimental/findings/{id}",
     "operationId": "experimental.findings.get",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/findings/{id}/confirm",
+    "operationId": "experimental.findings.confirm",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/findings/{id}/dismiss",
+    "operationId": "experimental.findings.dismiss",
     "group": "experimental",
     "stream": false
   },

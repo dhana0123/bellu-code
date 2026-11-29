@@ -3600,8 +3600,10 @@ export type ExperimentalFindingsListInput = {
         | "ai_risk"
         | "data_exposure"
         | "identity_risk"
+        | "code_vulnerability"
       >
     | undefined
+  readonly verification_state?: ("unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed") | undefined
   readonly asset?: ReadonlyArray<string> | undefined
   readonly source?: ReadonlyArray<string> | undefined
   readonly from?: string | undefined
@@ -3647,6 +3649,7 @@ export type ExperimentalFindingsListOutput = {
       | "ai_risk"
       | "data_exposure"
       | "identity_risk"
+      | "code_vulnerability"
     readonly severity: "critical" | "high" | "medium" | "low" | "info"
     readonly status: "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
     readonly assetId: string
@@ -3666,6 +3669,21 @@ export type ExperimentalFindingsListOutput = {
     readonly riskScore?: number | undefined
     readonly unmappedSeverity?: boolean | undefined
     readonly details?: Schema.Json | undefined
+    readonly file?: string | undefined
+    readonly startLine?: number | undefined
+    readonly endLine?: number | undefined
+    readonly verificationState?: ("unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed") | undefined
+    readonly evidenceMethod?: string | undefined
+    readonly aiAssessment?:
+      | {
+          readonly label: string
+          readonly verdict: string
+          readonly reason: string
+          readonly evidence: Schema.Json
+          readonly model: string
+          readonly reviewedAt: string
+        }
+      | undefined
   }>
   readonly nextCursor?: string | undefined
   readonly truncated: boolean
@@ -3700,6 +3718,7 @@ export type ExperimentalFindingsGetOutput = {
     | "ai_risk"
     | "data_exposure"
     | "identity_risk"
+    | "code_vulnerability"
   readonly severity: "critical" | "high" | "medium" | "low" | "info"
   readonly status: "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
   readonly assetId: string
@@ -3719,6 +3738,21 @@ export type ExperimentalFindingsGetOutput = {
   readonly riskScore?: number | undefined
   readonly unmappedSeverity?: boolean | undefined
   readonly details?: Schema.Json | undefined
+  readonly file?: string | undefined
+  readonly startLine?: number | undefined
+  readonly endLine?: number | undefined
+  readonly verificationState?: ("unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed") | undefined
+  readonly evidenceMethod?: string | undefined
+  readonly aiAssessment?:
+    | {
+        readonly label: string
+        readonly verdict: string
+        readonly reason: string
+        readonly evidence: Schema.Json
+        readonly model: string
+        readonly reviewedAt: string
+      }
+    | undefined
   readonly events: ReadonlyArray<{
     readonly seq: number
     readonly at: string
@@ -3763,6 +3797,7 @@ export type ExperimentalFindingsSetStatusOutput = {
     | "ai_risk"
     | "data_exposure"
     | "identity_risk"
+    | "code_vulnerability"
   readonly severity: "critical" | "high" | "medium" | "low" | "info"
   readonly status: "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
   readonly assetId: string
@@ -3782,6 +3817,21 @@ export type ExperimentalFindingsSetStatusOutput = {
   readonly riskScore?: number | undefined
   readonly unmappedSeverity?: boolean | undefined
   readonly details?: Schema.Json | undefined
+  readonly file?: string | undefined
+  readonly startLine?: number | undefined
+  readonly endLine?: number | undefined
+  readonly verificationState?: ("unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed") | undefined
+  readonly evidenceMethod?: string | undefined
+  readonly aiAssessment?:
+    | {
+        readonly label: string
+        readonly verdict: string
+        readonly reason: string
+        readonly evidence: Schema.Json
+        readonly model: string
+        readonly reviewedAt: string
+      }
+    | undefined
   readonly events: ReadonlyArray<{
     readonly seq: number
     readonly at: string
@@ -3795,10 +3845,160 @@ export type ExperimentalFindingsSetStatusOperation<E = never> = (
   input: ExperimentalFindingsSetStatusInput,
 ) => Effect.Effect<ExperimentalFindingsSetStatusOutput, E>
 
+export type ExperimentalFindingsConfirmInput = { readonly id: string }
+export type ExperimentalFindingsConfirmOutput = {
+  readonly id: string
+  readonly ruleId: string
+  readonly title: string
+  readonly description: string
+  readonly category:
+    | "cloud_infrastructure"
+    | "identity"
+    | "vulnerabilities"
+    | "network_exposure"
+    | "secrets"
+    | "data_security"
+    | "code_and_dependencies"
+    | "runtime"
+    | "ai_security"
+  readonly type:
+    | "vulnerability"
+    | "misconfiguration"
+    | "secret"
+    | "license"
+    | "malware"
+    | "runtime_threat"
+    | "ai_risk"
+    | "data_exposure"
+    | "identity_risk"
+    | "code_vulnerability"
+  readonly severity: "critical" | "high" | "medium" | "low" | "info"
+  readonly status: "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
+  readonly assetId: string
+  readonly evidence: ReadonlyArray<{
+    readonly kind: string
+    readonly ref: string
+    readonly line?: number | undefined
+    readonly excerpt?: string | undefined
+  }>
+  readonly firstSeen: string
+  readonly lastSeen: string
+  readonly resolvedAt?: string | undefined
+  readonly source: string
+  readonly sourceRevision?: string | undefined
+  readonly rulePackVersion?: string | undefined
+  readonly occurrences: number
+  readonly riskScore?: number | undefined
+  readonly unmappedSeverity?: boolean | undefined
+  readonly details?: Schema.Json | undefined
+  readonly file?: string | undefined
+  readonly startLine?: number | undefined
+  readonly endLine?: number | undefined
+  readonly verificationState?: ("unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed") | undefined
+  readonly evidenceMethod?: string | undefined
+  readonly aiAssessment?:
+    | {
+        readonly label: string
+        readonly verdict: string
+        readonly reason: string
+        readonly evidence: Schema.Json
+        readonly model: string
+        readonly reviewedAt: string
+      }
+    | undefined
+  readonly events: ReadonlyArray<{
+    readonly seq: number
+    readonly at: string
+    readonly actor: string
+    readonly prevStatus?: ("open" | "in_progress" | "resolved" | "ignored" | "accepted_risk") | undefined
+    readonly newStatus: "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
+    readonly reason?: string | undefined
+  }>
+}
+export type ExperimentalFindingsConfirmOperation<E = never> = (
+  input: ExperimentalFindingsConfirmInput,
+) => Effect.Effect<ExperimentalFindingsConfirmOutput, E>
+
+export type ExperimentalFindingsDismissInput = { readonly id: string }
+export type ExperimentalFindingsDismissOutput = {
+  readonly id: string
+  readonly ruleId: string
+  readonly title: string
+  readonly description: string
+  readonly category:
+    | "cloud_infrastructure"
+    | "identity"
+    | "vulnerabilities"
+    | "network_exposure"
+    | "secrets"
+    | "data_security"
+    | "code_and_dependencies"
+    | "runtime"
+    | "ai_security"
+  readonly type:
+    | "vulnerability"
+    | "misconfiguration"
+    | "secret"
+    | "license"
+    | "malware"
+    | "runtime_threat"
+    | "ai_risk"
+    | "data_exposure"
+    | "identity_risk"
+    | "code_vulnerability"
+  readonly severity: "critical" | "high" | "medium" | "low" | "info"
+  readonly status: "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
+  readonly assetId: string
+  readonly evidence: ReadonlyArray<{
+    readonly kind: string
+    readonly ref: string
+    readonly line?: number | undefined
+    readonly excerpt?: string | undefined
+  }>
+  readonly firstSeen: string
+  readonly lastSeen: string
+  readonly resolvedAt?: string | undefined
+  readonly source: string
+  readonly sourceRevision?: string | undefined
+  readonly rulePackVersion?: string | undefined
+  readonly occurrences: number
+  readonly riskScore?: number | undefined
+  readonly unmappedSeverity?: boolean | undefined
+  readonly details?: Schema.Json | undefined
+  readonly file?: string | undefined
+  readonly startLine?: number | undefined
+  readonly endLine?: number | undefined
+  readonly verificationState?: ("unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed") | undefined
+  readonly evidenceMethod?: string | undefined
+  readonly aiAssessment?:
+    | {
+        readonly label: string
+        readonly verdict: string
+        readonly reason: string
+        readonly evidence: Schema.Json
+        readonly model: string
+        readonly reviewedAt: string
+      }
+    | undefined
+  readonly events: ReadonlyArray<{
+    readonly seq: number
+    readonly at: string
+    readonly actor: string
+    readonly prevStatus?: ("open" | "in_progress" | "resolved" | "ignored" | "accepted_risk") | undefined
+    readonly newStatus: "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
+    readonly reason?: string | undefined
+  }>
+}
+export type ExperimentalFindingsDismissOperation<E = never> = (
+  input: ExperimentalFindingsDismissInput,
+) => Effect.Effect<ExperimentalFindingsDismissOutput, E>
+
 export interface ExperimentalFindingsApi<E = never> {
   readonly list: ExperimentalFindingsListOperation<E>
   readonly get: ExperimentalFindingsGetOperation<E>
   readonly setStatus: ExperimentalFindingsSetStatusOperation<E>
+  readonly confirm: ExperimentalFindingsConfirmOperation<E>
+  readonly dismiss: ExperimentalFindingsDismissOperation<E>
 }
 
 export type ExperimentalScansEnqueueInput = {
@@ -3810,6 +4010,7 @@ export type ExperimentalScansEnqueueInput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly targetId: string
 }
@@ -3823,6 +4024,7 @@ export type ExperimentalScansEnqueueOutput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly targetId: string
   readonly status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged"
@@ -3835,6 +4037,10 @@ export type ExperimentalScansEnqueueOutput = {
   readonly resolved: number
   readonly durationMs?: number | undefined
   readonly scannerVersions: { readonly [x: string]: string }
+  readonly costUsd?: number | undefined
+  readonly reviewedCount?: number | undefined
+  readonly unverifiedCount?: number | undefined
+  readonly foxguardVersion?: string | undefined
 }
 export type ExperimentalScansEnqueueOperation<E = never> = (
   input: ExperimentalScansEnqueueInput,
@@ -3843,7 +4049,16 @@ export type ExperimentalScansEnqueueOperation<E = never> = (
 export type ExperimentalScansListInput = {
   readonly status?: ("queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged") | undefined
   readonly kind?:
-    | ("sbom" | "vulnerability" | "misconfiguration" | "secret" | "posture" | "data_classification" | "ai_inventory")
+    | (
+        | "sbom"
+        | "vulnerability"
+        | "misconfiguration"
+        | "secret"
+        | "posture"
+        | "data_classification"
+        | "ai_inventory"
+        | "code"
+      )
     | undefined
   readonly limit?: number | undefined
 }
@@ -3858,6 +4073,7 @@ export type ExperimentalScansListOutput = {
       | "posture"
       | "data_classification"
       | "ai_inventory"
+      | "code"
     readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
     readonly targetId: string
     readonly status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged"
@@ -3870,6 +4086,10 @@ export type ExperimentalScansListOutput = {
     readonly resolved: number
     readonly durationMs?: number | undefined
     readonly scannerVersions: { readonly [x: string]: string }
+    readonly costUsd?: number | undefined
+    readonly reviewedCount?: number | undefined
+    readonly unverifiedCount?: number | undefined
+    readonly foxguardVersion?: string | undefined
   }>
   readonly nextCursor?: string | undefined
   readonly truncated: boolean
@@ -3889,6 +4109,7 @@ export type ExperimentalScansScannersOutput = {
       | "posture"
       | "data_classification"
       | "ai_inventory"
+      | "code"
     readonly version: string
     readonly license: string
     readonly libraries?: { readonly [x: string]: string } | undefined
@@ -3903,6 +4124,7 @@ export type ExperimentalScansScannersOutput = {
             | "posture"
             | "data_classification"
             | "ai_inventory"
+            | "code"
           readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
           readonly targetId: string
           readonly status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged"
@@ -3915,11 +4137,35 @@ export type ExperimentalScansScannersOutput = {
           readonly resolved: number
           readonly durationMs?: number | undefined
           readonly scannerVersions: { readonly [x: string]: string }
+          readonly costUsd?: number | undefined
+          readonly reviewedCount?: number | undefined
+          readonly unverifiedCount?: number | undefined
+          readonly foxguardVersion?: string | undefined
         }
       | undefined
   }>
   readonly nextCursor?: string | undefined
   readonly truncated: boolean
+  readonly unavailableKinds?:
+    | ReadonlyArray<
+        | "sbom"
+        | "vulnerability"
+        | "misconfiguration"
+        | "secret"
+        | "posture"
+        | "data_classification"
+        | "ai_inventory"
+        | "code"
+      >
+    | undefined
+  readonly codeScanner?:
+    | {
+        readonly foxguardBinaryFound: boolean
+        readonly foxguardVersion: string
+        readonly verifierEnabled: boolean
+        readonly verifierProviderConfigured: boolean
+      }
+    | undefined
 }
 export type ExperimentalScansScannersOperation<E = never> = () => Effect.Effect<ExperimentalScansScannersOutput, E>
 
@@ -3934,6 +4180,7 @@ export type ExperimentalScansGetOutput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly targetId: string
   readonly status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged"
@@ -3946,6 +4193,10 @@ export type ExperimentalScansGetOutput = {
   readonly resolved: number
   readonly durationMs?: number | undefined
   readonly scannerVersions: { readonly [x: string]: string }
+  readonly costUsd?: number | undefined
+  readonly reviewedCount?: number | undefined
+  readonly unverifiedCount?: number | undefined
+  readonly foxguardVersion?: string | undefined
 }
 export type ExperimentalScansGetOperation<E = never> = (
   input: ExperimentalScansGetInput,
@@ -3962,6 +4213,7 @@ export type ExperimentalScansCancelOutput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly targetId: string
   readonly status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged"
@@ -3974,6 +4226,10 @@ export type ExperimentalScansCancelOutput = {
   readonly resolved: number
   readonly durationMs?: number | undefined
   readonly scannerVersions: { readonly [x: string]: string }
+  readonly costUsd?: number | undefined
+  readonly reviewedCount?: number | undefined
+  readonly unverifiedCount?: number | undefined
+  readonly foxguardVersion?: string | undefined
 }
 export type ExperimentalScansCancelOperation<E = never> = (
   input: ExperimentalScansCancelInput,
@@ -3989,6 +4245,7 @@ export type ExperimentalScansScheduleInput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly intervalSeconds: number
   readonly enabled: boolean
@@ -4002,6 +4259,7 @@ export type ExperimentalScansScheduleOutput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly targetId: string
   readonly intervalSeconds: number
@@ -4152,6 +4410,8 @@ export type ExperimentalCveStatusOutput = {
   readonly bskgReachable: boolean
   readonly graphEnabled: boolean
   readonly lastGap: { readonly kind: string; readonly cause: string } | null
+  readonly bskgUrl: string
+  readonly bskgKey: { readonly configured: boolean; readonly last4: string; readonly persistent: boolean }
 }
 export type ExperimentalCveStatusOperation<E = never> = () => Effect.Effect<ExperimentalCveStatusOutput, E>
 
@@ -4160,6 +4420,20 @@ export type ExperimentalCveSetModeOutput = { readonly mode: "db" | "graph" | "bo
 export type ExperimentalCveSetModeOperation<E = never> = (
   input: ExperimentalCveSetModeInput,
 ) => Effect.Effect<ExperimentalCveSetModeOutput, E>
+
+export type ExperimentalCveRegisterKeyOutput = {
+  readonly configured: boolean
+  readonly last4: string
+  readonly persistent: boolean
+}
+export type ExperimentalCveRegisterKeyOperation<E = never> = () => Effect.Effect<ExperimentalCveRegisterKeyOutput, E>
+
+export type ExperimentalCveRemoveKeyOutput = {
+  readonly configured: boolean
+  readonly last4: string
+  readonly persistent: boolean
+}
+export type ExperimentalCveRemoveKeyOperation<E = never> = () => Effect.Effect<ExperimentalCveRemoveKeyOutput, E>
 
 export type ExperimentalCveGetInput = { readonly id: string; readonly mode?: ("db" | "graph" | "both") | undefined }
 export type ExperimentalCveGetOutput = {
@@ -4217,6 +4491,8 @@ export interface ExperimentalCveApi<E = never> {
   readonly graph: ExperimentalCveGraphOperation<E>
   readonly status: ExperimentalCveStatusOperation<E>
   readonly setMode: ExperimentalCveSetModeOperation<E>
+  readonly registerKey: ExperimentalCveRegisterKeyOperation<E>
+  readonly removeKey: ExperimentalCveRemoveKeyOperation<E>
   readonly get: ExperimentalCveGetOperation<E>
 }
 
@@ -5526,6 +5802,24 @@ export type FindingsSetStatusOutput = ExperimentalFindingsSetStatusOutput
 /** @deprecated Use `ExperimentalFindingsSetStatusOperation`. Removed in the next minor. */
 export type FindingsSetStatusOperation<E = never> = ExperimentalFindingsSetStatusOperation<E>
 
+/** @deprecated Use `ExperimentalFindingsConfirmInput`. Removed in the next minor. */
+export type FindingsConfirmInput = ExperimentalFindingsConfirmInput
+
+/** @deprecated Use `ExperimentalFindingsConfirmOutput`. Removed in the next minor. */
+export type FindingsConfirmOutput = ExperimentalFindingsConfirmOutput
+
+/** @deprecated Use `ExperimentalFindingsConfirmOperation`. Removed in the next minor. */
+export type FindingsConfirmOperation<E = never> = ExperimentalFindingsConfirmOperation<E>
+
+/** @deprecated Use `ExperimentalFindingsDismissInput`. Removed in the next minor. */
+export type FindingsDismissInput = ExperimentalFindingsDismissInput
+
+/** @deprecated Use `ExperimentalFindingsDismissOutput`. Removed in the next minor. */
+export type FindingsDismissOutput = ExperimentalFindingsDismissOutput
+
+/** @deprecated Use `ExperimentalFindingsDismissOperation`. Removed in the next minor. */
+export type FindingsDismissOperation<E = never> = ExperimentalFindingsDismissOperation<E>
+
 /** @deprecated Use `ExperimentalScansEnqueueInput`. Removed in the next minor. */
 export type ScansEnqueueInput = ExperimentalScansEnqueueInput
 
@@ -5633,6 +5927,18 @@ export type CveSetModeOutput = ExperimentalCveSetModeOutput
 
 /** @deprecated Use `ExperimentalCveSetModeOperation`. Removed in the next minor. */
 export type CveSetModeOperation<E = never> = ExperimentalCveSetModeOperation<E>
+
+/** @deprecated Use `ExperimentalCveRegisterKeyOutput`. Removed in the next minor. */
+export type CveRegisterKeyOutput = ExperimentalCveRegisterKeyOutput
+
+/** @deprecated Use `ExperimentalCveRegisterKeyOperation`. Removed in the next minor. */
+export type CveRegisterKeyOperation<E = never> = ExperimentalCveRegisterKeyOperation<E>
+
+/** @deprecated Use `ExperimentalCveRemoveKeyOutput`. Removed in the next minor. */
+export type CveRemoveKeyOutput = ExperimentalCveRemoveKeyOutput
+
+/** @deprecated Use `ExperimentalCveRemoveKeyOperation`. Removed in the next minor. */
+export type CveRemoveKeyOperation<E = never> = ExperimentalCveRemoveKeyOperation<E>
 
 /** @deprecated Use `ExperimentalCveGetInput`. Removed in the next minor. */
 export type CveGetInput = ExperimentalCveGetInput
@@ -6109,6 +6415,12 @@ export interface AppApi<E = never> {
 
     /** @deprecated Use `client.experimental.findings.setStatus`. Removed in the next minor. */
     readonly setStatus: ExperimentalFindingsSetStatusOperation<E>
+
+    /** @deprecated Use `client.experimental.findings.confirm`. Removed in the next minor. */
+    readonly confirm: ExperimentalFindingsConfirmOperation<E>
+
+    /** @deprecated Use `client.experimental.findings.dismiss`. Removed in the next minor. */
+    readonly dismiss: ExperimentalFindingsDismissOperation<E>
   }
 
   /** @deprecated Use `client.experimental.scans`. Removed in the next minor. */
@@ -6157,6 +6469,12 @@ export interface AppApi<E = never> {
 
     /** @deprecated Use `client.experimental.cve.setMode`. Removed in the next minor. */
     readonly setMode: ExperimentalCveSetModeOperation<E>
+
+    /** @deprecated Use `client.experimental.cve.registerKey`. Removed in the next minor. */
+    readonly registerKey: ExperimentalCveRegisterKeyOperation<E>
+
+    /** @deprecated Use `client.experimental.cve.removeKey`. Removed in the next minor. */
+    readonly removeKey: ExperimentalCveRemoveKeyOperation<E>
 
     /** @deprecated Use `client.experimental.cve.get`. Removed in the next minor. */
     readonly get: ExperimentalCveGetOperation<E>

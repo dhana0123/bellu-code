@@ -48,6 +48,8 @@ const (
 	Source   = "source"
 	From     = "from"
 	To       = "to"
+	// VerificationState filters code findings (findings list only).
+	VerificationState = "verification_state"
 )
 
 // AllFilters lists every filter the contract knows.
@@ -62,6 +64,7 @@ var (
 		string(findings.TypeVulnerability), string(findings.TypeMisconfiguration), string(findings.TypeSecret),
 		string(findings.TypeLicense), string(findings.TypeMalware), string(findings.TypeRuntimeThreat),
 		string(findings.TypeAIRisk), string(findings.TypeDataExposure), string(findings.TypeIdentityRisk),
+		string(findings.TypeCodeVulnerability),
 	}
 )
 
@@ -96,6 +99,8 @@ func (s Spec) domain(name string) []string {
 		return statuses
 	case Type:
 		return types
+	case VerificationState:
+		return findings.VerificationStates
 	}
 	return nil
 }
@@ -118,9 +123,11 @@ type Query struct {
 	Severities []string
 	Statuses   []string
 	Types      []string
-	Assets     []string
-	Sources    []string
-	From, To   *time.Time
+	// VerificationStates is set only by specs that list VerificationState.
+	VerificationStates []string
+	Assets             []string
+	Sources            []string
+	From, To           *time.Time
 	// SortField is the field without prefix; Desc is true for "-field".
 	SortField string
 	Desc      bool
@@ -180,6 +187,7 @@ func (s Spec) ParseWith(c *Codec, v url.Values) (Query, error) {
 		func() error { return enum(Severity, &q.Severities) },
 		func() error { return enum(Status, &q.Statuses) },
 		func() error { return enum(Type, &q.Types) },
+		func() error { return enum(VerificationState, &q.VerificationStates) },
 		func() error { return free(Asset, &q.Assets) },
 		func() error { return free(Source, &q.Sources) },
 		func() (err error) { q.From, err = timeParam(s, v, From); return },
@@ -301,7 +309,7 @@ func (q Query) fingerprint() string {
 		}
 		return t.Format(time.RFC3339Nano)
 	}
-	b, _ := json.Marshal([]any{enc(q.Categories), enc(q.Severities), enc(q.Statuses), enc(q.Types), enc(q.Assets), enc(q.Sources),
+	b, _ := json.Marshal([]any{enc(q.Categories), enc(q.Severities), enc(q.Statuses), enc(q.Types), enc(q.VerificationStates), enc(q.Assets), enc(q.Sources),
 		fmtT(q.From), fmtT(q.To), q.SortField, q.Desc})
 	sum := sha256.Sum256(b)
 	return base64.RawURLEncoding.EncodeToString(sum[:8])
@@ -443,6 +451,7 @@ func ToFindings(q Query) (findings.ListQuery, error) {
 	for _, x := range q.Types {
 		out.Types = append(out.Types, findings.Type(x))
 	}
+	out.VerificationStates = q.VerificationStates
 	for _, x := range q.Categories {
 		out.Categories = append(out.Categories, schema.OverviewCategory(x))
 	}

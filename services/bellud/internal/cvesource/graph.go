@@ -140,6 +140,15 @@ func newLRU(max int, ttl time.Duration) *lruCache {
 	return &lruCache{max: max, ttl: ttl, order: list.New(), items: map[string]*list.Element{}}
 }
 
+// clear drops every entry.
+func (c *lruCache) clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.order.Init()
+	c.items = map[string]*list.Element{}
+	c.rev = ""
+}
+
 func cacheKey(rev, path, query string) string {
 	h := sha256.Sum256([]byte(rev + "\x00GET\x00" + path + "\x00" + query))
 	return hex.EncodeToString(h[:])
@@ -201,10 +210,23 @@ func (d *DB) fetch(path, query string, call func() (bskg.Result, error)) (bskg.R
 }
 
 func (d *DB) client() *bskg.Client {
-	if d.bskg == nil {
+	d.cmu.RLock()
+	c := d.bskg
+	d.cmu.RUnlock()
+	if c == nil {
 		return bskg.New(bskg.Config{})
 	}
-	return d.bskg
+	return c
+}
+
+// SetBSKG replaces the Graph_Mode client, for example after a key was
+// registered or removed. The cache is dropped because it was filled with the
+// previous credentials.
+func (d *DB) SetBSKG(c *bskg.Client) {
+	d.cmu.Lock()
+	d.bskg = c
+	d.cmu.Unlock()
+	d.cache.clear()
 }
 
 // NewBSKGClient builds the Graph_Mode client from the cve config.

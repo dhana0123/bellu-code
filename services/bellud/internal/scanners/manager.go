@@ -235,7 +235,8 @@ func (m *Manager) Cancel(ctx context.Context, id string) error {
 }
 
 const jobCols = `id, kind, target_type, target_id, status, reason, queued_at, started_at, ended_at,
-	created_count, updated_count, resolved_count, content_digest, scanner_versions, duration_ms`
+	created_count, updated_count, resolved_count, content_digest, scanner_versions, duration_ms,
+	cost_usd, reviewed_count, unverified_count, foxguard_version`
 
 type scanner interface{ Scan(...any) error }
 
@@ -244,11 +245,13 @@ func scanJob(r scanner) (Job, error) {
 	var reason, started, ended, digest sql.NullString
 	var queued, versions string
 	var dur sql.NullInt64
+	var fox sql.NullString
 	if err := r.Scan(&j.ID, &j.Kind, &j.Target.Type, &j.Target.ID, &j.Status, &reason, &queued, &started, &ended,
-		&j.Created, &j.Updated, &j.Resolved, &digest, &versions, &dur); err != nil {
+		&j.Created, &j.Updated, &j.Resolved, &digest, &versions, &dur,
+		&j.CostUSD, &j.Reviewed, &j.Unverified, &fox); err != nil {
 		return Job{}, err
 	}
-	j.Reason, j.ContentDigest = reason.String, digest.String
+	j.Reason, j.ContentDigest, j.FoxguardVersion = reason.String, digest.String, fox.String
 	j.QueuedAt, _ = time.Parse(timeLayout, queued)
 	if started.Valid {
 		t, _ := time.Parse(timeLayout, started.String)
@@ -352,6 +355,8 @@ func (m *Manager) run(base context.Context, j Job, rs *runState, jobCtx context.
 	defer rs.cancel()
 	start := time.Now()
 	sink := m.cfg.SinkFor(j)
+	stats := &JobStats{}
+	jobCtx = WithJobStats(jobCtx, stats)
 	a, _ := m.adapter(j.Kind)
 	versions := map[string]string{}
 	var status Status
@@ -370,7 +375,7 @@ func (m *Manager) run(base context.Context, j Job, rs *runState, jobCtx context.
 		if d, derr := safeDigest(jobCtx, a, t); derr == nil && d != "" && jobCtx.Err() == nil {
 			digest = d
 			if m.unchanged(jobCtx, j, d, versions) {
-				m.finish(base, j, StatusSkippedUnchanged, "", d, 0, sink, versions, start)
+				m.finish(base, j, StatusSkippedUnchanged, "", d, 0, sink, versions, start, stats)
 				return
 			}
 		}
@@ -405,19 +410,21 @@ func (m *Manager) run(base context.Context, j Job, rs *runState, jobCtx context.
 		}
 	}
 
-	m.finish(base, j, status, reason, digest, resolved, sink, versions, start)
+	m.finish(base, j, status, reason, digest, resolved, sink, versions, start, stats)
 }
 
 // finish records the job outcome and releases its run slot.
-func (m *Manager) finish(base context.Context, j Job, status Status, reason, digest string, resolved int, sink JobSink, versions map[string]string, start time.Time) {
+func (m *Manager) finish(base context.Context, j Job, status Status, reason, digest string, resolved int, sink JobSink, versions map[string]string, start time.Time, stats *JobStats) {
+	cost, reviewed, unverified, fox := stats.Snapshot()
 	created, updated := sink.Counts()
 	dur := time.Since(start).Milliseconds()
 	vj, _ := json.Marshal(versions)
 	ctx := context.WithoutCancel(base)
 	_ = m.cfg.Store.Write(ctx, m.ws, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE scan_job SET status=?, reason=NULLIF(?,''), ended_at=?,
-			created_count=?, updated_count=?, resolved_count=?, content_digest=NULLIF(?,''), scanner_versions=?, duration_ms=? WHERE id=?`,
-			status, reason, fmtTime(m.now()), created, updated, resolved, digest, string(vj), dur, j.ID)
+			created_count=?, updated_count=?, resolved_count=?, content_digest=NULLIF(?,''), scanner_versions=?, duration_ms=?,
+			cost_usd=?, reviewed_count=?, unverified_count=?, foxguard_version=NULLIF(?,'') WHERE id=?`,
+			status, reason, fmtTime(m.now()), created, updated, resolved, digest, string(vj), dur, cost, reviewed, unverified, fox, j.ID)
 		return err
 	})
 	m.mu.Lock()

@@ -164,6 +164,8 @@ test("cve endpoints map /api/experimental/cve/* <-> experimental.cve.*, with the
     "experimental.cve.get",
     "experimental.cve.graph",
     "experimental.cve.lookup",
+    "experimental.cve.registerKey",
+    "experimental.cve.removeKey",
     "experimental.cve.setMode",
     "experimental.cve.status",
   ])

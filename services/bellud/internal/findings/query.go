@@ -162,6 +162,14 @@ func (s *Store) List(ctx context.Context, q ListQuery) (Page[Finding], error) {
 	in("severity", mapStrings(q.Severities))
 	in("kind", mapStrings(q.Types))
 	in("category", mapStrings(q.Categories))
+	if len(q.VerificationStates) > 0 {
+		for _, v := range q.VerificationStates {
+			if !ValidVerificationState(v) {
+				return Page[Finding]{}, &InvalidError{Field: "verification_state", Msg: fmt.Sprintf("%q is not a defined verification state", v)}
+			}
+		}
+		in("COALESCE(json_extract(body, '$.verification_state'), '')", q.VerificationStates)
+	}
 	in("asset_id", appendNonEmpty(q.AssetIDs, q.AssetID))
 	in("source", appendNonEmpty(q.Sources, q.Source))
 	if q.From != nil {

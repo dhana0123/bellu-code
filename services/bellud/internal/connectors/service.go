@@ -1261,3 +1261,41 @@ func caRef(connectionID, slot string) vault.Ref {
 	}
 	return vault.Ref{Owner: vault.OwnerConnection, OwnerID: connectionID, Slot: slot}
 }
+
+// settingRef names the vault slot of a daemon setting secret such as
+// cve/bskg_api_key. These are not connections; they share the vault so they get
+// the same encryption and audit.
+func settingRef(entry string) vault.Ref {
+	return vault.Ref{Owner: vault.OwnerSetting, OwnerID: "setting", Slot: entry}
+}
+
+// SecretGet returns the setting secret stored under entry.
+func (s *Service) SecretGet(ctx context.Context, entry string) (string, bool) {
+	if !s.Enabled() {
+		return "", false
+	}
+	var out string
+	if err := s.vault.Use(ctx, settingRef(entry), func(b []byte) error { out = string(b); return nil }); err != nil {
+		return "", false
+	}
+	return out, out != ""
+}
+
+// SecretPut stores the setting secret under entry, replacing any previous value.
+func (s *Service) SecretPut(ctx context.Context, entry, value string) error {
+	if !s.Enabled() {
+		return ErrDisabled
+	}
+	return s.vault.Put(ctx, settingRef(entry), "setting", []byte(value), time.Time{})
+}
+
+// SecretDelete removes the setting secret under entry. A missing entry is not an error.
+func (s *Service) SecretDelete(ctx context.Context, entry string) error {
+	if !s.Enabled() {
+		return ErrDisabled
+	}
+	if err := s.vault.Delete(ctx, settingRef(entry)); err != nil && !errors.Is(err, vault.ErrNotFound) {
+		return err
+	}
+	return nil
+}
