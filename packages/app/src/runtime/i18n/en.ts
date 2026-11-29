@@ -2202,6 +2202,7 @@ export const dict = {
   "security.findings.type.malware": "Malware",
   "security.findings.type.runtime_threat": "Runtime threat",
   "security.findings.type.ai_risk": "AI risk",
+  "security.findings.type.code_vulnerability": "Code vulnerability",
   "security.findings.type.data_exposure": "Data exposure",
   "security.findings.type.identity_risk": "Identity risk",
   "security.findings.category.cloud_infrastructure": "Cloud infrastructure",
