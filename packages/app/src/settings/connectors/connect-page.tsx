@@ -2,8 +2,20 @@ import type { Connectors } from "@bellucode/schema/connectors"
 import { Badge } from "@bellucode/ui/badge"
 import { Button } from "@bellucode/ui/button"
 import { ConnectorIcon } from "@bellucode/ui/connector-icon"
+import { Icon } from "@bellucode/ui/icon"
 import { TextField } from "@bellucode/ui/text-field"
-import { createResource, createSignal, createUniqueId, For, Match, onMount, Show, Switch, untrack, type JSX } from "solid-js"
+import {
+  createResource,
+  createSignal,
+  createUniqueId,
+  For,
+  Match,
+  onMount,
+  Show,
+  Switch,
+  untrack,
+  type JSX,
+} from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
@@ -144,7 +156,6 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
         </div>
       </header>
 
-
       <section data-slot="connect-page-section" aria-labelledby={hasWizard() ? undefined : `${id}-auth`}>
         <Show when={!hasWizard()}>
           <h2 id={`${id}-auth`} data-slot="connect-page-section-title">
@@ -208,65 +219,78 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
         </Switch>
       </section>
 
-      <details data-slot="connect-page-section" data-variant="options" open={aliasError() !== undefined}>
-        <summary data-slot="connect-page-section-title">{language.t("settings.connectors.page.options")}</summary>
-        <TextField
-          label={language.t("settings.connectors.page.name")}
-          description={language.t("settings.connectors.page.name.help", { alias: fallbackAlias() })}
-          placeholder={fallbackAlias()}
-          autocomplete="off"
-          spellcheck={false}
-          disabled={props.data.offline()}
-          value={form.alias}
-          validationState={aliasMessage() ? "invalid" : "valid"}
-          error={aliasMessage()}
-          onChange={(value) => setForm("alias", value)}
-        />
-        <div data-slot="connection-edit">
-          <label for={`${id}-auth-config`}>{language.t("settings.connectors.dialog.authConfig")}</label>
-          <select
-            id={`${id}-auth-config`}
-            aria-describedby={`${id}-auth-config-help`}
-            disabled={props.data.offline()}
-            value={form.authConfigId}
-            onChange={(event) => setForm("authConfigId", event.currentTarget.value)}
-          >
-            <option value="">{language.t("settings.connectors.dialog.authConfig.default")}</option>
-            <For each={options()}>{(config) => <option value={config.id}>{config.name}</option>}</For>
-          </select>
-          <p id={`${id}-auth-config-help`} data-slot="connection-note">
-            {language.t("settings.connectors.dialog.authConfig.help")}
-          </p>
-        </div>
-      </details>
+      <div data-slot="connect-page-more">
+        <details data-slot="connect-page-disclosure" data-variant="options" open={aliasError() !== undefined}>
+          <summary data-slot="connect-page-summary">
+            <span data-slot="connect-page-summary-text">{language.t("settings.connectors.page.options")}</span>
+            <Icon name="chevron-right" size="small" />
+          </summary>
+          <div data-slot="connect-page-disclosure-body">
+            <TextField
+              label={language.t("settings.connectors.page.name")}
+              description={language.t("settings.connectors.page.name.help", { alias: fallbackAlias() })}
+              placeholder={fallbackAlias()}
+              autocomplete="off"
+              spellcheck={false}
+              disabled={props.data.offline()}
+              value={form.alias}
+              validationState={aliasMessage() ? "invalid" : "valid"}
+              error={aliasMessage()}
+              onChange={(value) => setForm("alias", value)}
+            />
+            <div data-slot="connection-edit">
+              <label for={`${id}-auth-config`}>{language.t("settings.connectors.dialog.authConfig")}</label>
+              <select
+                id={`${id}-auth-config`}
+                aria-describedby={`${id}-auth-config-help`}
+                disabled={props.data.offline()}
+                value={form.authConfigId}
+                onChange={(event) => setForm("authConfigId", event.currentTarget.value)}
+              >
+                <option value="">{language.t("settings.connectors.dialog.authConfig.default")}</option>
+                <For each={options()}>{(config) => <option value={config.id}>{config.name}</option>}</For>
+              </select>
+              <p id={`${id}-auth-config-help`} data-slot="connection-note">
+                {language.t("settings.connectors.dialog.authConfig.help")}
+              </p>
+            </div>
+          </div>
+        </details>
 
-      <details data-slot="connect-page-section" data-variant="permissions">
-        <summary data-slot="connect-page-section-title">
-          {language.t("settings.connectors.page.permissions")}{" "}
-          <Badge variant="subtle">{language.t("settings.connectors.readOnly")}</Badge>
-        </summary>
-        <ul data-slot="connect-page-list">
-          <For each={props.manifest.permissions}>
-            {(permission) => (
-              <li>
-                {permission.name}
-                <Show when={permission.description}>
-                  {(description) => <span data-slot="connection-note"> {description()}</span>}
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
-      </details>
-
-      <Show when={props.manifest.egress.length > 0}>
-        <details data-slot="connect-page-section" data-variant="hosts">
-          <summary data-slot="connect-page-section-title">{language.t("settings.connectors.dialog.hosts")}</summary>
+        <details data-slot="connect-page-disclosure" data-variant="permissions">
+          <summary data-slot="connect-page-summary">
+            <span data-slot="connect-page-summary-text">
+              {language.t("settings.connectors.page.permissions")}
+              <Badge variant="subtle">{language.t("settings.connectors.readOnly")}</Badge>
+            </span>
+            <Icon name="chevron-right" size="small" />
+          </summary>
           <ul data-slot="connect-page-list">
-            <For each={props.manifest.egress}>{(host) => <li class="font-mono">{host}</li>}</For>
+            <For each={props.manifest.permissions}>
+              {(permission) => (
+                <li>
+                  {permission.name}
+                  <Show when={permission.description}>
+                    {(description) => <span data-slot="connection-note"> {description()}</span>}
+                  </Show>
+                </li>
+              )}
+            </For>
           </ul>
         </details>
-      </Show>
+
+        <Show when={props.manifest.egress.length > 0}>
+          <details data-slot="connect-page-disclosure" data-variant="hosts">
+            <summary data-slot="connect-page-summary">
+              <span data-slot="connect-page-summary-text">{language.t("settings.connectors.dialog.hosts")}</span>
+              <Icon name="chevron-right" size="small" />
+            </summary>
+            <ul data-slot="connect-page-list">
+              <For each={props.manifest.egress}>{(host) => <li class="font-mono">{host}</li>}</For>
+            </ul>
+          </details>
+        </Show>
+      </div>
     </div>
   )
 }

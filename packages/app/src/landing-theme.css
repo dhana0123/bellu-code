@@ -374,6 +374,24 @@
   box-shadow: none;
   background: var(--landing-paper);
 }
+/* Sources (security connectors): same paper background and edge-to-edge panel as Home */
+:root [data-slot="security-panel"]:has([data-slot="security-connectors"]) {
+  --v2-overlay-simple-overlay-hover: var(--landing-soft);
+  --v2-overlay-simple-overlay-pressed: var(--landing-soft-2);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--brand-paper);
+}
+:root [data-slot="security-connectors"] {
+  background: var(--brand-paper);
+}
+:root [data-slot="security-connectors"] .settings-tab-header {
+  background: var(--brand-paper);
+}
+:root [data-slot="security-connectors"] .settings-tab-header::before {
+  background: linear-gradient(to bottom, var(--brand-paper), transparent);
+}
 /* Projects/servers column rows: soft on hover, ink when selected */
 :root [data-slot="home-panel"] [data-home-row] {
   border-radius: 0;

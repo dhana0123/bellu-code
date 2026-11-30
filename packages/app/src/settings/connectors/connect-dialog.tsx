@@ -1,7 +1,7 @@
 import { Dialog as Kobalte } from "@kobalte/core/dialog"
 import type { Connectors } from "@bellucode/schema/connectors"
 import { Button } from "@bellucode/ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogTitleGroup } from "@bellucode/ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@bellucode/ui/dialog"
 import { Loader } from "@bellucode/ui/loader"
 import { TextField } from "@bellucode/ui/text-field"
 import { createEffect, For, Match, on, Show, Switch } from "solid-js"
@@ -25,7 +25,8 @@ import "./connectors.css"
  */
 export function ConnectDialog(props: { target: ConnectTarget; data: ConnectorsData; close: () => void }) {
   // A new connection is a full page, hosted by the connectors page in place of its content.
-  if (!props.target.reconnect) return <ConnectPage manifest={props.target.card.manifest} data={props.data} close={props.close} />
+  if (!props.target.reconnect)
+    return <ConnectPage manifest={props.target.card.manifest} data={props.data} close={props.close} />
   return (
     <Kobalte
       open
@@ -45,15 +46,17 @@ export function ConnectDialog(props: { target: ConnectTarget; data: ConnectorsDa
 function ConnectDialogContent(props: { target: ConnectTarget; data: ConnectorsData; close: () => void }) {
   const language = useLanguage()
   return (
-    <Dialog size="large">
-      <DialogTitleGroup
-        title={
-          props.target.reconnect
-            ? language.t("settings.connectors.dialog.reconnect.title", { alias: props.target.reconnect.alias })
-            : language.t("settings.connectors.dialog.connect.title", { service: props.target.card.manifest.name })
-        }
-        description={language.t("settings.connectors.dialog.connect.description")}
-      />
+    <Dialog fit class="connectors-dialog">
+      <DialogHeader closeLabel={language.t("settings.connectors.action.cancel")}>
+        <DialogTitleGroup
+          title={
+            props.target.reconnect
+              ? language.t("settings.connectors.dialog.reconnect.title", { alias: props.target.reconnect.alias })
+              : language.t("settings.connectors.dialog.connect.title", { service: props.target.card.manifest.name })
+          }
+          description={language.t("settings.connectors.dialog.connect.description")}
+        />
+      </DialogHeader>
       <DialogBody>
         <Show when={props.target.reconnect}>
           {(connection) => <ReconnectForm connection={connection()} data={props.data} close={props.close} />}
@@ -103,7 +106,10 @@ function GithubReconnect(props: { connection: Connectors.Connection; data: Conne
     const message = signInFailureMessage(current.code, current.retryAfterSec)
     return message.plural ? language.plural(message.plural.key, message.plural.count) : language.t(message.key)
   }
-  const announcement = () => (selectAnnouncement(signin.state()) === "prompt" ? language.t("settings.connectors.github.signin.announce.codeShown") : "")
+  const announcement = () =>
+    selectAnnouncement(signin.state()) === "prompt"
+      ? language.t("settings.connectors.github.signin.announce.codeShown")
+      : ""
   return (
     <div data-component="connection-dialog-form">
       <TextField label={language.t("settings.connectors.connection.alias")} value={props.connection.alias} readOnly />
@@ -181,18 +187,15 @@ function TokenReconnectForm(props: { connection: Connectors.Connection; data: Co
     if (!ready() || reconnect.busy() || props.data.offline()) return
     const credential = { ...values }
     const result = await reconnect.run(
-      (api, signal) => api.reconnectConnection({ id: props.connection.id, credential }, { signal, headers: CLIENT_HEADERS }),
+      (api, signal) =>
+        api.reconnectConnection({ id: props.connection.id, credential }, { signal, headers: CLIENT_HEADERS }),
       () => setValues(clearCredentials(values)),
     )
     if (result) props.close()
   }
   return (
     <form data-component="connection-dialog-form" onSubmit={submit}>
-      <TextField
-        label={language.t("settings.connectors.connection.alias")}
-        value={props.connection.alias}
-        readOnly
-      />
+      <TextField label={language.t("settings.connectors.connection.alias")} value={props.connection.alias} readOnly />
       <For each={fields}>
         {(field) => (
           <TextField
@@ -221,8 +224,7 @@ function TokenReconnectForm(props: { connection: Connectors.Connection; data: Co
           const message = () => failureMessage(failure())
           return (
             <p role="alert" data-slot="connection-error">
-              {language.t("settings.connectors.dialog.reconnect.failed")}{" "}
-              {language.t(message().key, message().params)}
+              {language.t("settings.connectors.dialog.reconnect.failed")} {language.t(message().key, message().params)}
             </p>
           )
         }}

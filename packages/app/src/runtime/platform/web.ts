@@ -48,6 +48,9 @@ export function createWebPlatform(version: string) {
 
 function getCurrentServerUrl() {
   if (import.meta.env.VITE_BELLUCODE_SERVER_MODE === "none") return undefined
+  // The page's own origin serves the API: the embedded server, or a dev server that proxies to one (dev-proxy.sh).
+  // This keeps every call same-origin when the page is opened through a forwarded port or another hostname.
+  if (import.meta.env.VITE_BELLUCODE_SERVER_MODE === "origin") return location.origin
 
   if (import.meta.env.DEV) {
     const loopback =

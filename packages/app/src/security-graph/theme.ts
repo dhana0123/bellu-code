@@ -24,6 +24,35 @@ export const KIND_COLOR = {
   account: "#4C6A92",
 } as const satisfies Record<NodeKind, string>
 
+// A bright cube palette after the bellu-code-website "Connect the stack" scene: a vivid top and a deeper side of the
+// same hue. Fixed in every theme, like KIND_COLOR, because the right face stays white so every logo reads.
+const PALETTE = {
+  orange: { top: "#ffb84d", left: "#f2870f" },
+  blue: { top: "#82b4ff", left: "#2a6fe0" },
+  pink: { top: "#f9a6e6", left: "#d65cc0" },
+  indigo: { top: "#9fadff", left: "#4558e0" },
+  violet: { top: "#c4a3ff", left: "#8549e8" },
+  coral: { top: "#ffa98a", left: "#ee5a2a" },
+  sky: { top: "#8fd0ff", left: "#1f8be0" },
+  green: { top: "#7fe6a0", left: "#1fa851" },
+} as const
+
+/** Isometric cube colors per node kind, from the website palette only. */
+export const ISO_KIND_COLOR = {
+  api: PALETTE.blue,
+  "data-model": PALETTE.orange,
+  dependency: PALETTE.violet,
+  "internal-dependency": PALETTE.violet,
+  module: PALETTE.green,
+  framework: PALETTE.green,
+  service: PALETTE.pink,
+  repository: PALETTE.indigo,
+  "cloud-resource": PALETTE.sky,
+  package: PALETTE.violet,
+  vulnerability: PALETTE.coral,
+  account: PALETTE.orange,
+} as const satisfies Record<NodeKind, { top: string; left: string }>
+
 /** Type label of each node kind. A service has none: it shows its category instead. */
 export const KIND_KEY = {
   api: "security.graph.kind.api",

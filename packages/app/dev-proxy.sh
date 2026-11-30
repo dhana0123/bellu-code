@@ -8,4 +8,6 @@ set -a
 set +a
 export BELLUCODE_DEV_PROXY="${BELLUCODE_DEV_PROXY:-http://127.0.0.1:4096}"
 export VITE_BELLUCODE_SERVER_PORT=4444
+# The browser calls the page's own origin, which Vite proxies to bellud, so any forwarded URL works.
+export VITE_BELLUCODE_SERVER_MODE=origin
 exec bun dev -- --port 4444
