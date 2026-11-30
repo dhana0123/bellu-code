@@ -25,8 +25,8 @@ func valid() Manifest {
 		Operations: []Operation{
 			{Name: "ec2:DescribeInstances", Class: ClassRead, Host: "ec2.{region}.amazonaws.com"},
 			{Name: "sts:AssumeRole", Class: ClassAuth, Host: "sts.{region}.amazonaws.com"},
-			{Name: "GET /repos/{o}/{r}/pulls", Class: ClassRead, Method: "GET", Host: "api.github.com", Path: "/repos/{o}/{r}/pulls", MaxBytes: 1 << 20},
-			{Name: "POST /graphql", Class: ClassRead, Method: "POST", Host: "api.github.com", Path: "/graphql", Query: true, StripKeys: []string{"secret"}},
+			{Name: "GET /repos/{o}/{r}/pulls", Class: ClassRead, Method: "GET", Host: "api.example.com", Path: "/repos/{o}/{r}/pulls", MaxBytes: 1 << 20},
+			{Name: "POST /graphql", Class: ClassRead, Method: "POST", Host: "api.example.com", Path: "/graphql", Query: true, StripKeys: []string{"secret"}},
 		},
 		Egress:   []string{"sts.{region}.amazonaws.com", "*.s3.{region}.amazonaws.com"},
 		Entities: []string{"aws_account", "aws_resource"},
@@ -89,8 +89,8 @@ func TestValidateRejects(t *testing.T) {
 func TestValidateRejectsWriteListedAsRead(t *testing.T) {
 	for _, op := range []Operation{
 		{Name: "ec2:TerminateInstances", Class: ClassRead, Host: "ec2.amazonaws.com"},
-		{Name: "DELETE /x", Class: ClassRead, Method: "DELETE", Host: "api.github.com"},
-		{Name: "POST /x", Class: ClassRead, Method: "POST", Host: "api.github.com"},
+		{Name: "DELETE /x", Class: ClassRead, Method: "DELETE", Host: "api.example.com"},
+		{Name: "POST /x", Class: ClassRead, Method: "POST", Host: "api.example.com"},
 		{Name: "unknown", Class: ClassRead, Host: "x.com"},
 	} {
 		m := valid()

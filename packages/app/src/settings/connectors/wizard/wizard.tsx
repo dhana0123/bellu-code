@@ -72,20 +72,31 @@ export const Wizard: Component<WizardProps> = (props) => {
     if (step === "done") return undefined
     return method()?.guides[step]
   }
-  const stepKey = (step: WizardStepId) =>
-    method()?.stepKeys?.[step] ?? `settings.connectors.wizard.step.${step}`
+  const stepKey = (step: WizardStepId) => method()?.stepKeys?.[step] ?? `settings.connectors.wizard.step.${step}`
   const action = (step: "create" | "paste" | "scope" | "choose", fallback: string) =>
     (step === "choose" ? undefined : method()?.actionKeys?.[step]) ?? fallback
   const current = () => (props.connection ? view().steps.length : view().index)
 
   return (
     <div class="connector-wizard" data-component="connector-wizard">
-      <ol data-slot="github-wizard-steps" aria-label={t(props.descriptor.stepsLabelKey ?? "settings.connectors.wizard.label")}>
+      <ol
+        data-slot="github-wizard-steps"
+        aria-label={t(props.descriptor.stepsLabelKey ?? "settings.connectors.wizard.label")}
+      >
         <For each={view().steps}>
           {(step, index) => {
-            const status = () => (index() < current() || step === "done" && props.connection ? "done" : index() === current() ? "active" : "todo")
+            const status = () =>
+              index() < current() || (step === "done" && props.connection)
+                ? "done"
+                : index() === current()
+                  ? "active"
+                  : "todo"
             return (
-              <li data-slot="github-wizard-step" data-status={status()} aria-current={status() === "active" ? "step" : undefined}>
+              <li
+                data-slot="github-wizard-step"
+                data-status={status()}
+                aria-current={status() === "active" ? "step" : undefined}
+              >
                 <span data-slot="github-wizard-circle" aria-hidden="true">
                   <Show when={status() === "done"} fallback={index() + 1}>
                     <Icon name="check" size="small" />
@@ -103,12 +114,16 @@ export const Wizard: Component<WizardProps> = (props) => {
             <div class="flex flex-col gap-3" data-slot="connect-page-connected" role="status">
               <div class="flex items-center gap-2">
                 <Icon name="circle-check" class="size-5 text-[color:var(--v2-state-fg-success)]" aria-hidden="true" />
-                <h4 class="m-0 text-14-medium text-v2-text-text-base">{t(props.descriptor.connected?.titleKey ?? "settings.connectors.wizard.connected.title")}</h4>
+                <h4 class="m-0 text-14-medium text-v2-text-text-base">
+                  {t(props.descriptor.connected?.titleKey ?? "settings.connectors.wizard.connected.title")}
+                </h4>
               </div>
               <Show when={connection.accountLabel}>
                 {(account) => (
                   <p class="m-0 text-13-regular text-v2-text-text-base">
-                    {t(props.descriptor.connected?.accountKey ?? "settings.connectors.wizard.connected.account", { account: account() })}
+                    {t(props.descriptor.connected?.accountKey ?? "settings.connectors.wizard.connected.account", {
+                      account: account(),
+                    })}
                   </p>
                 )}
               </Show>
@@ -163,7 +178,11 @@ export const Wizard: Component<WizardProps> = (props) => {
                             <span data-slot="github-wizard-option-body">
                               <span data-slot="github-wizard-option-title">
                                 {t(item.titleKey)}
-                                <Show when={index() === 0 && !unavailable(item.id) && !props.descriptor.hideRecommendedBadge}>
+                                <Show
+                                  when={
+                                    index() === 0 && !unavailable(item.id) && !props.descriptor.hideRecommendedBadge
+                                  }
+                                >
                                   <span data-slot="github-wizard-recommended">
                                     {t("settings.connectors.wizard.recommended")}
                                   </span>
@@ -177,17 +196,26 @@ export const Wizard: Component<WizardProps> = (props) => {
                     </fieldset>
                   }
                 >
-                  {(_) => <Show when={props.authorize} fallback={<DevicePrompt {...props.devicePrompt!} />}>{props.authorize}</Show>}
+                  {(_) => (
+                    <Show when={props.authorize} fallback={<DevicePrompt {...props.devicePrompt!} />}>
+                      {props.authorize}
+                    </Show>
+                  )}
                 </Show>
               </Match>
               <Match when={props.state.step === "create"}>
-                <Show when={props.create} fallback={<For each={method()?.copyBlocks ?? []}>{(block) => <CodeBlock block={block} t={t} />}</For>}>
+                <Show
+                  when={props.create}
+                  fallback={<For each={method()?.copyBlocks ?? []}>{(block) => <CodeBlock block={block} t={t} />}</For>}
+                >
                   {props.create}
                 </Show>
               </Match>
               <Match when={props.state.step === "paste"}>
                 <For each={method()?.fields ?? []}>
-                  {(field) => <Field field={field} value={props.values[field.id] ?? ""} onValue={props.onValue} t={t} />}
+                  {(field) => (
+                    <Field field={field} value={props.values[field.id] ?? ""} onValue={props.onValue} t={t} />
+                  )}
                 </For>
                 {props.pasteExtra}
               </Match>
@@ -231,7 +259,9 @@ export const Wizard: Component<WizardProps> = (props) => {
                     : t(
                         action(
                           props.state.step as "paste" | "scope",
-                          props.state.step === "paste" ? "settings.connectors.wizard.verify" : "settings.connectors.wizard.save",
+                          props.state.step === "paste"
+                            ? "settings.connectors.wizard.verify"
+                            : "settings.connectors.wizard.save",
                         ),
                       )}
                 </Button>
@@ -283,7 +313,10 @@ const CodeBlock: Component<{ block: CopyBlock; t: (key: string) => string }> = (
     clearTimeout(reset)
     const board = typeof navigator === "undefined" ? undefined : navigator.clipboard
     const written = board
-      ? await Promise.try(() => board.writeText(props.block.content)).then(() => true, () => false)
+      ? await Promise.try(() => board.writeText(props.block.content)).then(
+          () => true,
+          () => false,
+        )
       : false
     setState("copy", written ? "copied" : "failed")
     reset = setTimeout(() => setState("copy", "idle"), COPIED_MS)
@@ -300,7 +333,9 @@ const CodeBlock: Component<{ block: CopyBlock; t: (key: string) => string }> = (
         </Button>
         <Show when={state.copy !== "idle"}>
           <span class="connector-wizard-note" role="status">
-            {props.t(state.copy === "copied" ? "settings.connectors.wizard.copied" : "settings.connectors.wizard.copyFailed")}
+            {props.t(
+              state.copy === "copied" ? "settings.connectors.wizard.copied" : "settings.connectors.wizard.copyFailed",
+            )}
           </span>
         </Show>
       </div>

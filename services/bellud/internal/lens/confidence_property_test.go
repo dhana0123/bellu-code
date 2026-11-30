@@ -111,7 +111,7 @@ func TestPlannedRelationsUseOnlyFixedAttributesProperty(t *testing.T) {
 		for i := range ents {
 			ents[i] = correlate.KeyedEntity{
 				ID:         fmt.Sprintf("e%02d", i),
-				Kind:       rapid.SampledFrom([]string{"github_repo", "aws_resource"}).Draw(t, "kind"),
+				Kind:       rapid.SampledFrom([]string{"image", "aws_resource"}).Draw(t, "kind"),
 				Connection: rapid.SampledFrom([]string{"c1", "c2", "c3"}).Draw(t, "conn"),
 				Key:        rapid.SampledFrom([]string{"", "k1", "k2"}).Draw(t, "key"),
 				Name:       rapid.SampledFrom([]string{"org/app", "app", "db"}).Draw(t, "name"),

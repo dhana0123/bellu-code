@@ -882,19 +882,7 @@
     "status": "excluded",
     "reason": "Third-party logo (connector-logos.ts)"
   },
-  "connector:bitbucket": {
-    "status": "excluded",
-    "reason": "Third-party logo (connector-logos.ts)"
-  },
   "connector:cloudflare": {
-    "status": "excluded",
-    "reason": "Third-party logo (connector-logos.ts)"
-  },
-  "connector:github": {
-    "status": "excluded",
-    "reason": "Third-party logo (connector-logos.ts)"
-  },
-  "connector:gitlab": {
     "status": "excluded",
     "reason": "Third-party logo (connector-logos.ts)"
   },

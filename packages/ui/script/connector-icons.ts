@@ -8,9 +8,6 @@ import * as simple from "simple-icons"
 // Connector icon id → simple-icons export name.
 const simpleMap = {
   cloudflare: "siCloudflare",
-  github: "siGithub",
-  gitlab: "siGitlab",
-  bitbucket: "siBitbucket",
   kubernetes: "siKubernetes",
   "google-cloud": "siGooglecloud",
   sentry: "siSentry",

@@ -273,7 +273,9 @@ export function createConnectorsData() {
 
   // -- Reads for the page ---------------------------------------------------------------------------------------
 
-  const cards = createMemo(() => (own() && cache.catalog ? withPlannedCards(buildCards(cache.catalog, cache.connections ?? [])) : []))
+  const cards = createMemo(() =>
+    own() && cache.catalog ? withPlannedCards(buildCards(cache.catalog, cache.connections ?? [])) : [],
+  )
 
   return {
     /** One card per catalog connector. Empty until the catalog first loads. */

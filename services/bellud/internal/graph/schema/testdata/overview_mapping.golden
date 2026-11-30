@@ -32,11 +32,6 @@ kind	finding	vulnerabilities
 kind	gcp_iam_binding	identity
 kind	gcp_project	cloud_infrastructure
 kind	gcp_resource	cloud_infrastructure
-kind	github_alert	vulnerabilities
-kind	github_org	code_and_dependencies
-kind	github_pull_request	code_and_dependencies
-kind	github_repo	code_and_dependencies
-kind	github_workflow	code_and_dependencies
 kind	host	cloud_infrastructure
 kind	iac_resource	code_and_dependencies
 kind	image	cloud_infrastructure

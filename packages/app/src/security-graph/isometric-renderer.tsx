@@ -43,9 +43,6 @@ const PROVIDERS: readonly [RegExp, ConnectorIconID][] = [
   [/google cloud|\bgcp\b|\bgke\b|\bgcs\b/i, "google-cloud"],
   [/azure/i, "azure"],
   [/cloudflare/i, "cloudflare"],
-  [/github/i, "github"],
-  [/gitlab/i, "gitlab"],
-  [/bitbucket/i, "bitbucket"],
 ]
 const provider = (node: GraphNode) => PROVIDERS.find(([pattern]) => pattern.test(node.name))?.[1]
 
@@ -98,7 +95,8 @@ export function IsometricView(props: Props) {
       const from = step.from!
       const item = routed().find(
         (r) =>
-          (r.edge.source === from && r.edge.target === step.id) || (r.edge.target === from && r.edge.source === step.id),
+          (r.edge.source === from && r.edge.target === step.id) ||
+          (r.edge.target === from && r.edge.source === step.id),
       )
       const points = item ? (item.edge.source === from ? item.link.points : [...item.link.points].reverse()) : []
       return { from, to: step.id, points }
@@ -190,7 +188,8 @@ export function IsometricView(props: Props) {
     }
     // Wheel: pinch on a trackpad (ctrl) or a mouse wheel zooms; a two-finger trackpad scroll pans.
     // The attack panel and zoom buttons scroll and click on their own.
-    const overlay = (event: Event) => (event.target as Element | null)?.closest?.('[data-slot="attack"], [data-slot="zoom"]')
+    const overlay = (event: Event) =>
+      (event.target as Element | null)?.closest?.('[data-slot="attack"], [data-slot="zoom"]')
     const wheel = (event: WheelEvent) => {
       if (overlay(event)) return
       event.preventDefault()
@@ -347,7 +346,14 @@ export function IsometricView(props: Props) {
             <path d={`M0,0L${CELL_W.toFixed(3)},${CELL_H}M0,${CELL_H}L${CELL_W.toFixed(3)},0`} />
           </pattern>
           {/* The ground fades out toward the top of the frame, like land running to the horizon. */}
-          <linearGradient id={`${id}-horizon`} gradientUnits="userSpaceOnUse" x1="0" y1={-height() * 0.15} x2="0" y2={height() * 0.55}>
+          <linearGradient
+            id={`${id}-horizon`}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1={-height() * 0.15}
+            x2="0"
+            y2={height() * 0.55}
+          >
             <stop offset="0" stop-color="#fff" stop-opacity="0" />
             <stop offset="1" stop-color="#fff" stop-opacity="1" />
           </linearGradient>
@@ -359,7 +365,13 @@ export function IsometricView(props: Props) {
             width={width() * 9}
             height={height() * 9}
           >
-            <rect x={-width() * 4} y={-height() * 4} width={width() * 9} height={height() * 9} fill={`url(#${id}-horizon)`} />
+            <rect
+              x={-width() * 4}
+              y={-height() * 4}
+              width={width() * 9}
+              height={height() * 9}
+              fill={`url(#${id}-horizon)`}
+            />
           </mask>
         </defs>
         <g data-slot="ground" mask={`url(#${id}-fade)`} aria-hidden="true">
@@ -373,7 +385,10 @@ export function IsometricView(props: Props) {
             />
           </g>
         </g>
-        <g data-slot="camera" transform={`translate(${view.x.toFixed(2)} ${view.y.toFixed(2)}) scale(${view.k.toFixed(4)})`}>
+        <g
+          data-slot="camera"
+          transform={`translate(${view.x.toFixed(2)} ${view.y.toFixed(2)}) scale(${view.k.toFixed(4)})`}
+        >
           <g data-slot="links" aria-hidden="true">
             <For each={routed()}>
               {(item) => (
@@ -442,7 +457,10 @@ export function IsometricView(props: Props) {
                     ])}
                   />
                   {/* Keyed on the step, so the ripple runs again on every arrival. */}
-                  <Show when={attack.playing && attack.step > 0 && current() === node.id ? attack.step : undefined} keyed>
+                  <Show
+                    when={attack.playing && attack.step > 0 && current() === node.id ? attack.step : undefined}
+                    keyed
+                  >
                     {(_step: number) => (
                       <polygon
                         data-slot="attack-ripple"
@@ -570,7 +588,9 @@ export function IsometricView(props: Props) {
                 <button
                   type="button"
                   data-slot="attack-control"
-                  aria-label={language.t(attack.playing ? "security.graph.attack.pause" : "security.graph.attack.resume")}
+                  aria-label={language.t(
+                    attack.playing ? "security.graph.attack.pause" : "security.graph.attack.resume",
+                  )}
                   onClick={() => {
                     if (!attack.playing && attack.step >= total()) setAttack("step", 0)
                     setAttack("playing", !attack.playing)
@@ -623,7 +643,11 @@ export function IsometricView(props: Props) {
           </div>
         )}
       </Show>
-      <div data-slot="zoom" onClick={(event) => event.stopPropagation()} onDblClick={(event) => event.stopPropagation()}>
+      <div
+        data-slot="zoom"
+        onClick={(event) => event.stopPropagation()}
+        onDblClick={(event) => event.stopPropagation()}
+      >
         <button type="button" aria-label={language.t("security.graph.zoom.in")} onClick={() => zoomCenter(1.25)}>
           +
         </button>

@@ -76,7 +76,7 @@ describe("offline machine", () => {
 })
 
 describe("alias validation", () => {
-  const list = [connection({ id: "c1", alias: "work" }), connection({ id: "c2", connectorId: "github", alias: "dev" })]
+  const list = [connection({ id: "c1", alias: "work" }), connection({ id: "c2", connectorId: "gcp", alias: "dev" })]
 
   test("enforces length and per-connector uniqueness, excluding the edited connection", () => {
     expect(validateAlias("", "aws", list)).toBe("empty")
@@ -91,12 +91,12 @@ describe("alias validation", () => {
 describe("cards", () => {
   test("one card per catalog id, with removed connections ignored", () => {
     const cards = buildCards(
-      [manifest("aws", true), manifest("aws", true), manifest("gitlab", false)],
+      [manifest("aws", true), manifest("aws", true), manifest("gcp", false)],
       [connection({ removed: true, status: "ERROR" })],
     )
     expect(cards.map((card) => [card.manifest.id, card.state])).toEqual([
       ["aws", "available"],
-      ["gitlab", "coming-soon"],
+      ["gcp", "coming-soon"],
     ])
   })
 })
@@ -127,13 +127,13 @@ describe("card state mapping (Property 36)", () => {
   })
 
   test("buildCards yields one card per distinct catalog id in order, owning only its live connections", () => {
-    const ids = ["aws", "github", "gitlab"]
+    const ids = ["aws", "azure", "gcp"]
     // Catalog: every sequence of ids of length 0..4 (with repeats), each id implemented or not by its first position.
     const sequences: string[][] = [[]]
     for (let n = 0; n < 4; n++)
       for (const seq of sequences.filter((s) => s.length === n)) for (const id of ids) sequences.push([...seq, id])
     for (const seq of sequences) {
-      const catalog = seq.map((id, i) => manifest(id, id !== "gitlab" && i % 2 === 0))
+      const catalog = seq.map((id, i) => manifest(id, id !== "gcp" && i % 2 === 0))
       // One live and one removed connection per status per id.
       const connections = ids.flatMap((id) =>
         statuses.flatMap((status) => [
@@ -162,7 +162,7 @@ describe("card state mapping (Property 36)", () => {
   })
 
   test("a card without live connections is available or coming soon by its manifest", () => {
-    const cards = buildCards([manifest("aws", true), manifest("gitlab", false)], [])
+    const cards = buildCards([manifest("aws", true), manifest("gcp", false)], [])
     expect(cards.map((card) => card.state)).toEqual(["available", "coming-soon"])
   })
 })

@@ -16,17 +16,15 @@ const started = (attempt: number): SignInEvent => ({
   attempt,
   authorizationId: "a1",
   userCode: "ABCD-1234",
-  verificationUri: "https://github.com/login/device",
+  verificationUri: "https://microsoft.com/devicelogin",
   expiresAt: 10_000,
 })
 const run = (events: readonly SignInEvent[], from: SignInState = INITIAL_SIGNIN_STATE) =>
   events.reduce((state, event) => transition(state, event).state, from)
-const repo = { fullName: "a/b", private: false }
-const toRepositories: readonly SignInEvent[] = [
+const toConnected: readonly SignInEvent[] = [
   { type: "signin.activated" },
   started(1),
   { type: "authorization.connected", attempt: 1, connectionId: "c1" },
-  { type: "repos.loaded", attempt: 1, loadAttempt: 1, items: [repo] },
 ]
 
 describe("sign-in machine", () => {
@@ -57,15 +55,12 @@ describe("sign-in machine", () => {
     })
   })
 
-  test("repositories phase reuses the github machine, including Check again from ready", () => {
-    const ready = run(toRepositories)
-    expect(ready.phase).toBe("repositories")
-    const retried = transition(ready, { type: "repos.retried", attempt: 1 })
-    expect(retried.effects).toEqual([{ type: "repos.load", attempt: 1, connectionId: "c1", loadAttempt: 2 }])
-    const stale = transition(retried.state, { type: "repos.loaded", attempt: 1, loadAttempt: 1, items: [] })
-    expect(stale.state).toBe(retried.state)
-    const toggled = run([{ type: "repo.toggled", attempt: 1, fullName: "a/b" }], ready)
-    expect(toggled.phase === "repositories" && toggled.github.selected).toEqual(["a/b"])
+  test("a new sign-in ends in connected and cancel withdraws the authorization", () => {
+    const connected = run(toConnected)
+    expect(connected).toMatchObject({ phase: "connected", connectionId: "c1" })
+    const out = transition(connected, { type: "cancelled" })
+    expect(out.state.phase).toBe("idle")
+    expect(out.effects).toContainEqual({ type: "authorization.cancel", authorizationId: "a1" })
   })
 
   test("disposed cancels the authorization and later results are ignored", () => {
@@ -82,14 +77,13 @@ describe("sign-in machine", () => {
       INITIAL_SIGNIN_STATE,
       run([{ type: "signin.activated" }]),
       run([{ type: "signin.activated" }, started(1)]),
-      run(toRepositories.slice(0, 3)),
-      run(toRepositories),
+      run(toConnected),
       run([{ type: "signin.activated" }, { type: "request.failed", attempt: 1, error: "request_timeout" }]),
     ]
-    expect(phases.map(selectPanel)).toEqual(["signin", "starting", "prompt", "installing", "repositories", "failed"])
-    expect(phases.map(selectBusy)).toEqual([false, true, false, true, false, false])
-    expect(phases.map(selectDisabled)).toEqual([false, true, true, true, false, false])
-    expect(phases.map((s) => selectError(s) !== undefined)).toEqual([false, false, false, false, false, true])
+    expect(phases.map(selectPanel)).toEqual(["signin", "starting", "prompt", "connected", "failed"])
+    expect(phases.map(selectBusy)).toEqual([false, true, false, false, false])
+    expect(phases.map(selectDisabled)).toEqual([false, true, true, false, false])
+    expect(phases.map((s) => selectError(s) !== undefined)).toEqual([false, false, false, false, true])
     expect(selectRemaining(phases[2], 8_500)).toBe(2)
     expect(selectRemaining(phases[2], 20_000)).toBe(0)
   })

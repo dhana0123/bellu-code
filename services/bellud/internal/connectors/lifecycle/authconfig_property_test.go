@@ -65,7 +65,7 @@ func newPropFix(t *testing.T) (*AuthConfigService, *store.Store, *stepVault, *mg
 		ID: "gh", Version: "1.0.0", Name: "gh", Icon: "gh",
 		AuthMethods: []manifest.AuthMethod{
 			{ID: "pat", Name: "PAT", Enabled: true},
-			{ID: "github_app", Name: "App", Enabled: true},
+			{ID: "app_key", Name: "App", Enabled: true},
 		},
 		Permissions: []manifest.Permission{{Name: "contents:read", ReadOnly: true}, {Name: "metadata:read", ReadOnly: true}},
 		Operations:  []manifest.Operation{{Name: "GET /x", Class: manifest.ClassRead, Method: "GET", Host: "api.example.com", Path: "/x"}},
@@ -79,7 +79,7 @@ func newPropFix(t *testing.T) (*AuthConfigService, *store.Store, *stepVault, *mg
 	n := 0
 	svc := NewAuthConfigService(AuthConfigServiceConfig{
 		Store: st, Vault: v, Audit: a, Registry: reg,
-		Methods: map[string]MethodSpec{"github_app": {Required: []string{"appId"}, Secrets: propSecretSlots}},
+		Methods: map[string]MethodSpec{"app_key": {Required: []string{"appId"}, Secrets: propSecretSlots}},
 		NewID:   func() string { n++; return fmt.Sprintf("ac%d", n) },
 	})
 	return svc, st, v, a
@@ -101,7 +101,7 @@ func genPropInput(t *rapid.T, taken []string, custom int) propInput {
 		rapid.Just("\xff\xfe"),
 		rapid.Just(""),
 	).Draw(t, "name")
-	method := rapid.SampledFrom([]string{"github_app", "github_app", "github_app", "pat", "nope"}).Draw(t, "method")
+	method := rapid.SampledFrom([]string{"app_key", "app_key", "app_key", "pat", "nope"}).Draw(t, "method")
 	scopes := rapid.SliceOfN(rapid.SampledFrom([]string{"contents:read", "metadata:read", "admin:org", "repo"}), 0, 4).Draw(t, "scopes")
 	settings := map[string]string{}
 	if rapid.Bool().Draw(t, "hasAppID") {
@@ -131,7 +131,7 @@ func genPropInput(t *rapid.T, taken []string, custom int) propInput {
 	// are exercised often, not only rejections.
 	if rapid.IntRange(0, 2).Draw(t, "wellFormed") > 0 {
 		name = fmt.Sprintf("good-%s", rapid.StringOfN(rapid.RuneFrom([]rune("abcé界")), 1, 30, -1).Draw(t, "goodName"))
-		method = "github_app"
+		method = "app_key"
 		scopes = rapid.SliceOfN(rapid.SampledFrom([]string{"contents:read", "metadata:read"}), 1, 3).Draw(t, "goodScopes")
 		settings = map[string]string{"appId": "42"}
 		secrets = map[string][]byte{
@@ -146,15 +146,15 @@ func genPropInput(t *rapid.T, taken []string, custom int) propInput {
 	if n := utf8.RuneCountInString(name); n < 1 || n > MaxAuthConfigName || !utf8.ValidString(name) || slices.Contains(taken, name) {
 		p.fields = append(p.fields, "name")
 	}
-	if method != "github_app" && method != "pat" {
+	if method != "app_key" && method != "pat" {
 		p.fields = append(p.fields, "method")
 	}
 	for k := range secrets {
-		if method != "github_app" || !slices.Contains(propSecretSlots, k) {
+		if method != "app_key" || !slices.Contains(propSecretSlots, k) {
 			p.fields = append(p.fields, "secrets."+k)
 		}
 	}
-	if method == "github_app" {
+	if method == "app_key" {
 		if settings["appId"] == "" {
 			p.fields = append(p.fields, "settings.appId")
 		}
@@ -220,7 +220,7 @@ func TestPropertyAuthConfigValidationAndLifecycle(t *testing.T) {
 		for i := 0; i < pre; i++ {
 			name := fmt.Sprintf("pre%d", i)
 			in := CreateAuthConfigInput{
-				ConnectorID: "gh", Name: name, Method: "github_app", Scopes: []string{"contents:read"},
+				ConnectorID: "gh", Name: name, Method: "app_key", Scopes: []string{"contents:read"},
 				Settings: map[string]string{"appId": "1"},
 				Secrets: map[string][]byte{
 					"privateKey": []byte("pre-private-0123456789"), "passphrase": []byte("pre-passphr-0123456789"),

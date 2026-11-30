@@ -9,12 +9,9 @@ import (
 
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/aws"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/azure"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/bitbucket"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/broker"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/cloudflare"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/gcp"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/github"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/gitlab"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/keysource"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/kubernetes"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/lifecycle"
@@ -41,7 +38,7 @@ type TestResult struct {
 }
 
 // TestDetail verifies a connection and adds the provider warnings: the AWS
-// data-read actions the principal holds, or the GitHub "unverifiable" note.
+// data-read actions the principal holds.
 // Warning lookups are best effort and never fail the test.
 func (s *Service) TestDetail(ctx context.Context, id string) (TestResult, error) {
 	rep, err := s.Test(ctx, id)
@@ -60,10 +57,6 @@ func (s *Service) TestDetail(ctx context.Context, id string) (TestResult, error)
 				out.Warnings = append(out.Warnings, w...)
 			}
 		}
-	case github.ConnectorID:
-		if rep.Permission == "unverifiable" {
-			out.Warnings = append(out.Warnings, github.UnverifiableMessage)
-		}
 	}
 	return out, nil
 }
@@ -76,56 +69,6 @@ func (s *Service) lifecycleCall(conn store.Connection) (lifecycle.Call, error) {
 	return lifecycle.Call{Connection: conn, Ref: ref, Client: s.broker.HTTPClient(ref, policy.CallerLifecycle)}, nil
 }
 
-// GithubRepoList is the repository picker data of a GitHub connection.
-type GithubRepoList struct {
-	Repos []github.Repo
-	// Installations and InstallURL are set for device Connections only.
-	Installations int
-	InstallURL    string
-}
-
-// GithubRepos lists the repositories a GitHub connection can access.
-func (s *Service) GithubRepos(ctx context.Context, id string) ([]github.Repo, error) {
-	l, err := s.GithubRepoList(ctx, id)
-	return l.Repos, err
-}
-
-// GithubRepoList lists the repositories a GitHub connection can access. For a
-// device Connection it also reports the installation count and the install URL.
-func (s *Service) GithubRepoList(ctx context.Context, id string) (GithubRepoList, error) {
-	if !s.Enabled() {
-		return GithubRepoList{}, ErrDisabled
-	}
-	conn, ok := s.Connection(id)
-	if !ok {
-		return GithubRepoList{}, s.invalid("connection not found", "id")
-	}
-	if conn.ConnectorID != github.ConnectorID {
-		return GithubRepoList{}, s.invalid("connection is not a GitHub connection", "id")
-	}
-	call, err := s.lifecycleCall(conn)
-	if err != nil {
-		return GithubRepoList{}, err
-	}
-	var out GithubRepoList
-	if conn.Method == github.MethodDevice {
-		var l github.RepoList
-		l, err = s.githubPrv.RepoList(ctx, call)
-		out = GithubRepoList{Repos: l.Repos, Installations: l.Installations,
-			InstallURL: github.InstallURL(github.EffectiveAppSlug(s.getenv))}
-	} else {
-		out.Repos, err = s.githubPrv.Repositories(ctx, call)
-	}
-	if err != nil {
-		var le *lifecycle.Error
-		if errors.As(err, &le) {
-			return GithubRepoList{}, err
-		}
-		return GithubRepoList{}, lifecycle.NewError(lifecycle.CodeNetwork, "repositories could not be listed", s.red)
-	}
-	return out, nil
-}
-
 // ScopeOption is one selectable item of a connection's scope step.
 type ScopeOption struct {
 	ID   string `json:"id"`
@@ -133,8 +76,8 @@ type ScopeOption struct {
 }
 
 // ScopeOptions lists what the connection's credential can reach, using the
-// provider's own listing: GitLab projects, Azure subscriptions, Google Cloud
-// projects, Bitbucket workspaces, Cloudflare zones or Kubernetes namespaces.
+// provider's own listing: Azure subscriptions, Google Cloud
+// projects, Cloudflare zones or Kubernetes namespaces.
 // The user's pick is stored in store.Selection.Items through Update.
 func (s *Service) ScopeOptions(ctx context.Context, id string) ([]ScopeOption, error) {
 	if !s.Enabled() {
@@ -150,13 +93,6 @@ func (s *Service) ScopeOptions(ctx context.Context, id string) ([]ScopeOption, e
 	}
 	out := []ScopeOption{}
 	switch conn.ConnectorID {
-	case gitlab.ConnectorID:
-		var ps []gitlab.ProjectScope
-		if ps, err = s.gitlabPrv.Projects(ctx, call); err == nil {
-			for _, p := range ps {
-				out = append(out, ScopeOption{ID: p.FullPath, Name: p.FullPath})
-			}
-		}
 	case azure.ConnectorID:
 		var subs []azure.Subscription
 		if subs, err = s.azurePrv.Subscriptions(ctx, call); err == nil {
@@ -169,13 +105,6 @@ func (s *Service) ScopeOptions(ctx context.Context, id string) ([]ScopeOption, e
 		if ids, err = s.gcpPrv.ProjectIDs(ctx, call); err == nil {
 			for _, x := range ids {
 				out = append(out, ScopeOption{ID: x, Name: x})
-			}
-		}
-	case bitbucket.ConnectorID:
-		var ws []bitbucket.Workspace
-		if ws, err = s.bitbktPrv.Workspaces(ctx, call); err == nil {
-			for _, w := range ws {
-				out = append(out, ScopeOption{ID: w.Slug, Name: first(w.Name, w.Slug)})
 			}
 		}
 	case cloudflare.ConnectorID:

@@ -12,7 +12,7 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/broker"
 )
 
-// Feature: github-app-signin, Property 28: A failed reconnect changes nothing
+// Feature: device-signin, Property 28: A failed reconnect changes nothing
 // **Validates: Requirements 9.8**
 func TestPropertyFailedReconnectChangesNothing(t *testing.T) {
 	kinds := []string{"401", "403", "429", "network", "timeout", "expired", "excess", "audit", "empty"}

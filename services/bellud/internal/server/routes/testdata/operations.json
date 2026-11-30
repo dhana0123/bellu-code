@@ -287,13 +287,6 @@
     "stream": false
   },
   {
-    "method": "GET",
-    "path": "/api/experimental/connectors/connections/{id}/github/repos",
-    "operationId": "experimental.connectors.listGithubRepos",
-    "group": "experimental",
-    "stream": false
-  },
-  {
     "method": "POST",
     "path": "/api/experimental/connectors/connections/{id}/pause",
     "operationId": "experimental.connectors.pauseConnection",

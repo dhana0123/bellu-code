@@ -78,7 +78,7 @@ var catalog = []Def{
 	{
 		ID: "code-to-cloud", Name: "Code to cloud", Layout: LayoutForce, Default: true,
 		Description: "Repositories, packages, vulnerabilities, images and cloud resources, grouped by connection.",
-		Kinds: []string{"github_org", "github_repo", "github_workflow", "github_alert", "package",
+		Kinds: []string{"package",
 			"vulnerability", "aws_account", "aws_resource", "aws_sg_rule", "aws_cidr", "image"},
 		Group: "connection", Select: SelectKinds, Params: []Param{collapseParam},
 		Needs: []string{needNetwork},

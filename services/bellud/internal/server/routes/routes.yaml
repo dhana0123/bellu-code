@@ -272,12 +272,6 @@ routes:
     owner: go
     public: false
     stream: false
-  - method: "GET"
-    pattern: "/api/experimental/connectors/connections/{id}/github/repos"
-    group: experimental
-    owner: go
-    public: false
-    stream: false
   - method: "POST"
     pattern: "/api/experimental/connectors/connections/{id}/pause"
     group: experimental

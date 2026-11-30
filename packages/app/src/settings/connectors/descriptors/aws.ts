@@ -1,5 +1,6 @@
 import type { SourceDescriptor } from "../wizard/descriptor"
-export const AWS_DOCS_URL = "https://github.com/dhana0123/bellu-code/blob/bellu-graph-native/docs/connectors/aws/README.md"
+export const AWS_DOCS_URL =
+  "https://github.com/dhana0123/bellu-code/blob/bellu-graph-native/docs/connectors/aws/README.md"
 export const AWS_TERRAFORM_DOCS_URL = "https://registry.terraform.io/providers/hashicorp/aws/latest/docs"
 const docsLabelKey = "settings.connectors.aws.wizard.docs"
 /**

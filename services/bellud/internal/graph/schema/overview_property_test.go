@@ -13,7 +13,7 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/graph/schemaall"
 )
 
-var ovSources = []schema.Source{schema.SourceCore, schema.SourceGitHub, schema.SourceAWS, schema.SourceCorrelator}
+var ovSources = []schema.Source{schema.SourceCore, schema.SourceGCP, schema.SourceAWS, schema.SourceCorrelator}
 
 func ovPrefix(s schema.Source) string {
 	if s == schema.SourceCore {

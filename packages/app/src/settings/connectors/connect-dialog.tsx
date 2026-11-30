@@ -4,17 +4,13 @@ import { Button } from "@bellucode/ui/button"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@bellucode/ui/dialog"
 import { Loader } from "@bellucode/ui/loader"
 import { TextField } from "@bellucode/ui/text-field"
-import { createEffect, For, Match, on, Show, Switch } from "solid-js"
+import { For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
 import { credentialFields } from "./connection-list"
 import { CLIENT_HEADERS, type ConnectorsData } from "./data"
 import { failureMessage } from "./errors"
 import { clearCredentials } from "./machine"
-import { createSignIn } from "./signin"
-import { selectAnnouncement, selectError, selectPanel, selectPrompt, selectRetryable } from "./signin-machine"
-import { DevicePrompt } from "./device-prompt"
-import { signInFailureMessage } from "./errors"
 import type { ConnectTarget } from "./connectors-page"
 import { ConnectPage } from "./connect-page"
 import "./connectors.css"
@@ -68,110 +64,7 @@ function ConnectDialogContent(props: { target: ConnectTarget; data: ConnectorsDa
 
 /** Replaces the credential of one Connection. Fields are emptied after success and after failure. */
 function ReconnectForm(props: { connection: Connectors.Connection; data: ConnectorsData; close: () => void }) {
-  return (
-    <Show
-      when={props.connection.connectorId === "github" && props.connection.method === "device"}
-      fallback={<TokenReconnectForm {...props} />}
-    >
-      <GithubReconnect {...props} />
-    </Show>
-  )
-}
-
-/** Signs in again with GitHub to replace the sign-in of a device Connection. */
-function GithubReconnect(props: { connection: Connectors.Connection; data: ConnectorsData; close: () => void }) {
-  const language = useLanguage()
-  const signin = createSignIn({ data: props.data, alias: () => props.connection.alias })
-  // A cancel also returns the machine to idle; only a finished sign-in closes the dialog.
-  const [view, setView] = createStore({ cancelled: false })
-  createEffect(
-    on(
-      () => selectPanel(signin.state()),
-      (panel, previous) => {
-        if (previous === "prompt" && panel === "signin" && !view.cancelled) props.close()
-      },
-    ),
-  )
-  const cancel = () => {
-    setView("cancelled", true)
-    signin.cancel()
-  }
-  const start = () => {
-    setView("cancelled", false)
-    signin.signIn(props.connection.id)
-  }
-  const error = () => {
-    const current = selectError(signin.state())
-    if (!current) return
-    const message = signInFailureMessage(current.code, current.retryAfterSec)
-    return message.plural ? language.plural(message.plural.key, message.plural.count) : language.t(message.key)
-  }
-  const announcement = () =>
-    selectAnnouncement(signin.state()) === "prompt"
-      ? language.t("settings.connectors.github.signin.announce.codeShown")
-      : ""
-  return (
-    <div data-component="connection-dialog-form">
-      <TextField label={language.t("settings.connectors.connection.alias")} value={props.connection.alias} readOnly />
-      <p data-slot="connection-note">{language.t("settings.connectors.github.signin.expiredConnection")}</p>
-      <div class="sr-only" role="status" aria-live="polite">
-        {announcement()}
-      </div>
-      <Show when={props.data.offline()}>
-        <p role="alert" data-slot="connection-error">
-          {language.t("settings.connectors.offline.description")}
-        </p>
-      </Show>
-      <Show when={error()}>
-        {(message) => (
-          <p role="alert" data-slot="connection-error">
-            {language.t("settings.connectors.github.reconnect.failed")} {message()}
-          </p>
-        )}
-      </Show>
-      <Switch>
-        <Match when={selectPanel(signin.state()) === "starting"}>
-          <div class="flex items-center gap-2">
-            <Loader class="size-4" aria-hidden="true" />
-            {language.t("settings.connectors.github.signin.starting")}
-          </div>
-        </Match>
-        <Match when={selectPrompt(signin.state())} keyed>
-          {(prompt) => (
-            <DevicePrompt
-              userCode={prompt.userCode}
-              verificationUri={prompt.verificationUri}
-              expiresAt={prompt.expiresAt}
-              labels={{
-                instructions: language.t("settings.connectors.github.signin.prompt"),
-                code: language.t("settings.connectors.github.signin.code.label"),
-                copy: language.t("settings.connectors.github.signin.code.copy"),
-                copied: language.t("settings.connectors.github.signin.code.copied"),
-                copyFailed: language.t("settings.connectors.github.signin.code.copyFailed"),
-                open: language.t("settings.connectors.github.signin.open"),
-                remaining: (time: string) => language.t("settings.connectors.github.signin.remaining", { time }),
-                expiresSoon: language.t("settings.connectors.github.signin.expiresSoon"),
-                expired: language.t("settings.connectors.github.signin.expired"),
-                waiting: language.t("settings.connectors.github.device.waiting"),
-                cancel: language.t("settings.connectors.github.signin.cancel"),
-              }}
-              onCancel={cancel}
-            />
-          )}
-        </Match>
-      </Switch>
-      <DialogFooter>
-        <Button type="button" variant="neutral" onClick={props.close}>
-          {language.t("settings.connectors.action.cancel")}
-        </Button>
-        <Show when={selectPanel(signin.state()) === "signin" || selectRetryable(signin.state())}>
-          <Button type="button" variant="submit" disabled={props.data.offline()} onClick={start}>
-            {language.t("settings.connectors.github.signin.action")}
-          </Button>
-        </Show>
-      </DialogFooter>
-    </div>
-  )
+  return <TokenReconnectForm {...props} />
 }
 
 function TokenReconnectForm(props: { connection: Connectors.Connection; data: ConnectorsData; close: () => void }) {

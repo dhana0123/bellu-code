@@ -40,10 +40,7 @@ const STATUS_TONES = {
 /** Where a person revokes a credential at the provider. Connectors without an entry show no link. */
 const REVOCATION_URLS: Readonly<Record<string, string>> = {
   aws: "https://console.aws.amazon.com/iam/home#/security_credentials",
-  github: "https://github.com/settings/personal-access-tokens",
 }
-/** GitHub App sign-ins are revoked from the account's authorized apps, not from the token page. */
-const GITHUB_APP_REVOCATION_URL = "https://github.com/settings/apps/authorizations"
 const MIN_INTERVAL_MINUTES = 1
 const MAX_INTERVAL_MINUTES = 24 * 60
 /** Whole minutes from 1 minute to 24 hours, or `undefined` when the text is not that. */
@@ -64,7 +61,6 @@ export function credentialFields(connection: Connectors.Connection): readonly Cr
       { name: "secret_access_key", label: "settings.connectors.aws.secretAccessKey" },
     ]
   }
-  if (connection.connectorId === "github") return [{ name: "token", label: "settings.connectors.github.token" }]
   return [{ name: "token", label: "settings.connectors.connection.credential" }]
 }
 function FailureText(props: { mutation: ConnectorMutation }) {
@@ -97,7 +93,8 @@ const RotateDialog: Component<{ connection: Connectors.Connection; data: Connect
     if (!ready() || rotate.busy()) return
     const credential = { ...values }
     const result = await rotate.run(
-      (api, signal) => api.rotateCredential({ id: props.connection.id, credential }, { signal, headers: CLIENT_HEADERS }),
+      (api, signal) =>
+        api.rotateCredential({ id: props.connection.id, credential }, { signal, headers: CLIENT_HEADERS }),
       () => setValues(clearCredentials(values)),
     )
     if (result) dialog.close()
@@ -159,8 +156,7 @@ const DisconnectDialog: Component<{
   const remove = props.data.createMutation()
   // The service answers ok:false when the vault could not delete the credential; the Connection stays.
   const [result, setResult] = createStore({ vaultFailed: false })
-  const deviceSignIn = () => props.connection.connectorId === "github" && props.connection.method === "device"
-  const revocation = () => (deviceSignIn() ? GITHUB_APP_REVOCATION_URL : REVOCATION_URLS[props.connection.connectorId])
+  const revocation = () => REVOCATION_URLS[props.connection.connectorId]
   const confirm = async () => {
     if (remove.busy()) return
     setResult("vaultFailed", false)
@@ -176,17 +172,11 @@ const DisconnectDialog: Component<{
       <DialogBody>
         <div data-component="connection-dialog-form">
           <p data-slot="connection-note">{language.t("settings.connectors.disconnect.description")}</p>
-          <p data-slot="connection-note">
-            {language.t(
-              deviceSignIn() ? "settings.connectors.github.signin.revoke" : "settings.connectors.disconnect.revoke",
-            )}
-          </p>
+          <p data-slot="connection-note">{language.t("settings.connectors.disconnect.revoke")}</p>
           <Show when={revocation()}>
             {(href) => (
               <a href={href()} target="_blank" rel="noopener noreferrer">
-                {deviceSignIn()
-                  ? language.t("settings.connectors.github.signin.revokeLink")
-                  : language.t("settings.connectors.disconnect.revokeLink", { service: props.service })}
+                {language.t("settings.connectors.disconnect.revokeLink", { service: props.service })}
               </a>
             )}
           </Show>
@@ -331,10 +321,14 @@ const ConnectionRow: Component<RowProps> = (props) => {
           tone={STATUS_TONES[connection().status]}
           hidden={language.t("settings.connectors.connection.status")}
           label={language.t(
-            connection().status === "ACTIVE" ? "settings.connectors.state.connected" : STATUS_LABELS[connection().status],
+            connection().status === "ACTIVE"
+              ? "settings.connectors.state.connected"
+              : STATUS_LABELS[connection().status],
           )}
         />
-        <span data-slot="connection-meta">{language.t("settings.connectors.card.account", { account: connection().accountLabel })}</span>
+        <span data-slot="connection-meta">
+          {language.t("settings.connectors.card.account", { account: connection().accountLabel })}
+        </span>
         <span data-slot="connection-meta">{lastSync()}</span>
         <Menu placement="bottom-end" gutter={4} modal={false}>
           <Menu.Trigger
@@ -435,9 +429,6 @@ const ConnectionRow: Component<RowProps> = (props) => {
                     actions: result().offenders.join(", "),
                   })}
                 </span>
-              </Show>
-              <Show when={result().permissionCheck === "unverifiable" && connection().connectorId === "github"}>
-                <span>{language.t("settings.connectors.github.permissionsUnverifiable")}</span>
               </Show>
               <Show when={result().warnings.length > 0}>
                 <span>
@@ -543,7 +534,12 @@ const ConnectionRow: Component<RowProps> = (props) => {
                 </p>
               </Show>
               <div data-slot="connection-actions">
-                <Button type="submit" size="small" variant="submit" disabled={intervalMinutes() === undefined || update.busy()}>
+                <Button
+                  type="submit"
+                  size="small"
+                  variant="submit"
+                  disabled={intervalMinutes() === undefined || update.busy()}
+                >
                   {language.t("settings.connectors.action.save")}
                 </Button>
                 <Button type="button" size="small" variant="neutral" onClick={() => setState("interval", undefined)}>
@@ -558,9 +554,6 @@ const ConnectionRow: Component<RowProps> = (props) => {
             </Show>
             <Show when={partial().length > 0}>
               <span>{language.t("settings.connectors.connection.partial", { types: partial().join(", ") })}</span>
-            </Show>
-            <Show when={connection().permissionCheck === "unverifiable" && connection().connectorId === "github"}>
-              <span>{language.t("settings.connectors.github.permissionsUnverifiable")}</span>
             </Show>
             <Show when={connection().permissionCheck === "ok"}>
               <span>{language.t("settings.connectors.connection.permission.ok")}</span>
@@ -590,7 +583,10 @@ export const ConnectionList: Component<ConnectionListProps> = (props) => {
   const connections = () => props.card.connections.filter((connection) => !connection.removed)
   return (
     <Show when={connections().length > 0}>
-      <ul data-component="connection-list" aria-label={language.t("settings.connectors.connection.list.label", { service: service() })}>
+      <ul
+        data-component="connection-list"
+        aria-label={language.t("settings.connectors.connection.list.label", { service: service() })}
+      >
         <For each={connections()}>
           {(connection) => (
             <ConnectionRow

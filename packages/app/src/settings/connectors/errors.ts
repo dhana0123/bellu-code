@@ -114,7 +114,10 @@ export function failureMessage(failure: ConnectorFailure): FailureMessage {
   return signInFailureMessage(failure.code, failure.retryAfterSec)
 }
 /** The message for a sign-in failure, whose codes are the typed codes plus the UI-only `request_timeout`. */
-export function signInFailureMessage(code: Connectors.ErrorCode | "request_timeout", retryAfterSec?: number): FailureMessage {
+export function signInFailureMessage(
+  code: Connectors.ErrorCode | "request_timeout",
+  retryAfterSec?: number,
+): FailureMessage {
   if (code === "request_timeout") return { key: "settings.connectors.error.request_timeout" }
   const key = keyFor(code)
   if (code === "rate_limited" && retryAfterSec !== undefined && retryAfterSec > 0) {

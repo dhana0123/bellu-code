@@ -1,6 +1,6 @@
 # Adding device-flow sign-in to a source
 
-This guide is for contributors who want a source to offer "Sign in with X" using the OAuth device authorization flow (RFC 8628). GitHub is the reference implementation. All paths are under `services/bellud/internal/connectors/` unless noted.
+This guide is for contributors who want a source to offer "Sign in with X" using the OAuth device authorization flow (RFC 8628). Azure is the reference implementation. All paths are under `services/bellud/internal/connectors/` unless noted.
 
 A source supplies five inputs. Four are data in its manifest (device-code URL, token URL, client id, scopes). The fifth is code it already has: `lifecycle.Provider.Verify`. The `deviceflow` package does the rest.
 
@@ -41,21 +41,21 @@ Add `connectors/<id>/manifest.go` with a `Manifest(clientID string) manifest.Man
 
 `registry.Register` runs `manifest.Validate`. A `device` method with a missing field, a non-https URL, a host not in `egress`, or a URL without a matching auth operation is rejected. The source is left out of the catalog and the error names the source and field, not the value.
 
-If the client id is empty, leave the `device` method out of the manifest (as `github.Manifest` does). The catalog then shows only the other methods and the UI falls back to them.
+If the client id is empty, leave the `device` method out of the manifest (as `azure.Manifest` does). The catalog then shows only the other methods and the UI falls back to them.
 
 ### 2. Implement `lifecycle.Provider`, with `Verify` for method `device`
 
 Implement the interface in `lifecycle/provider.go`: `Verify`, `CheckPermissions`, `Refresh`, `Collector`, `Describe`.
 
-- `Verify(ctx, c lifecycle.Call)` branches on `c.Connection.Method == "device"`. Call an identity endpoint (401 means invalid credential) and return `lifecycle.Identity{AccountLabel: ..., ExpiresAt: ...}`. Do not require data that a freshly signed-in user might not have yet (GitHub's `Verify` avoids `/user/repos` for this reason and probes `/user/installations`). Return `*lifecycle.Error` for failures (`lifecycle.NewError(code, msg, nil)`). Broker errors can pass through and the manager classifies them.
+- `Verify(ctx, c lifecycle.Call)` branches on `c.Connection.Method == "device"`. Call an identity endpoint (401 means invalid credential) and return `lifecycle.Identity{AccountLabel: ..., ExpiresAt: ...}`. Do not require data that a freshly signed-in user might not have yet. Return `*lifecycle.Error` for failures (`lifecycle.NewError(code, msg, nil)`). Broker errors can pass through and the manager classifies them.
 - `Refresh` for a token you cannot renew should return the known expiry. Also implement `lifecycle.NonRefreshable` (`Refreshable(conn) bool`, false for `device`) so the supervisor marks the Connection EXPIRED at its recorded expiry instead of calling `Refresh`.
-- `Describe` returns the `lifecycle.Descriptor`. Today only `broker.AuthGitHubToken` makes the transport inject `Authorization: Bearer <secret>` from the vault. Despite its name, use it for any bearer token provider until a neutral kind is added.
+- `Describe` returns the `lifecycle.Descriptor`. Today only `broker.AuthBearer` makes the transport inject `Authorization: Bearer <secret>` from the vault. Despite its name, use it for any bearer token provider until a neutral kind is added.
 
 Optional: implement `lifecycle.MethodCredentialValidator` (`ValidateCredentialFor(method string, secret []byte) error`). The manager calls it before the secret reaches the vault, and it takes precedence over `CredentialValidator`. Use it to reject an obviously wrong token shape per method.
 
 ### 3. Wire the source into the service
 
-In `service.go` (`connectors.New`), next to the GitHub lines:
+In `service.go` (`connectors.New`), next to the Azure lines:
 
 - `s.registry.Register(<id>.Manifest(clientID))`
 - `s.mgr.RegisterProvider(<id>.ConnectorID, provider)`
@@ -71,11 +71,11 @@ The dialog reads the `device` method from the catalog payload (`manifest.auth_me
 - `GET .../device-authorizations/{id}` for status: `pending`, `connected` (with the Connection), `expired`, `denied`, `failed`, with a typed `error.code` and optional `retryAfterSec`.
 - `DELETE .../device-authorizations/{id}` to cancel.
 
-The generic `device-prompt.tsx` renders the user code, verification link, countdown and cancel button from those values only. Your source adds no code to the prompt. What happens after "connected" (for GitHub, the repository picker) is a connector-specific panel registered in `connect-dialog.tsx`. If your source needs no extra step, no panel is needed beyond a close.
+The generic `device-prompt.tsx` renders the user code, verification link, countdown and cancel button from those values only. Your source adds no code to the prompt. What happens after "connected" (for Azure, the subscription picker) is a step of the generic source panel (`source-panel.tsx`). If your source needs no extra step, no panel is needed beyond a close.
 
 ## Worked example (illustration only)
 
-This is a hypothetical provider, `examplelab`, modelled on a GitLab-style service at `examplelab.test`. It is not in the repository. The code uses the real types and signatures above. The collector is left out because it is unrelated to sign-in (see `github/collector.go` for a real one).
+This is a hypothetical provider, `examplelab`, modelled on an Azure-style service at `examplelab.test`. It is not in the repository. The code uses the real types and signatures above. The collector is left out because it is unrelated to sign-in (see `azure/collector.go` for a real one).
 
 `examplelab/manifest.go`:
 
@@ -207,7 +207,7 @@ func (*Provider) Refresh(_ context.Context, c lifecycle.Call) (time.Time, error)
 
 func (*Provider) Describe(store.Connection) lifecycle.Descriptor {
 	// The only kind that injects "Authorization: Bearer <secret>" today.
-	return lifecycle.Descriptor{Auth: broker.AuthGitHubToken, APIHost: Host, Host: Host}
+	return lifecycle.Descriptor{Auth: broker.AuthBearer, APIHost: Host, Host: Host}
 }
 
 func (*Provider) Collector(conn store.Connection, ref broker.ConnectionRef) collectors.Collector {

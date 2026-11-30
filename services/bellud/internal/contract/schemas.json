@@ -1821,57 +1821,6 @@
     }
    }
   },
-  "experimental.connectors.listGithubRepos": {
-   "responses": {
-    "200": {
-     "application/json": {
-      "$ref": "#/components/schemas/Connectors.GithubRepoList"
-     }
-    },
-    "400": {
-     "application/json": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/ConnectorErrorEncoded"
-       },
-       {
-        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
-       }
-      ]
-     }
-    },
-    "401": {
-     "application/json": {
-      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
-     }
-    },
-    "403": {
-     "application/json": {
-      "$ref": "#/components/schemas/ConnectorErrorEncoded"
-     }
-    },
-    "404": {
-     "application/json": {
-      "$ref": "#/components/schemas/NotFoundErrorEncoded"
-     }
-    },
-    "409": {
-     "application/json": {
-      "$ref": "#/components/schemas/ConflictErrorEncoded"
-     }
-    },
-    "413": {
-     "application/json": {
-      "$ref": "#/components/schemas/ConnectorErrorEncoded"
-     }
-    },
-    "503": {
-     "application/json": {
-      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
-     }
-    }
-   }
-  },
   "experimental.connectors.listScopeOptions": {
    "responses": {
     "200": {
@@ -15176,47 +15125,6 @@
    "required": [
     "id",
     "name"
-   ],
-   "additionalProperties": false
-  },
-  "Connectors.GithubRepoList": {
-   "type": "object",
-   "properties": {
-    "items": {
-     "type": "array",
-     "items": {
-      "$ref": "#/components/schemas/Connectors.GithubRepo"
-     }
-    },
-    "installations": {
-     "type": "integer",
-     "minimum": -9007199254740991,
-     "maximum": 9007199254740991,
-     "description": "Number of GitHub App installations reachable by the token."
-    },
-    "installUrl": {
-     "type": "string"
-    }
-   },
-   "required": [
-    "items",
-    "installations"
-   ],
-   "additionalProperties": false
-  },
-  "Connectors.GithubRepo": {
-   "type": "object",
-   "properties": {
-    "fullName": {
-     "type": "string"
-    },
-    "private": {
-     "type": "boolean"
-    }
-   },
-   "required": [
-    "fullName",
-    "private"
    ],
    "additionalProperties": false
   },

@@ -66,69 +66,6 @@
       },
       "hash": "endpoint:f75489781e1eb1f77ed875649c398a64"
     },
-    "github_alert": {
-      "identity": [
-        "connection",
-        "repo",
-        "alert_type",
-        "number"
-      ],
-      "attrs": {
-        "alert_type": "golden-alert_type",
-        "connection": "golden-connection",
-        "number": "golden-number",
-        "repo": "golden-repo"
-      },
-      "hash": "github_alert:a0db2e2c55a7c1d52802fb9bd01f917d"
-    },
-    "github_org": {
-      "identity": [
-        "connection",
-        "login"
-      ],
-      "attrs": {
-        "connection": "golden-connection",
-        "login": "golden-login"
-      },
-      "hash": "github_org:96fc33268a7d444893dc856036949b42"
-    },
-    "github_pull_request": {
-      "identity": [
-        "connection",
-        "repo",
-        "number"
-      ],
-      "attrs": {
-        "connection": "golden-connection",
-        "number": "golden-number",
-        "repo": "golden-repo"
-      },
-      "hash": "github_pull_request:854e9991433c9428c3691a4b4eb8b3e7"
-    },
-    "github_repo": {
-      "identity": [
-        "connection",
-        "full_name"
-      ],
-      "attrs": {
-        "connection": "golden-connection",
-        "full_name": "golden-full_name"
-      },
-      "hash": "github_repo:23fb41e8738a6e682c2dba429540b71e"
-    },
-    "github_workflow": {
-      "identity": [
-        "connection",
-        "repo",
-        "path"
-      ],
-      "attrs": {
-        "connection": "golden-connection",
-        "path": "golden-path",
-        "repo": "golden-repo"
-      },
-      "hash": "github_workflow:4ec422039493b9e85e16400c3ca408aa"
-    },
     "host": {
       "identity": [
         "hostname"

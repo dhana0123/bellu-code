@@ -193,7 +193,6 @@ test("nests a method under client.experimental exactly when its route is experim
     "connectors.listAudit",
     "connectors.listAuthConfigs",
     "connectors.listConnections",
-    "connectors.listGithubRepos",
     "connectors.listScopeOptions",
     "connectors.pauseConnection",
     "connectors.putScope",

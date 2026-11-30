@@ -31,7 +31,6 @@ export const ExperimentalConnectorsHandler = HttpApiBuilder.group(Api, "server.c
     .handle("createAuthConfig", notServed)
     .handle("deleteAuthConfig", notServed)
     .handle("awsSetup", notServed)
-    .handle("listGithubRepos", notServed)
     .handle("listScopeOptions", notServed)
     .handle("startDeviceAuthorization", notServed)
     .handle("getDeviceAuthorization", notServed)

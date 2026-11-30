@@ -7,7 +7,7 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Feature: github-app-signin, Property 9: Network backoff is bounded, monotone and resets
+// Feature: device-signin, Property 9: Network backoff is bounded, monotone and resets
 //
 // For any interval and any run of consecutive network failures, the delay after
 // the n-th failure equals min(interval * 2^(n-1), 60 s), is non-decreasing,

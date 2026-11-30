@@ -194,7 +194,7 @@ func sleep(ctx context.Context, d time.Duration) error {
 }
 
 // Start requests a device code and begins polling. A strict audit entry is
-// written before anything is sent to GitHub.
+// written before anything is sent to the provider.
 func (s *Service) Start(ctx context.Context, in StartInput) (Authorization, error) {
 	spec, err := s.spec(in.ConnectorID, in.Tenant)
 	if err != nil {
@@ -469,7 +469,7 @@ type deviceCodeResponse struct {
 }
 
 func (s *Service) requestCode(ctx context.Context, client *http.Client, spec Spec) (deviceCode, time.Duration, error) {
-	// A GitHub App declares no scopes: its permissions are fixed at registration.
+	// An app declares no scopes: its permissions are fixed at registration.
 	form := url.Values{"client_id": {spec.ClientID}}
 	if len(spec.Scopes) > 0 {
 		form.Set("scope", strings.Join(spec.Scopes, " "))
@@ -481,13 +481,13 @@ func (s *Service) requestCode(ctx context.Context, client *http.Client, spec Spe
 	defer clear(body)
 	var r deviceCodeResponse
 	if json.Unmarshal(body, &r) != nil || (status >= 500) {
-		return deviceCode{}, 0, lifecycle.NewError(lifecycle.CodeNetwork, "GitHub returned an unexpected response", s.cfg.Redactor)
+		return deviceCode{}, 0, lifecycle.NewError(lifecycle.CodeNetwork, "the provider returned an unexpected response", s.cfg.Redactor)
 	}
 	if r.Error != "" {
 		return deviceCode{}, 0, s.mapGrantError(r.Error)
 	}
 	if r.DeviceCode == "" || r.UserCode == "" || r.VerificationURI == "" {
-		return deviceCode{}, 0, lifecycle.NewError(lifecycle.CodeNetwork, "GitHub returned an incomplete response", s.cfg.Redactor)
+		return deviceCode{}, 0, lifecycle.NewError(lifecycle.CodeNetwork, "the provider returned an incomplete response", s.cfg.Redactor)
 	}
 	dc := deviceCode{deviceCode: []byte(r.DeviceCode), userCode: r.UserCode, verifyURI: r.VerificationURI, expiresIn: defaultCodeExpiry}
 	// Registered before any request uses the code.
@@ -547,7 +547,7 @@ type tokenResponse struct {
 }
 
 // refreshResponse is decoded only when the manifest keeps refresh tokens, so a
-// connector that does not (GitHub) never has one in memory.
+// connector that does not keep them never has one in memory.
 type refreshResponse struct {
 	RefreshToken string `json:"refresh_token"`
 }
@@ -804,23 +804,23 @@ func (s *Service) transportError(err error) error {
 	var be *broker.BlockedError
 	switch {
 	case errors.As(err, &rl):
-		e := lifecycle.NewError(lifecycle.CodeRateLimited, "GitHub rate limit reached", s.cfg.Redactor)
+		e := lifecycle.NewError(lifecycle.CodeRateLimited, "provider rate limit reached", s.cfg.Redactor)
 		e.RetryAfterSec = clampSec(rl.RetryAfter)
 		return e
 	case errors.As(err, &be):
 		return lifecycle.NewError(lifecycle.CodeBlockedByPolicy, "operation blocked by policy", s.cfg.Redactor)
 	}
-	return lifecycle.NewError(lifecycle.CodeNetwork, "GitHub could not be reached", s.cfg.Redactor)
+	return lifecycle.NewError(lifecycle.CodeNetwork, "the provider could not be reached", s.cfg.Redactor)
 }
 
 func (s *Service) mapGrantError(code string) error {
 	switch code {
 	case "device_flow_disabled":
-		return lifecycle.NewError(lifecycle.CodeDeviceFlowDisabled, "device flow is not enabled for the GitHub App", s.cfg.Redactor)
+		return lifecycle.NewError(lifecycle.CodeDeviceFlowDisabled, "device flow is not enabled for this app", s.cfg.Redactor)
 	case "incorrect_client_credentials", "incorrect_device_code", "unsupported_grant_type":
-		return s.invalid("GitHub rejected the client id", "client_id")
+		return s.invalid("the provider rejected the client id", "client_id")
 	}
-	return lifecycle.NewError(lifecycle.CodeNetwork, "GitHub returned an unexpected response", s.cfg.Redactor)
+	return lifecycle.NewError(lifecycle.CodeNetwork, "the provider returned an unexpected response", s.cfg.Redactor)
 }
 
 func clampSec(d time.Duration) int {

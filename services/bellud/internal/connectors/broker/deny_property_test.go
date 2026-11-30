@@ -44,17 +44,17 @@ func newDenyBroker() (*Broker, *countingRT, *denyAudit) {
 // membership (broker part).
 // **Validates: Requirements 5.2, 12.4, 16.6**
 func TestPropertyBrokerDenyMatchesAllowlist(t *testing.T) {
-	ref := newRef(t, AuthGitHubToken)
+	ref := newRef(t, AuthBearer)
 	rapid.Check(t, func(t *rapid.T) {
 		owner := rapid.StringMatching(`[a-z]{1,6}`).Draw(t, "owner")
 		repo := rapid.StringMatching(`[a-z]{1,6}`).Draw(t, "repo")
 		scheme := rapid.SampledFrom([]string{"https", "http"}).Draw(t, "scheme")
 		method := rapid.SampledFrom([]string{"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"}).Draw(t, "method")
-		host := rapid.SampledFrom([]string{"api.github.com", "evil.example.com", "github.com", "sts.us-east-1.amazonaws.com", "api.github.com.evil.io"}).Draw(t, "host")
+		host := rapid.SampledFrom([]string{"api.example.com", "evil.example.com", "auth.example.com", "sts.us-east-1.amazonaws.com", "api.example.com.evil.io"}).Draw(t, "host")
 		path := rapid.SampledFrom([]string{"/repos/" + owner + "/" + repo, "/big", "/user/keys", "/repos/" + owner, "/repos/" + owner + "/" + repo + "/x", "/"}).Draw(t, "path")
 		caller := rapid.SampledFrom([]string{policy.CallerCollector, policy.CallerLifecycle, "agent:p"}).Draw(t, "caller")
 
-		wantAllow := scheme == "https" && method == "GET" && host == "api.github.com" &&
+		wantAllow := scheme == "https" && method == "GET" && host == "api.example.com" &&
 			(path == "/big" || path == "/repos/"+owner+"/"+repo)
 
 		b, rt, a := newDenyBroker()
@@ -95,7 +95,7 @@ func TestPropertyBrokerDenyMatchesAllowlist(t *testing.T) {
 // callers, are denied by Do with zero outbound requests.
 // **Validates: Requirements 5.2, 12.4, 16.6**
 func TestPropertyDoDeniesUnresolvedOperations(t *testing.T) {
-	ref := newRef(t, AuthGitHubToken)
+	ref := newRef(t, AuthBearer)
 	rapid.Check(t, func(t *rapid.T) {
 		op := rapid.OneOf(
 			rapid.Just("sts:GetCallerIdentity"),

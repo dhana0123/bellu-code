@@ -59,8 +59,8 @@ func TestRejectedMergeLeavesBuilderRegistryUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := b.Add(SourceDeclaration{Source: SourceGitHub, Prefix: "github_",
-		Kinds: []KindDeclaration{{Name: "github_x", Identity: []string{"id"}, Description: "d"}}}); err == nil {
+	if err := b.Add(SourceDeclaration{Source: SourceGCP, Prefix: "gcp_",
+		Kinds: []KindDeclaration{{Name: "gcp_x", Identity: []string{"id"}, Description: "d"}}}); err == nil {
 		t.Fatal("kind without Overview accepted")
 	}
 	if got := r1.Kinds(); len(got) != 1 || got[0].Name != "host" {

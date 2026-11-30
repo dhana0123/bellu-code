@@ -8,7 +8,7 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/store"
 )
 
-// prefixProvider mimics the GitHub provider: it rejects non-"ok_" secrets.
+// prefixProvider mimics a provider: it rejects non-"ok_" secrets.
 type prefixProvider struct{ *mgrProvider }
 
 func (prefixProvider) ValidateCredential(s []byte) error {

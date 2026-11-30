@@ -61,10 +61,10 @@ func TestPropertyAgentCallsDefaultDeny(t *testing.T) {
 	var clock atomic.Pointer[time.Time]
 	clock.Store(&start)
 	svc := scope.New(st, reg, func() time.Time { return *clock.Load() })
-	baseRef := newRef(t, AuthGitHubToken)
+	baseRef := newRef(t, AuthBearer)
 	conns := []string{"c1", "c2"}
 	for _, id := range conns {
-		if err := st.AddConnection(store.NewConnection(id, "github", id, store.Settings{}, start)); err != nil {
+		if err := st.AddConnection(store.NewConnection(id, "testsvc", id, store.Settings{}, start)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -90,9 +90,9 @@ func TestPropertyAgentCallsDefaultDeny(t *testing.T) {
 			}
 		}
 		next := store.Scope{Principal: scope.Principal, Connections: subset(t, "connections", conns),
-			Operations: map[string][]string{"github": subset(t, "ops", ops)}}
+			Operations: map[string][]string{"testsvc": subset(t, "ops", ops)}}
 		if rapid.Bool().Draw(t, "connector") {
-			next.Connectors = []string{"github"}
+			next.Connectors = []string{"testsvc"}
 		}
 		live := map[string]bool{}
 		for _, id := range conns {
@@ -104,7 +104,7 @@ func TestPropertyAgentCallsDefaultDeny(t *testing.T) {
 		}
 		prev := svc.Get(scope.Principal)
 		err := svc.Put(scope.Principal, next)
-		bad := has(next.Operations["github"], opAuth) || has(next.Operations["github"], "DELETE /x")
+		bad := has(next.Operations["testsvc"], opAuth) || has(next.Operations["testsvc"], "DELETE /x")
 		var ve *scope.ValidationError
 		switch {
 		case bad && !errors.As(err, &ve):
@@ -116,7 +116,7 @@ func TestPropertyAgentCallsDefaultDeny(t *testing.T) {
 				t.Fatalf("error names %q", ve.Operation)
 			}
 			if got := svc.Get(scope.Principal); len(got.Connections) != len(prev.Connections) ||
-				len(got.Operations["github"]) != len(prev.Operations["github"]) || len(got.Connectors) != len(prev.Connectors) {
+				len(got.Operations["testsvc"]) != len(prev.Operations["testsvc"]) || len(got.Connectors) != len(prev.Connectors) {
 				t.Fatalf("previous scope changed: %+v -> %+v", prev, got)
 			}
 		}
@@ -126,8 +126,8 @@ func TestPropertyAgentCallsDefaultDeny(t *testing.T) {
 
 		conn := rapid.SampledFrom(conns).Draw(t, "conn")
 		op := rapid.SampledFrom(ops).Draw(t, "op")
-		want := has(eff.Connectors, "github") && has(eff.Connections, conn) &&
-			has(eff.Operations["github"], op) && (op == opRepo || op == opBig) && live[conn]
+		want := has(eff.Connectors, "testsvc") && has(eff.Connections, conn) &&
+			has(eff.Operations["testsvc"], op) && (op == opRepo || op == opBig) && live[conn]
 
 		rt := &countingRT{fn: respond(200, `{}`)}
 		a := &denyAudit{rt: rt}

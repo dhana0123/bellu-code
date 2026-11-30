@@ -3342,16 +3342,6 @@ export type ExperimentalConnectorsAwsSetupOperation<E = never> = (
   input?: ExperimentalConnectorsAwsSetupInput,
 ) => Effect.Effect<ExperimentalConnectorsAwsSetupOutput, E>
 
-export type ExperimentalConnectorsListGithubReposInput = { readonly id: string }
-export type ExperimentalConnectorsListGithubReposOutput = {
-  readonly items: ReadonlyArray<{ readonly fullName: string; readonly private: boolean }>
-  readonly installations: number
-  readonly installUrl?: string | undefined
-}
-export type ExperimentalConnectorsListGithubReposOperation<E = never> = (
-  input: ExperimentalConnectorsListGithubReposInput,
-) => Effect.Effect<ExperimentalConnectorsListGithubReposOutput, E>
-
 export type ExperimentalConnectorsListScopeOptionsInput = { readonly id: string }
 export type ExperimentalConnectorsListScopeOptionsOutput = {
   readonly items: ReadonlyArray<{ readonly id: string; readonly name: string }>
@@ -3519,7 +3509,6 @@ export interface ExperimentalConnectorsApi<E = never> {
   readonly createAuthConfig: ExperimentalConnectorsCreateAuthConfigOperation<E>
   readonly deleteAuthConfig: ExperimentalConnectorsDeleteAuthConfigOperation<E>
   readonly awsSetup: ExperimentalConnectorsAwsSetupOperation<E>
-  readonly listGithubRepos: ExperimentalConnectorsListGithubReposOperation<E>
   readonly listScopeOptions: ExperimentalConnectorsListScopeOptionsOperation<E>
   readonly startDeviceAuthorization: ExperimentalConnectorsStartDeviceAuthorizationOperation<E>
   readonly getDeviceAuthorization: ExperimentalConnectorsGetDeviceAuthorizationOperation<E>
@@ -5682,15 +5671,6 @@ export type ConnectorsAwsSetupOutput = ExperimentalConnectorsAwsSetupOutput
 /** @deprecated Use `ExperimentalConnectorsAwsSetupOperation`. Removed in the next minor. */
 export type ConnectorsAwsSetupOperation<E = never> = ExperimentalConnectorsAwsSetupOperation<E>
 
-/** @deprecated Use `ExperimentalConnectorsListGithubReposInput`. Removed in the next minor. */
-export type ConnectorsListGithubReposInput = ExperimentalConnectorsListGithubReposInput
-
-/** @deprecated Use `ExperimentalConnectorsListGithubReposOutput`. Removed in the next minor. */
-export type ConnectorsListGithubReposOutput = ExperimentalConnectorsListGithubReposOutput
-
-/** @deprecated Use `ExperimentalConnectorsListGithubReposOperation`. Removed in the next minor. */
-export type ConnectorsListGithubReposOperation<E = never> = ExperimentalConnectorsListGithubReposOperation<E>
-
 /** @deprecated Use `ExperimentalConnectorsListScopeOptionsInput`. Removed in the next minor. */
 export type ConnectorsListScopeOptionsInput = ExperimentalConnectorsListScopeOptionsInput
 
@@ -6367,9 +6347,6 @@ export interface AppApi<E = never> {
 
     /** @deprecated Use `client.experimental.connectors.awsSetup`. Removed in the next minor. */
     readonly awsSetup: ExperimentalConnectorsAwsSetupOperation<E>
-
-    /** @deprecated Use `client.experimental.connectors.listGithubRepos`. Removed in the next minor. */
-    readonly listGithubRepos: ExperimentalConnectorsListGithubReposOperation<E>
 
     /** @deprecated Use `client.experimental.connectors.listScopeOptions`. Removed in the next minor. */
     readonly listScopeOptions: ExperimentalConnectorsListScopeOptionsOperation<E>

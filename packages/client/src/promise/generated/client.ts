@@ -324,8 +324,6 @@ import type {
   ExperimentalConnectorsDeleteAuthConfigOutput,
   ExperimentalConnectorsAwsSetupInput,
   ExperimentalConnectorsAwsSetupOutput,
-  ExperimentalConnectorsListGithubReposInput,
-  ExperimentalConnectorsListGithubReposOutput,
   ExperimentalConnectorsListScopeOptionsInput,
   ExperimentalConnectorsListScopeOptionsOutput,
   ExperimentalConnectorsStartDeviceAuthorizationInput,
@@ -2241,17 +2239,6 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
-        listGithubRepos: (input: ExperimentalConnectorsListGithubReposInput, requestOptions?: RequestOptions) =>
-          request<ExperimentalConnectorsListGithubReposOutput>(
-            {
-              method: "GET",
-              path: `/api/experimental/connectors/connections/${encodeURIComponent(input.id)}/github/repos`,
-              successStatus: 200,
-              declaredStatuses: [400, 401, 403, 404, 409, 413, 503],
-              empty: false,
-            },
-            requestOptions,
-          ),
         listScopeOptions: (input: ExperimentalConnectorsListScopeOptionsInput, requestOptions?: RequestOptions) =>
           request<ExperimentalConnectorsListScopeOptionsOutput>(
             {
@@ -4076,8 +4063,6 @@ export function make(options: ClientOptions) {
       deleteAuthConfig: client.experimental.connectors.deleteAuthConfig,
       /** @deprecated Use `client.experimental.connectors.awsSetup`. Removed in the next minor. */
       awsSetup: client.experimental.connectors.awsSetup,
-      /** @deprecated Use `client.experimental.connectors.listGithubRepos`. Removed in the next minor. */
-      listGithubRepos: client.experimental.connectors.listGithubRepos,
       /** @deprecated Use `client.experimental.connectors.listScopeOptions`. Removed in the next minor. */
       listScopeOptions: client.experimental.connectors.listScopeOptions,
       /** @deprecated Use `client.experimental.connectors.startDeviceAuthorization`. Removed in the next minor. */

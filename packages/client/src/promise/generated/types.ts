@@ -444,8 +444,6 @@ export type ConnectorsAwsSetup = {
   quickCreateUrl?: string
 }
 
-export type ConnectorsGithubRepo = { fullName: string; private: boolean }
-
 export type ConnectorsScopeOption = { id: string; name: string }
 
 export type ConnectorsDeviceAuthorization = {
@@ -1432,12 +1430,6 @@ export type ConnectorsAuthConfig = {
   method: string
   scopes: Array<string>
   settings: { [x: string]: string }
-}
-
-export type ConnectorsGithubRepoList = {
-  items: Array<ConnectorsGithubRepo>
-  installations: number
-  installUrl?: string
 }
 
 export type ConnectorsScopeOptionList = { items: Array<ConnectorsScopeOption> }
@@ -5779,10 +5771,6 @@ export type ExperimentalConnectorsAwsSetupInput = { readonly alias?: string | un
 
 export type ExperimentalConnectorsAwsSetupOutput = ConnectorsAwsSetup
 
-export type ExperimentalConnectorsListGithubReposInput = { readonly id: string }
-
-export type ExperimentalConnectorsListGithubReposOutput = ConnectorsGithubRepoList
-
 export type ExperimentalConnectorsListScopeOptionsInput = { readonly id: string }
 
 export type ExperimentalConnectorsListScopeOptionsOutput = ConnectorsScopeOptionList
@@ -6593,12 +6581,6 @@ export type ConnectorsAwsSetupInput = ExperimentalConnectorsAwsSetupInput
 
 /** @deprecated Use `ExperimentalConnectorsAwsSetupOutput`. Removed in the next minor. */
 export type ConnectorsAwsSetupOutput = ExperimentalConnectorsAwsSetupOutput
-
-/** @deprecated Use `ExperimentalConnectorsListGithubReposInput`. Removed in the next minor. */
-export type ConnectorsListGithubReposInput = ExperimentalConnectorsListGithubReposInput
-
-/** @deprecated Use `ExperimentalConnectorsListGithubReposOutput`. Removed in the next minor. */
-export type ConnectorsListGithubReposOutput = ExperimentalConnectorsListGithubReposOutput
 
 /** @deprecated Use `ExperimentalConnectorsListScopeOptionsInput`. Removed in the next minor. */
 export type ConnectorsListScopeOptionsInput = ExperimentalConnectorsListScopeOptionsInput

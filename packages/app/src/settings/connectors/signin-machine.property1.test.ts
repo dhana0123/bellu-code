@@ -12,19 +12,28 @@ const reconnect: SignInEvent = { type: "signin.activated", reconnectId: "conn-1"
 const EVENTS: readonly SignInEvent[] = [
   activated,
   reconnect,
-  { type: "authorization.started", attempt: 1, authorizationId: "a1", userCode: "AAAA-BBBB", verificationUri: "https://github.com/login/device", expiresAt: 1000 },
-  { type: "authorization.started", attempt: 2, authorizationId: "a2", userCode: "CCCC-DDDD", verificationUri: "https://github.com/login/device", expiresAt: 2000 },
+  {
+    type: "authorization.started",
+    attempt: 1,
+    authorizationId: "a1",
+    userCode: "AAAA-BBBB",
+    verificationUri: "https://microsoft.com/devicelogin",
+    expiresAt: 1000,
+  },
+  {
+    type: "authorization.started",
+    attempt: 2,
+    authorizationId: "a2",
+    userCode: "CCCC-DDDD",
+    verificationUri: "https://microsoft.com/devicelogin",
+    expiresAt: 2000,
+  },
   { type: "authorization.connected", attempt: 1, connectionId: "c1" },
   { type: "authorization.connected", attempt: 2, connectionId: "c2" },
   { type: "authorization.failed", attempt: 1, error: "network" },
   { type: "request.failed", attempt: 1, error: "request_timeout" },
   { type: "request.failed", attempt: 2, error: "network" },
   { type: "expired", attempt: 1 },
-  { type: "repos.loaded", attempt: 1, loadAttempt: 1, items: [] },
-  { type: "repos.failed", attempt: 1, loadAttempt: 1 },
-  { type: "repos.retried", attempt: 1 },
-  { type: "repo.toggled", attempt: 1, fullName: "o/r" },
-  { type: "saved", attempt: 1 },
   { type: "cancelled" },
   { type: "disposed" },
 ]
@@ -77,7 +86,8 @@ describe("signin machine property 1: one activation starts at most one request",
         const emitted = result.effects.filter((effect) => effect.type === "authorization.start").length
         if (event.type === "signin.activated") {
           if (accepts(state)) {
-            if (emitted !== 1 || result.state.phase !== "starting") throw new Error(`activation in ${state.phase} did not start once`)
+            if (emitted !== 1 || result.state.phase !== "starting")
+              throw new Error(`activation in ${state.phase} did not start once`)
             if (result.state.issued !== state.issued + 1) throw new Error("attempt id not fresh")
           } else if (result.state !== state || result.effects.length !== 0) {
             throw new Error(`activation in ${state.phase} was not ignored`)
@@ -85,11 +95,16 @@ describe("signin machine property 1: one activation starts at most one request",
         } else if (emitted !== 0) {
           throw new Error(`${event.type} in ${state.phase} emitted a start`)
         }
-        walk(result.state, depth + 1, starts + emitted, accepted + (event.type === "signin.activated" && accepts(state) ? 1 : 0))
+        walk(
+          result.state,
+          depth + 1,
+          starts + emitted,
+          accepted + (event.type === "signin.activated" && accepts(state) ? 1 : 0),
+        )
       }
     }
     walk(INITIAL_SIGNIN_STATE, 0, 0, 0)
-    expect(count).toBeGreaterThan(1_000_000)
+    expect(count).toBeGreaterThan(100_000)
     // Failure then re-activation is reachable within the bound, so more than one accepted activation is exercised.
     expect(maxStarts).toBeGreaterThanOrEqual(2)
   })
@@ -103,11 +118,10 @@ describe("signin machine property 1: one activation starts at most one request",
   })
 
   test("an activation outside idle or failed returns the same state with no effects", () => {
-    const phases: Record<"starting" | "awaiting" | "installing" | "repositories", readonly SignInEvent[]> = {
+    const phases: Record<"starting" | "awaiting" | "connected", readonly SignInEvent[]> = {
       starting: [activated],
       awaiting: [activated, EVENTS[2]!],
-      installing: [activated, EVENTS[2]!, EVENTS[4]!],
-      repositories: [activated, EVENTS[2]!, EVENTS[4]!, EVENTS[10]!],
+      connected: [activated, EVENTS[2]!, EVENTS[4]!],
     }
     for (const [phase, prefix] of Object.entries(phases) as [SignInState["phase"], readonly SignInEvent[]][]) {
       const state = prefix.reduce((s, e) => transition(s, e).state, INITIAL_SIGNIN_STATE)
@@ -121,7 +135,12 @@ describe("signin machine property 1: one activation starts at most one request",
   })
 
   test("an activation after a failure starts exactly one new request with a fresh attempt", () => {
-    const { starts, state } = run([activated, { type: "request.failed", attempt: 1, error: "network" }, activated, activated])
+    const { starts, state } = run([
+      activated,
+      { type: "request.failed", attempt: 1, error: "network" },
+      activated,
+      activated,
+    ])
     expect(starts).toBe(2)
     expect(state).toMatchObject({ phase: "starting", attempt: 2, issued: 2 })
   })

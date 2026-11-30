@@ -2,7 +2,7 @@
 
 The Unified Security Graph connects sources to one read-only graph and presents it through lenses. Every stage only reads from the customer's systems.
 
-The first release ships a GitHub collector and an AWS collector. Bellud downloads signed threat intelligence from Bellu Cyber Global Intel in one direction and sends no customer data back.
+The first release ships an AWS collector. Bellud downloads signed threat intelligence from Bellu Cyber Global Intel in one direction and sends no customer data back.
 
 Routes under `/api/experimental/graph/` are experimental and may change without compatibility guarantees.
 
@@ -17,7 +17,7 @@ sources -> connectors -> collectors -> graph engine (Bellud) -> lenses -> UI and
 | Stage | Where it lives |
 | --- | --- |
 | Connections, vault, broker (read-only operation allowlist) | `services/bellud/internal/connectors/{lifecycle,broker,store,vault}` |
-| Collectors (GitHub, AWS) | `internal/connectors/github`, `internal/connectors/aws`, scheduled by `collectors.Runner` |
+| Collectors (AWS) | `internal/connectors/aws`, scheduled by `collectors.Runner` |
 | Graph engine | `internal/bellugraph/facade`, fed only through `Ingest().Apply` |
 | Intel sync and store | `internal/intel/*` |
 | Correlator and risk score | `internal/correlate`, `internal/risk` |
@@ -72,7 +72,7 @@ Wiring is in `cmd/bellud/main.go` (`openGraph`). Shutdown order is Syncer, Runne
 
 Which collector sets which key:
 
-- GitHub: `github_repo` gets `git:`, `package` gets `pkg:`.
+- `package` gets `pkg:`.
 - AWS: `aws_resource` gets `arn:`.
 - Correlator: `vulnerability` gets `vuln:`.
 - Docker: `image` gets `sha256:` when its `id` is a digest.
@@ -83,7 +83,7 @@ Existing Entity_IDs do not change. This feature adds two kinds.
 
 | Kind | Identity attributes | Notes |
 | --- | --- | --- |
-| `package` | `connection`, `scope`, `purl` | Connection-scoped, so disconnecting removes it. `scope` is the repo full name for GitHub. `purl` is the versioned purl. |
+| `package` | `connection`, `scope`, `purl` | Connection-scoped, so disconnecting removes it. `purl` is the versioned purl. |
 | `vulnerability` | `id` | Global. One node per canonical id, shared by every package it affects. Owned by the correlator. |
 
 ### Relation types
@@ -98,7 +98,7 @@ Every relation type, its direction, and its default confidence are declared in t
 
 An extracted relation comes from an exact Canonical_Key match or a provider-reported fact. An inferred relation comes from a heuristic. The confidence of a path equals the confidence of its weakest hop, so one inferred hop makes the whole path inferred.
 
-`same_as` groups are stars around the anchor, so n members cost n-1 relations. The existing `depends_on` links a `github_repo` to its `package` entities.
+`same_as` groups are stars around the anchor, so n members cost n-1 relations.
 
 ### Attribute names to avoid
 
@@ -111,7 +111,6 @@ Every entity kind, resource type, relation type, and collection category is decl
 | Source | Package |
 | --- | --- |
 | `core` | `internal/graph/schema/coreschema` |
-| `github` | `internal/connectors/github/githubschema` |
 | `aws` | `internal/connectors/aws/awsschema` |
 | `correlator` | `internal/correlate/corrschema` |
 
@@ -159,7 +158,7 @@ A lens is a definition in Go that selects entities, relations, groups, and confi
 
 | ID | Layout | Selection |
 | --- | --- | --- |
-| `code-to-cloud` (default) | force | GitHub, package, vulnerability, AWS, and image entities with the relations among them. Grouped by `connection`. |
+| `code-to-cloud` (default) | force | Package, vulnerability, AWS, and image entities with the relations among them. Grouped by `connection`. |
 | `cloud` | force | `aws_account`, `aws_resource`, `aws_sg_rule`, and `aws_cidr`, grouped by `region`. Rule nodes are collapsed by default. |
 | `blast-radius` | radial | Requires `entity`. Built from the engine `Impact` result (depth default 3, maximum 6). For an AWS compute entity it adds network reach (ENI, security group, ingress rule peers, members, subnet context); those nodes carry `via: network`. |
 | `attack-path` | chain | Requires `target` or `target_type` (for example `rds:instance`). Built from `Path` results (at most 6 hops) from each `internet_exposed=true` entity (at most 50) to the target or to every entity of the type. It shows connectivity, not a directed exploit route. With no exposed entity, `missing_data` contains `no_internet_exposed_entity`. |

@@ -17,12 +17,12 @@ const deviceToken = "ghu_0123456789abcdefghijklmnopqrstuvwxyz"
 
 func deviceManifest() manifest.Manifest {
 	m := ghManifest()
-	m.Egress = append(m.Egress, "github.com")
+	m.Egress = append(m.Egress, "auth.example.com")
 	m.Operations = append(m.Operations,
 		manifest.Operation{Name: "POST /login/device/code", Class: manifest.ClassAuth, Method: "POST", Query: true,
-			Host: "github.com", Path: "/login/device/code", MaxBytes: 16 << 10},
+			Host: "auth.example.com", Path: "/login/device/code", MaxBytes: 16 << 10},
 		manifest.Operation{Name: "POST /login/oauth/access_token", Class: manifest.ClassAuth, Method: "POST", Query: true,
-			Host: "github.com", Path: "/login/oauth/access_token", MaxBytes: 16 << 10, IssuesCredential: true},
+			Host: "auth.example.com", Path: "/login/oauth/access_token", MaxBytes: 16 << 10, IssuesCredential: true},
 	)
 	return m
 }
@@ -34,16 +34,16 @@ func devicePreRef(t *testing.T) ConnectionRef {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return PreConnectionRef("github", m, p, "a1")
+	return PreConnectionRef("testsvc", m, p, "a1")
 }
 
 func postForm(b *Broker, ref ConnectionRef, path, ctype, body string) (*http.Response, error) {
-	return b.HTTPClient(ref, policy.CallerLifecycle).Post("https://github.com"+path, ctype, strings.NewReader(body))
+	return b.HTTPClient(ref, policy.CallerLifecycle).Post("https://auth.example.com"+path, ctype, strings.NewReader(body))
 }
 
 func TestPreConnectionRef(t *testing.T) {
 	ref := devicePreRef(t)
-	if ref.Auth != AuthNone || ref.ID != "device:a1" || ref.ConnectorID != "github" {
+	if ref.Auth != AuthNone || ref.ID != "device:a1" || ref.ConnectorID != "testsvc" {
 		t.Fatalf("unexpected ref %+v", ref)
 	}
 }
@@ -152,7 +152,7 @@ func TestOtherOperationsStillRedactTokenPatterns(t *testing.T) {
 func TestDeviceEndpointsDeniedToCollector(t *testing.T) {
 	rt := &countingRT{fn: respond(200, `{}`)}
 	b, a := newBroker(rt, fakeOpener{secret: token}, 100)
-	_, err := b.HTTPClient(devicePreRef(t), policy.CallerCollector).Post("https://github.com/login/oauth/access_token",
+	_, err := b.HTTPClient(devicePreRef(t), policy.CallerCollector).Post("https://auth.example.com/login/oauth/access_token",
 		"application/x-www-form-urlencoded", strings.NewReader("client_id=a"))
 	if err == nil || rt.n.Load() != 0 || len(a.entries()) != 1 {
 		t.Fatalf("err=%v sent=%d audit=%d", err, rt.n.Load(), len(a.entries()))

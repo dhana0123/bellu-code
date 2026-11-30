@@ -98,7 +98,7 @@ func (c *Correlator) Collect(ctx context.Context) (graph.Batch, error) {
 		pkgs = append(pkgs, Pkg{ID: string(e.ID), Connection: attr(e, "connection"), Scope: attr(e, "scope"), Purl: attr(e, "purl")})
 		keyed = append(keyed, keyedOf(e))
 	}
-	for _, kind := range []string{kindRepo, kindResource, kindImage} {
+	for _, kind := range []string{kindResource, kindImage} {
 		ents, err := c.find(ctx, kind)
 		if err != nil {
 			return graph.Batch{}, err
@@ -260,7 +260,7 @@ func relevant(ch graph.Change) bool {
 		return false
 	}
 	switch kindOf(string(ch.Entity)) {
-	case kindPackage, kindRepo, kindResource, kindImage:
+	case kindPackage, kindResource, kindImage:
 		return true
 	}
 	return false

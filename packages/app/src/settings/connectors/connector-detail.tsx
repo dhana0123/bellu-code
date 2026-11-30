@@ -60,7 +60,13 @@ export const ConnectorDetail: Component<{
       </header>
       {props.children}
       <div data-component="connector-detail-actions">
-        <Button type="button" variant="neutral" size="small" disabled={props.offline} onClick={() => props.onAdd(props.card)}>
+        <Button
+          type="button"
+          variant="neutral"
+          size="small"
+          disabled={props.offline}
+          onClick={() => props.onAdd(props.card)}
+        >
           {language.t("settings.connectors.action.addConnection")}
         </Button>
       </div>

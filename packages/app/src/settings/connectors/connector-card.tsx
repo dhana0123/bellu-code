@@ -26,17 +26,11 @@ export const STATE_LABELS = {
 const SERVICES = {
   cloudflare: ["settings.connectors.service.cloudflare", "settings.connectors.service.cloudflare.description"],
   aws: ["settings.connectors.service.aws", "settings.connectors.service.aws.description"],
-  github: ["settings.connectors.service.github", "settings.connectors.service.github.description"],
-  gitlab: ["settings.connectors.service.gitlab", "settings.connectors.service.gitlab.description"],
   sentry: ["settings.connectors.service.sentry", "settings.connectors.service.sentry.description"],
   mongodb: ["settings.connectors.service.mongodb", "settings.connectors.service.mongodb.description"],
   railway: ["settings.connectors.service.railway", "settings.connectors.service.railway.description"],
   azure: ["settings.connectors.service.azure", "settings.connectors.service.azure.description"],
-  "google-cloud": [
-    "settings.connectors.service.googleCloud",
-    "settings.connectors.service.googleCloud.description",
-  ],
-  bitbucket: ["settings.connectors.service.bitbucket", "settings.connectors.service.bitbucket.description"],
+  "google-cloud": ["settings.connectors.service.googleCloud", "settings.connectors.service.googleCloud.description"],
   kubernetes: ["settings.connectors.service.kubernetes", "settings.connectors.service.kubernetes.description"],
   render: ["settings.connectors.service.render", "settings.connectors.service.render.description"],
   supabase: ["settings.connectors.service.supabase", "settings.connectors.service.supabase.description"],
@@ -94,7 +88,11 @@ export const ConnectorCardView: Component<ConnectorCardProps> = (props) => {
   createEffect(
     on(
       () => props.card.state,
-      (state) => setLive("text", language.t("settings.connectors.state.live", { service: name(), state: language.t(STATE_LABELS[state]) })),
+      (state) =>
+        setLive(
+          "text",
+          language.t("settings.connectors.state.live", { service: name(), state: language.t(STATE_LABELS[state]) }),
+        ),
       { defer: true },
     ),
   )
@@ -139,10 +137,7 @@ export const ConnectorCardView: Component<ConnectorCardProps> = (props) => {
       <div data-slot="connector-card-badges">
         <Badge variant="subtle">{language.t("settings.connectors.readOnly")}</Badge>
         <span id={ids.state} data-slot="connector-card-state">
-          <Show
-            when={props.card.state === "connected"}
-            fallback={<Badge variant="neutral">{stateLabel()}</Badge>}
-          >
+          <Show when={props.card.state === "connected"} fallback={<Badge variant="neutral">{stateLabel()}</Badge>}>
             <StatusDot tone="success" label={stateLabel()} />
           </Show>
         </span>

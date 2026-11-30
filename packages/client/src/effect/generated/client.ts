@@ -322,8 +322,6 @@ import type {
   ExperimentalConnectorsDeleteAuthConfigOutput,
   ExperimentalConnectorsAwsSetupInput,
   ExperimentalConnectorsAwsSetupOutput,
-  ExperimentalConnectorsListGithubReposInput,
-  ExperimentalConnectorsListGithubReposOutput,
   ExperimentalConnectorsListScopeOptionsInput,
   ExperimentalConnectorsListScopeOptionsOutput,
   ExperimentalConnectorsStartDeviceAuthorizationInput,
@@ -2124,12 +2122,6 @@ const EndpointExperimentalConnectorsAwsSetup =
       raw["awsSetup"]({ payload: { alias: input?.["alias"] } }).pipe(Effect.mapError(mapClientError)),
     )
 
-const EndpointExperimentalConnectorsListGithubRepos =
-  (raw: RawClient["server.connectors"]) => (input: ExperimentalConnectorsListGithubReposInput) =>
-    preserveEffect<ExperimentalConnectorsListGithubReposOutput>()(
-      raw["listGithubRepos"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
-    )
-
 const EndpointExperimentalConnectorsListScopeOptions =
   (raw: RawClient["server.connectors"]) => (input: ExperimentalConnectorsListScopeOptionsInput) =>
     preserveEffect<ExperimentalConnectorsListScopeOptionsOutput>()(
@@ -2208,7 +2200,6 @@ const adaptGroupExperimentalConnectors = (raw: RawClient["server.connectors"]) =
   createAuthConfig: EndpointExperimentalConnectorsCreateAuthConfig(raw),
   deleteAuthConfig: EndpointExperimentalConnectorsDeleteAuthConfig(raw),
   awsSetup: EndpointExperimentalConnectorsAwsSetup(raw),
-  listGithubRepos: EndpointExperimentalConnectorsListGithubRepos(raw),
   listScopeOptions: EndpointExperimentalConnectorsListScopeOptions(raw),
   startDeviceAuthorization: EndpointExperimentalConnectorsStartDeviceAuthorization(raw),
   getDeviceAuthorization: EndpointExperimentalConnectorsGetDeviceAuthorization(raw),
@@ -3011,8 +3002,6 @@ const adaptClient = (raw: RawClient) => {
       deleteAuthConfig: client.experimental.connectors.deleteAuthConfig,
       /** @deprecated Use `client.experimental.connectors.awsSetup`. Removed in the next minor. */
       awsSetup: client.experimental.connectors.awsSetup,
-      /** @deprecated Use `client.experimental.connectors.listGithubRepos`. Removed in the next minor. */
-      listGithubRepos: client.experimental.connectors.listGithubRepos,
       /** @deprecated Use `client.experimental.connectors.listScopeOptions`. Removed in the next minor. */
       listScopeOptions: client.experimental.connectors.listScopeOptions,
       /** @deprecated Use `client.experimental.connectors.startDeviceAuthorization`. Removed in the next minor. */

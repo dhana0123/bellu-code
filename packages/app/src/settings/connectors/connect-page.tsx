@@ -22,12 +22,9 @@ import { useServerSDK } from "@/runtime/server/client"
 import { AwsPanel } from "./aws-panel"
 import { iconID, serviceKeys } from "./connector-card"
 import type { ConnectorsData } from "./data"
-import { GithubPanel } from "./github-panel"
 import { AZURE_SOURCE } from "./descriptors/azure"
-import { BITBUCKET_SOURCE } from "./descriptors/bitbucket"
 import { CLOUDFLARE_SOURCE } from "./descriptors/cloudflare"
 import { GCP_SOURCE } from "./descriptors/gcp"
-import { GITLAB_SOURCE } from "./descriptors/gitlab"
 import { KUBERNETES_SOURCE } from "./descriptors/kubernetes"
 import { SourcePanel, type SourcePanelConfig } from "./source-panel"
 import { defaultAlias, validateAlias } from "./machine"
@@ -63,17 +60,6 @@ const PANELS: Readonly<Record<string, (context: PanelContext) => JSX.Element>> =
       onCancel={context.close}
     />
   ),
-  github: (context) => (
-    <GithubPanel
-      alias={context.alias}
-      authConfigId={context.authConfigId}
-      data={context.data}
-      onDone={context.done}
-      onCancel={context.close}
-    />
-  ),
-  gitlab: sourcePanel(GITLAB_SOURCE),
-  bitbucket: sourcePanel(BITBUCKET_SOURCE),
   azure: sourcePanel(AZURE_SOURCE),
   gcp: sourcePanel(GCP_SOURCE),
   cloudflare: sourcePanel(CLOUDFLARE_SOURCE),
@@ -110,7 +96,7 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
   // Ids, not timestamps: the browser clock and the server clock need not agree.
   const known = new Set(untrack(() => props.data.connections().map((connection) => connection.id)))
   const earlier = () => props.data.connections().filter((connection) => known.has(connection.id))
-  // The name is optional: an empty field uses the next free default ("github", "github-2", ...).
+  // The name is optional: an empty field uses the next free default ("aws", "aws-2", ...).
   const fallbackAlias = () => defaultAlias(props.manifest.id, earlier())
   const alias = () => form.alias.trim() || fallbackAlias()
   const aliasError = () =>
@@ -198,7 +184,7 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
             {(panel) => (
               <div data-slot="connect-page-panel" ref={() => setShown(true)}>
                 {/* Built once, untracked: reading the name here would rebuild the panel whenever the Connection list
-                    changes (it does right after sign-in), which reset it to "Sign in with GitHub". Getters keep the
+                    changes (it does right after sign-in), which reset it to the sign-in method. Getters keep the
                     values live without that. */}
                 {untrack(() =>
                   panel()({

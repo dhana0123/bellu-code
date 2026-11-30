@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { formatCountdown, parseCountdown } from "./countdown"
 
-// Feature: github-app-signin, Property 6: Countdown formatting round trips
+// Property 6: Countdown formatting round trips
 // **Validates: Requirements 2.1**
 describe("countdown formatting", () => {
   test("round trips for every second from 0 to 7200", () => {

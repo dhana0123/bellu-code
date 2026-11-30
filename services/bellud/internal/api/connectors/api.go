@@ -59,7 +59,6 @@ var routeTable = []Route{
 		body: parseCreateAuthConfig, known: fields("name", "method", "scopes", "settings", "secrets")},
 	{Name: "deleteAuthConfig", Method: "DELETE", Pattern: "/auth-configs/{id}"},
 	{Name: "awsSetup", Method: "POST", Pattern: "/aws/setup", body: parseAwsSetup, known: fields("alias")},
-	{Name: "listGithubRepos", Method: "GET", Pattern: "/connections/{id}/github/repos"},
 	{Name: "listScopeOptions", Method: "GET", Pattern: "/connections/{id}/scope-options"},
 	{Name: "startDeviceAuthorization", Method: "POST", Pattern: "/device-authorizations", Credential: true,
 		body: parseStartDevice, known: fields("connectorId", "alias", "reconnectId")},
@@ -146,7 +145,6 @@ func NewAPI(cfg APIConfig) *Handler {
 		"createAuthConfig":          h.createAuthConfig,
 		"deleteAuthConfig":          h.deleteAuthConfig,
 		"awsSetup":                  h.awsSetup,
-		"listGithubRepos":           h.listGithubRepos,
 		"listScopeOptions":          h.listScopeOptions,
 		"startDeviceAuthorization":  h.startDeviceAuthorization,
 		"getDeviceAuthorization":    h.getDeviceAuthorization,
@@ -584,26 +582,6 @@ func (h *Handler) awsSetup(w http.ResponseWriter, r *http.Request, c *call) {
 	}
 	if res.QuickCreateURL != "" {
 		out["quickCreateUrl"] = res.QuickCreateURL
-	}
-	writeJSON(w, http.StatusOK, out)
-}
-
-func (h *Handler) listGithubRepos(w http.ResponseWriter, r *http.Request, c *call) {
-	if _, ok := h.connection(w, c); !ok {
-		return
-	}
-	list, err := h.svc.GithubRepoList(r.Context(), c.id)
-	if err != nil {
-		h.writeErr(w, err)
-		return
-	}
-	items := make([]map[string]any, 0, len(list.Repos))
-	for _, rp := range list.Repos {
-		items = append(items, map[string]any{"fullName": rp.FullName, "private": rp.Private})
-	}
-	out := map[string]any{"items": items, "installations": list.Installations}
-	if list.InstallURL != "" {
-		out["installUrl"] = list.InstallURL
 	}
 	writeJSON(w, http.StatusOK, out)
 }

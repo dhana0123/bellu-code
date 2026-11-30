@@ -35,7 +35,7 @@ func TestHashErrors(t *testing.T) {
 }
 
 func TestKinds(t *testing.T) {
-	if n := len(Kinds()); n != 59 {
+	if n := len(Kinds()); n != 54 {
 		t.Fatalf("kinds = %d", n)
 	}
 	a, _ := IdentityAttributes("endpoint")
@@ -45,7 +45,7 @@ func TestKinds(t *testing.T) {
 }
 
 func TestConnectorKindsAreConnectionScoped(t *testing.T) {
-	for _, k := range []string{"aws_account", "aws_resource", "github_org", "github_repo", "github_workflow", "github_pull_request", "github_alert"} {
+	for _, k := range []string{"aws_account", "aws_resource"} {
 		a, ok := IdentityAttributes(k)
 		if !ok || len(a) == 0 || a[0] != "connection" {
 			t.Errorf("%s attrs %v", k, a)

@@ -48,7 +48,7 @@ func newAcFix(t *testing.T) *acFix {
 		ID: "gh", Version: "1.0.0", Name: "gh", Icon: "gh",
 		AuthMethods: []manifest.AuthMethod{
 			{ID: "pat", Name: "PAT", Enabled: true},
-			{ID: "github_app", Name: "App", Enabled: true},
+			{ID: "app_key", Name: "App", Enabled: true},
 		},
 		Permissions: []manifest.Permission{{Name: "contents:read", ReadOnly: true}, {Name: "metadata:read", ReadOnly: true}},
 		Operations:  []manifest.Operation{{Name: "GET /x", Class: manifest.ClassRead, Method: "GET", Host: "api.example.com", Path: "/x"}},
@@ -61,14 +61,15 @@ func newAcFix(t *testing.T) *acFix {
 	n := 0
 	f.svc = NewAuthConfigService(AuthConfigServiceConfig{
 		Store: st, Vault: f.v, Audit: f.a, Registry: reg,
-		NewID: func() string { n++; return fmt.Sprintf("ac%d", n) },
+		Methods: map[string]MethodSpec{"app_key": {Required: []string{"appId"}, Secrets: []string{"privateKey"}}},
+		NewID:   func() string { n++; return fmt.Sprintf("ac%d", n) },
 	})
 	return f
 }
 
 func appInput(name string) CreateAuthConfigInput {
 	return CreateAuthConfigInput{
-		ConnectorID: "gh", Name: name, Method: "github_app", Scopes: []string{"contents:read"},
+		ConnectorID: "gh", Name: name, Method: "app_key", Scopes: []string{"contents:read"},
 		Settings: map[string]string{"appId": "42"},
 		Secrets:  map[string][]byte{"privateKey": []byte("PRIVATE-KEY-VALUE-0001")},
 	}
@@ -134,7 +135,7 @@ func TestAuthConfigRejectsInvalidInputNamingEachField(t *testing.T) {
 		t.Fatal(err)
 	}
 	puts := f.v.puts
-	bad := CreateAuthConfigInput{ConnectorID: "gh", Name: "dup", Method: "github_app", Scopes: []string{"contents:read", "contents:write"}}
+	bad := CreateAuthConfigInput{ConnectorID: "gh", Name: "dup", Method: "app_key", Scopes: []string{"contents:read", "contents:write"}}
 	var te *Error
 	err := func() error { _, err := f.svc.Create(context.Background(), bad); return err }()
 	if !errors.As(err, &te) || te.Code != CodeValidationFailed {
@@ -200,7 +201,7 @@ func TestAuthConfigVaultFailureLeavesNoOrphan(t *testing.T) {
 	f := newAcFix(t)
 	svc := NewAuthConfigService(AuthConfigServiceConfig{
 		Store: f.st, Vault: f.v, Audit: f.a, Registry: f.svc.cfg.Registry,
-		Methods: map[string]MethodSpec{"github_app": {Required: []string{"appId"}, Secrets: []string{"a", "b"}}},
+		Methods: map[string]MethodSpec{"app_key": {Required: []string{"appId"}, Secrets: []string{"a", "b"}}},
 		NewID:   func() string { return "acX" },
 	})
 	in := appInput("two")

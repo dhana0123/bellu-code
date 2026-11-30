@@ -348,10 +348,7 @@ Generated from `icon-migration-list.json`: 173 migrated, 15 excluded, 0 pending.
 | `github` | Third-party logo |
 | `connector:aws` | Third-party logo (connector-logos.ts) |
 | `connector:azure` | Third-party logo (connector-logos.ts) |
-| `connector:bitbucket` | Third-party logo (connector-logos.ts) |
 | `connector:cloudflare` | Third-party logo (connector-logos.ts) |
-| `connector:github` | Third-party logo (connector-logos.ts) |
-| `connector:gitlab` | Third-party logo (connector-logos.ts) |
 | `connector:google-cloud` | Third-party logo (connector-logos.ts) |
 | `connector:kubernetes` | Third-party logo (connector-logos.ts) |
 | `connector:mongodb` | Third-party logo (connector-logos.ts) |

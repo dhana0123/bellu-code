@@ -19,7 +19,7 @@ import (
 func sameKeyEntities() *rapid.Generator[[]KeyedEntity] {
 	return rapid.Custom(func(t *rapid.T) []KeyedEntity {
 		n := rapid.IntRange(0, 12).Draw(t, "n")
-		kinds := rapid.SampledFrom([]string{kindRepo, kindResource, "other"})
+		kinds := rapid.SampledFrom([]string{kindResource, "other"})
 		conns := rapid.SampledFrom([]string{"c1", "c2", "c3"})
 		keys := rapid.SampledFrom([]string{"", "k1", "k2", "k3"})
 		names := rapid.SampledFrom([]string{"", "api", "Web", "acme/API", "acme/web", "db"})

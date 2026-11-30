@@ -51,12 +51,17 @@ func (m *apiKeys) Promote(context.Context) error {
 	return nil
 }
 
-type ghOK struct{}
+type cfOK struct{}
 
-func (ghOK) RoundTrip(r *http.Request) (*http.Response, error) {
-	body := `[]`
-	if r.URL.Path == "/user" {
-		body = `{"login":"octo"}`
+func (cfOK) RoundTrip(r *http.Request) (*http.Response, error) {
+	body := `{"success":true,"result":[]}`
+	switch {
+	case r.URL.Path == "/client/v4/user/tokens/verify":
+		body = `{"success":true,"result":{"id":"tok1","status":"active"}}`
+	case r.URL.Path == "/client/v4/accounts":
+		body = `{"success":true,"result":[{"name":"octo"}]}`
+	case strings.HasPrefix(r.URL.Path, "/client/v4/user/tokens/"):
+		body = `{"success":true,"result":{"policies":[]}}`
 	}
 	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
 		Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
@@ -74,7 +79,7 @@ func newService(t *testing.T, flags string) *svc.Service {
 	}
 	t.Cleanup(func() { eng.Close(ctx) })
 	s, err := svc.New(ctx, svc.Options{
-		Dir: t.TempDir(), Engine: eng, Order: []keysource.Source{&apiKeys{slots: map[string][]byte{}}}, Transport: ghOK{},
+		Dir: t.TempDir(), Engine: eng, Order: []keysource.Source{&apiKeys{slots: map[string][]byte{}}}, Transport: cfOK{},
 		Getenv: func(k string) string {
 			if k == "BELLUCODE_FLAGS" {
 				return flags
@@ -92,7 +97,7 @@ func newService(t *testing.T, flags string) *svc.Service {
 	return s
 }
 
-const apiToken = "github_pat_" + "abcdefghijklmnopqrstuvwxyz0123456789"
+const apiToken = "cf_tok_" + "abcdefghijklmnopqrstuvwxyz0123456789"
 
 func do(h http.Handler, method, path, body string, hdr map[string]string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -109,7 +114,7 @@ func do(h http.Handler, method, path, body string, hdr map[string]string) *httpt
 var writeHdr = map[string]string{ClientHeader: "web"}
 
 func createBody(extra string) string {
-	return `{"alias":"main","connectorId":"github","method":"pat","params":{"repos":"octo/hello"},"credential":{"token":"` + apiToken + `"}` + extra + `}`
+	return `{"alias":"main","connectorId":"cloudflare","method":"token","credential":{"token":"` + apiToken + `"}` + extra + `}`
 }
 
 func decode(t *testing.T, w *httptest.ResponseRecorder) map[string]any {
@@ -127,7 +132,7 @@ func TestCRUDAndMasking(t *testing.T) {
 	if w := do(h, "GET", Prefix+"/status", "", nil); w.Code != 200 || decode(t, w)["enabled"] != true {
 		t.Fatalf("status %d %s", w.Code, w.Body)
 	}
-	if w := do(h, "GET", Prefix+"/catalog", "", nil); w.Code != 200 || len(decode(t, w)["items"].([]any)) != 8 {
+	if w := do(h, "GET", Prefix+"/catalog", "", nil); w.Code != 200 || len(decode(t, w)["items"].([]any)) != 5 {
 		t.Fatalf("catalog %d %s", w.Code, w.Body)
 	}
 	w := do(h, "POST", Prefix+"/connections", createBody(""), writeHdr)
@@ -264,7 +269,7 @@ func TestBodyLimitAndValidation(t *testing.T) {
 		t.Fatalf("chunked %d", w.Code)
 	}
 	const planted = "PLANTEDVALUE-9f8e7d6c"
-	bad := `{"alias":"","connectorId":7,"method":"pat","credential":{"token":5,"` + planted + `":"x"},"intervalSec":"` + planted + `"}`
+	bad := `{"alias":"","connectorId":7,"method":"token","credential":{"token":5,"` + planted + `":"x"},"intervalSec":"` + planted + `"}`
 	w = do(h, "POST", Prefix+"/connections", bad, writeHdr)
 	if w.Code != 400 || strings.Contains(w.Body.String(), planted) {
 		t.Fatalf("validation %d %s", w.Code, w.Body)
@@ -310,7 +315,10 @@ func TestCredentialOptionsIgnoredAndAudited(t *testing.T) {
 	stable := func(b string) string {
 		var m map[string]any
 		_ = json.Unmarshal([]byte(b), &m)
+		// A connect-only connector settles to ERROR once its supervisor starts.
 		delete(m, "lastSync")
+		delete(m, "status")
+		delete(m, "statusReason")
 		out, _ := json.Marshal(m)
 		return string(out)
 	}
@@ -346,7 +354,7 @@ func TestCredentialOptionsIgnoredAndAudited(t *testing.T) {
 func TestErrorMapping(t *testing.T) {
 	s := newService(t, "connectors")
 	h := NewAPI(APIConfig{Service: s})
-	w := do(h, "POST", Prefix+"/connections", `{"alias":"a","connectorId":"nope","method":"pat","credential":{"token":"x"}}`, writeHdr)
+	w := do(h, "POST", Prefix+"/connections", `{"alias":"a","connectorId":"nope","method":"token","credential":{"token":"x"}}`, writeHdr)
 	m := decode(t, w)
 	if w.Code != 400 || m["_tag"] != "ConnectorError" || m["code"] != "validation_failed" {
 		t.Fatalf("%d %v", w.Code, m)
