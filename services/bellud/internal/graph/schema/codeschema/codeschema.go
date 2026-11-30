@@ -18,6 +18,8 @@ const (
 	KindFile      = "code_file"
 	KindCommunity = "code_community"
 	KindFinding   = "finding"
+	// KindPackage is a software package, identified by its package URL. The SBOM and vulnerability scanners write it.
+	KindPackage = "package"
 )
 
 // Relation type names.
@@ -58,6 +60,7 @@ func kinds() []schema.KindDeclaration {
 		kind(KindSymbol, "A code symbol (function, class, method) from the code graph, identified by its stable symbol id. Revision, path, and lines are descriptive.", "connection", "repo", "bid"),
 		kind(KindFile, "A source or manifest file in a repository.", "connection", "repo", "path"),
 		kind(KindCommunity, "A Leiden community of code symbols at a revision.", "connection", "repo", "community_id", "revision"),
+		kind(KindPackage, "A software package that a connection reports, identified by its package URL.", "connection", "scope", "purl"),
 		findingKind(),
 	}
 }
@@ -178,4 +181,5 @@ var overviewByKind = map[string]schema.OverviewCategory{
 	KindFile:      schema.OvCode,
 	KindCommunity: schema.OvCode,
 	KindFinding:   schema.OvVuln,
+	KindPackage:   schema.OvCode,
 }

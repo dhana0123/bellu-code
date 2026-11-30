@@ -11,7 +11,6 @@ const (
 	KindWorkflow    = "github_workflow"
 	KindPullRequest = "github_pull_request"
 	KindAlert       = "github_alert"
-	KindPackage     = "package"
 )
 
 func kind(name, desc string, identity ...string) schema.KindDeclaration {
@@ -31,7 +30,6 @@ func Declaration() schema.SourceDeclaration {
 			kind(KindWorkflow, "A GitHub Actions workflow in a repository.", "connection", "repo", "path"),
 			kind(KindPullRequest, "A GitHub pull request.", "connection", "repo", "number"),
 			kind(KindAlert, "A GitHub security alert on a repository.", "connection", "repo", "alert_type", "number"),
-			kind(KindPackage, "A software package that a connection reports, identified by its package URL.", "connection", "scope", "purl"),
 		},
 	}
 }
@@ -44,5 +42,4 @@ var overviewByKind = map[string]schema.OverviewCategory{
 	KindWorkflow:    schema.OvCode,
 	KindPullRequest: schema.OvCode,
 	KindAlert:       schema.OvVuln,
-	KindPackage:     schema.OvCode,
 }
