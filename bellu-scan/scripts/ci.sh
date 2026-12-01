@@ -12,6 +12,7 @@
 #   provenance  forbidden reference-tool names in source/rules, and copied-code check against
 #               the Reference_Corpus (~/scanner-ref or $BELLU_SCAN_REFERENCE; skipped with a notice if absent) (Req 37, 43.9)
 #   standalone  copy bellu-scan/ alone into an empty temp folder, then build and test there (Req 42)
+#   release-test  test the checksum steps of scripts/release.sh (Req 42.12)
 #   all         every step above except toolchain
 #
 # The script runs from any working directory; it always acts on the
@@ -68,6 +69,11 @@ do_provenance() {
 	step "provenance check (forbidden names, copied code)"
 	cargo run --locked --quiet -p bellu-scan-provenance-check --bin provenance-check -- all "$ROOT"
 }
+do_release_test() {
+	step "release script checksum tests"
+	sh scripts/test-release.sh
+}
+
 do_standalone() {
 	step "standalone copy build + test"
 	base=${RUNNER_TEMP:-${TMPDIR:-/tmp}}
@@ -94,7 +100,7 @@ do_standalone() {
 }
 
 [ $# -gt 0 ] || {
-	sed -n '5,15p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '5,16p' "$0" | sed 's/^# \{0,1\}//'
 	exit 2
 }
 
@@ -108,6 +114,7 @@ for s in "$@"; do
 	boundary) do_boundary ;;
 	provenance) do_provenance ;;
 	standalone) do_standalone ;;
+	release-test) do_release_test ;;
 	all)
 		do_fmt
 		do_clippy
@@ -115,6 +122,7 @@ for s in "$@"; do
 		do_test
 		do_boundary
 		do_provenance
+		do_release_test
 		do_standalone
 		;;
 	*)
