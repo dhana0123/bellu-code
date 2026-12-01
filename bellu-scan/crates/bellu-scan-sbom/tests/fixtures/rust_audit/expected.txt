@@ -1,0 +1,4 @@
+main app.bin
+pkg serde 1.0.1 direct -
+pkg itoa 1.0.0 transitive -
+edge serde@1.0.1 itoa@1.0.0

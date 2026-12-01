@@ -1,0 +1,19 @@
+//! `bellu-scan-secrets`: the Secrets_Engine (Requirements 8 to 10).
+//!
+//! [`matcher`] holds the rule matching code (keyword pre-filter, regex,
+//! placeholder, allowlist and entropy filters). The Engine in [`engine`] and
+//! the example harness in `bellu-scan-rule-tests` both call it, so a rule
+//! behaves the same in a scan and under `bellu-scan rules test`.
+pub mod dataclass;
+pub mod decode;
+pub mod engine;
+pub mod matcher;
+pub mod weak;
+
+pub use engine::{
+    SecretsEngine, WARN_DATA_CLASSIFICATION_TRUNCATED, WARN_PRIVATE_KEY_UNTERMINATED,
+    WARN_REGEX_TIMEOUT,
+};
+pub use matcher::{
+    Candidate, CompiledRule, PathRule, entropy, is_placeholder, keyword_automaton, rule_matches,
+};

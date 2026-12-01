@@ -1,0 +1,42 @@
+---
+title: IaC engine
+description: Misconfigurations in Dockerfiles, Kubernetes manifests, Terraform, Terraform plans and CloudFormation.
+---
+The `iac` engine parses infrastructure files into a common document and evaluates Rego policies against it.
+
+```bash
+bellu-scan . --engines iac
+```
+
+## What it supports
+
+| Format | Files | Notes |
+| ------ | ----- | ----- |
+| Dockerfile | `Dockerfile`, `Dockerfile.*`, `*.dockerfile` | Continuations, heredocs and `ARG` and `ENV` substitution in `FROM` are handled. |
+| Kubernetes | `*.yaml`, `*.yml`, `*.json` manifests | Multi-document YAML or JSON. A document with string `apiVersion` and `kind` keys. Pod, Deployment, StatefulSet, DaemonSet, ReplicaSet, ReplicationController, Job and CronJob also get a normalized `pod_specs` view. |
+| Terraform | `*.tf` | Evaluated per directory as a module. Values that cannot be known statically stay unknown, and problems are reported as the warning `terraform_warning`. Remote modules are not fetched. |
+
+| CloudFormation | `*.yaml`, `*.yml`, `*.json` templates | A top-level `Resources` map. Intrinsic functions (`Ref`, `Fn::Sub`, `Fn::Join`, `Fn::If`, `Fn::FindInMap` and others) are resolved. A value that cannot be resolved, such as `Fn::GetAtt` or a parameter without a default, stays unknown. The `iac.cfn.` rules read `AWS::Service::Resource` types and the template's property names. |
+| Terraform plan | `*.tfplan.json`, or a `.json` file with `terraform_version`, `format_version` and a planned state | The output of `terraform show -json`. Planned resource values get the same shape as HCL resources, so the Terraform rules apply unchanged. Values marked as known only after apply are unknown. Resources that are only deleted and data sources are skipped. |
+`*.tf.json` files are not read. Binary files are skipped.
+
+A policy that runs longer than `limits.rego_budget` is stopped with the warning `rego_timeout`. A file that does not parse gives the warning `iac_parse_error`.
+
+## What it reports
+
+Findings of kind `misconfiguration` (or `posture`), each with the policy's description, a resolution, and the line range of the offending element.
+
+## Rule catalogue
+
+The built-in pack has 615 `iac` rules.
+
+| Format | Rules | Rule ID prefix |
+| ------ | ----- | -------------- |
+| Terraform and Terraform plan (AWS 150, Azure 126, GCP 118) | 394 | `iac.aws.`, `iac.azure.`, `iac.gcp.` |
+| CloudFormation | 85 | `iac.cfn.` |
+| Kubernetes | 108 | `iac.k8s.` |
+| Dockerfile | 28 | `iac.docker.` |
+
+Examples: `iac.docker.base-image-latest-tag`, `iac.docker.curl-pipe-shell`, `iac.k8s.privileged-container`.
+
+List the rules with `bellu-scan meta rules`. The generated catalogue by provider: [AWS](/docs/bellu-scan/rules/iac-aws), [Azure](/docs/bellu-scan/rules/iac-azure), [GCP](/docs/bellu-scan/rules/iac-gcp), [CloudFormation](/docs/bellu-scan/rules/iac-cfn), [Kubernetes](/docs/bellu-scan/rules/iac-k8s) and [Docker](/docs/bellu-scan/rules/iac-docker), lists each rule with severity, description and resolution. To write a policy, see [Writing custom rules](/docs/bellu-scan/rule-authoring#rego-rule).

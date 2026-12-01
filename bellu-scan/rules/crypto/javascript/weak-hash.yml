@@ -1,0 +1,27 @@
+id: crypto.javascript.weak-hash
+title: Broken hash function
+languages: [javascript, typescript]
+message: MD4, MD5 or SHA-1 is used here. These hash functions have practical collision attacks.
+severity: medium
+cwe: [CWE-327, CWE-328]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use SHA-256 or stronger. For passwords use bcrypt, scrypt or argon2.
+pattern:
+  any:
+    - call: { callee: "crypto.createHash", args: { positional: ["'md5'"] } }
+    - call: { callee: "crypto.createHash", args: { positional: ["\"md5\""] } }
+    - call: { callee: "crypto.createHash", args: { positional: ["'sha1'"] } }
+    - call: { callee: "crypto.createHash", args: { positional: ["\"sha1\""] } }
+    - call: { callee: "crypto.createHash", args: { positional: ["'md4'"] } }
+    - call: { callee: "crypto.createHash", args: { positional: ["\"md4\""] } }
+    - call: { callee: "crypto.createHmac", args: { positional: ["'md5'", "..."] } }
+    - call: { callee: "crypto.createHmac", args: { positional: ["'sha1'", "..."] } }
+examples:
+  positive:
+    - "const crypto = require('crypto');\ncrypto.createHash('md5').update(x);\n"
+    - "import crypto from 'crypto';\ncrypto.createHash(\"sha1\");\n"
+  negative:
+    - "const crypto = require('crypto');\ncrypto.createHash('sha256').update(x);\n"

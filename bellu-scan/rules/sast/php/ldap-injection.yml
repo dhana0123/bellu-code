@@ -1,0 +1,31 @@
+id: code.php.ldap-injection
+title: "LDAP injection from request data"
+languages: [php]
+message: "Request data flows into an LDAP search"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(ldap_search|ldap_list|ldap_read|ldap_compare|ldap_bind)$/"}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+    - {"call": "/^(ldap_escape)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  ldap_search($conn, \"dc=example,dc=com\", \"(uid=\" . $_GET['u'] . \")\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $f = \"(&(cn=\" . $_POST['cn'] . \")(objectClass=person))\";\n  ldap_search($conn, $base, $f);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $request->input('user');\n  ldap_bind($conn, \"uid=$u,dc=example,dc=com\", $pw);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = ldap_escape($_GET['u'], \"\", LDAP_ESCAPE_FILTER);\n  ldap_search($conn, $base, \"(uid=\" . $u . \")\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  ldap_search($conn, $base, \"(objectClass=person)\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $_GET['u'];\n  $u = \"admin\";\n  ldap_search($conn, $base, \"(uid=\" . $u . \")\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $id = intval($_GET['id']);\n  ldap_search($conn, $base, \"(uidNumber=\" . $id . \")\");\n}\n"

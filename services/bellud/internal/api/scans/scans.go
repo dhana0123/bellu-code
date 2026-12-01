@@ -35,16 +35,26 @@ type Deps struct {
 	CodeOn bool
 	// CodeStatus reports the code scanner health (Requirement 13.7, 13.8). It
 	// returns false when there is no code scanner. It is called only when
-	// CodeOn is true, and must not fail when Foxguard is missing.
+	// CodeOn is true, and must not fail when the scanner binary is missing.
 	CodeStatus func(context.Context) (CodeStatus, bool)
+	// Projects serves POST /api/experimental/scans/projects. Nil means
+	// bellu-scan is not enabled: the route answers 409 scanner_unavailable.
+	Projects ProjectSubmitter
+	// Roots serves the scan root list, add and remove routes. Nil means the
+	// list is empty and unavailable and add/remove answer 409.
+	Roots RootService
 }
 
 // CodeStatus is the code scanner section of the scanner list.
 type CodeStatus struct {
-	BinaryFound        bool   `json:"foxguardBinaryFound"`
-	Version            string `json:"foxguardVersion"`
-	VerifierEnabled    bool   `json:"verifierEnabled"`
-	ProviderConfigured bool   `json:"verifierProviderConfigured"`
+	BinaryFound bool   `json:"scannerBinaryFound"`
+	Version     string `json:"scannerVersion"`
+	// DeprecatedBinaryFound and DeprecatedVersion repeat the two values under
+	// their Foxguard-era names for one release. Remove them in the next one.
+	DeprecatedBinaryFound bool   `json:"foxguardBinaryFound"`
+	DeprecatedVersion     string `json:"foxguardVersion"`
+	VerifierEnabled       bool   `json:"verifierEnabled"`
+	ProviderConfigured    bool   `json:"verifierProviderConfigured"`
 }
 
 type handler struct{ d Deps }
@@ -62,6 +72,8 @@ func Mount(mux *http.ServeMux, d Deps, enabled bool) {
 	pats := []string{
 		"POST " + Prefix, "GET " + Prefix, "GET " + Prefix + "/scanners",
 		"GET " + Prefix + "/{id}", "POST " + Prefix + "/{id}/cancel", "PUT " + Prefix + "/schedules/{id}",
+		"POST " + Prefix + "/projects", "GET " + Prefix + "/projects",
+		"POST " + Prefix + "/roots", "DELETE " + Prefix + "/roots",
 	}
 	if !enabled || d.Orch == nil {
 		for _, p := range pats {
@@ -76,6 +88,10 @@ func Mount(mux *http.ServeMux, d Deps, enabled bool) {
 	mux.HandleFunc(pats[3], h.get)
 	mux.HandleFunc(pats[4], h.cancel)
 	mux.HandleFunc(pats[5], h.schedule)
+	mux.HandleFunc(pats[6], h.project)
+	mux.HandleFunc(pats[7], h.roots)
+	mux.HandleFunc(pats[8], h.addRoot)
+	mux.HandleFunc(pats[9], h.removeRoot)
 }
 
 // ---- wire types ----
@@ -315,6 +331,7 @@ func (h *handler) scanners(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.d.CodeOn && h.d.CodeStatus != nil {
 		if cs, ok := h.d.CodeStatus(r.Context()); ok {
+			cs.DeprecatedBinaryFound, cs.DeprecatedVersion = cs.BinaryFound, cs.Version
 			out.CodeScanner = &cs
 		}
 	}

@@ -1,0 +1,36 @@
+id: code.javascript.open-redirect
+title: "Open redirect from request data"
+languages: [javascript, typescript]
+message: "Request data selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+    - {"attribute": "location.(search|hash|href)"}
+    - {"attribute": "window.location.(search|hash|href)"}
+    - {"attribute": "document.location.(search|hash|href)"}
+    - {"attribute": "document.(cookie|referrer)"}
+    - {"attribute": "window.name"}
+  sinks:
+    - {"method": "redirect"}
+    - {"method": "location", "arg": 0}
+    - {"attribute": "/^(window\\.|document\\.)?location(\\.href)?$/"}
+    - {"call": "/^(window\\.|document\\.)?location\\.(assign|replace)$/", "arg": 0}
+  sanitizers:
+    - {"call": "(encodeURIComponent|parseInt|Number)"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  res.redirect(req.query.next);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const to = req.body.returnTo;\n  res.redirect(302, to);\n});\n"
+    - "window.location = new URLSearchParams(location.search).get('next');\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  res.redirect(\"/home\");\n});\n"
+    - "app.get('/x', (req, res) => {\n  res.redirect(\"/login?next=\" + encodeURIComponent(req.query.next));\n});\n"
+    - "app.get('/x', (req, res) => {\n  let n = req.query.next;\n  n = \"/home\";\n  res.redirect(n);\n});\n"
+    - "window.location = '/home';\n"

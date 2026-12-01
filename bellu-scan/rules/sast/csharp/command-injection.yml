@@ -1,0 +1,31 @@
+id: code.csharp.command-injection
+title: "OS command injection from request data"
+languages: [csharp]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)Process\\.Start$/"}
+    - {"call": "/(^|\\.)ProcessStartInfo$/"}
+    - {"attribute": "/(^|\\.)(StartInfo|psi|startInfo|processStartInfo)\\.(FileName|Arguments)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var host = Request.Query[\"host\"];\n    Process.Start(\"ping\", \"-c 1 \" + host);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var psi = new ProcessStartInfo(\"cmd.exe\", \"/c dir \" + Request.Form[\"d\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var p = new Process();\n    p.StartInfo.FileName = Request.Query[\"prog\"];\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    Process.Start(\"notepad.exe\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var h = Request.Query[\"h\"];\n    h = \"localhost\";\n    Process.Start(\"ping\", h);\n  }\n}\n"
+    - "class A {\n  void F() {\n    int n = int.Parse(Request.Query[\"n\"]);\n    Process.Start(\"sleep\", n.ToString());\n  }\n}\n"
+    - "class A {\n  void F() {\n    var psi = new ProcessStartInfo(\"ls\", \"-l\");\n  }\n}\n"

@@ -74,6 +74,8 @@ test("overview and findings endpoints map /api/experimental/<group>/* <-> experi
   expect(
     operations.filter(({ identifier }) => /^experimental\.(overview|findings)\./.test(identifier)).map(({ identifier }) => identifier).sort(),
   ).toEqual([
+    "experimental.findings.confirm",
+    "experimental.findings.dismiss",
     "experimental.findings.get",
     "experimental.findings.list",
     "experimental.findings.setStatus",
@@ -112,10 +114,14 @@ test("scans, sbom, bom and ai endpoints map /api/experimental/<group>/* <-> expe
     "experimental.sbom.export",
     "experimental.sbom.get",
     "experimental.sbom.list",
+    "experimental.scans.addRoot",
     "experimental.scans.cancel",
     "experimental.scans.enqueue",
     "experimental.scans.get",
     "experimental.scans.list",
+    "experimental.scans.project",
+    "experimental.scans.projects",
+    "experimental.scans.removeRoot",
     "experimental.scans.scanners",
     "experimental.scans.schedule",
   ])

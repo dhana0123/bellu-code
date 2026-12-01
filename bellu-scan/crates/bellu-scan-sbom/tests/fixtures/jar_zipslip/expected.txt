@@ -1,0 +1,3 @@
+main app.jar
+pkg org.ok:ok 1.0.0 unknown -
+warn 2

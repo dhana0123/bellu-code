@@ -83,7 +83,7 @@ func securityHandler(getenv func(string) string, fnd *findingsWiring, ov *overvi
 	}
 	var scanDeps apiscans.Deps
 	if fnd != nil {
-		scanDeps = apiscans.Deps{Orch: fnd.mgr, Adapters: fnd.scannerList, CodeStatus: fnd.codeStatus,
+		scanDeps = apiscans.Deps{Orch: fnd.mgr, Adapters: fnd.scannerList, CodeStatus: fnd.codeStatus, Projects: fnd.projectSubmitter(), Roots: fnd.rootService(),
 			CodeOn: config.FeatureEnabled(getenv, scannersFlag, release) && config.FeatureEnabled(getenv, findingsFlag, release)}
 	}
 	mux := http.NewServeMux()

@@ -125,3 +125,97 @@
 [data-component="security-scanners"] code {
   font-family: var(--font-family-mono);
 }
+[data-component="security-scanners"] [data-slot="section-header"] {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+[data-component="security-scanners"] [data-slot="availability"] {
+  color: var(--ss-muted);
+}
+[data-component="security-scanners"] [data-slot="availability"][data-available="false"] {
+  color: var(--v2-text-text-feedback-error, var(--ss-text));
+}
+[data-component="security-scanners"] ul[data-slot="roots"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  list-style: none;
+  padding: 0;
+}
+[data-component="security-scanners"] li[data-slot="root"] {
+  padding: 10px 12px;
+  border: 1px solid var(--ss-border);
+  border-radius: 6px;
+  background: var(--ss-layer);
+}
+[data-component="security-scanners"] [data-slot="root-head"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+[data-component="security-scanners"] [data-slot="root-path"] {
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+[data-component="security-scanners"] [data-slot="root-actions"] {
+  display: flex;
+  gap: 8px;
+}
+[data-component="security-scanners"] [data-slot="progress"] {
+  position: relative;
+  width: 64px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ss-border);
+}
+[data-component="security-scanners"] [data-slot="progress"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--ss-blue);
+  animation: ss-progress 1.2s ease-in-out infinite;
+}
+@keyframes ss-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-component="security-scanners"] [data-slot="progress"]::after {
+    animation: none;
+    width: 100%;
+  }
+}
+[data-component="security-scanners"] dl[data-slot="facts"] {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin-top: 8px;
+}
+[data-component="security-scanners"] dl[data-slot="facts"] dt {
+  color: var(--ss-muted);
+}
+[data-component="security-scanners"] [data-slot="severity"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-component="security-scanners"] :is([data-slot="engines"], [data-slot="warnings"]) {
+  margin-top: 8px;
+  padding-left: 16px;
+}
+[data-component="security-scanners"] [data-engine-status="failed"] {
+  color: var(--v2-text-text-feedback-error, var(--ss-text));
+}
+[data-component="security-scanners"] [data-slot="reason"] {
+  color: var(--ss-muted);
+}

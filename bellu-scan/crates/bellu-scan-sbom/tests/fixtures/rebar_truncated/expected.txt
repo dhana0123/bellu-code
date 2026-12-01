@@ -1,0 +1,4 @@
+main rebar.lock
+pkg cowboy 2.9.0 direct -
+pkg cowlib 2.11.0 transitive -
+warn 1

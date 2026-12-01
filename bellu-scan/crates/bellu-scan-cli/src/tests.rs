@@ -1,0 +1,549 @@
+use super::*;
+use std::fs;
+
+fn exec_env(env: &Env, args: &[&str]) -> (i32, String, String) {
+    let args: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run(&args, env, &mut out, &mut err);
+    (
+        code,
+        String::from_utf8(out).unwrap(),
+        String::from_utf8(err).unwrap(),
+    )
+}
+
+fn exec(args: &[&str]) -> (i32, String, String) {
+    exec_env(&Env::empty(), args)
+}
+
+/// A scratch directory under the system temp dir, removed on drop.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(name: &str) -> Self {
+        let dir =
+            std::env::temp_dir().join(format!("bellu-scan-cli-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        Scratch(dir)
+    }
+    fn path(&self, rel: &str) -> String {
+        self.0.join(rel).to_string_lossy().into_owned()
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn project_with_key(name: &str) -> Scratch {
+    let s = Scratch::new(name);
+    fs::create_dir_all(s.0.join("src")).unwrap();
+    fs::write(s.0.join("src/app.env"), "key = AKIAUJGBIHHF64QKOJDG\n").unwrap();
+    s
+}
+
+#[test]
+fn version_flag_prints_tool_and_rule_pack_version() {
+    let (code, out, _) = exec(&["--version"]);
+    assert_eq!((code, out), (0, format!("{}\n", version_line())));
+    assert!(version_line().contains("rule pack"));
+}
+
+#[test]
+fn no_arguments_is_a_usage_error() {
+    let (code, _, err) = exec(&[]);
+    assert_eq!(code, 2);
+    assert!(err.contains("missing <target>"), "{err}");
+}
+
+#[test]
+fn rules_test_passes_on_the_repository_rules() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rules");
+    let (code, out, err) = exec(&["rules", "test", dir]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("0 failed"), "{out}");
+}
+
+#[test]
+fn rules_test_on_missing_directory_exits_2_and_prints_the_path() {
+    let (code, _, err) = exec(&["rules", "test", "/nonexistent/bellu-rules"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("/nonexistent/bellu-rules"), "{err}");
+}
+
+#[test]
+fn rules_test_without_directory_is_a_usage_error() {
+    let (code, _, err) = exec(&["rules", "test"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("Usage"), "{err}");
+}
+
+#[test]
+fn invalid_values_exit_2_and_list_the_valid_ones() {
+    for (args, want) in [
+        (&["--engines", "secrets,nope", "."][..], "secrets, sbom"),
+        (&["--engines", "secrets,,sbom", "."], "empty engine name"),
+        (&["--format", "xml", "."], "cyclonedx"),
+        (&["--severity", "urgent", "."], "critical, high"),
+        (&["--fail-on", "urgent", "."], "--fail-on"),
+        (&["--threads", "0", "."], "--threads"),
+    ] {
+        let (code, out, err) = exec(args);
+        assert_eq!(code, 2, "{args:?}");
+        assert!(out.is_empty(), "{args:?}: {out}");
+        assert!(err.contains(want), "{args:?}: {err}");
+    }
+}
+
+#[test]
+fn missing_target_exits_2_and_names_the_path() {
+    let (code, out, err) = exec(&["--no-cache", "/nonexistent/bellu-target"]);
+    assert_eq!(code, 2);
+    assert!(out.is_empty());
+    assert!(err.contains("/nonexistent/bellu-target"), "{err}");
+}
+
+#[test]
+fn unknown_rule_id_exits_2() {
+    let p = project_with_key("unknown-rule");
+    let (code, _, err) = exec(&["--no-cache", "--rules", "no.such.rule", &p.path("")]);
+    assert_eq!(code, 2);
+    assert!(err.contains("no.such.rule"), "{err}");
+}
+
+#[test]
+fn scan_json_reports_the_finding_and_runs_the_iac_engine() {
+    let p = project_with_key("json");
+    let (code, out, err) = exec(&["--no-cache", "--format", "json", &p.path("")]);
+    assert_eq!(code, 0, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let findings = v["findings"].as_array().unwrap();
+    assert!(
+        findings
+            .iter()
+            .any(|f| f["rule_id"] == "secrets.aws.access-key-id"),
+        "{out}"
+    );
+    assert!(!out.contains("AKIAUJGBIHHF64QKOJDG"), "raw secret leaked");
+    let engines = v["engines"].as_array().unwrap();
+    assert!(
+        engines
+            .iter()
+            .any(|e| e["name"] == "iac" && e["status"] == "ran"),
+        "{out}"
+    );
+}
+#[test]
+fn code_checks_can_be_selected_and_unknown_ids_are_still_rejected() {
+    let p = project_with_key("checks");
+    for id in ["crypto.x509.weak-signature", "ai.inventory"] {
+        let (code, _, err) = exec(&["--no-cache", "--exclude-rules", id, &p.path("")]);
+        assert_eq!(code, 0, "{id}: {err}");
+        let (code, _, err) = exec(&["--no-cache", "--rules", id, &p.path("")]);
+        assert_eq!(code, 0, "{id}: {err}");
+    }
+    let (code, _, err) = exec(&["--no-cache", "--exclude-rules", "ai.no-such", &p.path("")]);
+    assert_eq!(code, 2);
+    assert!(err.contains("ai.no-such"), "{err}");
+}
+
+#[test]
+fn scan_subcommand_and_default_form_agree() {
+    let p = project_with_key("scan-sub");
+    let a = exec(&[
+        "--no-cache",
+        "--format",
+        "json",
+        "--engines",
+        "secrets",
+        &p.path(""),
+    ]);
+    let b = exec(&[
+        "scan",
+        "--no-cache",
+        "--format",
+        "json",
+        "--engines",
+        "secrets",
+        &p.path(""),
+    ]);
+    assert_eq!(a, b);
+}
+
+#[test]
+fn fail_on_gives_exit_1_after_output_and_is_inclusive() {
+    let p = project_with_key("fail-on");
+    let (code, out, _) = exec(&[
+        "--no-cache",
+        "--engines",
+        "secrets",
+        "--fail-on",
+        "high",
+        &p.path(""),
+    ]);
+    assert_eq!(code, 1);
+    assert!(out.contains("secrets.aws.access-key-id"), "{out}");
+    let (code, _, _) = exec(&[
+        "--no-cache",
+        "--engines",
+        "secrets",
+        "--fail-on",
+        "critical",
+        &p.path(""),
+    ]);
+    assert_eq!(code, 0);
+    let (code, _, _) = exec(&["--no-cache", "--engines", "secrets", &p.path("")]);
+    assert_eq!(code, 0);
+}
+
+#[test]
+fn severity_filter_hides_lower_findings() {
+    let p = project_with_key("severity");
+    let (code, out, _) = exec(&[
+        "--no-cache",
+        "--engines",
+        "secrets",
+        "--severity",
+        "critical",
+        &p.path(""),
+    ]);
+    assert_eq!(code, 0);
+    assert_eq!(out, "No findings\n");
+}
+
+#[test]
+fn output_file_replaces_content_and_stdout_stays_empty() {
+    let p = project_with_key("output");
+    let dest = Scratch::new("output-dest");
+    let file = dest.path("report.json");
+    fs::write(&file, "old content").unwrap();
+    let (code, out, err) = exec(&[
+        "--no-cache",
+        "--engines",
+        "secrets",
+        "--format",
+        "json",
+        "--output",
+        &file,
+        &p.path(""),
+    ]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.is_empty(), "{out}");
+    let text = fs::read_to_string(&file).unwrap();
+    assert!(text.starts_with('{') && !text.contains("old content"));
+}
+
+#[test]
+fn unwritable_output_exits_2_and_names_the_file() {
+    let p = project_with_key("output-bad");
+    let (code, out, err) = exec(&[
+        "--no-cache",
+        "--engines",
+        "secrets",
+        "--output",
+        "/nonexistent/dir/report.json",
+        &p.path(""),
+    ]);
+    assert_eq!(code, 2);
+    assert!(out.is_empty());
+    assert!(err.contains("/nonexistent/dir/report.json"), "{err}");
+}
+
+#[test]
+fn color_only_on_a_terminal_without_no_color() {
+    let p = project_with_key("color");
+    let args = ["--no-cache", "--engines", "secrets"];
+    let target = p.path("");
+    let run_with = |tty: bool, no_color: Option<&str>| {
+        let mut env = Env::empty();
+        env.stdout_is_terminal = tty;
+        env.no_color = no_color.map(OsString::from);
+        let mut a: Vec<&str> = args.to_vec();
+        a.push(&target);
+        exec_env(&env, &a).1
+    };
+    assert!(run_with(true, None).contains('\u{1b}'));
+    assert!(!run_with(false, None).contains('\u{1b}'));
+    assert!(!run_with(true, Some("1")).contains('\u{1b}'));
+}
+
+#[test]
+fn invalid_offline_variable_exits_2() {
+    let p = project_with_key("env");
+    let mut env = Env::empty();
+    env.vars.push(("BELLU_SCAN_OFFLINE".into(), "maybe".into()));
+    let (code, _, err) = exec_env(&env, &["--no-cache", &p.path("")]);
+    assert_eq!(code, 2);
+    assert!(err.contains("BELLU_SCAN_OFFLINE"), "{err}");
+}
+
+#[test]
+fn meta_subcommands_print_json() {
+    for (which, key) in [
+        ("cli", "subcommands"),
+        ("rules", "rules"),
+        ("schema", "$schema"),
+    ] {
+        let (code, out, err) = exec(&["meta", which]);
+        assert_eq!(code, 0, "{err}");
+        let v: serde_json::Value =
+            serde_json::from_str(&out).unwrap_or_else(|e| panic!("{which}: {e}"));
+        assert!(v.get(key).is_some(), "{which}: {out}");
+    }
+    let (_, out, _) = exec(&["meta", "cli"]);
+    for flag in [
+        "engines",
+        "format",
+        "output",
+        "fail-on",
+        "exclude-rules",
+        "offline",
+    ] {
+        assert!(out.contains(&format!("\"long\": \"{flag}\"")), "{flag}");
+    }
+}
+
+mod props {
+    use super::*;
+    use proptest::prelude::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn scratch(tag: &str) -> Scratch {
+        static N: AtomicUsize = AtomicUsize::new(0);
+        Scratch::new(&format!("{tag}-{}", N.fetch_add(1, Ordering::Relaxed)))
+    }
+
+    const RULE: &str = "id: secrets.prop.bk\ntitle: Prop token\nseverity: high\nauthor: t\n\
+        source: bellu-code-team\nkeywords: [bk_]\nregex: '(bk_[A-Za-z0-9]{6,40})'\n\
+        examples:\n  positive: ['bk_a1b2c3d4']\n  negative: ['bk_x']\n";
+
+    /// Every file under `dir`, read as bytes.
+    fn files_under(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+        let mut out = Vec::new();
+        let Ok(entries) = fs::read_dir(dir) else {
+            return out;
+        };
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                out.extend(files_under(&p));
+            } else if let Ok(b) = fs::read(&p) {
+                out.push((p, b));
+            }
+        }
+        out
+    }
+
+    fn contains(hay: &[u8], needle: &str) -> bool {
+        hay.windows(needle.len()).any(|w| w == needle.as_bytes())
+    }
+
+    proptest! {
+        // Each case runs four full scans.
+        #![proptest_config(ProptestConfig::with_cases(8))]
+
+        // Feature: bellu-scan, Property 16: No secret leakage
+        /// **Validates: Requirements 4.10, 9.2, 9.3, 14.3**
+        ///
+        /// A planted secret value (at least 9 characters) matched by a rule
+        /// appears in no output format, not on stderr, not in the `--output`
+        /// file, not in the cache directory and not in the `stable_id`; the
+        /// same holds for the BSKG key. The Baseline_File does not exist yet
+        /// (no task has built it), so it is not covered.
+        #[test]
+        fn no_secret_leakage(
+            secret in "bk_[A-Za-z0-9]{6,30}",
+            key in "sk-[A-Za-z0-9]{12,24}",
+        ) {
+            let project = scratch("leak-target");
+            fs::create_dir_all(project.0.join("src")).unwrap();
+            fs::write(project.0.join("src/app.env"), format!("TOKEN={secret}\n")).unwrap();
+            let rules = scratch("leak-rules");
+            fs::write(rules.0.join("bk.yml"), RULE).unwrap();
+            let home = scratch("leak-home");
+            let out_dir = scratch("leak-out");
+            let mut env = Env::empty();
+            env.home = Some(home.0.clone());
+            env.vars.push(("BELLU_SCAN_BSKG_KEY".into(), key.clone()));
+            env.vars.push(("BELLU_SCAN_BSKG_URL".into(), "https://bskg.invalid/v1".into()));
+            let rules_dir = rules.path("");
+            let target = project.path("");
+            let mut texts: Vec<(String, Vec<u8>)> = Vec::new();
+            for format in ["json", "sarif", "table", "cyclonedx"] {
+                let output = out_dir.path(&format!("report.{format}"));
+                for to_file in [false, true] {
+                    let mut args = vec![
+                        "--engines", "secrets,sbom,vuln", "--offline", "--format", format,
+                        "--rules-dir", &rules_dir,
+                    ];
+                    if to_file {
+                        args.extend(["--output", output.as_str()]);
+                    }
+                    args.push(&target);
+                    let (code, out, err) = exec_env(&env, &args);
+                    prop_assert_eq!(code, 0, "{}", err);
+                    texts.push((format!("{format} stdout"), out.into_bytes()));
+                    texts.push((format!("{format} stderr"), err.into_bytes()));
+                }
+                texts.push((output.clone(), fs::read(&output).unwrap()));
+            }
+            // The rule fired: the JSON report holds the finding.
+            let json: serde_json::Value =
+                serde_json::from_slice(&fs::read(out_dir.path("report.json")).unwrap()).unwrap();
+            let finding = json["findings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|f| f["rule_id"] == "secrets.prop.bk")
+                .cloned();
+            prop_assert!(finding.is_some(), "rule did not fire: {}", json);
+            let stable_id = finding.unwrap()["stable_id"].as_str().unwrap().to_owned();
+            prop_assert!(!stable_id.contains(&secret));
+            let cache = files_under(&home.0);
+            prop_assert!(!cache.is_empty(), "the cache was written");
+            for (p, b) in cache {
+                texts.push((p.display().to_string(), b));
+            }
+            for (name, bytes) in &texts {
+                prop_assert!(!contains(bytes, &secret), "secret in {}", name);
+                prop_assert!(!contains(bytes, &key), "BSKG key in {}", name);
+            }
+        }
+
+        // Feature: bellu-scan, Property 31: Rule validation errors
+        /// **Validates: Requirements 8.9, 10.3, 10.8, 26.5, 37.5**
+        ///
+        /// An invalid file in `--rules-dir` stops the run before any Engine
+        /// (no report on stdout), exits 2 and names the rule ID or the file.
+        #[test]
+        fn invalid_rule_dir_exits_2_naming_rule_or_file(
+            kind in 0usize..4,
+            name in "[a-z][a-z0-9]{0,8}",
+        ) {
+            let text = RULE.replace("secrets.prop.bk", &format!("secrets.prop.{name}"));
+            let text = match kind {
+                0 => text.replace("keywords: [bk_]", "keywords: [bk_"),
+                1 => text.replace("{6,40})", "{6,40}"),
+                2 => text.replace("author: t\n", ""),
+                _ => text.replace("severity: high", "severity: urgent"),
+            };
+            let rules = scratch("bad-rules");
+            let file = rules.0.join(format!("{name}.yml"));
+            fs::write(&file, text).unwrap();
+            let project = project_with_key(&format!("bad-rules-target-{name}-{kind}"));
+            let (code, out, err) = exec(&[
+                "--no-cache", "--format", "json", "--rules-dir", &rules.path(""), &project.path(""),
+            ]);
+            prop_assert_eq!(code, 2, "{}", err);
+            prop_assert!(out.is_empty(), "{}", out);
+            let id = format!("secrets.prop.{name}");
+            prop_assert!(
+                err.contains(&id) || err.contains(&file.display().to_string()),
+                "{}", err
+            );
+        }
+    }
+}
+
+const BASE_ARGS: [&str; 4] = ["--no-cache", "--engines", "secrets", "--fail-on"];
+
+fn scan_args<'a>(extra: &[&'a str], target: &'a str) -> Vec<&'a str> {
+    let mut v = BASE_ARGS.to_vec();
+    v.push("high");
+    v.extend_from_slice(extra);
+    v.push(target);
+    v
+}
+
+#[test]
+fn write_baseline_then_baseline_omits_findings_and_exit_code() {
+    let p = project_with_key("baseline");
+    let dest = Scratch::new("baseline-dest");
+    let file = dest.path("baseline.json");
+    let (code, _, err) = exec(&scan_args(&["--write-baseline", &file], &p.path("")));
+    assert_eq!(code, 1, "{err}");
+    let text = fs::read_to_string(&file).unwrap();
+    let baseline = bellu_scan_finding::Baseline::parse(&text).unwrap();
+    assert_eq!(baseline.len(), 1);
+    assert!(!text.contains("AKIAUJGBIHHF64QKOJDG"));
+    let (code, out, err) = exec(&scan_args(
+        &["--baseline", &file, "--format", "json"],
+        &p.path(""),
+    ));
+    assert_eq!(code, 0, "{err}");
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(report["findings"].as_array().unwrap().len(), 0);
+    let codes: Vec<&str> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["code"].as_str().unwrap())
+        .collect();
+    assert!(codes.contains(&"baseline_suppressed"), "{codes:?}");
+}
+
+#[test]
+fn write_baseline_replaces_existing_content() {
+    let p = project_with_key("baseline-replace");
+    let dest = Scratch::new("baseline-replace-dest");
+    let file = dest.path("b.json");
+    fs::write(&file, "old").unwrap();
+    let (code, _, err) = exec(&scan_args(&["--write-baseline", &file], &p.path("")));
+    assert_eq!(code, 1, "{err}");
+    assert!(fs::read_to_string(&file).unwrap().contains("stable_ids"));
+}
+
+#[test]
+fn bad_baseline_exits_2_naming_the_file_and_runs_no_engine() {
+    let p = project_with_key("baseline-bad");
+    let dest = Scratch::new("baseline-bad-dest");
+    let missing = dest.path("missing.json");
+    let (code, out, err) = exec(&scan_args(&["--baseline", &missing], &p.path("")));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains(&missing), "{err}");
+    let invalid = dest.path("invalid.json");
+    fs::write(&invalid, r#"{"version":1,"stable_ids":["nope"]}"#).unwrap();
+    let (code, out, err) = exec(&scan_args(&["--baseline", &invalid], &p.path("")));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains(&invalid), "{err}");
+}
+
+#[test]
+fn unwritable_write_baseline_exits_2_naming_the_file() {
+    let p = project_with_key("baseline-unwritable");
+    let bad = "/nonexistent-bellu-dir/b.json";
+    let (code, _, err) = exec(&scan_args(&["--write-baseline", bad], &p.path("")));
+    assert_eq!(code, 2);
+    assert!(err.contains(bad), "{err}");
+}
+
+#[test]
+fn stream_writes_one_json_object_per_line_and_no_report() {
+    let p = project_with_key("stream");
+    let (code, out, err) = exec(&scan_args(&["--stream"], &p.path("")));
+    assert_eq!(code, 1, "{err}");
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 1, "{out}");
+    let f: serde_json::Value = serde_json::from_str(lines[0]).unwrap();
+    assert_eq!(f["rule_id"], "secrets.aws.access-key-id");
+    assert!(!out.contains("AKIAUJGBIHHF64QKOJDG"));
+}
+
+#[test]
+fn stream_with_output_writes_the_report_to_the_file() {
+    let p = project_with_key("stream-output");
+    let dest = Scratch::new("stream-output-dest");
+    let file = dest.path("r.json");
+    let (code, out, _) = exec(&scan_args(
+        &["--stream", "--format", "json", "--output", &file],
+        &p.path(""),
+    ));
+    assert_eq!(code, 1);
+    assert_eq!(out.lines().count(), 1);
+    let report: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+}

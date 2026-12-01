@@ -1,0 +1,37 @@
+id: code.javascript.xss
+title: "Cross-site scripting from request or DOM data"
+languages: [javascript, typescript]
+message: "Untrusted data is written to HTML without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+    - {"attribute": "location.(search|hash|href)"}
+    - {"attribute": "window.location.(search|hash|href)"}
+    - {"attribute": "document.location.(search|hash|href)"}
+    - {"attribute": "document.(cookie|referrer)"}
+    - {"attribute": "window.name"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "/(^|\\.)(res|response|reply|resp)$/", "method": "(send|write|end)"}}}
+    - {"attribute": "/\\.(innerHTML|outerHTML)$/"}
+    - {"call": "document.(write|writeln)", "arg": 0}
+    - {"method": "insertAdjacentHTML", "arg": 1}
+    - {"method": "html", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(escapeHtml|escape|sanitize|sanitizeHtml|encodeURIComponent|xss|encodeHTML)$/"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  res.send(\"<h1>Hello \" + req.query.name + \"</h1>\");\n});\n"
+    - "document.getElementById('out').innerHTML = location.hash.slice(1);\n"
+    - "app.get('/x', (req, res) => {\n  const q = req.query.q;\n  res.send(`<p>${q}</p>`);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  res.send(\"<p>\" + escapeHtml(req.query.q) + \"</p>\");\n});\n"
+    - "document.getElementById('out').textContent = location.hash;\n"
+    - "app.get('/x', (req, res) => {\n  res.json({ q: req.query.q });\n});\n"
+    - "app.get('/x', (req, res) => {\n  res.send(\"ok\");\n});\n"

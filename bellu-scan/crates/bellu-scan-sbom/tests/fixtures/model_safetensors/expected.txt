@@ -1,0 +1,2 @@
+main mini-bert.safetensors
+pkg mini-bert 2 direct ml-model

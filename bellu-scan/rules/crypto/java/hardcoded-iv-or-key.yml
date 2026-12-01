@@ -1,0 +1,24 @@
+id: crypto.java.hardcoded-iv-or-key
+title: Hard-coded initialization vector or encryption key
+languages: [java]
+message: A string literal is turned into the key or initialization vector of a cipher. A fixed value defeats the cipher.
+severity: high
+cwe: [CWE-321, CWE-329]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Take keys from a key store or environment at run time and create a fresh random IV for each message.
+# The pattern selects the constructors. The crypto Engine keeps a match only
+# when $KEY is a string literal with `.getBytes(...)` or an inline byte array.
+pattern:
+  any:
+    - call: { callee: "(SecretKeySpec|IvParameterSpec)", args: { positional: ["$KEY", "..."] } }
+    - call: { callee: "IvParameterSpec", args: { positional: ["$KEY"] } }
+    - call: { callee: "GCMParameterSpec", args: { positional: ["...", "$KEY"] } }
+examples:
+  positive:
+    - "class A { void f() { new SecretKeySpec(\"0123456789abcdef\".getBytes(), \"AES\"); } }\n"
+    - "class A { void f() { new IvParameterSpec(\"0123456789abcdef\".getBytes()); } }\n"
+  negative:
+    - "class A { void f() { new Other(iv); } }\n"

@@ -1,0 +1,18 @@
+name: ci
+on: [push]
+jobs:
+  build:
+    uses: octo-org/shared/.github/workflows/build.yml@v2
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.2
+        with:
+          node-version: 20
+      - uses: ./.github/actions/local
+      - uses: docker://alpine:3.19
+      - uses: example/tool/sub/dir@main
+      - uses: 'actions/cache@v3'
+      - uses: ${{ matrix.action }}@v1
+      - run: echo uses: not-an-action@v1

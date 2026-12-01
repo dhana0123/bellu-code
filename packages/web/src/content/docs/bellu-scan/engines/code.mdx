@@ -1,0 +1,48 @@
+---
+title: Code engine
+description: Static analysis of Go, Java, JavaScript, TypeScript and Python for injection and other weaknesses.
+---
+The `code` engine parses source files with tree-sitter and runs pattern and taint rules on the syntax tree. A file that does not fully parse is still scanned, as far as the parser could read it.
+
+```bash
+bellu-scan . --engines code
+```
+
+## What it supports
+
+| Language | Extensions |
+| -------- | ---------- |
+| JavaScript | `.js`, `.mjs`, `.cjs`, `.jsx` |
+| TypeScript | `.ts`, `.mts`, `.cts`, `.tsx` |
+| Python | `.py` |
+| Go | `.go` |
+| Java | `.java` |
+
+Minified files are skipped. Taint tracking works inside one file and is bounded by `limits.taint_depth` and `limits.taint_budget`. A panic in the parser is caught, reported as the warning `parser_panic`, and the scan goes on.
+
+## What it reports
+
+Findings of kind `code` with the CWE and OWASP mappings of the rule, the matched lines as evidence, and a resolution.
+
+## Rule catalogue
+
+The built-in pack has 51 `code` rules: 15 `critical`, 28 `high` and 8 `medium`. IDs have the form `code.<language>.<class>`.
+
+| Class | Go | Java | JavaScript and TypeScript | Python |
+| ----- | -- | ---- | ------------------------- | ------ |
+| `command-injection` | yes | yes | yes | yes |
+| `sql-injection` | yes | yes | `express-sqli` | yes |
+| `nosql-injection` | yes | yes | yes | yes |
+| `ldap-injection` | yes | yes | yes | yes |
+| `path-traversal` | yes | yes | yes | yes |
+| `ssrf` | yes | yes | yes | yes |
+| `open-redirect` | yes | yes | yes | yes |
+| `ssti` | yes | yes | yes | yes |
+| `xss` | yes | yes | yes | yes |
+| `xxe` | no | yes | yes | yes |
+| `insecure-deserialization` | no | yes | yes | yes |
+| `insecure-randomness` | yes | yes | yes | yes |
+| `hardcoded-credentials` | yes | yes | yes | yes |
+| `subprocess-shell-true` | no | no | no | yes |
+
+Rules with a `*-example` suffix in this documentation are teaching examples, not part of the pack. The [generated catalogue](/docs/bellu-scan/rules/code) lists each rule with severity, description, CWE, OWASP and resolution. To write a rule, see [Writing custom rules](/docs/bellu-scan/rule-authoring#code-rule-pattern).

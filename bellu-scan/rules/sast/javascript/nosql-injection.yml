@@ -1,0 +1,28 @@
+id: code.javascript.nosql-injection
+title: "NoSQL injection from request data"
+languages: [javascript, typescript]
+message: "Request data flows into a NoSQL query filter"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"method": "(find|findOne|findOneAndUpdate|findOneAndDelete|findOneAndReplace|updateOne|updateMany|deleteOne|deleteMany|replaceOne|countDocuments|aggregate)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(String|Number|parseInt|sanitize|mongoSanitize|toString)$/"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  User.findOne({ username: req.body.username, password: req.body.password });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const filter = req.query;\n  db.collection(\"u\").find(filter).toArray();\n});\n"
+    - "app.get('/x', (req, res) => {\n  Model.updateOne({ _id: req.params.id }, { $set: { a: 1 } });\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  User.findOne({ username: String(req.body.username) });\n});\n"
+    - "app.get('/x', (req, res) => {\n  User.findOne({ username: \"admin\" });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const id = parseInt(req.params.id);\n  Model.find({ id });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const u = req.body.username;\n  res.json({ u });\n});\n"

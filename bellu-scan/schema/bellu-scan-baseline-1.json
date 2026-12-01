@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bellu-scan baseline",
+  "description": "Baseline_File written by --write-baseline and read by --baseline (version 1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "stable_ids"],
+  "properties": {
+    "version": { "const": 1 },
+    "stable_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  }
+}

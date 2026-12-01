@@ -1,0 +1,33 @@
+id: code.ruby.nosql-injection
+title: "NoSQL injection from request data"
+languages: [ruby]
+message: "Request data is parsed as a NoSQL query or script"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(collection|coll|mongo)/", "method": "(find|find_one|find_one_and_update|find_one_and_delete|update_one|update_many|delete_one|delete_many|aggregate|count_documents|distinct)"}}}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"method": "(to_s|to_sym)"}
+    - {"call": "/^(BSON\\.ObjectId|BSON\\.ObjectId\\.from_string)$/"}
+examples:
+  positive:
+    - "def f(params)\n  collection.find(user: params[:user])\nend\n"
+    - "def f(params)\n  q = { name: params[:name], pw: params[:pw] }\n  collection.find_one(q)\nend\n"
+    - "def f(params)\n  f = params[:filter]\n  mongo.delete_many(f)\nend\n"
+  negative:
+    - "def f(params)\n  collection.find(user: params[:user].to_s)\nend\n"
+    - "def f(params)\n  collection.find(active: true)\nend\n"
+    - "def f(params)\n  f = params[:f]\n  f = { a: 1 }\n  collection.find(f)\nend\n"
+    - "def f(params)\n  collection.find(_id: BSON::ObjectId(params[:id]))\nend\n"

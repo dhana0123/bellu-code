@@ -360,6 +360,13 @@ import type {
   ExperimentalScansCancelOutput,
   ExperimentalScansScheduleInput,
   ExperimentalScansScheduleOutput,
+  ExperimentalScansProjectInput,
+  ExperimentalScansProjectOutput,
+  ExperimentalScansProjectsOutput,
+  ExperimentalScansAddRootInput,
+  ExperimentalScansAddRootOutput,
+  ExperimentalScansRemoveRootInput,
+  ExperimentalScansRemoveRootOutput,
   ExperimentalSbomListOutput,
   ExperimentalSbomGetInput,
   ExperimentalSbomGetOutput,
@@ -2313,6 +2320,27 @@ const EndpointExperimentalScansSchedule = (raw: RawClient["server.scans"]) => (i
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointExperimentalScansProject = (raw: RawClient["server.scans"]) => (input: ExperimentalScansProjectInput) =>
+  preserveEffect<ExperimentalScansProjectOutput>()(
+    raw["project"]({ payload: { directory: input["directory"], force: input["force"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointExperimentalScansProjects = (raw: RawClient["server.scans"]) => () =>
+  preserveEffect<ExperimentalScansProjectsOutput>()(raw["projects"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalScansAddRoot = (raw: RawClient["server.scans"]) => (input: ExperimentalScansAddRootInput) =>
+  preserveEffect<ExperimentalScansAddRootOutput>()(
+    raw["addRoot"]({ payload: { path: input["path"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalScansRemoveRoot =
+  (raw: RawClient["server.scans"]) => (input: ExperimentalScansRemoveRootInput) =>
+    preserveEffect<ExperimentalScansRemoveRootOutput>()(
+      raw["removeRoot"]({ query: { path: input["path"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
 const adaptGroupExperimentalScans = (raw: RawClient["server.scans"]) => ({
   enqueue: EndpointExperimentalScansEnqueue(raw),
   list: EndpointExperimentalScansList(raw),
@@ -2320,6 +2348,10 @@ const adaptGroupExperimentalScans = (raw: RawClient["server.scans"]) => ({
   get: EndpointExperimentalScansGet(raw),
   cancel: EndpointExperimentalScansCancel(raw),
   schedule: EndpointExperimentalScansSchedule(raw),
+  project: EndpointExperimentalScansProject(raw),
+  projects: EndpointExperimentalScansProjects(raw),
+  addRoot: EndpointExperimentalScansAddRoot(raw),
+  removeRoot: EndpointExperimentalScansRemoveRoot(raw),
 })
 
 const EndpointExperimentalSbomList = (raw: RawClient["server.sbom"]) => () =>
@@ -3053,6 +3085,14 @@ const adaptClient = (raw: RawClient) => {
       cancel: client.experimental.scans.cancel,
       /** @deprecated Use `client.experimental.scans.schedule`. Removed in the next minor. */
       schedule: client.experimental.scans.schedule,
+      /** @deprecated Use `client.experimental.scans.project`. Removed in the next minor. */
+      project: client.experimental.scans.project,
+      /** @deprecated Use `client.experimental.scans.projects`. Removed in the next minor. */
+      projects: client.experimental.scans.projects,
+      /** @deprecated Use `client.experimental.scans.addRoot`. Removed in the next minor. */
+      addRoot: client.experimental.scans.addRoot,
+      /** @deprecated Use `client.experimental.scans.removeRoot`. Removed in the next minor. */
+      removeRoot: client.experimental.scans.removeRoot,
     },
     /** @deprecated Use `client.experimental.sbom`. Removed in the next minor. */
     sbom: {

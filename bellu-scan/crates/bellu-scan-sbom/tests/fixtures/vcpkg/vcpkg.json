@@ -1,0 +1,12 @@
+{
+  "name": "myapp",
+  "version": "1.0.0",
+  "dependencies": [
+    "fmt",
+    { "name": "zlib", "version>=": "1.2.11" },
+    { "name": "openssl", "platform": "!windows" },
+    { "name": "vcpkg-cmake", "host": true }
+  ],
+  "overrides": [{ "name": "fmt", "version": "10.1.1" }],
+  "builtin-baseline": "0000000000000000000000000000000000000000"
+}

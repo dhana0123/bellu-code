@@ -1,0 +1,28 @@
+id: code.javascript.command-injection
+title: "OS command injection from request data"
+languages: [javascript, typescript]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "child_process.(exec|execSync|spawn|spawnSync|execFile|execFileSync)", "arg": 0}
+  sanitizers:
+    - {"call": "(parseInt|parseFloat|Number|shellescape|shellQuote|quote)"}
+examples:
+  positive:
+    - "const cp = require('child_process');\napp.get('/x', (req, res) => {\n  cp.exec(\"ls \" + req.query.dir);\n});\n"
+    - "const { execSync } = require('child_process');\napp.get('/x', (req, res) => {\n  const { cmd } = req.body;\n  execSync(cmd);\n});\n"
+    - "import cp from 'child_process';\napp.get('/x', (req, res) => {\n  const name = req.params.name;\n  cp.exec(`ping -c 1 ${name}`, cb);\n});\n"
+  negative:
+    - "const cp = require('child_process');\napp.get('/x', (req, res) => {\n  cp.exec(\"ls -la\");\n});\n"
+    - "const cp = require('child_process');\napp.get('/x', (req, res) => {\n  cp.execSync(\"echo \" + parseInt(req.query.n));\n});\n"
+    - "const cp = require('child_process');\napp.get('/x', (req, res) => {\n  const dir = req.query.dir;\n  cp.execFile(\"ls\", [\"-l\", dir]);\n});\n"
+    - "app.get('/x', (req, res) => {\n  exec(req.query.cmd);\n});\n"

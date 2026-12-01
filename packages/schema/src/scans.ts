@@ -68,8 +68,14 @@ export const Scanner = Schema.Struct({
 }).annotate({ identifier: "Scans.Scanner" })
 export interface Scanner extends Schema.Schema.Type<typeof Scanner> {}
 export const CodeScannerStatus = Schema.Struct({
-  foxguardBinaryFound: Schema.Boolean,
-  foxguardVersion: Schema.String,
+  scannerBinaryFound: Schema.Boolean,
+  scannerVersion: Schema.String,
+  foxguardBinaryFound: optional(Schema.Boolean).annotate({
+    description: "Deprecated: same value as scannerBinaryFound. Sent for one release, then removed.",
+  }),
+  foxguardVersion: optional(Schema.String).annotate({
+    description: "Deprecated: same value as scannerVersion. Sent for one release, then removed.",
+  }),
   verifierEnabled: Schema.Boolean,
   verifierProviderConfigured: Schema.Boolean,
 }).annotate({ identifier: "Scans.CodeScannerStatus" })
@@ -103,3 +109,66 @@ export const Schedule = Schema.Struct({
   enabled: Schema.Boolean,
 }).annotate({ identifier: "Scans.Schedule" })
 export interface Schedule extends Schema.Schema.Type<typeof Schedule> {}
+export const ProjectScanInput = Schema.Struct({
+  directory: Schema.String.annotate({ description: "Absolute path of the project directory." }),
+  force: optional(Schema.Boolean).annotate({ description: "Scan even when the content is unchanged. Default false." }),
+}).annotate({ identifier: "Scans.ProjectScanInput" })
+export interface ProjectScanInput extends Schema.Schema.Type<typeof ProjectScanInput> {}
+export const ProjectScanAccepted = Schema.Struct({
+  scanId: Schema.String,
+  directory: Schema.String,
+}).annotate({ identifier: "Scans.ProjectScanAccepted" })
+export interface ProjectScanAccepted extends Schema.Schema.Type<typeof ProjectScanAccepted> {}
+export const ProjectScanSkipped = Schema.Struct({
+  skipped: Schema.Literal(true),
+}).annotate({ identifier: "Scans.ProjectScanSkipped" })
+export interface ProjectScanSkipped extends Schema.Schema.Type<typeof ProjectScanSkipped> {}
+export const RootStatus = Schema.Literals(["never", "queued", "running", "succeeded", "failed"]).annotate({
+  identifier: "Scans.RootStatus",
+})
+export type RootStatus = typeof RootStatus.Type
+export const EngineStatus = Schema.Struct({
+  name: Schema.String,
+  status: Schema.Literals(["ran", "skipped", "failed"]),
+  reason: optional(Schema.String),
+  dataSource: optional(Schema.String),
+  unresolvedPurls: optional(Schema.Int),
+}).annotate({ identifier: "Scans.EngineStatus" })
+export interface EngineStatus extends Schema.Schema.Type<typeof EngineStatus> {}
+export const ProjectRoot = Schema.Struct({
+  path: Schema.String,
+  source: Schema.Literals(["api", "env", "user"]).annotate({
+    description: "env roots come from configuration and cannot be removed.",
+  }),
+  addedAt: Schema.String,
+  status: RootStatus,
+  scanId: optional(Schema.String),
+  startedAt: optional(Schema.String),
+  endedAt: optional(Schema.String),
+  error: optional(Schema.String),
+  toolVersion: optional(Schema.String),
+  rulePackVersion: optional(Schema.String),
+  dataSource: optional(Schema.String),
+  unresolvedPurls: optional(Schema.Int),
+  engines: Schema.Array(EngineStatus),
+  severity: Schema.Record(Schema.String, Schema.Int),
+  warnings: Schema.Array(Schema.String),
+}).annotate({ identifier: "Scans.ProjectRoot" })
+export interface ProjectRoot extends Schema.Schema.Type<typeof ProjectRoot> {}
+export const ProjectRootPage = Schema.Struct({
+  items: Schema.Array(ProjectRoot),
+  available: Schema.Boolean.annotate({ description: "False when bellu-scan is not enabled or cannot run." }),
+}).annotate({ identifier: "Scans.ProjectRootPage" })
+export interface ProjectRootPage extends Schema.Schema.Type<typeof ProjectRootPage> {}
+export const RootInput = Schema.Struct({
+  path: Schema.String.annotate({ description: "Absolute path of the project directory." }),
+}).annotate({ identifier: "Scans.RootInput" })
+export interface RootInput extends Schema.Schema.Type<typeof RootInput> {}
+export const RootRemoved = Schema.Struct({
+  removed: Schema.Literal(true),
+}).annotate({ identifier: "Scans.RootRemoved" })
+export interface RootRemoved extends Schema.Schema.Type<typeof RootRemoved> {}
+export const ProjectScanResult = Schema.Union([ProjectScanAccepted, ProjectScanSkipped]).annotate({
+  identifier: "Scans.ProjectScanResult",
+})
+export type ProjectScanResult = typeof ProjectScanResult.Type

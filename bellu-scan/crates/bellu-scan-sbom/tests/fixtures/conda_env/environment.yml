@@ -1,0 +1,17 @@
+name: analysis
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.9
+  - numpy=1.21.0=py39_0
+  - conda-forge::scipy==1.7.3
+  - pandas>=1.3
+  - six=1.*
+  - pip
+  - pip:
+    - requests==2.31.0
+    - flask>=2.0
+    - -e ./local
+    - git+https://github.com/example/x.git
+prefix: /opt/conda

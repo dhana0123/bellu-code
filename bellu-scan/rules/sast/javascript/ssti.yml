@@ -1,0 +1,26 @@
+id: code.javascript.ssti
+title: "Server-side template injection from request data"
+languages: [javascript, typescript]
+message: "Request data is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "(ejs|pug|jade|swig|nunjucks|Handlebars|handlebars|mustache|dust|Hogan|hogan|doT|_|lodash|underscore).(render|compile|renderString|template|renderSource|compileClient)", "arg": 0}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  const html = ejs.render(\"<h1>Hello \" + req.query.name + \"</h1>\");\n});\n"
+    - "app.get('/x', (req, res) => {\n  const tpl = req.body.template;\n  res.send(Handlebars.compile(tpl)({}));\n});\n"
+    - "app.get('/x', (req, res) => {\n  pug.render(`p ${req.query.msg}`);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  ejs.render(\"<h1><%= name %></h1>\", { name: req.query.name });\n});\n"
+    - "app.get('/x', (req, res) => {\n  Handlebars.compile(\"<p>{{x}}</p>\");\n});\n"
+    - "app.get('/x', (req, res) => {\n  nunjucks.renderString(\"hi {{ n }}\", { n: req.query.n });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const t = req.query.t;\n  t = \"hi\";\n  ejs.render(t);\n});\n"

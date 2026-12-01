@@ -1,0 +1,5 @@
+main requirements.txt
+pkg a 1.0 unknown -
+pkg b 2.0 unknown -
+pkg c 3.0 unknown -
+warn 2

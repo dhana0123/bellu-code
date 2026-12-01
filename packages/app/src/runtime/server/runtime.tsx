@@ -46,6 +46,7 @@ import type { SessionInfo } from "@bellucode/client/promise"
 import { projectForSession } from "@/shell/layout/helpers"
 import { isProjectDirectory } from "@/workspaces/paths"
 import type { Project } from "@/runtime/server/types"
+import { createProjectOpenScan } from "@/security-scanners/project-open-scan"
 
 export const { use: useGlobal, provider: GlobalProvider } = createSimpleContext({
   name: "Global",
@@ -312,6 +313,8 @@ function createServerController(
     untrack(() => projects.migrate(legacy.flatMap((directory) => forDirectory(directory)?.id ?? [])))
   })
 
+  // Opening a project asks the server for a bellu-scan project scan, once per directory and without waiting for it.
+  const scanOpenedProject = createProjectOpenScan({ scan: (directory) => sdk.api.experimental.scans.project({ directory }) })
   // Resolving a directory registers its project on the server; the list then reloads to include it, and the
   // project becomes this client's last used one.
   function add(directory: string) {
@@ -320,8 +323,9 @@ function createServerController(
       .then(async (location) => {
         await sync.project.refresh()
         projects.touch(location.project.id)
-
-        return list().find((project) => project.id === location.project.id)
+        const added = list().find((project) => project.id === location.project.id)
+        scanOpenedProject(added?.worktree ?? directory)
+        return added
       })
       .catch((error) => {
         showToast({
@@ -351,9 +355,10 @@ function createServerController(
       last: () => list().find((project) => project.id === projects.last()),
       // Marks the project of a directory as used from this client, and as the last one.
       touch(directory: string) {
-        const id = forDirectory(directory)?.id
-
-        if (id) projects.touch(id)
+        const project = forDirectory(directory)
+        if (!project) return
+        projects.touch(project.id)
+        scanOpenedProject(project.worktree)
       },
       // Removes a project from this client's used projects until it is used again; the server keeps it.
       hide(project: Pick<Project, "worktree">) {

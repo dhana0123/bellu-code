@@ -51,6 +51,7 @@ type Manager struct {
 
 	mu      sync.Mutex // serialises claim and cancel
 	running map[string]*runState
+	forced  sync.Map // job id -> struct{}: jobs that skip the unchanged check
 
 	wake   chan struct{}
 	cancel context.CancelFunc
@@ -148,6 +149,16 @@ func newID() string {
 
 // Enqueue implements Orchestrator.
 func (m *Manager) Enqueue(ctx context.Context, k Kind, t Target) (Job, error) {
+	return m.enqueue(ctx, k, t, false)
+}
+
+// EnqueueForced queues a job that runs even when the content digest and the
+// adapter versions equal those of the last succeeded job (Requirement 33.8).
+func (m *Manager) EnqueueForced(ctx context.Context, k Kind, t Target) (Job, error) {
+	return m.enqueue(ctx, k, t, true)
+}
+
+func (m *Manager) enqueue(ctx context.Context, k Kind, t Target, force bool) (Job, error) {
 	a, ok := m.adapter(k)
 	if !ok || !a.Applies(t.Type) {
 		return Job{}, fmt.Errorf("%w: kind %q on target type %q", ErrKindNotApplicable, k, t.Type)
@@ -158,6 +169,9 @@ func (m *Manager) Enqueue(ctx context.Context, k Kind, t Target) (Job, error) {
 		return Job{}, fmt.Errorf("%w: %s %q", ErrTargetNotFound, t.Type, t.ID)
 	}
 	j := Job{ID: newID(), Kind: k, Target: Target{Type: t.Type, ID: t.ID}, Status: StatusQueued, QueuedAt: m.now(), ScannerVersions: map[string]string{}}
+	if force {
+		m.forced.Store(j.ID, struct{}{}) // before the insert: a worker may claim at once
+	}
 	err := m.cfg.Store.Write(ctx, m.ws, func(tx *sql.Tx) error {
 		var n int
 		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM scan_job
@@ -173,6 +187,7 @@ func (m *Manager) Enqueue(ctx context.Context, k Kind, t Target) (Job, error) {
 		return err
 	})
 	if err != nil {
+		m.forced.Delete(j.ID)
 		return Job{}, err
 	}
 	select {
@@ -364,6 +379,7 @@ func (m *Manager) run(base context.Context, j Job, rs *runState, jobCtx context.
 	var resolved int
 	var digest string
 
+	_, force := m.forced.LoadAndDelete(j.ID)
 	t, ok, err := m.cfg.Resolve(jobCtx, j.Target.Type, j.Target.ID)
 	switch {
 	case err != nil:
@@ -374,7 +390,7 @@ func (m *Manager) run(base context.Context, j Job, rs *runState, jobCtx context.
 		versions = adapterVersions(a.Info())
 		if d, derr := safeDigest(jobCtx, a, t); derr == nil && d != "" && jobCtx.Err() == nil {
 			digest = d
-			if m.unchanged(jobCtx, j, d, versions) {
+			if !force && m.unchanged(jobCtx, j, d, versions) {
 				m.finish(base, j, StatusSkippedUnchanged, "", d, 0, sink, versions, start, stats)
 				return
 			}

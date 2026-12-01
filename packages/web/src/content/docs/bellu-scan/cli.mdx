@@ -1,0 +1,108 @@
+---
+title: CLI reference
+description: Every command, flag and environment variable of bellu-scan.
+---
+{/* The commands and flags between the generated markers come from `bellu-scan meta cli`. Run `bun script/bellu-scan-docs.mjs generate` in packages/web to refresh them. */}
+
+```text
+bellu-scan [OPTIONS] [TARGET]
+bellu-scan scan [OPTIONS] [TARGET]
+bellu-scan rules test [--verbose] <DIR>
+bellu-scan meta cli|rules|schema
+bellu-scan --version
+```
+
+`bellu-scan <TARGET>` and `bellu-scan scan <TARGET>` are the same command. Running `bellu-scan` with no target prints a usage line and exits with code `2`.
+
+{/* generated:cli:start (script/bellu-scan-docs.mjs, from `bellu-scan meta cli`) */}
+
+## Commands
+
+| Command | Purpose |
+| ------- | ------- |
+| `bellu-scan [OPTIONS] [TARGET]` | Scan a directory for secrets, dependencies, vulnerabilities, misconfigurations and code issues |
+| `bellu-scan scan [OPTIONS] [TARGET]` | Scan a directory (the default when no subcommand is given) |
+| `bellu-scan rules test [OPTIONS] <DIR>` | Run the examples of every rule in a directory |
+| `bellu-scan meta cli` | The CLI definition (flags and subcommands) |
+| `bellu-scan meta rules` | Metadata of every built-in rule |
+| `bellu-scan meta schema` | The JSON Schema of the scan output |
+
+## Scan flags
+
+| Flag | Value | Default | Description |
+| ---- | ----- | ------- | ----------- |
+| `[TARGET]` | target | unset | Directory to scan |
+| `--engines` | `LIST` | unset | Engines to run, separated by commas: secrets, sbom, vuln, iac, code, crypto, ai |
+| `--format` | `FORMAT` | `table` | Output format: json, sarif, table, cyclonedx |
+| `-o`, `--output` | `FILE` | unset | Write the result to this file instead of standard output |
+| `--severity` | `LEVEL` | unset | Report only findings at or above this severity: critical, high, medium, low, info |
+| `--fail-on` | `LEVEL` | unset | Exit with code 1 when a reported finding is at or above this severity |
+| `--rules` | `IDS` | unset | Run only these rule IDs, separated by commas |
+| `--exclude-rules` | `IDS` | unset | Run all rules except these IDs, separated by commas |
+| `--rules-dir` | `DIR` | unset | Directory with additional user rules |
+| `--threads` | `N` | unset | Number of worker threads (at least 1) |
+| `--no-cache` |  | off | Do not read or write the file and advisory cache |
+| `--offline` |  | off | Make no network call |
+| `--stream` |  | off | Write each finding to standard output as one JSON line while the scan runs. The final report is then written only when --output is given |
+| `--baseline` | `FILE` | unset | Omit findings whose stable_id is listed in this baseline file |
+| `--write-baseline` | `FILE` | unset | Write the stable_ids of all non-suppressed findings to this file |
+| `--no-osv-fallback` |  | off | Do not fall back to the OSV API when the primary source fails |
+
+## Other flags
+
+| Flag | Description |
+| ---- | ----------- |
+| `-V`, `--version` | Print the version and the rule pack version, then exit |
+| `-h`, `--help` | Print help. |
+
+## `rules test` flags
+
+| Argument | Required | Description |
+| -------- | -------- | ----------- |
+| `<DIR>` | yes | Directory with rule files |
+| `--verbose` | no | List every example, not only the failures |
+
+{/* generated:cli:end */}
+
+A flag with an invalid value exits with code `2` and names the valid values:
+
+```text
+error: invalid value 'foo' for '--engines <LIST>': invalid engine name `foo` in --engines; valid names: secrets, sbom, vuln, iac, code, crypto, ai
+```
+
+`--rules` and `--exclude-rules` accept rule IDs of rule files and of checks that run in code, such as `ai.inventory`.
+
+## Environment variables
+
+| Variable | Effect |
+| -------- | ------ |
+| `BELLU_SCAN_BSKG_KEY` | API key for BSKG. It is sent only in an `Authorization: Bearer` header. |
+| `BELLU_SCAN_BSKG_URL` | Base URL of BSKG. Must be `https://`, or `http://` for `localhost`, `127.0.0.1` or `[::1]`. No user info. |
+| `BELLU_SCAN_OFFLINE` | `1`, `true`, `0` or `false` (any letter case). Any other value exits with code `2`. |
+| `BELLU_SCAN_PROXY_UNIX` | Absolute path of a Unix socket. Vulnerability requests go through an HTTPS CONNECT tunnel on that socket. |
+| `NO_COLOR` | Turns table colour off when set to a non-empty value. |
+
+There is no flag for the key, the URL or the proxy socket, so they never appear in a process list. For the order in which flags, environment, and files combine, see [Configuration](/docs/bellu-scan/configuration#precedence).
+
+## Files read
+
+| Path | Purpose |
+| ---- | ------- |
+| `<target>/.bellu-scan.yml` | [Configuration file](/docs/bellu-scan/configuration) |
+| `~/.config/bellu-scan/config.yml` | User configuration, under the project file in precedence |
+| `<target>/.bellu-scan-ignore` | [Ignore file](/docs/bellu-scan/configuration#ignore-file) |
+| `~/.cache/bellu-scan/` | File cache and advisory cache (`cache.dir`) |
+
+## Examples
+
+```bash
+bellu-scan . --engines vuln,sbom --format cyclonedx --output bom.json
+```
+
+```bash
+bellu-scan . --format sarif --output results.sarif --fail-on high
+```
+
+```bash
+bellu-scan . --rules-dir ./team-rules --exclude-rules code.go.hardcoded-credentials
+```

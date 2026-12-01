@@ -1,0 +1,19 @@
+---
+title: Clean-room statement
+description: bellu-scan contains no copied code or rules.
+---
+All detection code and all rules in bellu-scan were written by the Bellu Code team. No file, rule body or regular expression was copied from another scanner.
+
+## What that means
+
+- **Study is allowed, copying is not.** The team studied how open-source scanners handle edge cases, and wrote down what it learned in its own words. Each engine task began with such a study note before any code was written.
+- **Rules are our own.** Every rule has an `author` field and a `source` field with the value `bellu-code-team`. A rule without either one stops the run with exit code `2` and the rule ID.
+- **Dependencies are generic libraries.** The Cargo workspace depends on parsers, regex engines, file walkers and similar libraries. It depends on no crate from another security scanner.
+- **No copied files.** CI fails the build and prints the path when a file in `bellu-scan/` or the rule pack matches a path or content fingerprint of a studied rule file.
+- **Licenses are checked.** CI runs `cargo-deny` and fails on a dependency license outside the allowed list. Each release carries a third-party notice list for all dependencies.
+
+bellu-scan is released under the MIT license.
+
+## Comparing with other scanners
+
+The team compares results with other scanners on shared test projects, to find missed findings and false positives. That comparison reads reports. It does not use their rules.

@@ -1,0 +1,17 @@
+{
+  "object": {
+    "pins": [
+      {
+        "package": "swift-argument-parser",
+        "repositoryURL": "https://github.com/apple/swift-argument-parser.git",
+        "state": { "branch": null, "revision": "fddd1c00396eed152c45a46bea9f47b98e59301d", "version": "1.2.0" }
+      },
+      {
+        "package": "Branchy",
+        "repositoryURL": "git@github.com:example/Branchy.git",
+        "state": { "branch": "main", "revision": "2222222222222222222222222222222222222222", "version": null }
+      }
+    ]
+  },
+  "version": 1
+}

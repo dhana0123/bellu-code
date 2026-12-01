@@ -4149,8 +4149,10 @@ export type ExperimentalScansScannersOutput = {
     | undefined
   readonly codeScanner?:
     | {
-        readonly foxguardBinaryFound: boolean
-        readonly foxguardVersion: string
+        readonly scannerBinaryFound: boolean
+        readonly scannerVersion: string
+        readonly foxguardBinaryFound?: boolean | undefined
+        readonly foxguardVersion?: string | undefined
         readonly verifierEnabled: boolean
         readonly verifierProviderConfigured: boolean
       }
@@ -4258,6 +4260,76 @@ export type ExperimentalScansScheduleOperation<E = never> = (
   input: ExperimentalScansScheduleInput,
 ) => Effect.Effect<ExperimentalScansScheduleOutput, E>
 
+export type ExperimentalScansProjectInput = { readonly directory: string; readonly force?: boolean | undefined }
+export type ExperimentalScansProjectOutput =
+  | { readonly scanId: string; readonly directory: string }
+  | { readonly skipped: true }
+export type ExperimentalScansProjectOperation<E = never> = (
+  input: ExperimentalScansProjectInput,
+) => Effect.Effect<ExperimentalScansProjectOutput, E>
+
+export type ExperimentalScansProjectsOutput = {
+  readonly items: ReadonlyArray<{
+    readonly path: string
+    readonly source: "api" | "env" | "user"
+    readonly addedAt: string
+    readonly status: "never" | "queued" | "running" | "succeeded" | "failed"
+    readonly scanId?: string | undefined
+    readonly startedAt?: string | undefined
+    readonly endedAt?: string | undefined
+    readonly error?: string | undefined
+    readonly toolVersion?: string | undefined
+    readonly rulePackVersion?: string | undefined
+    readonly dataSource?: string | undefined
+    readonly unresolvedPurls?: number | undefined
+    readonly engines: ReadonlyArray<{
+      readonly name: string
+      readonly status: "ran" | "skipped" | "failed"
+      readonly reason?: string | undefined
+      readonly dataSource?: string | undefined
+      readonly unresolvedPurls?: number | undefined
+    }>
+    readonly severity: { readonly [x: string]: number }
+    readonly warnings: ReadonlyArray<string>
+  }>
+  readonly available: boolean
+}
+export type ExperimentalScansProjectsOperation<E = never> = () => Effect.Effect<ExperimentalScansProjectsOutput, E>
+
+export type ExperimentalScansAddRootInput = { readonly path: string }
+export type ExperimentalScansAddRootOutput = {
+  readonly path: string
+  readonly source: "api" | "env" | "user"
+  readonly addedAt: string
+  readonly status: "never" | "queued" | "running" | "succeeded" | "failed"
+  readonly scanId?: string | undefined
+  readonly startedAt?: string | undefined
+  readonly endedAt?: string | undefined
+  readonly error?: string | undefined
+  readonly toolVersion?: string | undefined
+  readonly rulePackVersion?: string | undefined
+  readonly dataSource?: string | undefined
+  readonly unresolvedPurls?: number | undefined
+  readonly engines: ReadonlyArray<{
+    readonly name: string
+    readonly status: "ran" | "skipped" | "failed"
+    readonly reason?: string | undefined
+    readonly dataSource?: string | undefined
+    readonly unresolvedPurls?: number | undefined
+  }>
+  readonly severity: { readonly [x: string]: number }
+  readonly warnings: ReadonlyArray<string>
+}
+export type ExperimentalScansAddRootOperation<E = never> = (
+  input: ExperimentalScansAddRootInput,
+) => Effect.Effect<ExperimentalScansAddRootOutput, E>
+
+export type ExperimentalScansRemoveRootInput = { readonly path: string }
+export type ExperimentalScansRemoveRootOutput = { readonly removed: true }
+export type ExperimentalScansRemoveRootOperation<E = never> = (
+  input: ExperimentalScansRemoveRootInput,
+) => Effect.Effect<ExperimentalScansRemoveRootOutput, E>
+
 export interface ExperimentalScansApi<E = never> {
   readonly enqueue: ExperimentalScansEnqueueOperation<E>
   readonly list: ExperimentalScansListOperation<E>
@@ -4265,6 +4337,10 @@ export interface ExperimentalScansApi<E = never> {
   readonly get: ExperimentalScansGetOperation<E>
   readonly cancel: ExperimentalScansCancelOperation<E>
   readonly schedule: ExperimentalScansScheduleOperation<E>
+  readonly project: ExperimentalScansProjectOperation<E>
+  readonly projects: ExperimentalScansProjectsOperation<E>
+  readonly addRoot: ExperimentalScansAddRootOperation<E>
+  readonly removeRoot: ExperimentalScansRemoveRootOperation<E>
 }
 
 export type ExperimentalSbomListOutput = {
@@ -5851,6 +5927,39 @@ export type ScansScheduleOutput = ExperimentalScansScheduleOutput
 /** @deprecated Use `ExperimentalScansScheduleOperation`. Removed in the next minor. */
 export type ScansScheduleOperation<E = never> = ExperimentalScansScheduleOperation<E>
 
+/** @deprecated Use `ExperimentalScansProjectInput`. Removed in the next minor. */
+export type ScansProjectInput = ExperimentalScansProjectInput
+
+/** @deprecated Use `ExperimentalScansProjectOutput`. Removed in the next minor. */
+export type ScansProjectOutput = ExperimentalScansProjectOutput
+
+/** @deprecated Use `ExperimentalScansProjectOperation`. Removed in the next minor. */
+export type ScansProjectOperation<E = never> = ExperimentalScansProjectOperation<E>
+
+/** @deprecated Use `ExperimentalScansProjectsOutput`. Removed in the next minor. */
+export type ScansProjectsOutput = ExperimentalScansProjectsOutput
+
+/** @deprecated Use `ExperimentalScansProjectsOperation`. Removed in the next minor. */
+export type ScansProjectsOperation<E = never> = ExperimentalScansProjectsOperation<E>
+
+/** @deprecated Use `ExperimentalScansAddRootInput`. Removed in the next minor. */
+export type ScansAddRootInput = ExperimentalScansAddRootInput
+
+/** @deprecated Use `ExperimentalScansAddRootOutput`. Removed in the next minor. */
+export type ScansAddRootOutput = ExperimentalScansAddRootOutput
+
+/** @deprecated Use `ExperimentalScansAddRootOperation`. Removed in the next minor. */
+export type ScansAddRootOperation<E = never> = ExperimentalScansAddRootOperation<E>
+
+/** @deprecated Use `ExperimentalScansRemoveRootInput`. Removed in the next minor. */
+export type ScansRemoveRootInput = ExperimentalScansRemoveRootInput
+
+/** @deprecated Use `ExperimentalScansRemoveRootOutput`. Removed in the next minor. */
+export type ScansRemoveRootOutput = ExperimentalScansRemoveRootOutput
+
+/** @deprecated Use `ExperimentalScansRemoveRootOperation`. Removed in the next minor. */
+export type ScansRemoveRootOperation<E = never> = ExperimentalScansRemoveRootOperation<E>
+
 /** @deprecated Use `ExperimentalSbomListOutput`. Removed in the next minor. */
 export type SbomListOutput = ExperimentalSbomListOutput
 
@@ -6419,6 +6528,18 @@ export interface AppApi<E = never> {
 
     /** @deprecated Use `client.experimental.scans.schedule`. Removed in the next minor. */
     readonly schedule: ExperimentalScansScheduleOperation<E>
+
+    /** @deprecated Use `client.experimental.scans.project`. Removed in the next minor. */
+    readonly project: ExperimentalScansProjectOperation<E>
+
+    /** @deprecated Use `client.experimental.scans.projects`. Removed in the next minor. */
+    readonly projects: ExperimentalScansProjectsOperation<E>
+
+    /** @deprecated Use `client.experimental.scans.addRoot`. Removed in the next minor. */
+    readonly addRoot: ExperimentalScansAddRootOperation<E>
+
+    /** @deprecated Use `client.experimental.scans.removeRoot`. Removed in the next minor. */
+    readonly removeRoot: ExperimentalScansRemoveRootOperation<E>
   }
 
   /** @deprecated Use `client.experimental.sbom`. Removed in the next minor. */

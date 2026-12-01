@@ -362,6 +362,13 @@ import type {
   ExperimentalScansCancelOutput,
   ExperimentalScansScheduleInput,
   ExperimentalScansScheduleOutput,
+  ExperimentalScansProjectInput,
+  ExperimentalScansProjectOutput,
+  ExperimentalScansProjectsOutput,
+  ExperimentalScansAddRootInput,
+  ExperimentalScansAddRootOutput,
+  ExperimentalScansRemoveRootInput,
+  ExperimentalScansRemoveRootOutput,
   ExperimentalSbomListOutput,
   ExperimentalSbomGetInput,
   ExperimentalSbomGetOutput,
@@ -2515,6 +2522,53 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        project: (input: ExperimentalScansProjectInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalScansProjectOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/scans/projects`,
+              body: { directory: input["directory"], force: input["force"] },
+              successStatus: 202,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        projects: (requestOptions?: RequestOptions) =>
+          request<ExperimentalScansProjectsOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/scans/projects`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        addRoot: (input: ExperimentalScansAddRootInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalScansAddRootOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/scans/roots`,
+              body: { path: input["path"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        removeRoot: (input: ExperimentalScansRemoveRootInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalScansRemoveRootOutput>(
+            {
+              method: "DELETE",
+              path: `/api/experimental/scans/roots`,
+              query: { path: input["path"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
       },
       sbom: {
         list: (requestOptions?: RequestOptions) =>
@@ -4114,6 +4168,14 @@ export function make(options: ClientOptions) {
       cancel: client.experimental.scans.cancel,
       /** @deprecated Use `client.experimental.scans.schedule`. Removed in the next minor. */
       schedule: client.experimental.scans.schedule,
+      /** @deprecated Use `client.experimental.scans.project`. Removed in the next minor. */
+      project: client.experimental.scans.project,
+      /** @deprecated Use `client.experimental.scans.projects`. Removed in the next minor. */
+      projects: client.experimental.scans.projects,
+      /** @deprecated Use `client.experimental.scans.addRoot`. Removed in the next minor. */
+      addRoot: client.experimental.scans.addRoot,
+      /** @deprecated Use `client.experimental.scans.removeRoot`. Removed in the next minor. */
+      removeRoot: client.experimental.scans.removeRoot,
     },
     /** @deprecated Use `client.experimental.sbom`. Removed in the next minor. */
     sbom: {

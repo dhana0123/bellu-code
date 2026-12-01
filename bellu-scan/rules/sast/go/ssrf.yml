@@ -1,0 +1,33 @@
+id: code.go.ssrf
+title: "Server-side request forgery from request data"
+languages: [go]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"call": "http.(Get|Post|Head|PostForm)", "arg": 0}
+    - {"call": "http.NewRequest", "arg": 1}
+    - {"call": "http.NewRequestWithContext", "arg": 2}
+  sanitizers:
+    - {"call": "/(^|\\.)(QueryEscape|PathEscape|Atoi|ParseInt)$/"}
+examples:
+  positive:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tresp, _ := http.Get(r.URL.Query().Get(\"url\"))\n\t_ = resp\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.FormValue(\"u\")\n\treq, _ := http.NewRequest(\"GET\", u, nil)\n\t_ = req\n}\n"
+    - "package main\n\nfunc h(c *gin.Context) {\n\thost := c.Query(\"host\")\n\thttp.Post(\"http://\"+host+\"/x\", \"text/plain\", nil)\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tresp, _ := http.Get(\"https://example.com\")\n\t_ = resp\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tid := r.URL.Query().Get(\"id\")\n\tresp, _ := http.Get(\"https://example.com/u/\" + url.PathEscape(id))\n\t_ = resp\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\treq, _ := http.NewRequest(\"GET\", \"https://example.com\", nil)\n\t_ = req\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.FormValue(\"u\")\n\tu = \"https://example.com\"\n\thttp.Get(u)\n}\n"

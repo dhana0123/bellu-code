@@ -9,7 +9,9 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "docs:bellu-scan": "bun script/bellu-scan-docs.mjs generate",
+    "docs:bellu-scan:check": "bun script/bellu-scan-docs.mjs all"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.1.4",

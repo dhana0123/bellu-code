@@ -1,0 +1,4 @@
+main package-lock.json
+pkg a 1.0.0 direct -
+pkg b 2.0.0 transitive -
+error

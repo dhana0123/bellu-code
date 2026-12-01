@@ -1,0 +1,8 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  Main:
+    Type: "AWS::MSK::Cluster"
+    Properties:
+      EncryptionInfo:
+        EncryptionInTransit:
+          ClientBroker: "TLS_PLAINTEXT"

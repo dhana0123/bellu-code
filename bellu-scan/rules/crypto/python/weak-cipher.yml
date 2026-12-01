@@ -1,0 +1,22 @@
+id: crypto.python.weak-cipher
+title: Broken or obsolete block or stream cipher
+languages: [python]
+message: DES, 3DES, RC2, RC4, Blowfish or IDEA is used here. These ciphers are broken or have too small a block size.
+severity: medium
+cwe: [CWE-327]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use AES-GCM or ChaCha20-Poly1305 from a maintained library.
+pattern:
+  any:
+    - call: { callee: "(Crypto|Cryptodome).Cipher.(DES|DES3|ARC2|ARC4|Blowfish).new" }
+    - call: { callee: "cryptography.hazmat.primitives.ciphers.algorithms.(TripleDES|ARC4|Blowfish|IDEA)" }
+examples:
+  positive:
+    - "from Crypto.Cipher import DES\ncipher = DES.new(key, DES.MODE_CBC, iv)\n"
+    - "from cryptography.hazmat.primitives.ciphers import algorithms\nalg = algorithms.ARC4(key)\n"
+  negative:
+    - "from Crypto.Cipher import AES\ncipher = AES.new(key, AES.MODE_GCM)\n"
+    - "from cryptography.hazmat.primitives.ciphers import algorithms\nalg = algorithms.AES(key)\n"

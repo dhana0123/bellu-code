@@ -546,11 +546,29 @@ export type ScansTargetType = "repository" | "image" | "host" | "cloud_account" 
 export type ScansStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged"
 
 export type ScansCodeScannerStatus = {
-  foxguardBinaryFound: boolean
-  foxguardVersion: string
+  scannerBinaryFound: boolean
+  scannerVersion: string
+  foxguardBinaryFound?: boolean
+  foxguardVersion?: string
   verifierEnabled: boolean
   verifierProviderConfigured: boolean
 }
+
+export type ScansProjectScanAccepted = { scanId: string; directory: string }
+
+export type ScansProjectScanSkipped = { skipped: true }
+
+export type ScansRootStatus = "never" | "queued" | "running" | "succeeded" | "failed"
+
+export type ScansEngineStatus = {
+  name: string
+  status: "ran" | "skipped" | "failed"
+  reason?: string
+  dataSource?: string
+  unresolvedPurls?: number
+}
+
+export type ScansRootRemoved = { removed: true }
 
 export type SbomSummary = {
   assetId: string
@@ -1506,6 +1524,26 @@ export type ScansJob = {
   reviewedCount?: number
   unverifiedCount?: number
   foxguardVersion?: string
+}
+
+export type ScansProjectScanResult = ScansProjectScanAccepted | ScansProjectScanSkipped
+
+export type ScansProjectRoot = {
+  path: string
+  source: "api" | "env" | "user"
+  addedAt: string
+  status: ScansRootStatus
+  scanId?: string
+  startedAt?: string
+  endedAt?: string
+  error?: string
+  toolVersion?: string
+  rulePackVersion?: string
+  dataSource?: string
+  unresolvedPurls?: number
+  engines: Array<ScansEngineStatus>
+  severity: { [x: string]: number }
+  warnings: Array<string>
 }
 
 export type SbomSummaryList = { items: Array<SbomSummary> }
@@ -3038,6 +3076,8 @@ export type ScansScanner = {
   libraries?: { [x: string]: string }
   lastRun?: ScansJob
 }
+
+export type ScansProjectRootPage = { items: Array<ScansProjectRoot>; available: boolean }
 
 export type CveLookupResult = {
   vulns: Array<CveVuln>
@@ -5951,6 +5991,20 @@ export type ExperimentalScansScheduleInput = {
 
 export type ExperimentalScansScheduleOutput = ScansSchedule
 
+export type ExperimentalScansProjectInput = { readonly directory: string; readonly force?: boolean | undefined }
+
+export type ExperimentalScansProjectOutput = ScansProjectScanResult
+
+export type ExperimentalScansProjectsOutput = ScansProjectRootPage
+
+export type ExperimentalScansAddRootInput = { readonly path: string }
+
+export type ExperimentalScansAddRootOutput = ScansProjectRoot
+
+export type ExperimentalScansRemoveRootInput = { readonly path: string }
+
+export type ExperimentalScansRemoveRootOutput = ScansRootRemoved
+
 export type ExperimentalSbomListOutput = SbomSummaryList
 
 export type ExperimentalSbomGetInput = {
@@ -6695,6 +6749,27 @@ export type ScansScheduleInput = ExperimentalScansScheduleInput
 
 /** @deprecated Use `ExperimentalScansScheduleOutput`. Removed in the next minor. */
 export type ScansScheduleOutput = ExperimentalScansScheduleOutput
+
+/** @deprecated Use `ExperimentalScansProjectInput`. Removed in the next minor. */
+export type ScansProjectInput = ExperimentalScansProjectInput
+
+/** @deprecated Use `ExperimentalScansProjectOutput`. Removed in the next minor. */
+export type ScansProjectOutput = ExperimentalScansProjectOutput
+
+/** @deprecated Use `ExperimentalScansProjectsOutput`. Removed in the next minor. */
+export type ScansProjectsOutput = ExperimentalScansProjectsOutput
+
+/** @deprecated Use `ExperimentalScansAddRootInput`. Removed in the next minor. */
+export type ScansAddRootInput = ExperimentalScansAddRootInput
+
+/** @deprecated Use `ExperimentalScansAddRootOutput`. Removed in the next minor. */
+export type ScansAddRootOutput = ExperimentalScansAddRootOutput
+
+/** @deprecated Use `ExperimentalScansRemoveRootInput`. Removed in the next minor. */
+export type ScansRemoveRootInput = ExperimentalScansRemoveRootInput
+
+/** @deprecated Use `ExperimentalScansRemoveRootOutput`. Removed in the next minor. */
+export type ScansRemoveRootOutput = ExperimentalScansRemoveRootOutput
 
 /** @deprecated Use `ExperimentalSbomListOutput`. Removed in the next minor. */
 export type SbomListOutput = ExperimentalSbomListOutput

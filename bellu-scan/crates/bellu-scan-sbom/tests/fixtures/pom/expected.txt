@@ -1,0 +1,5 @@
+main pom.xml
+pkg a:lib 2.1 direct -
+pkg m:managed 9.9 direct -
+pkg u:unres ${nope} direct unpinned
+pkg r:range [1.0,2.0) direct dev,unpinned

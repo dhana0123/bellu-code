@@ -292,6 +292,36 @@ export default defineConfig({
         },
 
         {
+          label: "bellu-scan",
+          items: [
+            "bellu-scan/overview",
+            "bellu-scan/install",
+            "bellu-scan/cli",
+            "bellu-scan/configuration",
+            "bellu-scan/output-formats",
+            "bellu-scan/exit-codes",
+            "bellu-scan/vulnerability-data",
+            "bellu-scan/privacy-network",
+            "bellu-scan/bellud-integration",
+            "bellu-scan/rule-authoring",
+            {
+              label: "Engines",
+              items: [
+                "bellu-scan/engines/secrets",
+                "bellu-scan/engines/sbom",
+                "bellu-scan/engines/vuln",
+                "bellu-scan/engines/iac",
+                "bellu-scan/engines/code",
+                "bellu-scan/engines/crypto",
+                "bellu-scan/engines/ai",
+              ],
+            },
+            { label: "Rule catalogue", items: [{ autogenerate: { directory: "bellu-scan/rules" } }] },
+            "bellu-scan/clean-room",
+            "bellu-scan/roadmap",
+          ],
+        },
+        {
           label: "Develop",
           translations: {
             en: "Develop",

@@ -1,0 +1,204 @@
+{
+  "bellu_scan": "bellu-scan 0.1.0 (rule pack 2025.1.0)",
+  "engines": [
+    {
+      "bellu_scan": {
+        "missed": [],
+        "score": {
+          "found": 3,
+          "labels": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "true_found": 3
+        },
+        "seconds": 3.615,
+        "unlabelled": []
+      },
+      "engine": "secrets",
+      "projects": [
+        "basic"
+      ],
+      "references": [
+        {
+          "reason": "not installed",
+          "status": "not_run",
+          "tool": "gitleaks"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "bellu_scan": {
+        "missed": [],
+        "score": {
+          "found": 7,
+          "labels": 7,
+          "matched": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "true_found": 7
+        },
+        "seconds": 2.869,
+        "unlabelled": []
+      },
+      "engine": "sbom",
+      "projects": [
+        "basic"
+      ],
+      "references": [
+        {
+          "reason": "not installed",
+          "status": "not_run",
+          "tool": "syft"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "engine": "vuln",
+      "status": "no_corpus"
+    },
+    {
+      "bellu_scan": {
+        "missed": [
+          "s3-public-acl basic/main.tf:3"
+        ],
+        "score": {
+          "found": 11,
+          "labels": 13,
+          "matched": 12,
+          "precision": 0.9091,
+          "recall": 0.9231,
+          "true_found": 10
+        },
+        "seconds": 5.283,
+        "unlabelled": [
+          "basic/pod.yaml:3"
+        ]
+      },
+      "engine": "iac",
+      "projects": [
+        "basic"
+      ],
+      "references": [
+        {
+          "reason": "not installed",
+          "status": "not_run",
+          "tool": "trivy"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "bellu_scan": {
+        "missed": [],
+        "score": {
+          "found": 3,
+          "labels": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "true_found": 3
+        },
+        "seconds": 2.791,
+        "unlabelled": []
+      },
+      "engine": "code",
+      "projects": [
+        "basic"
+      ],
+      "references": [
+        {
+          "reason": "not installed",
+          "status": "not_run",
+          "tool": "semgrep"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "bellu_scan": {
+        "missed": [],
+        "score": {
+          "found": 2,
+          "labels": 2,
+          "matched": 2,
+          "precision": 1.0,
+          "recall": 1.0,
+          "true_found": 2
+        },
+        "seconds": 2.96,
+        "unlabelled": []
+      },
+      "engine": "crypto",
+      "projects": [
+        "basic"
+      ],
+      "references": [
+        {
+          "reason": "not installed",
+          "status": "not_run",
+          "tool": "semgrep"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "bellu_scan": {
+        "missed": [],
+        "score": {
+          "found": 3,
+          "labels": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "true_found": 3
+        },
+        "seconds": 2.666,
+        "unlabelled": []
+      },
+      "engine": "ai",
+      "projects": [
+        "basic"
+      ],
+      "references": [
+        {
+          "reason": "no named tool covers this engine",
+          "status": "no_reference_tool"
+        }
+      ],
+      "status": "ran"
+    }
+  ],
+  "schema": "bellu-scan-bench-1",
+  "tools": {
+    "checkov": {
+      "status": "not_available"
+    },
+    "gitleaks": {
+      "status": "not_available"
+    },
+    "grype": {
+      "status": "not_available"
+    },
+    "kics": {
+      "status": "not_available"
+    },
+    "osv-scanner": {
+      "status": "not_available"
+    },
+    "semgrep": {
+      "status": "not_available"
+    },
+    "syft": {
+      "status": "not_available"
+    },
+    "trivy": {
+      "status": "not_available"
+    },
+    "trufflehog": {
+      "status": "not_available"
+    }
+  }
+}

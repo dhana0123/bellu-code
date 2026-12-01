@@ -1,0 +1,25 @@
+id: code.python.subprocess-shell-true
+title: subprocess with shell=True
+languages: [python]
+message: subprocess.$FN is called with shell=True and a command that is not a string literal
+severity: high
+cwe: [CWE-78]
+owasp: [A03:2021]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Pass the command as a list of arguments and drop shell=True.
+pattern:
+  all:
+    - call: { callee: "subprocess.$FN", args: { keyword: { shell: "True" } } }
+    - not: { call: { callee: "subprocess.$FN", args: { positional: [ { literal: string } ] } } }
+    - not: { inside: { function: { name: "/^test_/" } } }
+examples:
+  positive:
+    - "import subprocess\nsubprocess.run(cmd, shell=True)\n"
+    - "import subprocess\nsubprocess.check_output('ls ' + path, shell=True)\n"
+    - "import subprocess as sp\nsp.Popen(f'tar xf {name}', shell=True)\n"
+  negative:
+    - "import subprocess\nsubprocess.run(['ls', '-l'], shell=False)\n"
+    - "import subprocess\nsubprocess.run('ls -l', shell=True)\n"
+    - "import subprocess\nsubprocess.run(['ls', cmd])\n"

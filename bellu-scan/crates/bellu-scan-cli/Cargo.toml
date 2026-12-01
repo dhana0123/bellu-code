@@ -1,0 +1,36 @@
+[package]
+name = "bellu-scan-cli"
+description = "Command-line interface for bellu-scan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bellu-scan"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+bellu-scan-finding = { workspace = true }
+bellu-scan-config = { workspace = true }
+bellu-scan-cache = { workspace = true }
+bellu-scan-rules = { workspace = true }
+bellu-scan-core = { workspace = true }
+bellu-scan-output = { workspace = true }
+bellu-scan-rule-tests = { workspace = true }
+bellu-scan-secrets = { workspace = true }
+bellu-scan-sbom = { workspace = true }
+bellu-scan-vuln = { workspace = true }
+bellu-scan-sast = { workspace = true }
+bellu-scan-iac = { workspace = true }
+bellu-scan-crypto = { workspace = true }
+bellu-scan-ai = { workspace = true }
+clap = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

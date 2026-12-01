@@ -1,0 +1,28 @@
+id: code.java.ldap-injection
+title: "LDAP injection from request data"
+languages: [java]
+message: "Request data flows into an LDAP search"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "(ctx|context|dirContext|ldapContext|ldapTemplate)", "method": "search"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(filterEncode|encodeForLDAP|encodeForDN|escapeLDAPSearchFilter|escapeDN|escapeFilterValue)$/"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String f = \"(uid=\" + request.getParameter(\"u\") + \")\";\n    ctx.search(\"ou=users\", f, controls);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    ldapTemplate.search(\"\", \"(cn=\" + request.getParameter(\"cn\") + \")\", mapper);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String u = request.getParameter(\"u\");\n    String filter = String.format(\"(&(uid=%s))\", u);\n    dirContext.search(base, filter, sc);\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String u = LdapEncoder.filterEncode(request.getParameter(\"u\"));\n    ctx.search(\"ou=users\", \"(uid=\" + u + \")\", controls);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    ctx.search(\"ou=u\", \"(uid=admin)\", controls);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String u = request.getParameter(\"u\");\n    u = \"admin\";\n    ctx.search(\"ou=u\", \"(uid=\" + u + \")\", controls);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String u = request.getParameter(\"u\");\n    System.out.println(u);\n  }\n}\n"

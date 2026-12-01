@@ -1,0 +1,9 @@
+{"engine":"sbom","labels":[
+ {"class":"package","name":"left-pad","version":"1.3.0"},
+ {"class":"package","name":"lodash","version":"4.17.20"},
+ {"class":"package","name":"requests","version":"2.31.0"},
+ {"class":"package","name":"flask","version":"2.3.2"},
+ {"class":"package","name":"github.com/google/uuid","version":"v1.6.0"},
+ {"class":"package","name":"github.com/pkg/errors","version":"v0.9.1"},
+ {"class":"package","name":"itoa","version":"1.0.11"}
+]}

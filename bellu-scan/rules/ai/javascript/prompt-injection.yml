@@ -1,0 +1,22 @@
+id: ai.prompt-injection-js
+title: Prompt built from program data and sent to a model API
+languages: [javascript, typescript]
+message: A prompt sent to a model API is built by concatenation or a template literal, so text it embeds can change the instructions
+severity: medium
+cwe: [CWE-1427]
+tags: [ai-security, prompt-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Keep instructions constant, pass user text only as its own user message, and validate or delimit anything that must be embedded.
+pattern:
+  any:
+    - call: { callee: "/\\.chat\\.completions\\.create$/", args: { positional: [ "$P" ] } }
+    - call: { callee: "/\\.messages\\.create$/", args: { positional: [ "$P" ] } }
+    - call: { callee: "/\\.responses\\.create$/", args: { positional: [ "$P" ] } }
+    - call: { callee: "/\\.generateContent$/", args: { positional: [ "$P" ] } }
+examples:
+  positive:
+    - "const r = await client.chat.completions.create({ model: 'm', messages: [{ role: 'system', content: `Help ${user}` }] });\n"
+  negative:
+    - "const m = await client.models.list();\n"
+    - "console.log(`hello ${user}`);\n"

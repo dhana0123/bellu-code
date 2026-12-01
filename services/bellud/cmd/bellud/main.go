@@ -138,6 +138,11 @@ func serve(args []string) error {
 	} else {
 		fnd = openFindings(logger, os.Getenv, os.LookupEnv, dd, roots)
 	}
+	if fnd != nil {
+		// The store holds the env roots plus the roots added at runtime and
+		// persisted by earlier runs (Requirement 33.10).
+		roots = fnd.roots.Roots()
+	}
 	engine, runner, intel := openGraph(logger, set, lensSvc, fnd.mcpExtras(os.Getenv), roots, fnd.collectorOptions()...)
 	fnd.project(engine)
 	fnd.attachScanners(logger, os.Getenv, os.LookupEnv, engine, intel)

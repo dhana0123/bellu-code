@@ -1,0 +1,3 @@
+main app.bin
+pkg github.com/pkg/errors v0.9.1 unknown -
+pkg golang.org/x/text v0.3.7 unknown -

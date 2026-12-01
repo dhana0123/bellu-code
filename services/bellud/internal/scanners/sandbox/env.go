@@ -1,0 +1,121 @@
+package sandbox
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+)
+
+// Environment names passed to bellu-scan.
+const (
+	EnvBSKGKey    = "BELLU_SCAN_BSKG_KEY"
+	EnvBSKGURL    = "BELLU_SCAN_BSKG_URL"
+	EnvProxyUnix  = "BELLU_SCAN_PROXY_UNIX"
+	EnvOffline    = "BELLU_SCAN_OFFLINE"
+	envKeyRedacts = "[redacted]"
+)
+
+// Params describes one bellu-scan invocation.
+type Params struct {
+	Binary    string
+	Target    string   // absolute directory to scan
+	Engines   []string // from enabled Kinds
+	HomeDir   string   // private scratch dir used as HOME and TMPDIR
+	BSKGURL   string
+	BSKGKey   string // env only, never argv
+	ProxySock string // empty: no egress at all
+	Offline   bool
+	NoOSVFall bool
+	// Getenv reads the parent environment (default os.Getenv).
+	Getenv func(string) string
+}
+
+// BuildEnv returns the child environment: a fixed allow-list, nothing inherited
+// beyond PATH and LANG (Req 32.2, 32.15). It also returns warnings.
+func BuildEnv(p Params) (env, warnings []string) {
+	get := p.Getenv
+	if get == nil {
+		get = os.Getenv
+	}
+	path := get("PATH")
+	if path == "" {
+		path = "/usr/local/bin:/usr/bin:/bin"
+	}
+	lang := get("LANG")
+	if lang == "" {
+		lang = "C.UTF-8"
+	}
+	env = []string{"PATH=" + path, "HOME=" + p.HomeDir, "TMPDIR=" + p.HomeDir, "LANG=" + lang, "NO_COLOR=1"}
+	if p.BSKGURL != "" {
+		env = append(env, EnvBSKGURL+"="+p.BSKGURL)
+		if p.BSKGKey != "" {
+			env = append(env, EnvBSKGKey+"="+p.BSKGKey)
+		} else {
+			warnings = append(warnings, "no BSKG API key configured; vuln engine uses the public OSV API")
+		}
+	}
+	if p.ProxySock != "" {
+		env = append(env, EnvProxyUnix+"="+p.ProxySock)
+	}
+	if p.Offline {
+		env = append(env, EnvOffline+"=1")
+	}
+	return env, warnings
+}
+
+// BuildArgs returns argv without a program name: JSON output, no --fail-on, no
+// secrets (Req 32.8, 32.17, 32.18). A target starting with '-' is refused.
+func BuildArgs(p Params) ([]string, error) {
+	if !strings.HasPrefix(p.Target, "/") && !(len(p.Target) > 2 && p.Target[1] == ':') {
+		return nil, errors.New("sandbox: target must be absolute")
+	}
+	args := []string{"scan", "--format", "json"}
+	if len(p.Engines) > 0 {
+		args = append(args, "--engines", strings.Join(p.Engines, ","))
+	}
+	if p.NoOSVFall {
+		args = append(args, "--no-osv-fallback")
+	}
+	if p.Offline {
+		args = append(args, "--offline")
+	}
+	args = append(args, "--", p.Target)
+	if p.BSKGKey != "" {
+		for _, a := range args {
+			if strings.Contains(a, p.BSKGKey) {
+				return nil, errors.New("sandbox: refusing to put the BSKG key in argv")
+			}
+		}
+	}
+	return args, nil
+}
+
+// Command builds the child process: no shell, allow-listed env, own process
+// group and, on Linux, a new network namespace.
+func Command(p Params, isolateNet bool) (*exec.Cmd, []string, error) {
+	args, err := BuildArgs(p)
+	if err != nil {
+		return nil, nil, err
+	}
+	cmd := exec.Command(p.Binary, args...)
+	cmd.Dir = p.HomeDir
+	var warns []string
+	cmd.Env, warns = BuildEnv(p)
+	setProcAttrs(cmd, isolateNet)
+	return cmd, warns, nil
+}
+
+// Scrub removes the key from text such as a stderr excerpt.
+func Scrub(s, key string) string {
+	if key == "" {
+		return s
+	}
+	return strings.ReplaceAll(s, key, envKeyRedacts)
+}
+
+// String implements fmt.Stringer so a Params never prints the key.
+func (p Params) String() string {
+	return fmt.Sprintf("sandbox.Params{target=%q engines=%v}", p.Target, p.Engines)
+}

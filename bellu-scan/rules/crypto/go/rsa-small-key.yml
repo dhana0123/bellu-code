@@ -1,0 +1,18 @@
+id: crypto.go.rsa-small-key
+title: RSA key shorter than 2048 bits
+languages: [go]
+message: An RSA key of $BITS bits is generated. Keys shorter than 2048 bits can be factored with moderate resources.
+severity: high
+cwe: [CWE-326]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Generate RSA keys of at least 2048 bits (3072 for long-lived keys), or use an elliptic curve key.
+pattern:
+  call: { callee: "rsa.GenerateKey", args: { positional: ["...", "$BITS"] } }
+examples:
+  positive:
+    - "package a\nimport (\n\t\"crypto/rand\"\n\t\"crypto/rsa\"\n)\nfunc f() { rsa.GenerateKey(rand.Reader, 1024) }\n"
+  negative:
+    - "package a\nimport \"crypto/ecdsa\"\nfunc f() { ecdsa.GenerateKey(c, r) }\n"

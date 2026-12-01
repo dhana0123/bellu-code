@@ -1,0 +1,82 @@
+---
+title: Install and quick start
+description: Build bellu-scan, run your first scan, and gate a build on severity.
+---
+## Install
+
+bellu-scan is a Cargo workspace in the `bellu-scan/` folder of the Bellu Code repository. The toolchain is pinned to Rust 1.90.0 by `rust-toolchain.toml`, so `rustup` installs it on first use.
+
+{/* not-runnable */}
+```bash
+cd bellu-scan
+cargo build --release -p bellu-scan-cli
+./target/release/bellu-scan --version
+```
+
+Copy the binary to a directory on your `PATH`.
+
+:::note
+Prebuilt release binaries and checksums are a Milestone 2 item. See the [roadmap](/docs/bellu-scan/roadmap). `bellud` finds the binary by a configured path or in the directory of the `bellud` executable.
+:::
+
+Check the install:
+
+```bash
+bellu-scan --version
+```
+
+The output has the tool version and the rule pack version, for example `bellu-scan 0.1.0 (rule pack 2025.1.0)`. The command makes no network call.
+
+## Quick start
+
+Scan the current directory and print a table:
+
+```bash
+bellu-scan .
+```
+
+The target is the only required argument. `bellu-scan scan .` does the same.
+
+:::caution
+By default the `vuln` engine sends package URLs to BSKG or to the OSV API. Use `--offline` or `--engines` without `vuln` to keep the scan fully local. See [Privacy and network](/docs/bellu-scan/privacy-network).
+:::
+
+Limit the engines and the severity:
+
+```bash
+bellu-scan . --engines secrets,iac,code --severity medium
+```
+
+Write a JSON report to a file:
+
+```bash
+bellu-scan . --format json --output report.json
+```
+
+Fail a build when a high or critical finding is present:
+
+```bash
+bellu-scan . --fail-on high
+```
+
+The report is written first. The exit code is `1` when a reported finding is at or above the threshold. See [exit codes](/docs/bellu-scan/exit-codes).
+
+Scan without any network call:
+
+```bash
+bellu-scan . --offline
+```
+
+With `--offline` the `vuln` engine uses only fresh entries of the [advisory cache](/docs/bellu-scan/vulnerability-data#advisory-cache). See [vulnerability data](/docs/bellu-scan/vulnerability-data).
+
+## Read the table
+
+| Column | Meaning |
+| ------ | ------- |
+| Severity | `critical`, `high`, `medium`, `low` or `info` |
+| Rule | The rule ID, for example `crypto.python.weak-hash` |
+| File | Path relative to the target, with `/` separators |
+| Line | First line of the finding |
+| Title | Short description |
+
+The table has one row per finding, and prints `No findings` when the report is empty. Colour appears only when standard output is a terminal and `NO_COLOR` is unset or empty.

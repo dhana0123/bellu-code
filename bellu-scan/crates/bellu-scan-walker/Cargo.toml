@@ -1,0 +1,19 @@
+[package]
+name = "bellu-scan-walker"
+description = "Parallel file walker with noise-directory, binary and size limits for bellu-scan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bellu-scan-finding = { workspace = true }
+ignore = { workspace = true }
+globset = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

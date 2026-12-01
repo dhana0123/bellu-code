@@ -1,0 +1,47 @@
+---
+title: AI engine
+description: AI SDK and model inventory, model file risks, agent and MCP configuration checks, and risky prompt building.
+---
+The `ai` engine inventories AI usage in a project and reports risky patterns.
+
+```bash
+bellu-scan . --engines ai
+```
+
+## What it supports
+
+| Area | Files |
+| ---- | ----- |
+| Code | Python, JavaScript and TypeScript (see the [code engine](/docs/bellu-scan/engines/code) for extensions) |
+| Model files | Files by name, and pickle files by content (`.pkl`) |
+| Manifests and environment files | Dependency manifests, `.env` files, Dockerfiles |
+| Agent and MCP configuration | `mcp.json`, `.mcp.json`, `mcp_settings.json`, `.kiro/settings/mcp.json`, `.kiro/agents/*.json`, `.cursor/mcp.json`, `.cursor/cli.json`, `.cursor/hooks.json`, `.vscode/settings.json`, `.claude/settings*.json`, `.gemini/settings.json`, `.codex/config.toml` |
+
+bellu-scan reads these files and runs none of them. Checks do not follow symlinks.
+
+## What it reports
+
+Every security finding carries the tag `ai-security`.
+
+- Kind `ai_inventory`, severity `info`, rule `ai.inventory`: the provider and the SDK or model in use.
+- Kind `code`: pattern rules for prompt building and Hugging Face loading.
+- Kind `misconfiguration`: model files and agent configuration.
+
+A configuration file that is not valid JSON, JSONC or TOML gives the warning `ai_config_invalid`.
+
+## Rule catalogue
+
+| Rule ID | Severity | Meaning |
+| ------- | -------- | ------- |
+| `ai.hf-unpinned-revision` | `low` | A Hugging Face model or dataset is loaded without a commit hash in `revision`. |
+| `ai.prompt-injection-python` | `medium` | A prompt for a model API is built by concatenation, formatting or an f-string, so embedded text can change the instructions. |
+| `ai.prompt-injection-js` | `medium` | The same in JavaScript and TypeScript, with concatenation or a template literal. |
+| `ai.pickle-model-file` | `high` | A model is stored as a pickle file, which can run code when loaded. |
+| `ai.agent-config-secret` | `high` | A credential is written in an agent or MCP configuration. |
+| `ai.agent-config-unrestricted-exec` | `high` | An agent or MCP configuration allows unrestricted command execution. |
+| `ai.agent-config-wildcard-permission` | `high` | An agent or MCP configuration grants a tool permission with a wildcard. |
+| `ai.agent-config-unpinned-server` | `medium` | An MCP server is fetched without a pinned version. |
+| `ai.agent-config-insecure-remote` | `medium` | An MCP server is reached over an unencrypted connection. |
+| `ai.inventory` | `info` | The inventory finding. |
+
+`ai.hf-unpinned-revision` and the two prompt rules are rule files, listed in the [generated catalogue](/docs/bellu-scan/rules/ai). The other rules run in code and are not in the rule pack, but `--rules` and `--exclude-rules` accept their IDs.

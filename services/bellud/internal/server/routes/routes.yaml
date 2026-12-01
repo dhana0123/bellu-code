@@ -824,6 +824,30 @@ routes:
     owner: go
     public: false
     stream: false
+  - method: "POST"
+    pattern: "/api/experimental/scans/projects"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
+    pattern: "/api/experimental/scans/projects"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/experimental/scans/roots"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "DELETE"
+    pattern: "/api/experimental/scans/roots"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
   - method: "GET"
     pattern: "/api/experimental/scans/scanners"
     group: experimental

@@ -1,0 +1,32 @@
+id: code.javascript.express-sqli
+title: "SQL injection from request data"
+languages: [javascript, typescript]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"method": "(query|execute|raw|unsafe)", "arg": 0}
+  sanitizers:
+    - {"call": "(parseInt|parseFloat|Number|Boolean)"}
+    - {"method": "(escape|escapeId)"}
+  propagators:
+    - {"method": "concat", "from": "arg", "to": "receiver"}
+    - {"method": "push", "from": "arg", "to": "receiver"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  db.query(\"SELECT * FROM users WHERE id = \" + req.query.id);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const id = req.params.id;\n  const sql = `SELECT * FROM t WHERE id = ${id}`;\n  connection.execute(sql);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const { name } = req.body;\n  const rows = pool.query(\"SELECT * FROM t WHERE name = '\" + name + \"'\");\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  db.query(\"SELECT * FROM users WHERE id = ?\", [req.query.id]);\n});\n"
+    - "app.get('/x', (req, res) => {\n  db.query(\"SELECT * FROM users WHERE id = \" + parseInt(req.query.id));\n});\n"
+    - "app.get('/x', (req, res) => {\n  let id = req.query.id;\n  id = 5;\n  db.query(\"SELECT * FROM users WHERE id = \" + id);\n});\n"
+    - "app.get('/x', (req, res) => {\n  db.query(\"SELECT 1\");\n  const x = req.query.id;\n});\n"

@@ -1,0 +1,402 @@
+package belluscan
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/bellu/bellucode/services/bellud/internal/store/sqlite"
+)
+
+// Root sources.
+const (
+	SourceAPI  = "api"  // added by the project-open call
+	SourceEnv  = "env"  // BELLUCODE_SCAN_ROOTS or the repository default
+	SourceUser = "user" // added by hand
+)
+
+// Root run statuses (Req 34.1).
+const (
+	StatusNever     = "never"
+	StatusQueued    = "queued"
+	StatusRunning   = "running"
+	StatusSucceeded = "succeeded"
+	StatusFailed    = "failed"
+)
+
+// ErrEnvRoot means a root from the environment cannot be removed at runtime.
+var ErrEnvRoot = errors.New("belluscan: root comes from the environment and cannot be removed")
+
+const tsFmt = "2006-01-02T15:04:05.000000000Z"
+
+// Root is one Scan_Root with the state of its latest project scan.
+type Root struct {
+	Path      string
+	Source    string
+	AddedAt   time.Time
+	Status    string
+	ScanID    string
+	StartedAt *time.Time
+	EndedAt   *time.Time
+	Error     string
+	// Digest is the content digest of the last SUCCEEDED scan.
+	Digest string
+	// Report is the JSON summary of the latest scan (see RunSummary).
+	Report json.RawMessage
+}
+
+// RunSummary is what the Scanners page shows about the latest scan of a root
+// (Req 34.5, 34.7). It is stored as Root.Report.
+type RunSummary struct {
+	ToolVersion     string         `json:"tool_version,omitempty"`
+	RulePackVersion string         `json:"rule_pack_version,omitempty"`
+	DataSource      string         `json:"data_source,omitempty"`
+	UnresolvedPurls uint64         `json:"unresolved_purls,omitempty"`
+	Engines         []EngineStatus `json:"engines,omitempty"`
+	Severity        map[string]int `json:"severity,omitempty"`
+	Warnings        []string       `json:"warnings,omitempty"`
+	Extra           map[string]any `json:"extra,omitempty"`
+}
+
+// Summarize builds the RunSummary of a report.
+func Summarize(rep *Report) RunSummary {
+	s := RunSummary{
+		ToolVersion: rep.Tool.Version, RulePackVersion: rep.Tool.RulePackVersion,
+		Engines: rep.Engines, Severity: map[string]int{},
+	}
+	s.Warnings = rep.warningLines()
+	for _, f := range rep.Findings {
+		s.Severity[f.Severity]++
+	}
+	for _, e := range rep.Engines {
+		if e.Name == EngineVuln {
+			s.DataSource, s.UnresolvedPurls = e.DataSource, e.UnresolvedPurls
+		}
+	}
+	return s
+}
+
+// EventKind says what changed.
+type EventKind string
+
+const (
+	EventAdded   EventKind = "added"
+	EventRemoved EventKind = "removed"
+	EventUpdated EventKind = "updated"
+)
+
+// Event is sent to subscribers after a change is stored.
+type Event struct {
+	Kind EventKind
+	Root Root
+}
+
+// ScanRootStore is a mutex-guarded cache over the scan_root table. Roots are
+// the union of the persisted rows and the environment roots given to Open
+// (which are persisted too, with source env). Remove deletes the row only and
+// never touches findings (Req 34.8).
+type ScanRootStore struct {
+	db  *sqlite.Store
+	now func() time.Time
+
+	mu    sync.RWMutex
+	roots map[string]Root
+	subs  map[int]func(Event)
+	next  int
+}
+
+// OpenScanRootStore loads the roots and registers envRoots. Relative env paths
+// are made absolute.
+func OpenScanRootStore(ctx context.Context, db *sqlite.Store, envRoots []string) (*ScanRootStore, error) {
+	s := &ScanRootStore{db: db, now: time.Now, roots: map[string]Root{}, subs: map[int]func(Event){}}
+	if err := s.load(ctx); err != nil {
+		return nil, err
+	}
+	for _, r := range envRoots {
+		p, err := cleanRoot(r)
+		if err != nil {
+			return nil, err
+		}
+		if existing, ok := s.roots[p]; ok {
+			if existing.Source == SourceEnv {
+				continue
+			}
+			// An env root wins over a hand-added one: it cannot be removed.
+			if err := s.setSource(ctx, p, SourceEnv); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if _, err := s.add(ctx, p, SourceEnv); err != nil {
+			return nil, err
+		}
+	}
+	return s, nil
+}
+
+func parseTime(s sql.NullString) *time.Time {
+	if !s.Valid || s.String == "" {
+		return nil
+	}
+	t, err := time.Parse(tsFmt, s.String)
+	if err != nil {
+		return nil
+	}
+	return &t
+}
+
+func (s *ScanRootStore) load(ctx context.Context) error {
+	rows, err := s.db.DB().QueryContext(ctx, `SELECT path, source, added_at, last_status, last_scan_id, last_started_at,
+		last_ended_at, last_error, last_digest, last_report FROM scan_root WHERE workspace_id=?`, s.db.WorkspaceID())
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var r Root
+		var added string
+		var scanID, started, ended, lerr, digest sql.NullString
+		var report string
+		if err := rows.Scan(&r.Path, &r.Source, &added, &r.Status, &scanID, &started, &ended, &lerr, &digest, &report); err != nil {
+			return err
+		}
+		if t, err := time.Parse(tsFmt, added); err == nil {
+			r.AddedAt = t
+		}
+		r.ScanID, r.Error, r.Digest = scanID.String, lerr.String, digest.String
+		r.StartedAt, r.EndedAt = parseTime(started), parseTime(ended)
+		r.Report = json.RawMessage(report)
+		s.roots[r.Path] = r
+	}
+	return rows.Err()
+}
+
+func (s *ScanRootStore) setSource(ctx context.Context, path, source string) error {
+	err := s.db.Write(ctx, s.db.WorkspaceID(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE scan_root SET source=? WHERE workspace_id=? AND path=?`, source, s.db.WorkspaceID(), path)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	r := s.roots[path]
+	r.Source = source
+	s.roots[path] = r
+	return nil
+}
+
+// Subscribe registers fn for changes and returns a cancel function. fn runs
+// synchronously on the goroutine that made the change, outside the store lock.
+func (s *ScanRootStore) Subscribe(fn func(Event)) (cancel func()) {
+	s.mu.Lock()
+	id := s.next
+	s.next++
+	s.subs[id] = fn
+	s.mu.Unlock()
+	return func() {
+		s.mu.Lock()
+		delete(s.subs, id)
+		s.mu.Unlock()
+	}
+}
+
+func (s *ScanRootStore) notify(e Event) {
+	s.mu.RLock()
+	fns := make([]func(Event), 0, len(s.subs))
+	for _, f := range s.subs {
+		fns = append(fns, f)
+	}
+	s.mu.RUnlock()
+	for _, f := range fns {
+		f(e)
+	}
+}
+
+// Roots returns the sorted absolute paths of all roots.
+func (s *ScanRootStore) Roots() []string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]string, 0, len(s.roots))
+	for p := range s.roots {
+		out = append(out, p)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// List returns all roots sorted by path.
+func (s *ScanRootStore) List() []Root {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]Root, 0, len(s.roots))
+	for _, r := range s.roots {
+		out = append(out, r)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out
+}
+
+// Get returns the root for path.
+func (s *ScanRootStore) Get(path string) (Root, bool) {
+	p, err := cleanRoot(path)
+	if err != nil {
+		return Root{}, false
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	r, ok := s.roots[p]
+	return r, ok
+}
+
+// Add registers path (made absolute and cleaned). It reports whether the root
+// is new; an existing root is left as it is.
+func (s *ScanRootStore) Add(ctx context.Context, path, source string) (Root, bool, error) {
+	p, err := cleanRoot(path)
+	if err != nil {
+		return Root{}, false, err
+	}
+	if source == "" {
+		source = SourceAPI
+	}
+	s.mu.RLock()
+	r, exists := s.roots[p]
+	s.mu.RUnlock()
+	if exists {
+		return r, false, nil
+	}
+	r, err = s.add(ctx, p, source)
+	if err != nil {
+		return Root{}, false, err
+	}
+	s.notify(Event{Kind: EventAdded, Root: r})
+	return r, true, nil
+}
+
+func (s *ScanRootStore) add(ctx context.Context, p, source string) (Root, error) {
+	now := s.now().UTC()
+	err := s.db.Write(ctx, s.db.WorkspaceID(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO scan_root(workspace_id, path, source, added_at) VALUES(?,?,?,?)`,
+			s.db.WorkspaceID(), p, source, now.Format(tsFmt))
+		return err
+	})
+	if err != nil {
+		return Root{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r, ok := s.roots[p]; ok {
+		return r, nil
+	}
+	r := Root{Path: p, Source: source, AddedAt: now, Status: StatusNever, Report: json.RawMessage("{}")}
+	s.roots[p] = r
+	return r, nil
+}
+
+// Remove deletes the root. Findings stay. It reports whether a root was removed.
+func (s *ScanRootStore) Remove(ctx context.Context, path string) (bool, error) {
+	p, err := cleanRoot(path)
+	if err != nil {
+		return false, err
+	}
+	s.mu.RLock()
+	r, ok := s.roots[p]
+	s.mu.RUnlock()
+	if !ok {
+		return false, nil
+	}
+	if r.Source == SourceEnv {
+		return false, ErrEnvRoot
+	}
+	err = s.db.Write(ctx, s.db.WorkspaceID(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM scan_root WHERE workspace_id=? AND path=?`, s.db.WorkspaceID(), p)
+		return err
+	})
+	if err != nil {
+		return false, err
+	}
+	s.mu.Lock()
+	delete(s.roots, p)
+	s.mu.Unlock()
+	s.notify(Event{Kind: EventRemoved, Root: r})
+	return true, nil
+}
+
+// RunUpdate is a change to the latest-scan columns of a root.
+type RunUpdate struct {
+	Status    string
+	ScanID    string
+	StartedAt *time.Time
+	EndedAt   *time.Time
+	Error     string
+	// Digest is stored only with StatusSucceeded; other statuses keep the
+	// digest of the last success.
+	Digest  string
+	Summary *RunSummary
+}
+
+// SetRun records the state of the latest scan of path. The root must exist
+// (a root removed while its scan ran is not recreated).
+func (s *ScanRootStore) SetRun(ctx context.Context, path string, u RunUpdate) error {
+	p, err := cleanRoot(path)
+	if err != nil {
+		return err
+	}
+	switch u.Status {
+	case StatusQueued, StatusRunning, StatusSucceeded, StatusFailed:
+	default:
+		return fmt.Errorf("belluscan: invalid root status %q", u.Status)
+	}
+	s.mu.RLock()
+	cur, ok := s.roots[p]
+	s.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("belluscan: unknown root %q", path)
+	}
+	next := cur
+	next.Status, next.ScanID, next.StartedAt, next.EndedAt = u.Status, u.ScanID, u.StartedAt, u.EndedAt
+	next.Error = u.Error
+	if u.Status == StatusSucceeded {
+		next.Digest = u.Digest
+	}
+	if u.Summary != nil {
+		raw, err := json.Marshal(u.Summary)
+		if err != nil {
+			return err
+		}
+		next.Report = raw
+	}
+	fmtT := func(t *time.Time) any {
+		if t == nil {
+			return nil
+		}
+		return t.UTC().Format(tsFmt)
+	}
+	err = s.db.Write(ctx, s.db.WorkspaceID(), func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE scan_root SET last_status=?, last_scan_id=NULLIF(?,''), last_started_at=?,
+			last_ended_at=?, last_error=NULLIF(?,''), last_digest=NULLIF(?,''), last_report=? WHERE workspace_id=? AND path=?`,
+			next.Status, next.ScanID, fmtT(next.StartedAt), fmtT(next.EndedAt), next.Error, next.Digest, string(next.Report),
+			s.db.WorkspaceID(), p)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return fmt.Errorf("belluscan: root %q was removed", path)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	if _, still := s.roots[p]; still {
+		s.roots[p] = next
+	}
+	s.mu.Unlock()
+	s.notify(Event{Kind: EventUpdated, Root: next})
+	return nil
+}

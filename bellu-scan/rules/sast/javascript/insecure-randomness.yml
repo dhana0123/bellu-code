@@ -1,0 +1,26 @@
+id: code.javascript.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [javascript, typescript]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "Math.random"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "const token = Math.random().toString(36).slice(2);\n"
+    - "function f() {\n  let resetCode = '';\n  resetCode = String(Math.floor(Math.random() * 1e6));\n}\n"
+    - "const sessionId = 'sess_' + Math.random();\n"
+  negative:
+    - "const x = Math.random();\n"
+    - "const token = crypto.randomBytes(16).toString('hex');\n"
+    - "const idx = Math.floor(Math.random() * arr.length);\n"
+    - "const token = crypto.randomUUID();\n"

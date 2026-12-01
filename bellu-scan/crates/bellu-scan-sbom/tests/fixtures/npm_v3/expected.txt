@@ -1,0 +1,15 @@
+main package-lock.json
+pkg a 1.0.0 direct -
+pkg t 0.9.0 transitive -
+pkg t 1.1.0 transitive -
+pkg real 2.0.0 direct -
+pkg g abcdef1234567890abcdef1234567890abcdef12 direct -
+pkg d 1.0.0 direct dev
+pkg s 5.0.0 transitive -
+pkg w1 0.0.1 direct -
+pkg lic 1.0.0 transitive -
+pkg loc 1.0.0 direct -
+pkg file-dep - transitive unpinned
+edge a@1.0.0 t@0.9.0
+edge w1@0.0.1 s@5.0.0
+warn 1

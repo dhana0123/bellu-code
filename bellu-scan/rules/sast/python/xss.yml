@@ -1,0 +1,31 @@
+id: code.python.xss
+title: "Cross-site scripting from request data"
+languages: [python]
+message: "Request data is returned as HTML without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "/(^|\\.)(HttpResponse|Markup|mark_safe|make_response)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(escape|conditional_escape|clean|strip_tags|escape_html)$/"}
+examples:
+  positive:
+    - "def h(request):\n    return HttpResponse(\"<h1>Hello \" + request.GET[\"name\"] + \"</h1>\")\n"
+    - "def h(request):\n    name = request.args.get(\"n\")\n    return make_response(f\"<p>{name}</p>\")\n"
+    - "def h(request):\n    html = \"<div>%s</div>\" % request.form[\"c\"]\n    return mark_safe(html)\n"
+  negative:
+    - "def h(request):\n    from html import escape\n    return HttpResponse(\"<p>\" + escape(request.GET[\"q\"]) + \"</p>\")\n"
+    - "def h(request):\n    return HttpResponse(\"<p>ok</p>\")\n"
+    - "def h(request):\n    return jsonify(q=request.args[\"q\"])\n"
+    - "def h(request):\n    q = request.args[\"q\"]\n    q = \"x\"\n    return HttpResponse(\"<p>\" + q + \"</p>\")\n"

@@ -1,0 +1,84 @@
+---
+title: Scan on open and the Scanners page
+description: How Bellu Code runs bellu-scan when you open a project, and what the Scanners page shows.
+---
+:::caution[Status]
+This page describes the contract of the `bellud` integration. The Go scanners that bellu-scan replaces are removed Kind by Kind, once the benchmark suite shows parity. See [Retirement status](#retirement-status) and the [roadmap](/docs/bellu-scan/roadmap). The command line tool works on its own and does not need `bellud`.
+:::
+
+`bellud` is the Bellu Code service. It stays a Go program and talks to bellu-scan only through the built binary and the versioned JSON report, never through source code.
+
+## Scan on open
+
+When you open a project in Bellu Code, the app calls `POST /api/experimental/scans/projects` with the project directory. `bellud` then:
+
+1. Checks the request. It must be authenticated (`401` otherwise), and the body must be JSON with an absolute `directory` that exists (`400` otherwise). The root directory, drive roots and `/etc`, `/proc`, `/sys`, `/dev` and `/boot` with their children are refused, after symbolic links are resolved. The route answers `404` when the `security_scanners` feature is off.
+2. Computes a content digest of the walked files (relative path, size and modification time), honouring `.gitignore` and the noise directories. When the digest equals the last successful scan and `force` is not set, the answer is `200` with `{"skipped": true}`.
+3. Returns `202` with a scan ID when it queues the scan. If a scan for that directory is already running, the answer is `202` with the ID of the running scan. Repeating the call is safe.
+4. Runs the queued scan. The queue is first in, first out, with two workers by default.
+5. Maps each finding to a `bellud` finding of the same kind, stores it, and links it into the graph.
+
+If the call fails, the app logs it and carries on. Opening a project never waits for a scan.
+
+Each project directory becomes a *scan root*. Scan roots persist, and `BELLUCODE_SCAN_ROOTS` adds more.
+
+## How bellu-scan is run
+
+- As a child process, without a shell, with `--format json` and no `--fail-on`. `--engines` lists the engines of the enabled finding kinds. `--no-osv-fallback` is added when the public fallback is off in `bellud` settings.
+- With a filtered environment: `PATH`, a temporary `HOME`, `TMPDIR`, `LANG`, `NO_COLOR=1`, and the four `BELLU_SCAN_` variables for the key, the URL, offline mode and the proxy socket. No other `bellud` secret reaches the scanner, and no key appears in the arguments.
+- With no network. On Linux the child runs in a new network namespace and a process group. The only way out is a Unix socket to an HTTPS CONNECT proxy inside `bellud`, which allows `host:443` for the BSKG host and `api.osv.dev` only. A run without the `vuln` engine gets no socket at all. If the namespace cannot be created, the run fails instead of running unsandboxed. On macOS and Windows the proxy variable is set, the restriction is not enforced, and the run records the warning `egress_not_enforced`.
+- With a timeout of 10 minutes and an output cap of 64 MiB by default. Either limit kills the whole process group and fails the scan with the reason `timeout` or `output_cap`.
+- One run per project and content digest serves every finding kind in the batch. The engines map to kinds like this:
+
+| Finding kind | Engines |
+| ------------ | ------- |
+| `secret`, `data_classification` | `secrets` |
+| `sbom` | `sbom` |
+| `vulnerability` | `sbom`, `vuln` |
+| `misconfiguration`, `posture` | `iac` |
+| `code` | `code`, `crypto` |
+| `ai_inventory` | `ai` |
+
+## Results
+
+| bellu-scan result | Scan status |
+| ----------------- | ----------- |
+| Exit code `0` or `1` | Completed |
+| Exit code `2` or `3`, or output that is not valid JSON | Failed, with the key-scrubbed start of standard error. The findings of the last successful scan stay. |
+| Report schema with another major version than `1` | Failed with `unsupported_schema` |
+| Binary missing or not executable | The scanner is `unavailable`. `bellud` keeps running. |
+
+`bellud` finds the binary by a configured path or in the directory of its own executable.
+
+If `bellud` has no BSKG key, the `vuln` engine runs without one and uses the OSV API, and the scan records a warning.
+
+## The Scanners page
+
+The Scanners page has a *Projects* panel that lists the scan roots. For each root it shows:
+
+- the latest status: never scanned, queued, running, succeeded or failed;
+- the time of the last scan, and finding counts by severity;
+- for the latest scan, the status of each engine: `ran`, `skipped` or `failed`, with the reason;
+- the error summary when the scan failed;
+- **Scan now**, which calls the route with `force` set. The button is disabled while a scan runs and when the scanner is unavailable, which the page shows as `unavailable`.
+
+Planned for Milestone 2: the bellu-scan and rule pack versions, the data source (`bskg` or `osv`), the count of unresolved packages, and removal of a scan root with its findings kept.
+
+## Settings
+The scanner kinds are switched with `scanners.belluscan.<kind>` (`BELLUCODE_SCANNERS_BELLUSCAN_<KIND>`). The retired kinds (`code`, `ai_inventory`) default to on when a bellu-scan binary resolves, and `false` switches them off. The other kinds default to off while their older scanner stays on, and `true` replaces that scanner with bellu-scan.
+
+## Retirement status
+RETIREMENT note (task 19.1). The rule is Requirement 38.2 plus one more condition: the Kind's jobs must all pass through the bellu-scan adapter. Evidence is `bench/reports/report.md` and `bench/thresholds.json`.
+
+| Kind | Legacy adapter | Status | Reason |
+| ---- | -------------- | ------ | ------ |
+| `code` | Foxguard (`codescan`) | Retired | `code` and `crypto` score 100 % recall and 100 % precision on the labelled fixtures, so every labelled true positive is found with no extra false positive. Repository targets only, like the old adapter. The semgrep comparison was `not_run`. |
+| `ai_inventory` | `aiinv` | Retired | `ai` scores 100 % and 100 %. No reference tool exists for it. Repository targets only. |
+| `secret` | `secretscan` (gitleaks) | Kept | The benchmark shows parity with gitleaks, but the legacy adapter also scans git history (`secrets.history_commits`, on by default) and bellu-scan has no history scan yet (Milestone 2). The fixtures have no history case. |
+| `sbom` | `syft` | Kept | The benchmark shows parity with syft, but syft also scans image and host targets, and the bellu-scan adapter takes repositories only. The `vulnerability` adapter reads packages from the syft adapter. |
+| `vulnerability` | `vulnmatch` (grype, osv) | Kept | The `vuln` engine has no corpus (`no_corpus`), so parity is not demonstrated. |
+| `misconfiguration` | `misconfig` (trivy) | Kept | `iac` recall is 92.3 % against 100 % needed: bellu-scan misses `s3-public-acl` in `basic/main.tf`, which trivy finds. Precision is 90.9 %. |
+| `posture` | `misconfig` / graph rules | Kept | Fed by the `iac` engine, same gap as `misconfiguration`. |
+| `data_classification` | `dataclass` | Kept | It samples graph data stores, not repositories, so no benchmark fixture covers it. |
+
+The syft, grype, osv-scanner, osv-scalibr, trivy and gitleaks modules stay in `go.mod` because the kept adapters and the secrets collector import them. Remove them when the kept Kinds retire.

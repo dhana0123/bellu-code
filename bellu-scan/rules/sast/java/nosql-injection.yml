@@ -1,0 +1,33 @@
+id: code.java.nosql-injection
+title: "NoSQL injection from request data"
+languages: [java]
+message: "Request data is parsed as a NoSQL query or script"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"call": "BasicDBObject.parse", "arg": 0}
+    - {"call": "Document.parse", "arg": 0}
+    - {"call": "Filters.where", "arg": 0}
+    - {"method": "(eval|mapReduce)", "arg": 0}
+  sanitizers:
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "ObjectId"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String f = request.getParameter(\"filter\");\n    collection.find(Document.parse(f));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    BasicDBObject q = BasicDBObject.parse(request.getParameter(\"q\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Bson b = Filters.where(\"this.user == '\" + request.getParameter(\"u\") + \"'\");\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Document d = Document.parse(\"{ \\\"a\\\": 1 }\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Document d = new Document(\"user\", request.getParameter(\"u\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Bson b = Filters.eq(\"a\", request.getParameter(\"a\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String f = request.getParameter(\"f\");\n    f = \"{}\";\n    Document.parse(f);\n  }\n}\n"

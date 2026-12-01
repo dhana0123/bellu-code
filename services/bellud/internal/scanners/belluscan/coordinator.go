@@ -1,0 +1,475 @@
+package belluscan
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/bellu/bellucode/services/bellud/internal/redact"
+	"github.com/bellu/bellucode/services/bellud/internal/scanners"
+	"github.com/bellu/bellucode/services/bellud/internal/scanners/sandbox"
+)
+
+// Defaults (Req 32.4, 32.5).
+const (
+	DefaultTimeout     = 10 * time.Minute
+	DefaultOutputCap   = 64 << 20
+	DefaultReuseWindow = 15 * time.Second
+	stderrLimit        = 4096
+	versionTimeout     = 5 * time.Second
+)
+
+// Failure reasons recorded for a failed scan.
+const (
+	ReasonTimeout           = "timeout"
+	ReasonOutputCap         = "output_cap"
+	ReasonUnsupportedSchema = "unsupported_schema"
+	ReasonUnavailable       = "unavailable"
+	ReasonScannerError      = "scanner_error"
+	ReasonUnparseable       = "unparseable_output"
+	ReasonNetIsolation      = "net_isolation_failed"
+)
+
+// ErrUnavailable means the binary is missing or not executable (Req 32.14).
+var ErrUnavailable = errors.New("belluscan: bellu-scan is unavailable")
+
+// RunError is a failed bellu-scan run. Reason is one of the Reason* values.
+type RunError struct {
+	Reason string
+	Msg    string
+	Err    error
+}
+
+func (e *RunError) Error() string { return "belluscan: " + e.Reason + ": " + e.Msg }
+func (e *RunError) Unwrap() error { return e.Err }
+
+// Options configures a Coordinator.
+type Options struct {
+	// Binary resolves the bellu-scan executable on each run. Required. An
+	// error means the scanner is unavailable.
+	Binary func() (string, error)
+	// RunDir holds the egress socket and the per-run scratch directories.
+	RunDir string
+	// Kinds are the enabled Kinds; their engines go to --engines.
+	Kinds []scanners.Kind
+	// BSKGURL and BSKGKey feed the vuln engine. BSKGKey is read at run time
+	// and only ever goes into the child's environment.
+	BSKGURL string
+	BSKGKey func() string
+	// DisableOSVFallback passes --no-osv-fallback and keeps api.osv.dev off
+	// the allow-list (Req 32.17).
+	DisableOSVFallback bool
+	// Offline passes --offline and starts no proxy.
+	Offline bool
+	// Timeout and OutputCap default to 10 minutes and 64 MiB.
+	Timeout   time.Duration
+	OutputCap int64
+	// ReuseWindow is how long a finished report is shared with later callers
+	// for the same root (default 15 s), so the per-Kind jobs of one scan round
+	// run bellu-scan once. Negative disables reuse.
+	ReuseWindow time.Duration
+	// IsolateNet requests CLONE_NEWNET (default: sandbox.NetIsolationSupported).
+	// Creation failure fails the run (all-or-nothing).
+	IsolateNet *bool
+	Logger     *slog.Logger
+
+	now func() time.Time
+}
+
+// Coordinator runs bellu-scan once per project root at a time.
+type Coordinator struct {
+	o   Options
+	log *slog.Logger
+
+	mu      sync.Mutex
+	flights map[string]*flight
+
+	proxyMu sync.Mutex
+	proxy   *sandbox.Proxy
+
+	verMu   sync.Mutex
+	version versionInfo
+}
+
+type versionInfo struct {
+	tool, rulePack string
+	ok             bool
+}
+
+// flight is one run of bellu-scan for one root, shared by its callers.
+type flight struct {
+	done    chan struct{}
+	cancel  context.CancelFunc
+	waiters int
+	rep     *Report
+	err     error
+	endedAt time.Time
+}
+
+// New returns a Coordinator.
+func New(o Options) (*Coordinator, error) {
+	if o.Binary == nil {
+		return nil, errors.New("belluscan: Options.Binary is required")
+	}
+	if o.RunDir == "" {
+		return nil, errors.New("belluscan: Options.RunDir is required")
+	}
+	if o.Timeout <= 0 {
+		o.Timeout = DefaultTimeout
+	}
+	if o.OutputCap <= 0 {
+		o.OutputCap = DefaultOutputCap
+	}
+	if o.ReuseWindow == 0 {
+		o.ReuseWindow = DefaultReuseWindow
+	}
+	if o.now == nil {
+		o.now = time.Now
+	}
+	log := o.Logger
+	if log == nil {
+		log = slog.Default()
+	}
+	return &Coordinator{o: o, log: log, flights: map[string]*flight{}}, nil
+}
+
+// Close stops the egress proxy, if one was started.
+func (c *Coordinator) Close() error {
+	c.proxyMu.Lock()
+	defer c.proxyMu.Unlock()
+	if c.proxy == nil {
+		return nil
+	}
+	err := c.proxy.Close()
+	c.proxy = nil
+	return err
+}
+
+// Kinds returns the enabled Kinds.
+func (c *Coordinator) Kinds() []scanners.Kind { return append([]scanners.Kind(nil), c.o.Kinds...) }
+
+// Available reports whether the binary can be found and run (Req 32.14).
+func (c *Coordinator) Available() error {
+	if _, err := c.o.Binary(); err != nil {
+		return fmt.Errorf("%w: %v", ErrUnavailable, err)
+	}
+	return nil
+}
+
+var versionRe = regexp.MustCompile(`^bellu-scan (\S+) \(rule pack (\S+)\)`)
+
+// Version returns the tool and rule pack versions from `bellu-scan --version`,
+// cached after the first success. ok is false while the binary cannot run.
+func (c *Coordinator) Version() (tool, rulePack string, ok bool) {
+	c.verMu.Lock()
+	defer c.verMu.Unlock()
+	if c.version.ok {
+		return c.version.tool, c.version.rulePack, true
+	}
+	bin, err := c.o.Binary()
+	if err != nil {
+		return "", "", false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), versionTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, "--version")
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "NO_COLOR=1"}
+	out, err := cmd.Output()
+	if err != nil {
+		return "", "", false
+	}
+	m := versionRe.FindStringSubmatch(strings.TrimSpace(string(out)))
+	if m == nil {
+		return "", "", false
+	}
+	c.version = versionInfo{tool: m[1], rulePack: m[2], ok: true}
+	return m[1], m[2], true
+}
+
+// Scan returns the report for root. Concurrent calls for the same root share
+// one child process (single-flight, Req 33.9 for the process level). A report
+// finished less than ReuseWindow ago is returned again unless force is set.
+// A caller whose ctx ends stops waiting; the run is cancelled when no caller
+// is left.
+func (c *Coordinator) Scan(ctx context.Context, root string, force bool) (*Report, error) {
+	key, err := cleanRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	c.mu.Lock()
+	f := c.flights[key]
+	if f != nil {
+		select {
+		case <-f.done:
+			fresh := f.err == nil && c.o.ReuseWindow > 0 && c.o.now().Sub(f.endedAt) < c.o.ReuseWindow
+			if force || !fresh {
+				f = nil
+			}
+		default:
+		}
+	}
+	if f == nil {
+		fctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+		f = &flight{done: make(chan struct{}), cancel: cancel}
+		c.flights[key] = f
+		go c.lead(fctx, key, f)
+	}
+	f.waiters++
+	c.mu.Unlock()
+
+	select {
+	case <-f.done:
+		c.release(f, false)
+		return f.rep, f.err
+	case <-ctx.Done():
+		c.release(f, true)
+		return nil, ctx.Err()
+	}
+}
+
+func (c *Coordinator) release(f *flight, abandon bool) {
+	c.mu.Lock()
+	f.waiters--
+	last := f.waiters == 0
+	c.mu.Unlock()
+	if abandon && last {
+		f.cancel()
+	}
+}
+
+func (c *Coordinator) lead(ctx context.Context, key string, f *flight) {
+	defer f.cancel()
+	rep, err := c.run(ctx, key)
+	c.mu.Lock()
+	f.rep, f.err, f.endedAt = rep, err, c.o.now()
+	close(f.done)
+	// A failed or cancelled flight is not reused: drop it when it is ours.
+	if c.flights[key] == f {
+		switch {
+		case err != nil || c.o.ReuseWindow < 0:
+			delete(c.flights, key)
+		default:
+			// Drop the report once the reuse window has passed, so a big
+			// report is not kept per root forever.
+			time.AfterFunc(c.o.ReuseWindow, func() {
+				c.mu.Lock()
+				if c.flights[key] == f {
+					delete(c.flights, key)
+				}
+				c.mu.Unlock()
+			})
+		}
+	}
+	c.mu.Unlock()
+}
+
+func cleanRoot(root string) (string, error) {
+	if root == "" {
+		return "", errors.New("belluscan: empty root")
+	}
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Clean(abs), nil
+}
+
+func (c *Coordinator) isolate() bool {
+	if c.o.IsolateNet != nil {
+		return *c.o.IsolateNet
+	}
+	return sandbox.NetIsolationSupported
+}
+
+func (c *Coordinator) ensureProxy() (string, error) {
+	c.proxyMu.Lock()
+	defer c.proxyMu.Unlock()
+	if c.proxy != nil {
+		return c.proxy.Path, nil
+	}
+	hosts := sandbox.AllowList(c.o.BSKGURL, !c.o.DisableOSVFallback)
+	p, err := sandbox.StartProxy(c.o.RunDir, hosts, c.log)
+	if err != nil {
+		return "", err
+	}
+	c.proxy = p
+	return p.Path, nil
+}
+
+// run executes bellu-scan for key and parses the report.
+func (c *Coordinator) run(ctx context.Context, root string) (*Report, error) {
+	bin, err := c.o.Binary()
+	if err != nil {
+		return nil, &RunError{Reason: ReasonUnavailable, Msg: err.Error(), Err: ErrUnavailable}
+	}
+	if fi, err := os.Stat(root); err != nil || !fi.IsDir() {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: "target is not a directory", Err: scanners.ErrTargetUnreachable}
+	}
+	engines := EnginesForKinds(c.o.Kinds)
+	if len(engines) == 0 {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: "no scanner kind is enabled"}
+	}
+	useVuln := false
+	for _, e := range engines {
+		useVuln = useVuln || e == EngineVuln
+	}
+	if err := os.MkdirAll(c.o.RunDir, 0o700); err != nil {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: "run dir: " + err.Error()}
+	}
+	home, err := os.MkdirTemp(c.o.RunDir, "scan-")
+	if err != nil {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: "scratch dir: " + err.Error()}
+	}
+	defer os.RemoveAll(home)
+
+	key := ""
+	if c.o.BSKGKey != nil {
+		key = c.o.BSKGKey()
+	}
+	p := sandbox.Params{
+		Binary: bin, Target: root, Engines: engines, HomeDir: home,
+		BSKGURL: c.o.BSKGURL, BSKGKey: key, Offline: c.o.Offline, NoOSVFall: c.o.DisableOSVFallback,
+	}
+	var warns []string
+	if useVuln && !c.o.Offline {
+		sock, err := c.ensureProxy()
+		if err != nil {
+			return nil, &RunError{Reason: ReasonScannerError, Msg: "egress proxy: " + err.Error()}
+		}
+		p.ProxySock = sock
+		if !sandbox.NetIsolationSupported {
+			warns = append(warns, "egress_not_enforced: this platform has no network namespace")
+		}
+	}
+	isolate := c.isolate()
+	cmd, envWarns, err := sandbox.Command(p, isolate)
+	if err != nil {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: sandbox.Scrub(err.Error(), key)}
+	}
+	warns = append(warns, envWarns...)
+
+	rctx, cancel := context.WithTimeout(ctx, c.o.Timeout)
+	defer cancel()
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: err.Error()}
+	}
+	var stderr limitedBuffer
+	stderr.limit = stderrLimit
+	cmd.Stderr = &stderr
+	if err := cmd.Start(); err != nil {
+		reason := ReasonScannerError
+		if isolate {
+			reason = ReasonNetIsolation
+		}
+		return nil, &RunError{Reason: reason, Msg: "start: " + sandbox.Scrub(err.Error(), key), Err: err}
+	}
+
+	var capped bool
+	var out bytes.Buffer
+	readDone := make(chan struct{})
+	go func() {
+		defer close(readDone)
+		n, _ := io.Copy(&out, io.LimitReader(stdout, c.o.OutputCap+1))
+		if n > c.o.OutputCap {
+			capped = true
+			sandbox.KillGroup(cmd)
+		}
+		_, _ = io.Copy(io.Discard, stdout) // let the killed child finish
+	}()
+	waitDone := make(chan error, 1)
+	go func() {
+		<-readDone // all stdout read before Wait closes the pipe
+		waitDone <- cmd.Wait()
+	}()
+	var werr error
+	timedOut := false
+	select {
+	case werr = <-waitDone:
+	case <-rctx.Done():
+		timedOut = ctx.Err() == nil
+		sandbox.KillGroup(cmd)
+		werr = <-waitDone
+	}
+	sandbox.KillGroup(cmd) // children that outlived the leader
+	switch {
+	case capped:
+		return nil, &RunError{Reason: ReasonOutputCap, Msg: fmt.Sprintf("output exceeded %d bytes", c.o.OutputCap)}
+	case timedOut:
+		return nil, &RunError{Reason: ReasonTimeout, Msg: fmt.Sprintf("scan exceeded %s", c.o.Timeout), Err: context.DeadlineExceeded}
+	case ctx.Err() != nil:
+		return nil, ctx.Err()
+	}
+	if werr != nil {
+		var ee *exec.ExitError
+		code := -1
+		if errors.As(werr, &ee) {
+			code = ee.ExitCode()
+		}
+		// Exit 1 means findings at or above --fail-on, which bellud never
+		// passes; it is still a completed scan (Req 32.11).
+		if code != 1 {
+			return nil, &RunError{Reason: ReasonScannerError, Msg: fmt.Sprintf("exit status %d: %s", code, c.excerpt(stderr.String(), key, root))}
+		}
+	}
+	rep, perr := ParseReport(&out)
+	if perr != nil {
+		reason := ReasonUnparseable
+		if errors.Is(perr, ErrUnsupportedSchema) {
+			reason = ReasonUnsupportedSchema
+		}
+		return nil, &RunError{Reason: reason, Msg: c.excerpt(perr.Error(), key, root), Err: perr}
+	}
+	for _, w := range warns {
+		rep.Warn(w)
+	}
+	return rep, nil
+}
+
+// excerpt scrubs the key and secrets and shortens the root path.
+func (c *Coordinator) excerpt(s, key, root string) string {
+	s = sandbox.Scrub(s, key)
+	s = strings.ReplaceAll(s, root, ".")
+	if r, err := redact.Text(strings.ToValidUTF8(s, "")); err == nil {
+		s = r
+	} else {
+		s = redact.FailedPlaceholder
+	}
+	s = strings.TrimSpace(s)
+	if len(s) > stderrLimit {
+		s = s[:stderrLimit]
+	}
+	return s
+}
+
+// limitedBuffer keeps the first limit bytes written and drops the rest.
+type limitedBuffer struct {
+	mu    sync.Mutex
+	buf   bytes.Buffer
+	limit int
+}
+
+func (b *limitedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if room := b.limit - b.buf.Len(); room > 0 {
+		b.buf.Write(p[:min(room, len(p))])
+	}
+	return len(p), nil
+}
+
+func (b *limitedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}

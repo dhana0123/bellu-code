@@ -1,0 +1,32 @@
+id: code.go.open-redirect
+title: "Open redirect from request data"
+languages: [go]
+message: "Request data selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"call": "http.Redirect", "arg": 2}
+    - {"method": "Redirect", "arg": 1}
+  sanitizers:
+    - {"call": "/(^|\\.)(QueryEscape|PathEscape|Atoi)$/"}
+examples:
+  positive:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\thttp.Redirect(w, r, r.URL.Query().Get(\"next\"), http.StatusFound)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tnext := r.FormValue(\"next\")\n\thttp.Redirect(w, r, next, 302)\n}\n"
+    - "package main\n\nfunc h(c *gin.Context) {\n\tc.Redirect(http.StatusFound, c.Query(\"to\"))\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\thttp.Redirect(w, r, \"/home\", 302)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tnext := r.FormValue(\"next\")\n\thttp.Redirect(w, r, \"/login?next=\"+url.QueryEscape(next), 302)\n}\n"
+    - "package main\n\nfunc h(c *gin.Context) {\n\tc.Redirect(302, \"/x\")\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tnext := r.FormValue(\"next\")\n\tnext = \"/home\"\n\thttp.Redirect(w, r, next, 302)\n}\n"

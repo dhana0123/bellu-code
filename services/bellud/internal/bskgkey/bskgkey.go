@@ -72,6 +72,14 @@ func (m *Manager) AttachVault(ctx context.Context, v Vault) error {
 	return nil
 }
 
+// Key returns the current key, or "" when none is configured. It is for the
+// bellu-scan child environment only and must never be logged.
+func (m *Manager) Key() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.key
+}
+
 // State reports the connection state without revealing the key.
 func (m *Manager) State() State {
 	m.mu.Lock()

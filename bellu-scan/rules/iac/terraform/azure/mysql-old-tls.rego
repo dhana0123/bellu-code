@@ -1,0 +1,38 @@
+# METADATA
+# title: "MySQL server allows TLS older than 1.2"
+# custom:
+#   id: iac.azure.mysql-old-tls
+#   severity: medium
+#   description: "MySQL server allows TLS older than 1.2. Old protocol versions have known weaknesses."
+#   resolution: "Set ssl_minimal_tls_version_enforced = TLS1_2."
+#   author: bellu-scan-maintainers
+#   source: bellu-code-team
+#   kind: misconfiguration
+#   inputs: [terraform]
+package bellu.iac.azure.mysql_old_tls
+import rego.v1
+
+deny contains res if {
+	input.type == "azurerm_mysql_server"
+	vals := [v |
+		c1 := input.attributes["ssl_minimal_tls_version_enforced"]
+		v := c1
+		v != null
+	]
+	not input.unknown_keys["ssl_minimal_tls_version_enforced"]
+	count(vals) == 0
+	res := {"msg": sprintf("%s: %s", [input.address, "MySQL server allows TLS older than 1.2"])}
+}
+
+deny contains res if {
+	input.type == "azurerm_mysql_server"
+	vals := [v |
+		c1 := input.attributes["ssl_minimal_tls_version_enforced"]
+		v := c1
+		v != null
+	]
+	some v in vals
+	is_string(v)
+	not v in {"TLS1_2"}
+	res := {"msg": sprintf("%s: %s", [input.address, "MySQL server allows TLS older than 1.2"])}
+}

@@ -889,6 +889,34 @@
     "stream": false
   },
   {
+    "method": "POST",
+    "path": "/api/experimental/scans/projects",
+    "operationId": "experimental.scans.project",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/experimental/scans/projects",
+    "operationId": "experimental.scans.projects",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/scans/roots",
+    "operationId": "experimental.scans.addRoot",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/experimental/scans/roots",
+    "operationId": "experimental.scans.removeRoot",
+    "group": "experimental",
+    "stream": false
+  },
+  {
     "method": "GET",
     "path": "/api/experimental/scans/scanners",
     "operationId": "experimental.scans.scanners",

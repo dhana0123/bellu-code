@@ -1,0 +1,6 @@
+[toolchain]
+# Pinned stable channel; must match `rust-version` in Cargo.toml.
+# rustfmt and clippy are required by CI (Requirement 40.2); install them with
+# `rustup component add rustfmt clippy` where they are missing.
+channel = "1.90.0"
+profile = "minimal"

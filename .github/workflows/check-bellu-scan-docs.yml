@@ -1,0 +1,57 @@
+name: check-bellu-scan-docs
+
+# Checks the bellu-scan section of packages/web (Req 41): the generated CLI and rule pages match
+# `bellu-scan meta`, every flag, engine and rule has a page, internal links resolve, each code example runs
+# against the built binary, and `astro build` succeeds. All logic lives in packages/web/script/bellu-scan-docs.mjs.
+on:
+  pull_request:
+    branches: [dev, beta]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - packages/web/src/content/docs/bellu-scan/**
+      - packages/web/script/bellu-scan-docs.mjs
+      - packages/web/astro.config.mjs
+      - bellu-scan/**
+      - .github/workflows/check-bellu-scan-docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  BELLU_SCAN_BIN: ${{ github.workspace }}/bellu-scan/target/debug/bellu-scan
+
+jobs:
+  docs:
+    name: generated pages, links, examples, build
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Build bellu-scan
+        working-directory: bellu-scan
+        run: |
+          sh scripts/ci.sh toolchain
+          cargo build --locked -p bellu-scan-cli
+
+      - uses: ./.github/actions/setup-bun
+
+      # Fails when a committed page differs from the generator output (drift), when a flag, engine or rule has no
+      # page, when an internal link or anchor does not resolve, or when a runnable example fails.
+      # An example is skipped only when the line before its code block is {/* not-runnable */}.
+      - name: Generation drift, coverage, links, examples
+        working-directory: packages/web
+        run: bun script/bellu-scan-docs.mjs all
+
+      - name: Build docs
+        working-directory: packages/web
+        run: bun --bun run build

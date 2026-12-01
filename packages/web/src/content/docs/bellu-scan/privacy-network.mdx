@@ -1,0 +1,49 @@
+---
+title: Privacy and network
+description: Every network destination bellu-scan can contact, what it sends, and how to turn each one off.
+---
+bellu-scan reads files on your machine and writes a report. It contacts the network only to look up vulnerabilities for the packages it found. Source code, file paths and file contents are never sent.
+
+## Destinations
+
+| Destination | When | Sent | Turn it off |
+| ----------- | ---- | ---- | ----------- |
+| The host of `vuln.bskg_url` (BSKG) | The `vuln` engine runs, and the URL and key are set | Package URLs and the key | Leave the URL or the key unset, use `--offline` or `BELLU_SCAN_OFFLINE=1`, or leave out the `vuln` engine |
+| `api.osv.dev` (OSV API) | The `vuln` engine runs and BSKG is unset or did not answer | Package URLs, then advisory IDs | `--no-osv-fallback` or `vuln.osv_fallback: false`, or `--offline`, or leave out the `vuln` engine |
+
+No other destination exists. All the other engines, `rules test`, `meta` and `--version` use no network.
+
+bellu-scan connects with HTTPS, except for a BSKG URL on a loopback address, and follows no redirects.
+
+## Run with no network
+
+Any one of these keeps a scan fully local:
+
+```bash
+bellu-scan . --offline
+```
+
+```bash
+bellu-scan . --engines secrets,sbom,iac,code,crypto,ai
+```
+
+The environment variable has the same effect as the flag:
+
+{/* not-runnable */}
+```bash
+BELLU_SCAN_OFFLINE=1 bellu-scan .
+```
+
+## What is stored on disk
+
+`cache.dir` (default `~/.cache/bellu-scan`) holds two caches. The file cache holds findings with redacted evidence and fingerprints. The advisory cache holds advisory records per package URL. Neither holds a secret value or a key. Delete the directory at any time, or use `--no-cache`.
+
+## Secrets
+
+- Evidence of a secret is redacted before it reaches the report, the cache or a log.
+- The BSKG key can come from `BELLU_SCAN_BSKG_KEY` or the configuration file. It has no command line flag.
+- `bellud` passes the key to the child process through its environment, never through the arguments.
+
+## Proxy
+
+`BELLU_SCAN_PROXY_UNIX` sends vulnerability requests through an HTTPS CONNECT tunnel on a Unix socket. TLS still ends at the real host. `bellud` uses this to restrict the scanner to the two destinations above. See [Scan on open and the Scanners page](/docs/bellu-scan/bellud-integration).

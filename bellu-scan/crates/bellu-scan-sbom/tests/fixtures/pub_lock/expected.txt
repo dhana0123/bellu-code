@@ -1,0 +1,6 @@
+main pubspec.lock
+pkg async 2.11.0 transitive -
+pkg from_git 0.0.2 direct -
+pkg http 1.1.0 direct -
+pkg private_pkg 0.3.1 direct -
+pkg test 1.24.9 direct dev

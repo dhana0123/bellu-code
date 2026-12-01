@@ -1,0 +1,38 @@
+---
+title: Vulnerability engine
+description: Known vulnerabilities in the packages that the sbom engine found.
+---
+The `vuln` engine takes the package inventory, asks BSKG or the OSV API for advisories, and reports the packages whose version is in an affected range. It needs the packages of the `sbom` engine, so `vuln` reads the lockfiles itself. The `sbom` findings and the package inventory appear in the report only when `sbom` is selected too.
+
+```bash
+bellu-scan . --engines vuln --offline
+```
+
+Data sources, the cache, matching and the data that leaves your machine are on [How vulnerability data works](/docs/bellu-scan/vulnerability-data) and [Privacy and network](/docs/bellu-scan/privacy-network).
+
+## What it supports
+
+**Ecosystems with a version comparer:** npm, PyPI, Go, crates.io, Maven, RubyGems, NuGet and Packagist. Packages from any other ecosystem are counted as unresolved with the warning `vuln_unsupported_ecosystem`.
+
+**Input:** the packages from the files listed on the [SBOM engine](/docs/bellu-scan/engines/sbom) page.
+
+## What it reports
+
+A finding of kind `vulnerability` per package, file and advisory group. It carries the advisory ID and aliases, the installed version, the fixed version when one exists, the CVSS score and vector when known, and the data source (`bskg` or `osv`). The severity comes from the CVSS base score; a vulnerability in the CISA KEV catalogue is at least `high`.
+
+Suppress a vulnerability with a `vuln:` entry in the [ignore file](/docs/bellu-scan/configuration#ignore-file).
+
+## Warnings
+
+| Code | Meaning |
+| ---- | ------- |
+| `vuln_bskg_unavailable` | BSKG is not configured or not reachable. |
+| `vuln_unresolved_purls` | Some packages got no answer. The count is in the engine entry. |
+| `vuln_invalid_response` | A source answered with data that failed validation. The answer was discarded. |
+| `vuln_unsupported_ecosystem` | No version comparer for the ecosystem. |
+| `vuln_unparseable_version` | The installed version is not valid for its ecosystem. |
+| `vuln_range_skipped` | A range bound could not be compared. |
+
+## Rule catalogue
+
+The engine has no rule files. Every finding has the rule ID `vuln.advisory`.

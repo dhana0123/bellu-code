@@ -1,0 +1,27 @@
+id: ai.prompt-injection-python
+title: Prompt built from program data and sent to a model API
+languages: [python]
+message: A prompt sent to a model API is built by concatenation, string formatting or an f-string, so text it embeds can change the instructions
+severity: medium
+cwe: [CWE-1427]
+tags: [ai-security, prompt-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Keep instructions constant, pass user text only as its own user message, and validate or delimit anything that must be embedded.
+pattern:
+  any:
+    - call: { callee: "/\\.chat\\.completions\\.create$/", args: { keyword: { messages: "$P" } } }
+    - call: { callee: "/\\.messages\\.create$/", args: { keyword: { messages: "$P" } } }
+    - call: { callee: "/\\.messages\\.create$/", args: { keyword: { system: "$P" } } }
+    - call: { callee: "/\\.responses\\.create$/", args: { keyword: { input: "$P" } } }
+    - call: { callee: "/\\.responses\\.create$/", args: { keyword: { instructions: "$P" } } }
+    - call: { callee: "/\\.generate_content(_async)?$/", args: { positional: [ "$P" ] } }
+    - call: { callee: "/\\.generate_content(_async)?$/", args: { keyword: { contents: "$P" } } }
+    - call: { callee: "/^(litellm\\.)?completion$/", args: { keyword: { messages: "$P" } } }
+examples:
+  positive:
+    - "resp = client.chat.completions.create(model='m', messages=[{'role': 'system', 'content': f'Help {user}'}])\n"
+    - "resp = client.messages.create(model='m', system='Rules: ' + rules, messages=[])\n"
+  negative:
+    - "models = client.models.list()\n"
+    - "print(f'hello {user}')\n"

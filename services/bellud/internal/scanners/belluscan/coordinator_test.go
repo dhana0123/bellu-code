@@ -1,0 +1,339 @@
+package belluscan
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/bellu/bellucode/services/bellud/internal/scanners"
+)
+
+// fake writes a bellu-scan stand-in. body runs for `scan`; --version answers
+// like the real binary. The script records its argv and environment next to
+// itself (argv.log, env.log) and appends a line to runs.log per scan.
+func fake(t *testing.T, body string) (bin, dir string) {
+	t.Helper()
+	dir = t.TempDir()
+	script := `#!/bin/sh
+if [ "$1" = "--version" ]; then echo "bellu-scan 0.1.0 (rule pack 2025.1.0)"; exit 0; fi
+D="` + dir + `"
+echo "$@" > "$D/argv.log"
+env > "$D/env.log"
+echo run >> "$D/runs.log"
+` + body
+	bin = filepath.Join(dir, "bellu-scan")
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return bin, dir
+}
+
+func fixturePath(name string) string { return filepath.Join("testdata", name) }
+
+func catFull() string { return "cat '" + mustAbs(fixturePath("full_report.json")) + "'\n" }
+
+func mustAbs(p string) string {
+	a, err := filepath.Abs(p)
+	if err != nil {
+		panic(err)
+	}
+	return a
+}
+
+func newCo(t *testing.T, bin string, mod func(*Options)) *Coordinator {
+	t.Helper()
+	no := false
+	o := Options{
+		Binary: func() (string, error) { return bin, nil },
+		RunDir: filepath.Join(t.TempDir(), "run"),
+		Kinds: []scanners.Kind{scanners.KindSecret, scanners.KindCode, scanners.KindSBOM, scanners.KindMisconfiguration,
+			scanners.KindVulnerability, scanners.KindAIInventory},
+		IsolateNet: &no,
+		Offline:    true, // no proxy, no network in unit tests
+	}
+	if mod != nil {
+		mod(&o)
+	}
+	c, err := New(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	return c
+}
+
+func readFile(t *testing.T, p string) string {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestArgvAndEnvShape(t *testing.T) {
+	t.Setenv("BELLUD_SECRET_TOKEN", "hunter2-do-not-leak")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "aws-do-not-leak")
+	bin, dir := fake(t, catFull())
+	root := t.TempDir()
+	c := newCo(t, bin, func(o *Options) {
+		o.BSKGURL = "https://bskg.example.test"
+		o.BSKGKey = func() string { return "KEY-123456" }
+		o.DisableOSVFallback = true
+	})
+	rep, err := c.Scan(context.Background(), root, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Tool.Version != "0.1.0" {
+		t.Fatalf("tool %+v", rep.Tool)
+	}
+	argv := strings.Fields(readFile(t, filepath.Join(dir, "argv.log")))
+	want := []string{"scan", "--format", "json", "--engines", "ai,code,crypto,iac,sbom,secrets,vuln",
+		"--no-osv-fallback", "--offline", "--", root}
+	if strings.Join(argv, " ") != strings.Join(want, " ") {
+		t.Fatalf("argv\n got %v\nwant %v", argv, want)
+	}
+	for _, a := range argv {
+		if strings.Contains(a, "fail-on") || strings.Contains(a, "KEY-123456") {
+			t.Fatalf("forbidden argv element %q", a)
+		}
+	}
+	env := readFile(t, filepath.Join(dir, "env.log"))
+	if strings.Contains(env, "hunter2") || strings.Contains(env, "aws-do-not-leak") {
+		t.Fatalf("parent secret leaked into child env:\n%s", env)
+	}
+	if !strings.Contains(env, "BELLU_SCAN_BSKG_KEY=KEY-123456") || !strings.Contains(env, "BELLU_SCAN_BSKG_URL=https://bskg.example.test") {
+		t.Fatalf("bskg env missing:\n%s", env)
+	}
+	allowed := map[string]bool{"PATH": true, "HOME": true, "TMPDIR": true, "LANG": true, "NO_COLOR": true, "PWD": true, "SHLVL": true, "_": true, "OLDPWD": true}
+	for _, l := range strings.Split(strings.TrimSpace(env), "\n") {
+		k, _, _ := strings.Cut(l, "=")
+		if !allowed[k] && !strings.HasPrefix(k, "BELLU_SCAN_") {
+			t.Errorf("unexpected env var %q", k)
+		}
+	}
+}
+
+func TestMissingKeyRecordsWarning(t *testing.T) {
+	bin, _ := fake(t, catFull())
+	c := newCo(t, bin, func(o *Options) { o.BSKGURL = "https://bskg.example.test" })
+	rep, err := c.Scan(context.Background(), t.TempDir(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws := rep.takeWarnings()
+	found := false
+	for _, w := range ws {
+		found = found || strings.Contains(w, "no BSKG API key")
+	}
+	if !found {
+		t.Fatalf("no key warning in %v", ws)
+	}
+}
+
+func TestSingleFlightPerRoot(t *testing.T) {
+	bin, dir := fake(t, "sleep 0.4\n"+catFull())
+	c := newCo(t, bin, nil)
+	rootA, rootB := t.TempDir(), t.TempDir()
+	var wg sync.WaitGroup
+	reps := make([]*Report, 6)
+	for i := range reps {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r := rootA
+			if i == 5 {
+				r = rootB
+			}
+			rep, err := c.Scan(context.Background(), r, false)
+			if err != nil {
+				t.Error(err)
+			}
+			reps[i] = rep
+		}()
+	}
+	wg.Wait()
+	if n := strings.Count(readFile(t, filepath.Join(dir, "runs.log")), "run"); n != 2 {
+		t.Fatalf("runs = %d, want 2 (one per root)", n)
+	}
+	for i := 1; i < 5; i++ {
+		if reps[i] != reps[0] {
+			t.Fatalf("callers of one root got different reports")
+		}
+	}
+	// Within the reuse window a later caller shares the report; force reruns.
+	if r, _ := c.Scan(context.Background(), rootA, false); r != reps[0] {
+		t.Fatal("fresh report not reused")
+	}
+	if r, _ := c.Scan(context.Background(), rootA, true); r == reps[0] {
+		t.Fatal("force reused the report")
+	}
+	if n := strings.Count(readFile(t, filepath.Join(dir, "runs.log")), "run"); n != 3 {
+		t.Fatalf("runs = %d, want 3", n)
+	}
+}
+
+func TestReuseDisabledRunsAgain(t *testing.T) {
+	bin, dir := fake(t, catFull())
+	c := newCo(t, bin, func(o *Options) { o.ReuseWindow = -1 })
+	root := t.TempDir()
+	for i := 0; i < 2; i++ {
+		if _, err := c.Scan(context.Background(), root, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := strings.Count(readFile(t, filepath.Join(dir, "runs.log")), "run"); n != 2 {
+		t.Fatalf("runs = %d, want 2", n)
+	}
+}
+
+func runErr(t *testing.T, err error) *RunError {
+	t.Helper()
+	var re *RunError
+	if !errors.As(err, &re) {
+		t.Fatalf("want *RunError, got %v", err)
+	}
+	return re
+}
+
+func TestExitCodes(t *testing.T) {
+	// 0 and 1 both complete (Req 32.11).
+	for _, code := range []int{0, 1} {
+		bin, _ := fake(t, catFull()+fmt.Sprintf("exit %d\n", code))
+		if _, err := newCo(t, bin, nil).Scan(context.Background(), t.TempDir(), false); err != nil {
+			t.Fatalf("exit %d: %v", code, err)
+		}
+	}
+	// 2 and 3 fail with the scrubbed stderr excerpt (Req 32.12, 32.18).
+	for _, code := range []int{2, 3} {
+		bin, _ := fake(t, `echo "bad flag, key=$BELLU_SCAN_BSKG_KEY at $PWD" >&2`+"\n"+fmt.Sprintf("exit %d\n", code))
+		c := newCo(t, bin, func(o *Options) {
+			o.BSKGURL = "https://bskg.example.test"
+			o.BSKGKey = func() string { return "KEY-123456" }
+		})
+		_, err := c.Scan(context.Background(), t.TempDir(), false)
+		re := runErr(t, err)
+		if re.Reason != ReasonScannerError || !strings.Contains(re.Msg, fmt.Sprintf("exit status %d", code)) {
+			t.Fatalf("exit %d: %+v", code, re)
+		}
+		if strings.Contains(err.Error(), "KEY-123456") {
+			t.Fatalf("key leaked in %q", err)
+		}
+	}
+}
+
+func TestUnparseableAndUnsupportedSchema(t *testing.T) {
+	bin, _ := fake(t, "echo 'not json'\n")
+	_, err := newCo(t, bin, nil).Scan(context.Background(), t.TempDir(), false)
+	if re := runErr(t, err); re.Reason != ReasonUnparseable {
+		t.Fatalf("%+v", re)
+	}
+	bin, _ = fake(t, `echo '{"schema_version":"2.0","something":"new"}'`+"\n")
+	_, err = newCo(t, bin, nil).Scan(context.Background(), t.TempDir(), false)
+	if re := runErr(t, err); re.Reason != ReasonUnsupportedSchema || !errors.Is(err, ErrUnsupportedSchema) {
+		t.Fatalf("%+v", re)
+	}
+	// A newer minor with extra fields is accepted.
+	bin, _ = fake(t, `echo '{"schema_version":"1.7","tool":{"name":"bellu-scan","version":"9","rule_pack_version":"x"},"target":"t","findings":[],"suppressed":[],"skipped":[],"warnings":[],"engines":[],"packages":[],"dependencies":[],"future":{"a":1}}'`+"\n")
+	if _, err = newCo(t, bin, nil).Scan(context.Background(), t.TempDir(), false); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTimeoutKillsProcessGroup(t *testing.T) {
+	bin, dir := fake(t, `(sleep 30; echo orphan > "$D/orphan.log") &`+"\nsleep 30\n")
+	c := newCo(t, bin, func(o *Options) { o.Timeout = 300 * time.Millisecond })
+	start := time.Now()
+	_, err := c.Scan(context.Background(), t.TempDir(), false)
+	if re := runErr(t, err); re.Reason != ReasonTimeout {
+		t.Fatalf("%+v", re)
+	}
+	if time.Since(start) > 10*time.Second {
+		t.Fatalf("timeout took %s", time.Since(start))
+	}
+	if _, err := os.Stat(filepath.Join(dir, "orphan.log")); err == nil {
+		t.Fatal("background child ran to completion")
+	}
+}
+
+func TestOutputCapKillsProcessGroup(t *testing.T) {
+	bin, _ := fake(t, "yes 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'\n")
+	c := newCo(t, bin, func(o *Options) { o.OutputCap = 4096; o.Timeout = 20 * time.Second })
+	start := time.Now()
+	_, err := c.Scan(context.Background(), t.TempDir(), false)
+	if re := runErr(t, err); re.Reason != ReasonOutputCap {
+		t.Fatalf("%+v", re)
+	}
+	if time.Since(start) > 10*time.Second {
+		t.Fatalf("cap took %s", time.Since(start))
+	}
+}
+
+func TestUnavailableBinary(t *testing.T) {
+	c := newCo(t, "", func(o *Options) {
+		o.Binary = func() (string, error) { return "", errors.New("not found") }
+	})
+	if err := c.Available(); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("Available: %v", err)
+	}
+	_, err := c.Scan(context.Background(), t.TempDir(), false)
+	if re := runErr(t, err); re.Reason != ReasonUnavailable || !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("%+v", re)
+	}
+	if _, _, ok := c.Version(); ok {
+		t.Fatal("version of a missing binary")
+	}
+}
+
+func TestCancelledCallerStopsRun(t *testing.T) {
+	bin, dir := fake(t, "sleep 30\n")
+	c := newCo(t, bin, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { _, err := c.Scan(ctx, t.TempDir(), false); done <- err }()
+	for i := 0; i < 100; i++ { // wait until the child started
+		if _, err := os.Stat(filepath.Join(dir, "runs.log")); err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("err %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Scan did not return after cancel")
+	}
+}
+
+func TestVersion(t *testing.T) {
+	bin, _ := fake(t, catFull())
+	tool, pack, ok := newCo(t, bin, nil).Version()
+	if !ok || tool != "0.1.0" || pack != "2025.1.0" {
+		t.Fatalf("%q %q %v", tool, pack, ok)
+	}
+}
+
+// With a network namespace requested the run either works or fails as a whole
+// (Req 32.3 all-or-nothing); it never runs without isolation.
+func TestNetIsolationIsAllOrNothing(t *testing.T) {
+	bin, _ := fake(t, catFull())
+	yes := true
+	c := newCo(t, bin, func(o *Options) { o.IsolateNet = &yes })
+	_, err := c.Scan(context.Background(), t.TempDir(), false)
+	if err == nil {
+		return // namespaces available here
+	}
+	if re := runErr(t, err); re.Reason != ReasonNetIsolation {
+		t.Fatalf("want %s, got %+v", ReasonNetIsolation, re)
+	}
+}

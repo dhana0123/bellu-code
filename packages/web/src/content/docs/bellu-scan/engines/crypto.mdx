@@ -1,0 +1,43 @@
+---
+title: Crypto engine
+description: Weak algorithms and key sizes in source code, and problems in certificate and key files.
+---
+The `crypto` engine has two parts. One checks source code with the same matcher as the `code` engine. The other parses certificate and key files.
+
+```bash
+bellu-scan . --engines crypto
+```
+
+## What it supports
+
+**Source code:** Go, Java, JavaScript, TypeScript and Python files (see the [code engine](/docs/bellu-scan/engines/code) for extensions).
+
+**Certificates and keys:** files with the extensions `.pem`, `.crt`, `.cer`, `.der`, `.key` and `.pub`, up to 10 MiB. PEM and DER are both read. The check uses one clock for the whole run.
+
+## What it reports
+
+Source rules give findings of kind `code` with the tag `crypto`. Certificate and key checks give findings for these built-in checks:
+
+| Rule ID | Severity | Meaning |
+| ------- | -------- | ------- |
+| `crypto.x509.expired-certificate` | `medium` | A certificate is past its end date. |
+| `crypto.x509.weak-signature` | `medium` | A certificate is signed with a broken hash. |
+| `crypto.x509.rsa-small-key` | `high` | An RSA key is shorter than 2048 bits. |
+| `crypto.x509.inventory` | `info` | A quantum-vulnerable public-key algorithm is in use. |
+
+Inventory rules (`crypto.<language>.inventory`) have severity `info` and list the public-key algorithms that the code uses. A file that cannot be parsed gives the warning `crypto_parse_failed`.
+
+## Rule catalogue
+
+The built-in pack has 21 source rules: 8 `high`, 9 `medium` and 4 `info`.
+
+| Check | Go | Java | JavaScript and TypeScript | Python |
+| ----- | -- | ---- | ------------------------- | ------ |
+| `weak-hash` (MD4, MD5, SHA-1) | yes | yes | yes | yes |
+| `weak-cipher` or `weak-cipher-or-mode` | yes | yes | yes | yes |
+| `ecb-mode` | | | | yes |
+| `rsa-small-key` | yes | yes | yes | yes |
+| `hardcoded-iv-or-key` | yes | yes | yes | yes |
+| `inventory` | yes | yes | yes | yes |
+
+IDs have the form `crypto.<language>.<check>`. The [generated catalogue](/docs/bellu-scan/rules/crypto) lists each rule with severity, description, CWE and resolution.

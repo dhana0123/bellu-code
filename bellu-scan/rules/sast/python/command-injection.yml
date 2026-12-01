@@ -1,0 +1,37 @@
+id: code.python.command-injection
+title: "OS command injection from request data"
+languages: [python]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "os.(system|popen)", "arg": 0}
+    - {"call": "asyncio.create_subprocess_shell", "arg": 0}
+    - {"pattern": {"call": {"callee": "subprocess.$FN", "args": {"keyword": {"shell": "True"}}}}}
+  sanitizers:
+    - {"call": "shlex.quote"}
+    - {"call": "pipes.quote"}
+    - {"call": "quote"}
+    - {"call": "int"}
+    - {"call": "float"}
+examples:
+  positive:
+    - "import os\ndef h(request):\n    os.system(\"ping \" + request.args[\"host\"])\n"
+    - "import subprocess\ndef h(request):\n    host = request.GET.get(\"h\")\n    subprocess.check_output(\"nslookup \" + host, shell=True)\n"
+    - "import os\ndef h(request):\n    cmd = request.form[\"cmd\"]\n    os.popen(cmd)\n"
+  negative:
+    - "import os\ndef h(request):\n    os.system(\"ls\")\n"
+    - "import subprocess\ndef h(request):\n    subprocess.run([\"ls\", request.args[\"d\"]])\n"
+    - "import os, shlex\ndef h(request):\n    host = request.args[\"host\"]\n    os.system(\"ping \" + shlex.quote(host))\n"
+    - "import os\ndef h(request):\n    n = int(request.args[\"n\"])\n    os.system(\"sleep %d\" % n)\n"

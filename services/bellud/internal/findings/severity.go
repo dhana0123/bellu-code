@@ -15,6 +15,8 @@ var severityTable = map[string]map[string]Severity{
 	},
 	"rego":   metadataScale,
 	"sensor": metadataScale,
+	// bellu-scan reports the five common words itself (schema Severity enum).
+	"bellu-scan": metadataScale,
 }
 
 var grypeScale = map[string]Severity{

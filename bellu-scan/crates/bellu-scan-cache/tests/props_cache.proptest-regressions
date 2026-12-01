@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 5126a76c05a47255695e787dee1c47f6566cccc2a4a27be14991c0bef8a1b812 # shrinks to n_files = 1, digests = [235, 0, 0, 0], between = [[Corrupt(Index(0), Flip(Index(11364660757244728277), 64))]]

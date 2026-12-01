@@ -1,0 +1,30 @@
+id: code.javascript.path-traversal
+title: "Path traversal from request data"
+languages: [javascript, typescript]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "fs.(readFile|readFileSync|createReadStream|writeFile|writeFileSync|createWriteStream|appendFile|appendFileSync|unlink|unlinkSync|readdir|readdirSync|rm|rmSync|open|openSync|stat|statSync|access|accessSync|existsSync)", "arg": 0}
+    - {"call": "fs.promises.(readFile|writeFile|unlink|readdir|rm|open|stat)", "arg": 0}
+    - {"method": "(sendFile|download|sendfile)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(basename|sanitizeFilename|sanitize)$/"}
+examples:
+  positive:
+    - "const fs = require('fs');\napp.get('/x', (req, res) => {\n  fs.readFile(\"/var/data/\" + req.query.file, cb);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const p = path.join(__dirname, \"uploads\", req.params.name);\n  res.sendFile(p);\n});\n"
+    - "import fs from 'fs';\napp.get('/x', (req, res) => {\n  const { f } = req.body;\n  fs.writeFileSync(f, \"x\");\n});\n"
+  negative:
+    - "const fs = require('fs');\napp.get('/x', (req, res) => {\n  fs.readFile(\"/etc/config.json\", cb);\n});\n"
+    - "const fs = require('fs');\napp.get('/x', (req, res) => {\n  fs.readFile(path.join(base, path.basename(req.query.file)), cb);\n});\n"
+    - "app.get('/x', (req, res) => {\n  res.sendFile(path.join(__dirname, \"index.html\"));\n});\n"
+    - "app.get('/x', (req, res) => {\n  const f = req.query.f;\n  res.json({ f });\n});\n"

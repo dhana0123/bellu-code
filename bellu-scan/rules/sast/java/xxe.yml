@@ -1,0 +1,27 @@
+id: code.java.xxe
+title: "XML external entity processing of request data"
+languages: [java]
+message: "Request data is parsed as XML by a parser that may resolve entities"
+severity: high
+cwe: [CWE-611]
+owasp: ["A05:2021"]
+tags: [xxe]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Disable DTDs and external entity resolution in the XML parser, or use a parser that does so by default."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "(builder|db|documentBuilder|saxParser|parser|reader|xmlReader|saxBuilder)", "method": "(parse|build)"}}}
+    - {"method": "(unmarshal|createXMLStreamReader|createXMLEventReader)", "arg": 0}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    DocumentBuilder builder = DocumentBuilderFactory.newInstance().newDocumentBuilder();\n    builder.parse(request.getInputStream());\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String xml = request.getParameter(\"xml\");\n    builder.parse(new InputSource(new StringReader(xml)));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    XMLInputFactory f = XMLInputFactory.newInstance();\n    f.createXMLStreamReader(request.getReader());\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    builder.parse(new File(\"config.xml\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    builder.parse(new InputSource(new StringReader(\"<a/>\")));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    new SimpleDateFormat(\"yyyy\").parse(request.getParameter(\"d\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String xml = request.getParameter(\"xml\");\n    xml = \"<a/>\";\n    builder.parse(new InputSource(new StringReader(xml)));\n  }\n}\n"

@@ -1,0 +1,30 @@
+id: code.csharp.nosql-injection
+title: "NoSQL injection from request data"
+languages: [csharp]
+message: "Request data is parsed as a NoSQL query or script"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(BsonDocument\\.Parse|JsonFilterDefinition|BsonSerializer\\.Deserialize)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+    - {"call": "/(^|\\.)ObjectId(\\.Parse)?$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var filter = BsonDocument.Parse(Request.Query[\"f\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var n = Request.Form[\"name\"];\n    var f = BsonDocument.Parse(\"{ name: '\" + n + \"' }\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var f = new JsonFilterDefinition<BsonDocument>(Request.Query[\"q\"]);\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var f = Builders<User>.Filter.Eq(\"name\", Request.Query[\"n\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var f = BsonDocument.Parse(\"{ active: true }\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var q = Request.Query[\"q\"];\n    q = \"{}\";\n    var f = BsonDocument.Parse(q);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var f = new BsonDocument(\"_id\", ObjectId.Parse(Request.Query[\"id\"]));\n  }\n}\n"

@@ -1,0 +1,3 @@
+main bomb.gguf
+error
+pkg bomb - direct ml-model,unpinned

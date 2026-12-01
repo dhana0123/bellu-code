@@ -1,0 +1,29 @@
+id: code.javascript.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [javascript, typescript]
+message: "Request data is deserialized with a function that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "unserialize", "arg": 0}
+    - {"call": "serialize.unserialize", "arg": 0}
+    - {"call": "v8.deserialize", "arg": 0}
+    - {"call": "funcster.deepDeserialize", "arg": 0}
+examples:
+  positive:
+    - "const serialize = require('node-serialize');\napp.get('/x', (req, res) => {\n  const obj = serialize.unserialize(req.body.data);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const buf = Buffer.from(req.cookies.profile, \"base64\").toString();\n  unserialize(buf);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const { payload } = req.body;\n  v8.deserialize(Buffer.from(payload, \"base64\"));\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  const obj = JSON.parse(req.body.data);\n});\n"
+    - "app.get('/x', (req, res) => {\n  unserialize(fs.readFileSync(\"cache.bin\"));\n});\n"
+    - "const serialize = require('node-serialize');\napp.get('/x', (req, res) => {\n  serialize.unserialize(\"{}\");\n});\n"
+    - "app.get('/x', (req, res) => {\n  const s = req.body.data;\n  s2 = serialize.serialize(s);\n});\n"

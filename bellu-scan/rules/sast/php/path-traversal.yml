@@ -1,0 +1,31 @@
+id: code.php.path-traversal
+title: "Path traversal from request data"
+languages: [php]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(file_get_contents|file_put_contents|fopen|readfile|file|unlink|rmdir|mkdir|copy|rename|move_uploaded_file|opendir|scandir|glob|touch|highlight_file|show_source|fpassthru|include|include_once|require|require_once)$/"}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+    - {"call": "/^(basename|sanitize_file_name)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $f = $_GET['file'];\n  echo file_get_contents(\"/var/data/\" . $f);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  include $_GET['page'] . \".php\";\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $p = $request->input('path');\n  unlink($p);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $f = basename($_GET['file']);\n  readfile(\"/var/data/\" . $f);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  readfile(\"/var/data/report.txt\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $f = $_GET['f'];\n  $f = \"index\";\n  include $f . \".php\";\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $id = intval($_GET['id']);\n  readfile(\"/var/data/\" . $id . \".txt\");\n}\n"

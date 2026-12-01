@@ -1,0 +1,32 @@
+id: code.java.command-injection
+title: "OS command injection from request data"
+languages: [java]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"method": "exec", "arg": 0}
+    - {"call": "ProcessBuilder"}
+    - {"method": "command"}
+  sanitizers:
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String host = request.getParameter(\"host\");\n    Runtime.getRuntime().exec(\"ping \" + host);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    new ProcessBuilder(\"sh\", \"-c\", \"ls \" + request.getParameter(\"d\")).start();\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String[] cmd = {\"/bin/sh\", \"-c\", request.getHeader(\"X-Cmd\")};\n    Runtime.getRuntime().exec(cmd);\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Runtime.getRuntime().exec(\"ls\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    int n = Integer.parseInt(request.getParameter(\"n\"));\n    Runtime.getRuntime().exec(\"sleep \" + n);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    new ProcessBuilder(\"ls\", \"-l\").start();\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String host = request.getParameter(\"host\");\n    host = \"localhost\";\n    Runtime.getRuntime().exec(\"ping \" + host);\n  }\n}\n"

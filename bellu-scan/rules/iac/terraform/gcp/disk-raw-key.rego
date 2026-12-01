@@ -1,0 +1,27 @@
+# METADATA
+# title: "Disk uses a raw encryption key"
+# custom:
+#   id: iac.gcp.disk-raw-key
+#   severity: high
+#   description: "Disk uses a raw encryption key. Raw keys are stored in state files."
+#   resolution: "Use a KMS key."
+#   author: bellu-scan-maintainers
+#   source: bellu-code-team
+#   kind: misconfiguration
+#   inputs: [terraform]
+package bellu.iac.gcp.disk_raw_key
+import rego.v1
+
+deny contains res if {
+	input.type == "google_compute_disk"
+	vals := [v |
+		c1 := input.attributes["disk_encryption_key"]
+		is_array(c1)
+		some e2 in c1
+		c3 := e2["raw_key"]
+		v := c3
+		v != null
+	]
+	count(vals) > 0
+	res := {"msg": sprintf("%s: %s", [input.address, "Disk uses a raw encryption key"])}
+}

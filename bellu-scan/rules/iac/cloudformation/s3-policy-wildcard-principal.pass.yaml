@@ -1,0 +1,13 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  Main:
+    Type: "AWS::S3::BucketPolicy"
+    Properties:
+      Bucket: "b"
+      PolicyDocument:
+        Statement:
+          - Effect: "Allow"
+            Principal:
+              AWS: "arn:aws:iam::123456789012:root"
+            Action: "s3:GetObject"
+            Resource: "*"

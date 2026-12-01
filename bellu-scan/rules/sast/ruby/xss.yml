@@ -1,0 +1,36 @@
+id: code.ruby.xss
+title: "Cross-site scripting from request data"
+languages: [ruby]
+message: "Request data is written to the response without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "(raw|safe_concat)", "arg": 0}
+    - {"pattern": {"call": {"callee": "render", "args": {"keyword": {"html": "$X"}}}}}
+    - {"pattern": {"receiver_call": {"receiver": "(response|res|resp)", "method": "write"}}}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"call": "/^(h|html_escape|sanitize|strip_tags|escape_once|escape_javascript|j|CGI\\.escapeHTML|ERB\\.Util\\.html_escape|ERB\\.Util\\.h|Rack\\.Utils\\.escape_html)$/"}
+    - {"method": "(html_escape|escapeHTML)"}
+examples:
+  positive:
+    - "def f(params)\n  render html: params[:content]\nend\n"
+    - "def f(params)\n  name = params[:name]\n  raw(\"<p>Hello \" + name + \"</p>\")\nend\n"
+    - "def f(params)\n  response.write(\"<b>#{request.params[\"t\"]}</b>\")\nend\n"
+  negative:
+    - "def f(params)\n  render html: h(params[:content])\nend\n"
+    - "def f(params)\n  render plain: params[:content]\nend\n"
+    - "def f(params)\n  raw(\"<p>Hello</p>\")\nend\n"
+    - "def f(params)\n  n = params[:n]\n  n = \"x\"\n  raw(n)\nend\n"
+    - "def f(params)\n  raw(sanitize(params[:bio]))\nend\n"

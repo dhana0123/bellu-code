@@ -1,0 +1,26 @@
+# METADATA
+# title: "Container adds the SYS_ADMIN capability"
+# custom:
+#   id: iac.k8s.container-adds-sys-admin
+#   severity: high
+#   description: "Container adds the SYS_ADMIN capability. The capability widens what a process in the container can do on the host."
+#   resolution: "Remove SYS_ADMIN from securityContext.capabilities.add."
+#   author: bellu-scan-maintainers
+#   source: bellu-code-team
+#   kind: misconfiguration
+#   inputs: [kubernetes]
+package bellu.iac.k8s.container_adds_sys_admin
+import rego.v1
+
+deny contains res if {
+	some i, ps in input.pod_specs
+	some kind in ["containers", "initContainers"]
+	some j, c in object.get(ps.spec, kind, [])
+	sc := object.get(c, "securityContext", {})
+	some a in object.get(object.get(sc, "capabilities", {}), "add", [])
+	upper(a) == "SYS_ADMIN"
+	res := {
+		"msg": sprintf("container %s: Container adds the SYS_ADMIN capability", [c.name]),
+		"path": ["pod_specs", i, "spec", kind, j],
+	}
+}

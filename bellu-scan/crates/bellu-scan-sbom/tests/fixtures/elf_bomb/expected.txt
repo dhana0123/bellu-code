@@ -1,0 +1,2 @@
+main app.bin
+warn 1

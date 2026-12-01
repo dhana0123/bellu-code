@@ -1,0 +1,2 @@
+main resnet.onnx
+pkg resnet 3 direct ml-model

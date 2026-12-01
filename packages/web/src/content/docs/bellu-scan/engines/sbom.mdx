@@ -1,0 +1,64 @@
+---
+title: SBOM engine
+description: The package inventory that bellu-scan reads from lockfiles, manifests and binaries.
+---
+The `sbom` engine lists the packages your project declares. It feeds the `vuln` engine and the CycloneDX output.
+
+```bash
+bellu-scan . --engines sbom --format cyclonedx --output bom.json
+```
+
+## What it supports
+
+| Ecosystem | Files |
+| --------- | ----- |
+| JavaScript | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock` (classic and berry), `bun.lock`, `package.json` |
+| Python | `requirements*.txt` (including `-r` includes inside the target), `poetry.lock`, `Pipfile.lock`, `uv.lock`, `setup.py` (read statically, never run), `pyproject.toml`, `*.dist-info/METADATA`, `*.egg-info/PKG-INFO`, `.whl` |
+| Go | `go.mod`, `go.sum`, Go executables |
+| Rust | `Cargo.lock`, Rust executables |
+| Java | `pom.xml`, Gradle lockfiles, `.jar`, `.war`, `.ear` (one level of nesting) |
+| PHP | `composer.lock` |
+| Ruby | `Gemfile.lock` |
+| .NET | `packages.lock.json`, `*.deps.json`, `*.csproj`, `*.fsproj`, `*.vbproj`, `packages.config` |
+| Dart | `pubspec.lock` (path and SDK entries are not packages) |
+| Swift | `Package.resolved` (versions 1 to 3), `Podfile.lock` (CocoaPods; a subspec counts as its pod) |
+| Elixir | `mix.lock` |
+| Erlang | `rebar.lock` |
+| Haskell | `stack.yaml.lock`, `cabal.project.freeze` |
+| R | `renv.lock` |
+| Conda | `conda-meta/*.json`, `environment.yml` (a `pip:` section gives PyPI packages) |
+| C and C++ | `conan.lock` (versions 1 and 2), `vcpkg.json` |
+| GitHub Actions | `uses:` in `.github/workflows/*.yml` and in `action.yml` files |
+| Terraform | `.terraform.lock.hcl`, `required_providers` and `module` blocks in `*.tf` |
+| AI models | `.gguf`, `.safetensors`, `.onnx` files, and Hugging Face references in `.py`, `.yaml`, `.yml` and `.toml` files |
+
+Files under `node_modules` are ignored. Go and Rust executables are read for their embedded build information. No Go toolchain or package manager is started.
+
+### Package URLs for the newer ecosystems
+| Source | Package URL |
+| ------ | ----------- |
+| Dart | `pkg:pub/<name>@<version>`, with `repository_url` for a host other than pub.dev and `vcs_url=git+<url>@<commit>` for Git packages |
+| SwiftPM | `pkg:swift/<host>/<owner>/<repo>@<version>`. A pin without a release number uses its commit |
+| CocoaPods | `pkg:cocoapods/<pod>@<version>`. A pod from a `:path:` is kept and tagged `local` |
+| Elixir, Erlang | `pkg:hex/<name>@<version>`. A Git dependency on GitHub is `pkg:github/<owner>/<repo>@<commit>`. Git dependencies on other hosts and path dependencies are skipped, with a warning for the Git ones |
+| Haskell | `pkg:hackage/<name>@<version>`. Only exact `==` pins count |
+| R | `pkg:cran/<name>@<version>`. A GitHub package is `pkg:github/<owner>/<repo>@<commit>`. A `Local` package is skipped |
+| Conda | `pkg:conda/<name>@<version>` |
+| Conan, vcpkg | `pkg:conan/<name>@<version>`, `pkg:vcpkg/<name>@<version>`. vcpkg gets a version only from `overrides` |
+| GitHub Actions | `pkg:github/<owner>/<repo>@<ref>`, with the path inside the repository as subpath. Local actions, `docker://` images and `${{ }}` expressions are skipped. A commit SHA followed by a version comment (`# v4.2.2`) uses that version |
+| Terraform | `pkg:generic/registry.terraform.io/<namespace>/<name>@<version>` for providers, and `.../<namespace>/<name>/<provider>` for registry modules. Modules from GitHub are `pkg:github`. Local modules are skipped. Tags: `terraform-provider`, `terraform-module` |
+| AI model files | `pkg:generic/<name>@<version>`, tag `ml-model`. The name and version come from the file header (`general.name` and `general.version` in GGUF, `__metadata__` in safetensors, `model_version` in ONNX) and fall back to the file name and no version |
+| Hugging Face | `pkg:huggingface/<org>/<model>`. A version is set only when the reference names a full 40-character commit, so a branch or tag leaves the package `unpinned`. A path that exists in the project is a local directory, not a model |
+
+The package URL type `generic` is used for Terraform and model files because the Package URL specification has no accepted type for them. Model headers are read with fixed limits, so a damaged or hostile header cannot make bellu-scan allocate or loop without bound. A model file larger than the file size limit is listed in `skipped` with the reason `too_large`, like any other file.
+
+## What it reports
+
+- One finding per file and package, rule `sbom.package`, severity `info`, kind `sbom`.
+- A package inventory in the JSON report, with the ecosystem, the [package URL](https://github.com/package-url/purl-spec), and the relationship: `direct` (listed by the root manifest section of the lockfile), `transitive` (reachable only through other packages) or `unknown`.
+- A range or an unpinned version is kept as written and tagged `unpinned`. bellu-scan never guesses a version from a range. Packages that a lockfile marks as development-only get the tag `dev`.
+- A truncated or broken file keeps the packages read before the error, with the warning `sbom_parse_error`. An empty file gives nothing and no warning.
+
+## Rule catalogue
+
+The engine has one rule, `sbom.package`. Parsers are not rules, so `--rules` and `--exclude-rules` affect only that ID.

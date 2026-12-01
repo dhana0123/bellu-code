@@ -1,0 +1,44 @@
+# METADATA
+# title: "OpenSearch domain does not enforce HTTPS"
+# custom:
+#   id: iac.aws.os-https-not-enforced
+#   severity: high
+#   description: "OpenSearch domain does not enforce HTTPS. Clients can connect without TLS."
+#   resolution: "Set domain_endpoint_options.enforce_https = true."
+#   author: bellu-scan-maintainers
+#   source: bellu-code-team
+#   kind: misconfiguration
+#   inputs: [terraform]
+package bellu.iac.aws.os_https_not_enforced
+import rego.v1
+
+deny contains res if {
+	input.type == "aws_opensearch_domain"
+	vals := [v |
+		c1 := input.attributes["domain_endpoint_options"]
+		is_array(c1)
+		some e2 in c1
+		c3 := e2["enforce_https"]
+		v := c3
+		v != null
+	]
+	not input.unknown_keys["domain_endpoint_options"]
+	count(vals) == 0
+	res := {"msg": sprintf("%s: %s", [input.address, "OpenSearch domain does not enforce HTTPS"])}
+}
+
+deny contains res if {
+	input.type == "aws_opensearch_domain"
+	vals := [v |
+		c1 := input.attributes["domain_endpoint_options"]
+		is_array(c1)
+		some e2 in c1
+		c3 := e2["enforce_https"]
+		v := c3
+		v != null
+	]
+	not input.unknown_keys["domain_endpoint_options"]
+	some v in vals
+	not v in {true, "true", "TRUE", "True"}
+	res := {"msg": sprintf("%s: %s", [input.address, "OpenSearch domain does not enforce HTTPS"])}
+}

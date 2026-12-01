@@ -1,0 +1,32 @@
+id: code.ruby.open-redirect
+title: "Open redirect from request data"
+languages: [ruby]
+message: "Request data selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(redirect_to|redirect|redirect_back_or_to|Rack\\.Response\\.new\\.redirect)$/", "arg": 0}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"call": "/^(url_for|polymorphic_path|polymorphic_url|File\\.basename|CGI\\.escape|URI\\.encode_www_form_component)$/"}
+examples:
+  positive:
+    - "def f(params)\n  redirect_to params[:next]\nend\n"
+    - "def f(params)\n  u = params[:url]\n  redirect_to(u)\nend\n"
+    - "def f(params)\n  redirect \"#{params[:to]}/home\"\nend\n"
+  negative:
+    - "def f(params)\n  redirect_to \"/home\"\nend\n"
+    - "def f(params)\n  redirect_to root_path\nend\n"
+    - "def f(params)\n  u = params[:u]\n  u = \"/dashboard\"\n  redirect_to u\nend\n"
+    - "def f(params)\n  redirect_to url_for(controller: \"items\", action: \"show\", id: params[:id].to_i)\nend\n"

@@ -1,0 +1,23 @@
+id: crypto.java.weak-cipher-or-mode
+title: Weak cipher algorithm or ECB mode in a Cipher transformation
+languages: [java]
+message: The transformation passed to Cipher.getInstance names a broken cipher (DES, 3DES, RC2, RC4, Blowfish, IDEA, a PBE scheme with one of them), uses ECB mode, or names a block cipher with no mode, which defaults to ECB.
+severity: medium
+cwe: [CWE-327]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use AES/GCM/NoPadding with a random nonce.
+# The pattern selects every Cipher.getInstance call. The transformation string
+# ("alg/mode/padding") is judged by the crypto Engine, because a plain pattern
+# cannot split it, resolve a same-file constant, or tell an RSA/ECB placeholder
+# from a real ECB use. Examples here show only what the pattern selects.
+pattern:
+  call: { callee: "Cipher.getInstance", args: { positional: ["$TRANSFORMATION"] } }
+examples:
+  positive:
+    - "import javax.crypto.Cipher;\nclass A { void f() throws Exception { Cipher.getInstance(\"DES/CBC/PKCS5Padding\"); } }\n"
+    - "import javax.crypto.Cipher;\nclass A { void f() throws Exception { Cipher.getInstance(\"AES\"); } }\n"
+  negative:
+    - "import javax.crypto.Mac;\nclass A { void f() throws Exception { Mac.getInstance(\"HmacSHA256\"); } }\n"

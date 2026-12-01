@@ -1,0 +1,33 @@
+id: code.ruby.path-traversal
+title: "Path traversal from request data"
+languages: [ruby]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(File\\.(read|open|new|write|delete|unlink|readlines|foreach|binread|binwrite|exist\\?|file\\?|directory\\?|rename|size|stat|chmod|truncate|readable\\?)|IO\\.(read|readlines|foreach|binread|write)|FileUtils\\.(rm|rm_rf|rm_f|cp|cp_r|mv|mkdir_p|touch|remove_entry)|Dir\\.(glob|entries|children|each_child|open|mkdir|rmdir)|Pathname\\.new|send_file|open)$/", "arg": 0}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"call": "/^(File\\.basename|Rack\\.Utils\\.clean_path_info)$/"}
+    - {"method": "sanitize_filename"}
+examples:
+  positive:
+    - "def f(params)\n  f = params[:file]\n  File.read(\"/var/data/\" + f)\nend\n"
+    - "def f(params)\n  send_file(params[:path])\nend\n"
+    - "def f(params)\n  File.open(File.join(\"/srv/uploads\", params[:name]), \"w\")\nend\n"
+  negative:
+    - "def f(params)\n  f = File.basename(params[:file])\n  File.read(\"/var/data/\" + f)\nend\n"
+    - "def f(params)\n  File.read(\"/var/data/report.txt\")\nend\n"
+    - "def f(params)\n  f = params[:f]\n  f = \"index\"\n  File.read(f + \".txt\")\nend\n"
+    - "def f(params)\n  File.read(\"/var/data/#{params[:id].to_i}.txt\")\nend\n"

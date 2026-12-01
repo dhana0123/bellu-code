@@ -1,0 +1,43 @@
+---
+title: Roadmap
+description: What ships in Milestone 1, what comes in Milestone 2, and what is planned for later.
+---
+Each item is documented in the release that ships it. Items below Milestone 1 are plans, not promises of a date.
+
+## Milestone 1: available now
+
+| Area | Content |
+| ---- | ------- |
+| CLI and output | `scan`, `rules test` and `meta`. Table, JSON, SARIF and CycloneDX output. Exit codes `0` to `3`. |
+| Configuration | `.bellu-scan.yml`, the ignore file, inline suppressions, user configuration file |
+| Engines | `secrets`, `sbom`, `vuln`, `iac`, `code`, `crypto`, `ai` |
+| Vulnerability data | BSKG, OSV fallback, advisory cache, offline mode |
+| Rules | Bellu YAML and Rego rule formats, `rules test`, 768 built-in rules |
+| Baseline and stream | `--baseline`, `--write-baseline`, `--stream` |
+| `bellud` | Sandboxed runs, scan on project open, the Scanners page (in progress) |
+| Documentation | This section. Generated CLI and rule catalogue pages are being added |
+
+## Milestone 2: planned
+
+| Area | Content |
+| ---- | ------- |
+| CLI and output | CycloneDX XML, SPDX and CBOM output |
+| Diff | `--diff <ref>`, `--staged`, `--incremental` |
+| Secrets | `--git-history`, `--verify-secrets` live checks |
+| SBOM | More ecosystems, GitHub Actions and Terraform providers, AI models, import of an existing SBOM with `--sbom` |
+| Vulnerabilities | EPSS, VEX (`--vex`), malicious package, deprecated and end-of-life flags, Composer, Dart and Hex comparers |
+| Licenses | A license engine with allow and deny policy |
+| Code | More languages, cross-file taint, framework models, more bug classes, a generic mode |
+| IaC | Helm, Kustomize and CI pipeline files, compliance mapping with `--compliance` |
+| Crypto and AI | Post-quantum inventory, certificate checks, more AI security rules |
+| `bellud` | Version, data source and unresolved package counts on the Scanners page, removal of scan roots |
+| Docs | Translated pages for each documentation language |
+| Release | Prebuilt binaries and checksums for each platform |
+
+## Milestone 3 and later: ideas
+
+Reachability analysis, distribution-specific version schemes, fix suggestions, templates for output, autofix, hashes and operating system packages in the inventory, container image scanning, archive scanning, license text classification, and publishing `bellu-scan/` as its own repository.
+
+## Not planned
+
+bellu-scan does not scan other sources such as S3 buckets, Docker registries, Postman, Jenkins or Slack. It does not run live checks against model endpoints, implement CIS host benchmarks, provide a server or client mode, a TUI or an IDE extension, or keep a full local vulnerability database. A bellu-scan MCP server is not planned.

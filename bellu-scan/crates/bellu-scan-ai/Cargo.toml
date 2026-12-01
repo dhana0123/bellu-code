@@ -1,0 +1,26 @@
+[package]
+name = "bellu-scan-ai"
+description = "AI inventory and agent configuration checks for bellu-scan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+[lints]
+workspace = true
+[dependencies]
+bellu-scan-finding = { workspace = true }
+bellu-scan-core = { workspace = true }
+bellu-scan-rules = { workspace = true }
+bellu-scan-walker = { workspace = true }
+bellu-scan-sast = { workspace = true }
+ignore = { workspace = true }
+miniz_oxide = { workspace = true }
+regex = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml_ng = { workspace = true }
+toml = { workspace = true }
+[dev-dependencies]
+bellu-scan-config = { workspace = true }
+proptest = { workspace = true }
+bellu-scan-rule-tests = { workspace = true }

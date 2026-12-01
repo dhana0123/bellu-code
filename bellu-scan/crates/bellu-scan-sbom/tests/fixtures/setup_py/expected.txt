@@ -1,0 +1,4 @@
+main setup.py
+pkg requests >=2.0 direct unpinned
+pkg flask 2.0.1 direct -
+pkg numpy - direct unpinned

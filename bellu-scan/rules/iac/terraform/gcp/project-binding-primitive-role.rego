@@ -1,0 +1,25 @@
+# METADATA
+# title: "IAM binding at project level has a primitive role"
+# custom:
+#   id: iac.gcp.project-binding-primitive-role
+#   severity: medium
+#   description: "IAM binding at project level has a primitive role. Owner and editor include far more permissions than most users need."
+#   resolution: "Use a predefined or custom role."
+#   author: bellu-scan-maintainers
+#   source: bellu-code-team
+#   kind: misconfiguration
+#   inputs: [terraform]
+package bellu.iac.gcp.project_binding_primitive_role
+import rego.v1
+
+deny contains res if {
+	input.type == "google_project_iam_binding"
+	vals := [v |
+		c1 := input.attributes["role"]
+		v := c1
+		v != null
+	]
+	some v in vals
+	v in {"roles/owner", "roles/editor"}
+	res := {"msg": sprintf("%s: %s", [input.address, "IAM binding at project level has a primitive role"])}
+}

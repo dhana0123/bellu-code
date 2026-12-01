@@ -4706,6 +4706,40 @@
     }
    }
   },
+  "experimental.scans.addRoot": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.ProjectRoot"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
   "experimental.scans.cancel": {
    "responses": {
     "200": {
@@ -4813,6 +4847,108 @@
     "200": {
      "application/json": {
       "$ref": "#/components/schemas/Scans.JobPage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.project": {
+   "responses": {
+    "202": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.ProjectScanResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.projects": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.ProjectRootPage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.removeRoot": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.RootRemoved"
      }
     },
     "400": {
@@ -13712,6 +13848,232 @@
    ],
    "additionalProperties": false
   },
+  "Scans.RootRemoved": {
+   "type": "object",
+   "properties": {
+    "removed": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "required": [
+    "removed"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectRoot": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string",
+     "enum": [
+      "api",
+      "env",
+      "user"
+     ],
+     "description": "env roots come from configuration and cannot be removed."
+    },
+    "addedAt": {
+     "type": "string"
+    },
+    "status": {
+     "$ref": "#/components/schemas/Scans.RootStatus"
+    },
+    "scanId": {
+     "type": "string"
+    },
+    "startedAt": {
+     "type": "string"
+    },
+    "endedAt": {
+     "type": "string"
+    },
+    "error": {
+     "type": "string"
+    },
+    "toolVersion": {
+     "type": "string"
+    },
+    "rulePackVersion": {
+     "type": "string"
+    },
+    "dataSource": {
+     "type": "string"
+    },
+    "unresolvedPurls": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "engines": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Scans.EngineStatus"
+     }
+    },
+    "severity": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "path",
+    "source",
+    "addedAt",
+    "status",
+    "engines",
+    "severity",
+    "warnings"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.EngineStatus": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "ran",
+      "skipped",
+      "failed"
+     ]
+    },
+    "reason": {
+     "type": "string"
+    },
+    "dataSource": {
+     "type": "string"
+    },
+    "unresolvedPurls": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "name",
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.RootStatus": {
+   "type": "string",
+   "enum": [
+    "never",
+    "queued",
+    "running",
+    "succeeded",
+    "failed"
+   ]
+  },
+  "Scans.RootInput": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string",
+     "description": "Absolute path of the project directory."
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectRootPage": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Scans.ProjectRoot"
+     }
+    },
+    "available": {
+     "type": "boolean",
+     "description": "False when bellu-scan is not enabled or cannot run."
+    }
+   },
+   "required": [
+    "items",
+    "available"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectScanResult": {
+   "anyOf": [
+    {
+     "$ref": "#/components/schemas/Scans.ProjectScanAccepted"
+    },
+    {
+     "$ref": "#/components/schemas/Scans.ProjectScanSkipped"
+    }
+   ]
+  },
+  "Scans.ProjectScanSkipped": {
+   "type": "object",
+   "properties": {
+    "skipped": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "required": [
+    "skipped"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectScanAccepted": {
+   "type": "object",
+   "properties": {
+    "scanId": {
+     "type": "string"
+    },
+    "directory": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "scanId",
+    "directory"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectScanInput": {
+   "type": "object",
+   "properties": {
+    "directory": {
+     "type": "string",
+     "description": "Absolute path of the project directory."
+    },
+    "force": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "directory"
+   ],
+   "additionalProperties": false
+  },
   "Scans.Schedule": {
    "type": "object",
    "properties": {
@@ -13935,6 +14297,12 @@
   "Scans.CodeScannerStatus": {
    "type": "object",
    "properties": {
+    "scannerBinaryFound": {
+     "type": "boolean"
+    },
+    "scannerVersion": {
+     "type": "string"
+    },
     "foxguardBinaryFound": {
      "type": "boolean"
     },
@@ -13949,8 +14317,8 @@
     }
    },
    "required": [
-    "foxguardBinaryFound",
-    "foxguardVersion",
+    "scannerBinaryFound",
+    "scannerVersion",
     "verifierEnabled",
     "verifierProviderConfigured"
    ],

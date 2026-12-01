@@ -1,0 +1,32 @@
+id: code.ruby.xxe
+title: "XML external entity processing of request data"
+languages: [ruby]
+message: "Request data is parsed as XML by a parser that may resolve entities"
+severity: high
+cwe: [CWE-611]
+owasp: ["A05:2021"]
+tags: [xxe]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Disable DTDs and external entity resolution in the XML parser, or use a parser that does so by default."
+taint:
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(REXML\\.Document\\.new|LibXML\\.XML\\.Document\\.(string|io|file)|LibXML\\.XML\\.Parser\\.string|Hash\\.from_xml|XmlSimple\\.xml_in|Ox\\.(parse|load)|Nori\\.new)$/", "arg": 0}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"method": "(escapeHTML|html_escape)"}
+examples:
+  positive:
+    - "def f(params)\n  doc = REXML::Document.new(params[:xml])\nend\n"
+    - "def f(params)\n  h = Hash.from_xml(request.body)\nend\n"
+    - "def f(params)\n  LibXML::XML::Document.string(params[:feed])\nend\n"
+  negative:
+    - "def f(params)\n  doc = REXML::Document.new(\"<a><b/></a>\")\nend\n"
+    - "def f(params)\n  x = params[:xml]\n  x = \"<a/>\"\n  REXML::Document.new(x)\nend\n"
+    - "def f(params)\n  JSON.parse(params[:d])\nend\n"
+    - "def f(params)\n  REXML::Document.new(File.read(\"/etc/app/config.xml\"))\nend\n"

@@ -1,0 +1,26 @@
+id: code.javascript.xxe
+title: "XML external entity processing of request data"
+languages: [javascript, typescript]
+message: "Request data is parsed as XML with entity expansion enabled"
+severity: high
+cwe: [CWE-611]
+owasp: ["A05:2021"]
+tags: [xxe]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Disable DTDs and external entity resolution in the XML parser, or use a parser that does so by default."
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"pattern": {"call": {"callee": "(libxmljs|libxml).(parseXml|parseXmlString)", "args": {"positional": ["...", "..."]}}}}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  const doc = libxmljs.parseXml(req.body.xml, { noent: true });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const xml = req.body;\n  libxmljs.parseXmlString(xml, { noent: true, dtdload: true });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const { data } = req.body;\n  const d = libxmljs.parseXml(data, { noent: true });\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  const doc = libxmljs.parseXml(req.body.xml);\n});\n"
+    - "app.get('/x', (req, res) => {\n  libxmljs.parseXml(fs.readFileSync(\"a.xml\"), { noent: true });\n});\n"
+    - "app.get('/x', (req, res) => {\n  libxmljs.parseXml(\"<a/>\", { noent: true });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const x = req.body.xml;\n  x = \"<a/>\";\n  libxmljs.parseXml(x, { noent: true });\n});\n"

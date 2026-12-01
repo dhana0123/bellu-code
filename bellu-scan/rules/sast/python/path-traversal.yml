@@ -1,0 +1,40 @@
+id: code.python.path-traversal
+title: "Path traversal from request data"
+languages: [python]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "open", "arg": 0}
+    - {"call": "io.open", "arg": 0}
+    - {"call": "codecs.open", "arg": 0}
+    - {"call": "send_file", "arg": 0}
+    - {"call": "FileResponse", "arg": 0}
+    - {"call": "pathlib.Path", "arg": 0}
+    - {"call": "Path", "arg": 0}
+    - {"call": "os.(remove|unlink|rmdir|listdir|makedirs|mkdir|rename|stat|walk|scandir)", "arg": 0}
+    - {"call": "shutil.(copy|copyfile|copy2|move|rmtree|copytree)"}
+    - {"call": "send_from_directory", "arg": 1}
+  sanitizers:
+    - {"call": "/(^|\\.)(basename|secure_filename)$/"}
+examples:
+  positive:
+    - "def h(request):\n    f = open(\"/data/\" + request.args[\"f\"])\n"
+    - "def h(request):\n    name = request.GET[\"name\"]\n    return send_file(os.path.join(UPLOAD_DIR, name))\n"
+    - "import os\ndef h(request):\n    fn = request.form[\"fn\"]\n    os.remove(fn)\n"
+  negative:
+    - "def h(request):\n    f = open(\"/etc/app.conf\")\n"
+    - "def h(request):\n    name = secure_filename(request.GET[\"name\"])\n    return send_file(os.path.join(UPLOAD_DIR, name))\n"
+    - "import os\ndef h(request):\n    f = open(os.path.basename(request.args[\"f\"]))\n"
+    - "import os\ndef h(request):\n    fn = request.form[\"fn\"]\n    fn = \"a.txt\"\n    os.remove(fn)\n"

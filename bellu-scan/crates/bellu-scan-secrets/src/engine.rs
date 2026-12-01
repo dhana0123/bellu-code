@@ -1,0 +1,684 @@
+//! The Secrets_Engine (Requirements 8, 9.1 to 9.4).
+//!
+//! Per text file: keyword pre-filter (one automaton over all rule
+//! keywords), regex per qualifying rule with a per-rule clock, filters
+//! (shared with the example harness, see [`crate::matcher`]), overlap
+//! resolution, then Finding construction. `Finding::new` hashes the secret
+//! for the Stable_ID and redacts it (Requirement 9.1, 9.3), so the raw value
+//! never sits in a Finding.
+use std::sync::OnceLock;
+use std::time::{Duration, Instant};
+
+use aho_corasick::AhoCorasick;
+
+use bellu_scan_core::{Budget, Engine, EngineError, Interest, PrepareError, ScanContext, Sink};
+use bellu_scan_finding::{
+    DataClassificationDetails, Details, Engine as EngineName, Finding, FingerprintSource,
+    LineRange, NewFinding, SecretDetails, Severity, Warning,
+};
+use bellu_scan_rules::Rule;
+use bellu_scan_walker::{FileInput, FileMeta};
+
+use crate::dataclass::{self, Category};
+use crate::decode::{self, Kind};
+use crate::matcher::{Candidate, CompiledRule, PathRule, keyword_automaton};
+use crate::weak;
+
+/// Warning code when a rule runs longer than the regex budget on one file
+/// (Requirement 10.10).
+pub const WARN_REGEX_TIMEOUT: &str = "regex_timeout";
+/// Warning code for a private key header without a matching footer.
+pub const WARN_PRIVATE_KEY_UNTERMINATED: &str = "private_key_unterminated";
+
+/// Part of the file-cache key. Bump it when output for the same input changes.
+const VERSION: &str = "secrets-3";
+
+/// Warning code when a category has more hits in one file than are reported.
+pub const WARN_DATA_CLASSIFICATION_TRUNCATED: &str = "data_classification_truncated";
+
+/// Most data classification Findings per category and file.
+const MAX_DATA_HITS: usize = 100;
+
+/// Context kept on each side of a value in a long line's evidence.
+const EVIDENCE_MARGIN: usize = 80;
+
+/// Encoded spans decoded per file, and the decoded bytes they may add.
+const MAX_DECODED_SPANS: usize = 256;
+const MAX_DECODED_BYTES: usize = 2 * 1024 * 1024;
+
+struct Prepared {
+    rules: Vec<CompiledRule>,
+    path_rules: Vec<PathRule>,
+    /// Per rule: (index of the required rule, largest line distance).
+    requires: Vec<Vec<(usize, Option<u32>)>>,
+    automaton: Option<AhoCorasick>,
+    /// Automaton pattern index to rule index.
+    pattern_rule: Vec<usize>,
+    regex_budget: Duration,
+}
+
+/// The Secrets_Engine.
+#[derive(Default)]
+pub struct SecretsEngine {
+    prepared: OnceLock<Prepared>,
+}
+
+impl SecretsEngine {
+    pub fn new() -> Self {
+        SecretsEngine::default()
+    }
+}
+
+impl Engine for SecretsEngine {
+    fn name(&self) -> EngineName {
+        EngineName::Secrets
+    }
+
+    fn version(&self) -> &'static str {
+        VERSION
+    }
+
+    fn wants(&self, _meta: &FileMeta) -> Interest {
+        Interest::Text
+    }
+
+    fn prepare(&self, ctx: &ScanContext) -> Result<(), PrepareError> {
+        let mut rules = Vec::new();
+        let mut path_rules = Vec::new();
+        for loaded in ctx.rules.rules() {
+            let Rule::Secrets(rule) = &loaded.rule else {
+                continue;
+            };
+            if !ctx.selected_rules.contains(&rule.id) {
+                continue;
+            }
+            if rule.regex.is_none() {
+                path_rules.push(PathRule::new(rule).map_err(|e| {
+                    PrepareError::new(format!(
+                        "rule `{}` ({}): {e}",
+                        rule.id,
+                        loaded.path.display()
+                    ))
+                })?);
+                continue;
+            }
+            let compiled = CompiledRule::new(rule).map_err(|e| {
+                PrepareError::new(format!(
+                    "rule `{}` ({}): {e}",
+                    rule.id,
+                    loaded.path.display()
+                ))
+            })?;
+            rules.push(compiled);
+        }
+        let mut requires = Vec::with_capacity(rules.len());
+        for r in &rules {
+            let mut list = Vec::new();
+            for q in &r.requires {
+                let Some(at) = rules.iter().position(|o| o.id == q.rule) else {
+                    return Err(PrepareError::new(format!(
+                        "rule `{}` requires `{}`, which is not a selected secrets rule with a regex",
+                        r.id, q.rule
+                    )));
+                };
+                list.push((at, q.within_lines));
+            }
+            requires.push(list);
+        }
+        let mut patterns: Vec<&str> = Vec::new();
+        let mut pattern_rule = Vec::new();
+        for (i, r) in rules.iter().enumerate() {
+            for k in &r.keywords {
+                patterns.push(k);
+                pattern_rule.push(i);
+            }
+        }
+        let automaton = if patterns.is_empty() {
+            None
+        } else {
+            Some(keyword_automaton(&patterns).map_err(PrepareError::new)?)
+        };
+        // A second `prepare` keeps the first result.
+        let _ = self.prepared.set(Prepared {
+            rules,
+            path_rules,
+            requires,
+            automaton,
+            pattern_rule,
+            regex_budget: ctx.settings.limits.regex_budget,
+        });
+        Ok(())
+    }
+
+    fn scan_file(
+        &self,
+        _ctx: &ScanContext,
+        file: &FileInput,
+        budget: &Budget,
+        sink: &mut dyn Sink,
+    ) -> Result<(), EngineError> {
+        let Some(p) = self.prepared.get() else {
+            return Err(EngineError::new("secrets engine used before prepare"));
+        };
+        let text = String::from_utf8_lossy(&file.content);
+        let path = file.meta.path.as_str();
+
+        for rule in &p.path_rules {
+            if rule.matches(path) {
+                emit_path(rule, file, sink);
+            }
+        }
+
+        let lines = LineIndex::new(&text);
+        let kept = scan_text(p, &text, path, budget, file, sink);
+        for (idx, c) in &kept {
+            let rule = &p.rules[*idx];
+            emit(rule, c, &text, &lines, file, sink);
+        }
+        let top: Vec<(usize, String)> = kept
+            .iter()
+            .map(|(i, c)| (*i, text[c.value_start..c.value_end].to_owned()))
+            .collect();
+        scan_decoded(p, &text, &top, &lines, path, budget, file, sink);
+        warn_unterminated_keys(&text, &lines, file, sink);
+        emit_empty_passwords(&text, &lines, file, sink);
+        emit_data_classification(&text, &lines, file, sink);
+        Ok(())
+    }
+}
+
+/// Keyword pre-filter, regexes, composite checks and overlap resolution on
+/// one text (the file, or text decoded from it).
+fn scan_text(
+    p: &Prepared,
+    text: &str,
+    path: &str,
+    budget: &Budget,
+    file: &FileInput,
+    sink: &mut dyn Sink,
+) -> Vec<(usize, Candidate)> {
+    // Keyword pre-filter (Req 8.4): rules whose keyword occurs.
+    let mut hit = vec![false; p.rules.len()];
+    if let Some(automaton) = &p.automaton {
+        for m in automaton.find_overlapping_iter(text) {
+            hit[p.pattern_rule[m.pattern().as_usize()]] = true;
+        }
+    }
+
+    let mut per_rule: Vec<Vec<Candidate>> = vec![Vec::new(); p.rules.len()];
+    for (idx, rule) in p.rules.iter().enumerate() {
+        if !hit[idx] || rule.path_allowed(path) {
+            continue;
+        }
+        if budget.expired() {
+            break;
+        }
+        let started = Instant::now();
+        let (cands, timed_out) = rule.candidates(text, || started.elapsed() > p.regex_budget);
+        if timed_out {
+            sink.warning(
+                Warning::new(
+                    WARN_REGEX_TIMEOUT,
+                    format!(
+                        "rule {} ran longer than {} ms on this file and was stopped",
+                        rule.id,
+                        p.regex_budget.as_millis()
+                    ),
+                )
+                .with_file(file.meta.path.clone())
+                .with_rule_id(rule.id.clone()),
+            );
+        }
+        per_rule[idx] = cands;
+    }
+
+    // Composite rules (Req 10): keep a match only when each required rule
+    // also matched in this text, within the line distance when one is set.
+    let any_composite = p.requires.iter().any(|r| !r.is_empty());
+    let index = any_composite.then(|| LineIndex::new(text));
+    let mut found: Vec<(usize, Candidate)> = Vec::new();
+    for (idx, cands) in per_rule.iter().enumerate() {
+        for c in cands {
+            let ok = p.requires[idx].iter().all(|(other, within)| {
+                per_rule[*other].iter().any(|o| match (within, &index) {
+                    (Some(n), Some(li)) => {
+                        li.line_of(c.match_start)
+                            .abs_diff(li.line_of(o.match_start))
+                            <= *n
+                    }
+                    _ => true,
+                })
+            });
+            if ok {
+                found.push((idx, *c));
+            }
+        }
+    }
+    resolve_overlaps(&p.rules, found)
+}
+
+/// Decodes encoded spans (base64, percent, `\u` escapes) up to
+/// [`decode::MAX_DEPTH`] levels and scans the decoded text. Findings sit on
+/// the lines of the outermost encoded span and carry `decoded:<kind>` tags.
+fn scan_decoded(
+    p: &Prepared,
+    text: &str,
+    top: &[(usize, String)],
+    lines: &LineIndex,
+    path: &str,
+    budget: &Budget,
+    file: &FileInput,
+    sink: &mut dyn Sink,
+) {
+    // A decoded text queued for scanning.
+    struct Item {
+        text: String,
+        /// Values the parent text already reported.
+        parent: Vec<(usize, String)>,
+        kinds: Vec<Kind>,
+        start: usize,
+        end: usize,
+        depth: usize,
+    }
+    let mut queue: Vec<Item> = Vec::new();
+    for s in decode::find_spans(text) {
+        queue.push(Item {
+            text: s.decoded,
+            parent: top.to_vec(),
+            kinds: vec![s.kind],
+            start: s.start,
+            end: s.end,
+            depth: 1,
+        });
+    }
+    let mut spans_done = 0usize;
+    let mut bytes_done = 0usize;
+    let mut seen: std::collections::HashSet<(usize, String, u32, u32)> = Default::default();
+    let mut next = 0;
+    while next < queue.len() {
+        if budget.expired() || spans_done >= MAX_DECODED_SPANS {
+            return;
+        }
+        let item = std::mem::replace(
+            &mut queue[next],
+            Item {
+                text: String::new(),
+                parent: Vec::new(),
+                kinds: Vec::new(),
+                start: 0,
+                end: 0,
+                depth: 0,
+            },
+        );
+        next += 1;
+        bytes_done += item.text.len();
+        if bytes_done > MAX_DECODED_BYTES {
+            return;
+        }
+        spans_done += 1;
+        let kept = scan_text(p, &item.text, path, budget, file, sink);
+        let start_line = lines.line_of(item.start);
+        let end_line = lines.line_of(item.end.saturating_sub(1).max(item.start));
+        if let Ok(range) = LineRange::new(start_line, end_line) {
+            for (idx, c) in &kept {
+                let value = &item.text[c.value_start..c.value_end];
+                // A value that already sits in the parent text is not new.
+                if item.parent.iter().any(|(i, v)| i == idx && v == value)
+                    || !seen.insert((*idx, value.to_owned(), start_line, end_line))
+                {
+                    continue;
+                }
+                emit_decoded(&p.rules[*idx], value, &item.kinds, range, file, sink);
+            }
+        }
+        if item.depth < decode::MAX_DEPTH {
+            let reported: Vec<(usize, String)> = kept
+                .iter()
+                .map(|(i, c)| (*i, item.text[c.value_start..c.value_end].to_owned()))
+                .collect();
+            for s in decode::find_spans(&item.text) {
+                let mut kinds = item.kinds.clone();
+                kinds.push(s.kind);
+                queue.push(Item {
+                    text: s.decoded,
+                    parent: reported.clone(),
+                    kinds,
+                    start: item.start,
+                    end: item.end,
+                    depth: item.depth + 1,
+                });
+            }
+        }
+    }
+}
+
+fn emit_decoded(
+    rule: &CompiledRule,
+    value: &str,
+    kinds: &[Kind],
+    range: LineRange,
+    file: &FileInput,
+    sink: &mut dyn Sink,
+) {
+    let mut tags = rule.tags.clone();
+    for k in kinds {
+        let t = format!("decoded:{}", k.as_str());
+        if !tags.contains(&t) {
+            tags.push(t);
+        }
+    }
+    // The encoded form of the value sits on the line, so the evidence
+    // names the rule instead of quoting the line.
+    let finding = NewFinding {
+        rule_id: rule.id.clone(),
+        title: rule.title.clone(),
+        description: rule.description.clone(),
+        severity: rule.severity,
+        file: file.meta.path.clone(),
+        lines: range,
+        evidence: format!("{} (decoded value)", rule.title),
+        fingerprint: FingerprintSource::Secret(value),
+        tags,
+        engines: vec![EngineName::Secrets],
+        resolution: rule.resolution.clone(),
+        details: Details::Secret(SecretDetails {
+            redacted: String::new(),
+            verification: None,
+        }),
+    };
+    if let Ok(f) = Finding::new(finding) {
+        sink.finding(f.into());
+    }
+}
+
+/// A path-only rule hit: the file is reported at line 1 without its content.
+fn emit_path(rule: &PathRule, file: &FileInput, sink: &mut dyn Sink) {
+    let Ok(range) = LineRange::new(1, 1) else {
+        return;
+    };
+    let finding = NewFinding {
+        rule_id: rule.id.clone(),
+        title: rule.title.clone(),
+        description: rule.description.clone(),
+        severity: rule.severity,
+        file: file.meta.path.clone(),
+        lines: range,
+        evidence: format!("file detected: {}", file.meta.path.as_str()),
+        fingerprint: FingerprintSource::Secret(""),
+        tags: rule.tags.clone(),
+        engines: vec![EngineName::Secrets],
+        resolution: rule.resolution.clone(),
+        details: Details::Secret(SecretDetails {
+            redacted: String::new(),
+            verification: None,
+        }),
+    };
+    if let Ok(f) = Finding::new(finding) {
+        sink.finding(f.into());
+    }
+}
+
+/// True for the catch-all detectors (`secrets.generic.*`). They give way to
+/// a provider rule on the same value, because the provider rule knows the
+/// credential's kind (design "Secrets_Engine", overlap refinement).
+fn is_generic(rule: &CompiledRule) -> bool {
+    rule.id.starts_with("secrets.generic.")
+}
+
+/// Keeps one candidate for every group of candidates whose secret values
+/// overlap: a provider rule before a generic one, then the longest matched
+/// text, then the lowest rule ID (Req 8.10). The result is in file order.
+fn resolve_overlaps(
+    rules: &[CompiledRule],
+    mut found: Vec<(usize, Candidate)>,
+) -> Vec<(usize, Candidate)> {
+    found.sort_by(|(ai, a), (bi, b)| {
+        is_generic(&rules[*ai])
+            .cmp(&is_generic(&rules[*bi]))
+            .then_with(|| b.match_len().cmp(&a.match_len()))
+            .then_with(|| rules[*ai].id.cmp(&rules[*bi].id))
+            .then_with(|| a.value_start.cmp(&b.value_start))
+    });
+    let mut kept: Vec<(usize, Candidate)> = Vec::new();
+    for (idx, c) in found {
+        let overlaps = kept
+            .iter()
+            .any(|(_, k)| c.value_start < k.value_end && k.value_start < c.value_end);
+        if !overlaps {
+            kept.push((idx, c));
+        }
+    }
+    kept.sort_by_key(|(idx, c)| (c.value_start, c.value_end, *idx));
+    kept
+}
+
+fn emit(
+    rule: &CompiledRule,
+    c: &Candidate,
+    text: &str,
+    lines: &LineIndex,
+    file: &FileInput,
+    sink: &mut dyn Sink,
+) {
+    let value = &text[c.value_start..c.value_end];
+    let start_line = lines.line_of(c.match_start);
+    let end_line = lines.line_of(c.match_end.saturating_sub(1).max(c.match_start));
+    let Ok(range) = LineRange::new(start_line, end_line) else {
+        return;
+    };
+    let evidence = evidence_for(text, lines, start_line, c);
+    let finding = NewFinding {
+        rule_id: rule.id.clone(),
+        title: rule.title.clone(),
+        description: rule.description.clone(),
+        severity: rule.severity,
+        file: file.meta.path.clone(),
+        lines: range,
+        evidence,
+        fingerprint: FingerprintSource::Secret(value),
+        tags: rule.tags.clone(),
+        engines: vec![EngineName::Secrets],
+        resolution: rule.resolution.clone(),
+        details: Details::Secret(SecretDetails {
+            redacted: String::new(),
+            verification: None,
+        }),
+    };
+    if let Ok(f) = Finding::new(finding) {
+        sink.finding(f.into());
+    }
+}
+
+/// The first line of the match, trimmed. A long line is cut to a window
+/// around the value so evidence stays short; the value is always inside the
+/// window when it sits on that line.
+fn evidence_for(text: &str, lines: &LineIndex, line: u32, c: &Candidate) -> String {
+    let (ls, le) = lines.span(line, text.len());
+    let line_text = &text[ls..le];
+    let value_on_line = c.value_start >= ls && c.value_end <= le;
+    if line_text.len() <= 2 * EVIDENCE_MARGIN + (c.value_end - c.value_start) || !value_on_line {
+        return line_text.trim().to_owned();
+    }
+    let mut from = c.value_start.saturating_sub(EVIDENCE_MARGIN).max(ls);
+    let mut to = (c.value_end + EVIDENCE_MARGIN).min(le);
+    while !text.is_char_boundary(from) {
+        from -= 1;
+    }
+    while !text.is_char_boundary(to) {
+        to += 1;
+    }
+    text[from..to].trim().to_owned()
+}
+
+/// Byte offsets of line starts, for offset to line number lookups.
+pub(crate) struct LineIndex {
+    starts: Vec<usize>,
+}
+
+impl LineIndex {
+    pub(crate) fn new(text: &str) -> Self {
+        let mut starts = vec![0];
+        starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
+        LineIndex { starts }
+    }
+
+    /// 1-based line of a byte offset.
+    pub(crate) fn line_of(&self, offset: usize) -> u32 {
+        let n = self.starts.partition_point(|&s| s <= offset);
+        u32::try_from(n.max(1)).unwrap_or(u32::MAX)
+    }
+
+    /// Byte range of a line without its line break.
+    fn span(&self, line: u32, len: usize) -> (usize, usize) {
+        let i = (line as usize).saturating_sub(1);
+        let start = self.starts.get(i).copied().unwrap_or(len);
+        let end = self
+            .starts
+            .get(i + 1)
+            .map_or(len, |&next| next.saturating_sub(1));
+        (start, end.max(start))
+    }
+}
+
+/// A `BEGIN ... PRIVATE KEY` header with no footer before the next header
+/// gets one warning; there is no block to report.
+fn warn_unterminated_keys(text: &str, lines: &LineIndex, file: &FileInput, sink: &mut dyn Sink) {
+    const HEADER: &str = "-----BEGIN ";
+    if !text.contains("PRIVATE KEY") {
+        return;
+    }
+    for (pos, _) in text.match_indices(HEADER) {
+        let rest = &text[pos + HEADER.len()..];
+        let line_end = rest.find('\n').unwrap_or(rest.len());
+        let header = &rest[..line_end];
+        if !header.contains("PRIVATE KEY") || !header.trim_end().ends_with("-----") {
+            continue;
+        }
+        if has_footer(text, pos) {
+            continue;
+        }
+        sink.warning(
+            Warning::new(
+                WARN_PRIVATE_KEY_UNTERMINATED,
+                format!(
+                    "private key header at line {} has no matching footer",
+                    lines.line_of(pos)
+                ),
+            )
+            .with_file(file.meta.path.clone()),
+        );
+    }
+}
+
+/// True when a footer follows the header at `pos` before the next header.
+fn has_footer(text: &str, pos: usize) -> bool {
+    let after = &text[pos + 1..];
+    let next_header = after.find("-----BEGIN ").unwrap_or(after.len());
+    after[..next_header].contains("-----END ")
+}
+
+/// Empty passwords in configuration files (Req 31.4): Kind secret, tag
+/// `weak-credential`. The value is empty, so its hash and redaction carry
+/// nothing.
+fn emit_empty_passwords(text: &str, lines: &LineIndex, file: &FileInput, sink: &mut dyn Sink) {
+    for hit in weak::empty_passwords(file.meta.path.as_str(), text) {
+        let line = lines.line_of(hit.start);
+        let Ok(range) = LineRange::new(line, line) else {
+            continue;
+        };
+        let finding = NewFinding {
+            rule_id: weak::EMPTY_PASSWORD_RULE.to_owned(),
+            title: "Empty password in configuration".to_owned(),
+            description: "A password setting in a configuration file has an empty value."
+                .to_owned(),
+            severity: Severity::Medium,
+            file: file.meta.path.clone(),
+            lines: range,
+            evidence: text[hit.start..hit.end].trim().to_owned(),
+            fingerprint: FingerprintSource::Secret(""),
+            tags: ["CWE-258", "weak-credential"].map(String::from).into(),
+            engines: vec![EngineName::Secrets],
+            resolution: Some(
+                "Set a strong password from a secret store or environment variable.".to_owned(),
+            ),
+            details: Details::Secret(SecretDetails {
+                redacted: String::new(),
+                verification: None,
+            }),
+        };
+        if let Ok(f) = Finding::new(finding) {
+            sink.finding(f.into());
+        }
+    }
+}
+
+/// Data classification (Req 31.1 to 31.3): category and location only. The
+/// fingerprint is `<category>#<n>` (n counts hits of that category in the
+/// file), so no part of the matched value reaches the Finding or its IDs.
+fn emit_data_classification(text: &str, lines: &LineIndex, file: &FileInput, sink: &mut dyn Sink) {
+    let meta = &file.meta;
+    if meta.minified || meta.generated || meta.vendored {
+        return;
+    }
+    let mut counts = [0usize; Category::ALL.len()];
+    let mut truncated = [false; Category::ALL.len()];
+    for hit in dataclass::classify(text) {
+        let slot = Category::ALL
+            .iter()
+            .position(|c| *c == hit.category)
+            .unwrap_or(0);
+        if counts[slot] >= MAX_DATA_HITS {
+            truncated[slot] = true;
+            continue;
+        }
+        counts[slot] += 1;
+        let line = lines.line_of(hit.offset);
+        let Ok(range) = LineRange::new(line, line) else {
+            continue;
+        };
+        let name = hit.category.as_str();
+        let ordinal = format!("{name}#{}", counts[slot]);
+        let finding = NewFinding {
+            rule_id: format!("secrets.data-classification.{name}"),
+            title: format!("Personal data: {name}"),
+            description: format!("A value of category {name} was found in this file."),
+            severity: match hit.category {
+                Category::CardNumber | Category::NationalId => Severity::High,
+                Category::Iban => Severity::Medium,
+                Category::Email | Category::Phone => Severity::Low,
+            },
+            file: meta.path.clone(),
+            lines: range,
+            evidence: format!("{name} detected"),
+            fingerprint: FingerprintSource::Snippet(&ordinal),
+            tags: [hit.category.class(), "data-classification"]
+                .map(String::from)
+                .into(),
+            engines: vec![EngineName::Secrets],
+            resolution: Some(
+                "Remove the data from the file or protect it as the data policy requires."
+                    .to_owned(),
+            ),
+            details: Details::DataClassification(DataClassificationDetails {
+                category: name.to_owned(),
+            }),
+        };
+        if let Ok(f) = Finding::new(finding) {
+            sink.finding(f.into());
+        }
+    }
+    for (slot, cut) in truncated.iter().enumerate() {
+        if *cut {
+            sink.warning(
+                Warning::new(
+                    WARN_DATA_CLASSIFICATION_TRUNCATED,
+                    format!(
+                        "more than {MAX_DATA_HITS} `{}` hits in this file; the rest are not reported",
+                        Category::ALL[slot].as_str()
+                    ),
+                )
+                .with_file(meta.path.clone()),
+            );
+        }
+    }
+}

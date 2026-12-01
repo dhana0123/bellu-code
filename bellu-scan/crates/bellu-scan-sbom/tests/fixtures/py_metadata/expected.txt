@@ -1,0 +1,2 @@
+main x-1.2.3.dist-info/METADATA
+pkg my-pkg 1.2.3 unknown -

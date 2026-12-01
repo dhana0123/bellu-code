@@ -1,0 +1,25 @@
+id: crypto.java.weak-hash
+title: Broken hash function
+languages: [java]
+message: MD2, MD4, MD5 or SHA-1 is requested from MessageDigest. These hash functions have practical collision attacks.
+severity: medium
+cwe: [CWE-327, CWE-328]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use SHA-256 or stronger. For passwords use a password hash such as bcrypt, scrypt or argon2.
+pattern:
+  any:
+    - call: { callee: "MessageDigest.getInstance", args: { positional: ["\"MD2\""] } }
+    - call: { callee: "MessageDigest.getInstance", args: { positional: ["\"MD4\""] } }
+    - call: { callee: "MessageDigest.getInstance", args: { positional: ["\"MD5\""] } }
+    - call: { callee: "MessageDigest.getInstance", args: { positional: ["\"SHA-1\""] } }
+    - call: { callee: "MessageDigest.getInstance", args: { positional: ["\"SHA1\""] } }
+    - call: { callee: "MessageDigest.getInstance", args: { positional: ["\"SHA\""] } }
+examples:
+  positive:
+    - "import java.security.MessageDigest;\nclass A { void f() throws Exception { MessageDigest.getInstance(\"MD5\"); } }\n"
+    - "import java.security.MessageDigest;\nclass A { void f() throws Exception { MessageDigest.getInstance(\"SHA-1\"); } }\n"
+  negative:
+    - "import java.security.MessageDigest;\nclass A { void f() throws Exception { MessageDigest.getInstance(\"SHA-256\"); } }\n"

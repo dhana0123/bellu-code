@@ -18692,6 +18692,320 @@
         }
       }
     },
+    "/api/experimental/scans/projects": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.scans.project",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "202": {
+            "description": "Scans.ProjectScanResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scans.ProjectScanResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorEncoded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictErrorEncoded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "UnknownError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Scan a project directory. Answers 202 with the scan id (the id of the scan already queued or running for the directory, if any), 200 with {skipped: true} when the content is unchanged since the last successful scan and force is not set (the generated client models one success status, so it reports the 200 as UnexpectedStatus 200), 400 for a relative path, a missing directory, a filesystem root or /etc, /proc, /sys, /dev, /boot, and 409 when bellu-scan is unavailable or the queue is full. Experimental: may change without compatibility guarantees.",
+        "summary": "Scan project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scans.ProjectScanInput"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.scans.projects",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Scans.ProjectRootPage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scans.ProjectRootPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorEncoded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictErrorEncoded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "UnknownError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "List the scan roots with the state of the latest project scan of each: status, times, tool and rule pack versions, per-engine status, data source, unresolved purls, severity counts and warnings. available is false when bellu-scan cannot run. Experimental: may change without compatibility guarantees.",
+        "summary": "List project scan roots"
+      }
+    },
+    "/api/experimental/scans/roots": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.scans.addRoot",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Scans.ProjectRoot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scans.ProjectRoot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorEncoded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictErrorEncoded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "UnknownError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Add a project directory to the scan roots without scanning it. Adding an existing root returns it unchanged. Answers 400 for a relative path, a missing directory, a filesystem root or /etc, /proc, /sys, /dev, /boot. Experimental: may change without compatibility guarantees.",
+        "summary": "Add scan root",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scans.RootInput"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "tags": ["experimental"],
+        "operationId": "experimental.scans.removeRoot",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Absolute path of the root to remove."
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Scans.RootRemoved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scans.RootRemoved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorEncoded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictErrorEncoded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "UnknownError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Remove a scan root. Stored findings are kept. Answers 404 for an unknown root and 409 for a root that comes from configuration. Experimental: may change without compatibility guarantees.",
+        "summary": "Remove scan root"
+      }
+    },
     "/api/experimental/sbom": {
       "get": {
         "tags": ["experimental"],
@@ -33958,6 +34272,12 @@
       "Scans.CodeScannerStatus": {
         "type": "object",
         "properties": {
+          "scannerBinaryFound": {
+            "type": "boolean"
+          },
+          "scannerVersion": {
+            "type": "string"
+          },
           "foxguardBinaryFound": {
             "type": "boolean"
           },
@@ -33971,7 +34291,32 @@
             "type": "boolean"
           }
         },
-        "required": ["foxguardBinaryFound", "foxguardVersion", "verifierEnabled", "verifierProviderConfigured"],
+        "required": ["scannerBinaryFound", "scannerVersion", "verifierEnabled", "verifierProviderConfigured"],
+        "additionalProperties": false
+      },
+      "Scans.EngineStatus": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ran", "skipped", "failed"]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "dataSource": {
+            "type": "string"
+          },
+          "unresolvedPurls": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["name", "status"],
         "additionalProperties": false
       },
       "Scans.EnqueueInput": {
@@ -34118,6 +34463,164 @@
           "ai_inventory",
           "code"
         ]
+      },
+      "Scans.ProjectRoot": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["api", "env", "user"],
+            "description": "env roots come from configuration and cannot be removed."
+          },
+          "addedAt": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Scans.RootStatus"
+          },
+          "scanId": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "toolVersion": {
+            "type": "string"
+          },
+          "rulePackVersion": {
+            "type": "string"
+          },
+          "dataSource": {
+            "type": "string"
+          },
+          "unresolvedPurls": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "engines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scans.EngineStatus"
+            }
+          },
+          "severity": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["path", "source", "addedAt", "status", "engines", "severity", "warnings"],
+        "additionalProperties": false
+      },
+      "Scans.ProjectRootPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scans.ProjectRoot"
+            }
+          },
+          "available": {
+            "type": "boolean",
+            "description": "False when bellu-scan is not enabled or cannot run."
+          }
+        },
+        "required": ["items", "available"],
+        "additionalProperties": false
+      },
+      "Scans.ProjectScanAccepted": {
+        "type": "object",
+        "properties": {
+          "scanId": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          }
+        },
+        "required": ["scanId", "directory"],
+        "additionalProperties": false
+      },
+      "Scans.ProjectScanInput": {
+        "type": "object",
+        "properties": {
+          "directory": {
+            "type": "string",
+            "description": "Absolute path of the project directory."
+          },
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "required": ["directory"],
+        "additionalProperties": false
+      },
+      "Scans.ProjectScanResult": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Scans.ProjectScanAccepted"
+          },
+          {
+            "$ref": "#/components/schemas/Scans.ProjectScanSkipped"
+          }
+        ]
+      },
+      "Scans.ProjectScanSkipped": {
+        "type": "object",
+        "properties": {
+          "skipped": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["skipped"],
+        "additionalProperties": false
+      },
+      "Scans.RootInput": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path of the project directory."
+          }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "Scans.RootRemoved": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["removed"],
+        "additionalProperties": false
+      },
+      "Scans.RootStatus": {
+        "type": "string",
+        "enum": ["never", "queued", "running", "succeeded", "failed"]
       },
       "Scans.Scanner": {
         "type": "object",

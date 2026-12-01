@@ -1,0 +1,4 @@
+main conan.lock
+pkg openssl 3.1.0 direct -
+pkg zlib 1.2.13 direct -
+edge openssl@3.1.0 zlib@1.2.13

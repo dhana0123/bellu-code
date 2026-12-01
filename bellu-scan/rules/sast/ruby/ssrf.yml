@@ -1,0 +1,32 @@
+id: code.ruby.ssrf
+title: "Server-side request forgery from request data"
+languages: [ruby]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(Net\\.HTTP\\.(get|get_response|post|post_form|start|get_print|new)|(HTTParty|Faraday|RestClient|Excon|Typhoeus|HTTP)\\.(get|post|put|patch|delete|head|request|new|execute)|URI\\.open|TCPSocket\\.new|open_uri|Curl\\.(get|post|http_get))$/", "arg": 0}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"call": "/^(URI\\.encode_www_form_component|CGI\\.escape|ERB\\.Util\\.url_encode)$/"}
+examples:
+  positive:
+    - "def f(params)\n  u = params[:url]\n  Net::HTTP.get(URI(u))\nend\n"
+    - "def f(params)\n  HTTParty.get(params[:target])\nend\n"
+    - "def f(params)\n  URI.open(request.params[\"u\"])\nend\n"
+  negative:
+    - "def f(params)\n  Net::HTTP.get(URI(\"https://api.example.com/v1\"))\nend\n"
+    - "def f(params)\n  u = params[:url]\n  u = \"https://api.example.com\"\n  HTTParty.get(u)\nend\n"
+    - "def f(params)\n  HTTParty.get(\"https://api.example.com/items/#{params[:id].to_i}\")\nend\n"
+    - "def f(params)\n  Faraday.get(\"https://api.example.com\")\nend\n"

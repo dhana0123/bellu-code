@@ -1,0 +1,38 @@
+id: code.java.ssrf
+title: "Server-side request forgery from request data"
+languages: [java]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"call": "URL", "arg": 0}
+    - {"call": "URI", "arg": 0}
+    - {"call": "URI.create", "arg": 0}
+    - {"call": "HttpGet", "arg": 0}
+    - {"call": "HttpPost", "arg": 0}
+    - {"call": "HttpPut", "arg": 0}
+    - {"call": "HttpDelete", "arg": 0}
+    - {"call": "Socket", "arg": 0}
+    - {"method": "(getForObject|getForEntity|postForObject|postForEntity)", "arg": 0}
+  sanitizers:
+    - {"call": "URLEncoder.encode"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    URL u = new URL(request.getParameter(\"url\"));\n    u.openConnection();\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String t = request.getParameter(\"t\");\n    restTemplate.getForObject(t, String.class);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    HttpGet g = new HttpGet(\"http://\" + request.getParameter(\"h\"));\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    URL u = new URL(\"https://example.com\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    URL u = new URL(\"https://example.com/?q=\" + URLEncoder.encode(request.getParameter(\"q\"), \"UTF-8\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    restTemplate.getForObject(\"https://example.com\", String.class);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String t = request.getParameter(\"t\");\n    t = \"https://example.com\";\n    new URL(t);\n  }\n}\n"
