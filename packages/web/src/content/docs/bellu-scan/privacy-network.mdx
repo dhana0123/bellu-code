@@ -47,3 +47,5 @@ BELLU_SCAN_OFFLINE=1 bellu-scan .
 ## Proxy
 
 `BELLU_SCAN_PROXY_UNIX` sends vulnerability requests through an HTTPS CONNECT tunnel on a Unix socket. TLS still ends at the real host. `bellud` uses this to restrict the scanner to the two destinations above. See [Scan on open and the Scanners page](/docs/bellu-scan/bellud-integration).
+
+Where `bellud` runs the scanner, Linux and macOS enforce this list. Windows does not, and `bellud` records the warning `egress_not_enforced`. The details are on the [Scanners page](/docs/bellu-scan/bellud-integration).

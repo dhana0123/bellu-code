@@ -284,8 +284,10 @@ fn check(case: &Case) -> Result<(), TestCaseError> {
             max_file_size: LIMITS[case.limit],
             max_files,
             max_depth: None,
+            include_globs: Vec::new(),
             include_dirs: case.includes.iter().map(|&i| INCLUDES[i].into()).collect(),
             ignore_globs: case.globs.iter().map(|&g| GLOBS[g].into()).collect(),
+            select: None,
         };
         let out = walk_sorted(tmp.path(), &opts).unwrap();
         let (got, codes) = observed(&out);

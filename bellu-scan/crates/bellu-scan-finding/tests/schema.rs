@@ -158,6 +158,7 @@ fn full_report() -> Report {
             Details::Secret(SecretDetails {
                 redacted: String::new(),
                 verification: None,
+                ..Default::default()
             }),
         ),
         finding(

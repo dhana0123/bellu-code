@@ -36,7 +36,7 @@ vuln:
 | --- | ---- | ------- | ------- |
 | `engines` | list | all seven | Engines to run. |
 | `severity` | name | `info` | Report only findings at or above this severity. |
-| `include` | list of globs | none | Accepted and validated. It does not filter files yet. |
+| `include` | list of globs | none | When set, only files that match one of these globs are scanned. Same glob syntax as the ignore file; `*.rs` matches at any depth and `docs/` matches everything below `docs`. `exclude` and the ignore file still win. It does not re-add files that `.gitignore` or noise directories hide; use `include_dirs` for those. Lockfiles must match too, or `sbom` and `vuln` do not see them. |
 | `exclude` | list of globs | none | Files to skip. Same glob syntax as the ignore file. |
 | `include_dirs` | list | none | Directory names or target-relative paths to scan although they are noise directories (`node_modules`, `vendor`, `target`, `dist`, `build`, `.git`). |
 | `rules.dir` | path | none | Directory of user rules. Relative paths resolve against the file that sets them. `~` is expanded. |
@@ -48,7 +48,7 @@ vuln:
 | `limits.taint_budget` | duration | `5s` | Time budget for taint analysis. On expiry the engine keeps partial results. |
 | `limits.regex_budget` | duration | `1s` | Time per rule and file in the `secrets` engine. |
 | `limits.rego_budget` | duration | `5s` | Time budget for evaluating policies in the `iac` engine. |
-| `cache.dir` | path | `~/.cache/bellu-scan` | Location of the file cache and the advisory cache. |
+| `cache.dir` | path | `~/.cache/bellu-scan` | Location of the file cache, the advisory cache and the record of the last `--incremental` scan of each target. |
 | `vuln.bskg_url` | URL | none | BSKG base URL. |
 | `vuln.bskg_key` | string | none | BSKG key. Prefer `BELLU_SCAN_BSKG_KEY`; never commit a key. |
 | `vuln.cache_ttl` | duration | `24h` | Lifetime of an advisory cache entry. |
@@ -107,7 +107,7 @@ Every bad line is an error with the path and the line, and the run exits with co
 
 ## Suppress a finding
 
-Four things remove a finding from the report. A suppressed finding is not in `findings`, does not count towards `--fail-on`, and is listed in the `suppressed` array of the JSON report with its source and reason.
+Five things remove a finding from the report. A suppressed finding is not in `findings`, does not count towards `--fail-on`, and is listed in the `suppressed` array of the JSON report with its source and reason.
 
 | Source | How |
 | ------ | --- |
@@ -115,6 +115,7 @@ Four things remove a finding from the report. A suppressed finding is not in `fi
 | Ignore file path | `path:` or bare glob entry |
 | Ignore file ID | `id:` entry |
 | Ignore file vulnerability | `vuln:` entry |
+| VEX document | `--vex <file>`, see [the vulnerability engine](/docs/bellu-scan/engines/vuln#vex) |
 
 An inline comment must follow a comment opener (`//`, `#`, `--`, `/*`, `<!--`, `;`) with only spaces between. The rule ID must match exactly. The comment applies to its own line and to the next line.
 

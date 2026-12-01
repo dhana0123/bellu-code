@@ -13,9 +13,9 @@ bellu-scan . --engines ai
 | Area | Files |
 | ---- | ----- |
 | Code | Python, JavaScript and TypeScript (see the [code engine](/docs/bellu-scan/engines/code) for extensions) |
-| Model files | Files by name, and pickle files by content (`.pkl`) |
+| Model files | Files by name, and pickle files by content (a pickle stream, a zip with a pickle member, or either in a zlib or gzip wrapper) |
 | Manifests and environment files | Dependency manifests, `.env` files, Dockerfiles |
-| Agent and MCP configuration | `mcp.json`, `.mcp.json`, `mcp_settings.json`, `.kiro/settings/mcp.json`, `.kiro/agents/*.json`, `.cursor/mcp.json`, `.cursor/cli.json`, `.cursor/hooks.json`, `.vscode/settings.json`, `.claude/settings*.json`, `.gemini/settings.json`, `.codex/config.toml` |
+| Agent and MCP configuration | `mcp.json`, `.mcp.json`, `mcp_settings.json`, `.kiro/settings/mcp.json`, `.kiro/agents/*.json`, `.cursor/mcp.json`, `.cursor/cli.json`, `.cursor/hooks.json`, `.vscode/mcp.json`, `.vscode/settings.json`, `.github/copilot/*.json`, `.copilot/*.json`, `mcp-config.json`, `.claude/settings*.json`, `.claude.json`, `.gemini/settings.json`, `.codex/config.toml`, `.zed/settings.json`, `.amazonq/default.json`, `cline_mcp_settings.json` |
 
 bellu-scan reads these files and runs none of them. Checks do not follow symlinks.
 
@@ -24,7 +24,7 @@ bellu-scan reads these files and runs none of them. Checks do not follow symlink
 Every security finding carries the tag `ai-security`.
 
 - Kind `ai_inventory`, severity `info`, rule `ai.inventory`: the provider and the SDK or model in use.
-- Kind `code`: pattern rules for prompt building and Hugging Face loading.
+- Kind `code`: a taint rule for prompt injection and a pattern rule for Hugging Face loading.
 - Kind `misconfiguration`: model files and agent configuration.
 
 A configuration file that is not valid JSON, JSONC or TOML gives the warning `ai_config_invalid`.
@@ -34,9 +34,10 @@ A configuration file that is not valid JSON, JSONC or TOML gives the warning `ai
 | Rule ID | Severity | Meaning |
 | ------- | -------- | ------- |
 | `ai.hf-unpinned-revision` | `low` | A Hugging Face model or dataset is loaded without a commit hash in `revision`. |
-| `ai.prompt-injection-python` | `medium` | A prompt for a model API is built by concatenation, formatting or an f-string, so embedded text can change the instructions. |
+| `ai.prompt-injection-python` | `medium` | Request data, command-line arguments or a user-text parameter flows into a prompt that is built by concatenation, formatting or an f-string, or into a `system` or `instructions` field, of a model API call. |
 | `ai.prompt-injection-js` | `medium` | The same in JavaScript and TypeScript, with concatenation or a template literal. |
 | `ai.pickle-model-file` | `high` | A model is stored as a pickle file, which can run code when loaded. |
+| `ai.pickle-dangerous-import` | `critical` | The opcodes of a pickle model file import a callable that runs commands, loads code, reaches the network or the file system, or unpickles again. |
 | `ai.agent-config-secret` | `high` | A credential is written in an agent or MCP configuration. |
 | `ai.agent-config-unrestricted-exec` | `high` | An agent or MCP configuration allows unrestricted command execution. |
 | `ai.agent-config-wildcard-permission` | `high` | An agent or MCP configuration grants a tool permission with a wildcard. |
@@ -44,4 +45,29 @@ A configuration file that is not valid JSON, JSONC or TOML gives the warning `ai
 | `ai.agent-config-insecure-remote` | `medium` | An MCP server is reached over an unencrypted connection. |
 | `ai.inventory` | `info` | The inventory finding. |
 
-`ai.hf-unpinned-revision` and the two prompt rules are rule files, listed in the [generated catalogue](/docs/bellu-scan/rules/ai). The other rules run in code and are not in the rule pack, but `--rules` and `--exclude-rules` accept their IDs.
+`ai.hf-unpinned-revision` and the two prompt rules are rule files, listed in the [generated catalogue](/docs/bellu-scan/rules/ai). The other rules run in code and are not in the rule pack, but `--rules` and `--exclude-rules` accept their IDs. Every `ai.*` rule carries the tag `ai-security`.
+
+## Prompt injection
+
+The prompt rules use the same taint analysis as the [code engine](/docs/bellu-scan/engines/code), within one file. Sources are request data (`request.args`, `req.body` and similar), command-line arguments, `input()` and parameters named like user text (`user_input`, `userMessage`, `question`). Sinks are the chat, messages, responses, converse and generate-content calls of the common SDKs. A flow is reported only when the call also builds its text or sets a `system`, `instructions` or `developer` field. A tainted value passed alone as the user message is normal use and is not reported. Findings carry the trace from source to sink. Data that never comes from a listed source is not reported.
+
+## Pickle model files
+
+A pickle file gives `ai.pickle-model-file` (high) whatever it contains. bellu-scan then reads the opcodes without running them, keeps a small stack to resolve `GLOBAL`, `STACK_GLOBAL` and memoised names, and classifies each imported callable:
+
+- dangerous: modules for commands, code loading, network, file system or nested unpickling, and `builtins` names such as `eval` and `exec`. Each gives `ai.pickle-dangerous-import` (critical), and the finding says whether a call opcode used it.
+- expected: the usual layout of a saved model (`collections`, `torch._utils` rebuild functions, numpy reconstruct).
+- unrecognised: everything else. These are counted in the `ai.pickle-model-file` description.
+
+The walk is bounded (opcodes, stack, memo, imports). If it stops early the description says why. "No dangerous import found" does not mean the file is safe; prefer safetensors.
+
+## Agent and MCP configuration
+
+The checks cover Cursor, Claude, Copilot (VS Code and Copilot CLI), Kiro, Windsurf, Cline, Zed, Gemini, Codex and opencode files:
+
+- secrets in `env`, `headers`, `args`, URLs and Kiro `oauth.clientSecret`; `${VAR}`, `${input:id}` and `${env:VAR}` references are not secrets;
+- unrestricted execution: blanket shell permissions, a shell `-c` server command, a download piped into a shell, prompts turned off, `allowedCommands` that match everything, `chat.tools.terminal.autoApprove` with a match-all key, and containers started with `--privileged` or the host root mounted;
+- wildcard permissions: `*` in `allow`, `autoApprove`, `alwaysAllow` or an agent `tools` list, `Write(**)`, `mcp__*`, and trusted servers;
+- servers fetched by `npx`, `uvx`, `docker run` and similar without an exact version, commit or digest, and servers reached over `http` or `ws` on a non-loopback host.
+
+A URL cannot carry a version, so "remote server without a pinned version" means code the launcher fetches.

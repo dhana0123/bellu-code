@@ -48,13 +48,13 @@ examples:
 - `secret_group` is the capture group that holds the secret. A group number that the regex does not have is a load error.
 - `entropy` is bits per character. A match is discarded when it is strictly below the value.
 - Regexes run in linear time. A rule that runs longer than `limits.regex_budget` on one file is stopped, with the warning `regex_timeout`.
-- An optional `allowlist` has `paths`, `stopwords` and `regexes`. It must name at least one check.
+- An optional `allowlist` has `paths`, `stopwords`, `regexes` and `commits`. It must name at least one check. `commits` is a list of commit IDs (7 to 64 hexadecimal digits; a short ID matches every commit whose ID starts with it). With `--git-history`, a finding of the rule from a listed commit is dropped. Without that flag, `commits` has no effect.
 - `requires` makes a composite rule: a list of `{rule, within_lines}` entries. The match counts only when every named secrets rule also matches in the same file, within `within_lines` lines when that key is set. An unknown rule ID stops the run with exit code `2`. In `rules test`, a composite rule is checked on its own regex only.
 - `file_paths` makes a path-only rule: a list of globs, with no `regex`, `keywords`, `secret_group`, `entropy` or `verify`. A text file whose path matches is reported at line 1. Its examples are file paths, one per line.
 
 ## Code rule: pattern
 
-A code rule matches the syntax tree. `languages` is a list from `go`, `java`, `javascript`, `typescript` and `python`. A rule has either a `pattern` or a `taint` block.
+A code rule matches the syntax tree. `languages` is a list from `csharp`, `go`, `java`, `javascript`, `php`, `python`, `ruby` and `typescript`. A rule has either a `pattern` or a `taint` block.
 
 ```yaml
 id: code.python.subprocess-shell-true-example

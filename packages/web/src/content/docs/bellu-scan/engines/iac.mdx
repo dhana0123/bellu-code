@@ -1,6 +1,6 @@
 ---
 title: IaC engine
-description: Misconfigurations in Dockerfiles, Kubernetes manifests, Terraform, Terraform plans and CloudFormation.
+description: Misconfigurations in Dockerfiles, Kubernetes manifests, Helm charts, Kustomize overlays, Terraform, Terraform plans and CloudFormation.
 ---
 The `iac` engine parses infrastructure files into a common document and evaluates Rego policies against it.
 
@@ -18,9 +18,38 @@ bellu-scan . --engines iac
 
 | CloudFormation | `*.yaml`, `*.yml`, `*.json` templates | A top-level `Resources` map. Intrinsic functions (`Ref`, `Fn::Sub`, `Fn::Join`, `Fn::If`, `Fn::FindInMap` and others) are resolved. A value that cannot be resolved, such as `Fn::GetAtt` or a parameter without a default, stays unknown. The `iac.cfn.` rules read `AWS::Service::Resource` types and the template's property names. |
 | Terraform plan | `*.tfplan.json`, or a `.json` file with `terraform_version`, `format_version` and a planned state | The output of `terraform show -json`. Planned resource values get the same shape as HCL resources, so the Terraform rules apply unchanged. Values marked as known only after apply are unknown. Resources that are only deleted and data sources are skipped. |
+| Helm chart | A directory with `Chart.yaml` | Rendered to Kubernetes manifests, then checked with the Kubernetes rules. See [Helm and Kustomize](#helm-and-kustomize). |
+| Kustomize | A directory with `kustomization.yaml`, `kustomization.yml` or `Kustomization` | The overlay is built and the output is checked with the Kubernetes rules. |
 `*.tf.json` files are not read. Binary files are skipped.
 
 A policy that runs longer than `limits.rego_budget` is stopped with the warning `rego_timeout`. A file that does not parse gives the warning `iac_parse_error`.
+
+## Helm and Kustomize
+
+A chart or an overlay is rendered into Kubernetes documents and checked with the Kubernetes rules. Findings point at the template line (or the base file line) that produced the value. When no line is known, they point at the template file, or at the chart or overlay file.
+
+Only an overlay that no other `kustomization.yaml` lists as a resource is built, so a base is not built twice. A file below a `templates/` directory that contains `{{` is not parsed as YAML.
+
+**With the binary.** If `helm` (or `kustomize`) is on `PATH`, `bellu-scan` runs `helm template release-name <chart>` (or `kustomize build <overlay>`):
+
+- It runs directly, not through a shell, in its own process group, with a cleared environment: a private empty `HOME`, no usable `PATH`, a proxy that refuses connections, and no kubeconfig.
+- It is killed with its whole process group after 30 seconds.
+- Only absolute `PATH` entries are searched, so a Target cannot supply the binary.
+- An overlay with a remote base is never built by `kustomize`. A chart dependency that is not in `charts/` makes `helm` fail. Nothing is downloaded.
+
+**Without the binary.** A built-in renderer handles the common constructs:
+
+- Helm: `.Values`, `.Release`, `.Chart`, `.Capabilities.KubeVersion`, `define`, `include`, `template`, `if`, `else if`, `else`, `range`, `with`, variables, and these functions: `quote`, `squote`, `default`, `coalesce`, `ternary`, `required`, `toYaml`, `toJson`, `indent`, `nindent`, `printf`, `trim`, `trimPrefix`, `trimSuffix`, `trunc`, `lower`, `upper`, `title`, `replace`, `contains`, `hasPrefix`, `hasSuffix`, `join`, `splitList`, `list`, `dict`, `merge`, `hasKey`, `index`, `len`, `empty`, `not`, `and`, `or`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `b64enc`, `kindIs`, `kindOf`. Values come from `values.yaml` only. Subcharts in `charts/` are rendered with the parent's values for them.
+- Kustomize: `resources` and `bases` (files and local directories), `patches`, `patchesStrategicMerge`, `patchesJson6902` (add, replace, remove), `images`, `replicas`, `namePrefix`, `nameSuffix`, `namespace`, `commonLabels`, `labels`, `commonAnnotations`.
+
+Anything else is not guessed. The value becomes unknown, and no finding is reported from an unknown value. An `if`, `with` or `range` whose input is unknown is skipped. One `iac_render_limited` warning per template lists what could not be evaluated. Things that are never rendered, each with a warning: remote chart dependencies, remote Kustomize bases, chart archives (`*.tgz`), Kustomize generators, components, `helmCharts` and replacements.
+
+`namePrefix` and `nameSuffix` do not rewrite names that other resources refer to.
+
+| Warning | Meaning |
+| ------- | ------- |
+| `iac_render_limited` | Part of a chart or overlay could not be evaluated or was skipped, and its values are unknown. |
+| `iac_render_error` | Rendering failed or took longer than 30 seconds. The message names the chart or overlay path and the error. The scan continues. |
 
 ## What it reports
 

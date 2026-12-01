@@ -11,7 +11,10 @@ use std::time::{Duration, Instant};
 
 use aho_corasick::AhoCorasick;
 
-use bellu_scan_core::{Budget, Engine, EngineError, Interest, PrepareError, ScanContext, Sink};
+use bellu_scan_core::{
+    Artifact, Budget, Engine, EngineError, EngineOutcome, Interest, PER_FILE_BUDGET, PrepareError,
+    RawFinding, ScanContext, Sink,
+};
 use bellu_scan_finding::{
     DataClassificationDetails, Details, Engine as EngineName, Finding, FingerprintSource,
     LineRange, NewFinding, SecretDetails, Severity, Warning,
@@ -21,6 +24,7 @@ use bellu_scan_walker::{FileInput, FileMeta};
 
 use crate::dataclass::{self, Category};
 use crate::decode::{self, Kind};
+use crate::history::{self, Commit, WARN_HISTORY_INCOMPLETE};
 use crate::matcher::{Candidate, CompiledRule, PathRule, keyword_automaton};
 use crate::weak;
 
@@ -57,16 +61,50 @@ struct Prepared {
     regex_budget: Duration,
 }
 
+/// Warning code when `--git-history` skips a file of a commit that is
+/// larger than the file size limit.
+pub const WARN_HISTORY_FILES_SKIPPED: &str = "history_files_skipped";
+
 /// The Secrets_Engine.
 #[derive(Default)]
 pub struct SecretsEngine {
     prepared: OnceLock<Prepared>,
+    /// `--git-history` (Requirement 9.5).
+    git_history: bool,
+    repo: OnceLock<history::Repo>,
 }
 
 impl SecretsEngine {
     pub fn new() -> Self {
         SecretsEngine::default()
     }
+
+    /// Also scans the lines that each commit reachable from `HEAD` added
+    /// (`--git-history`). `prepare` then fails when the Target is not in a
+    /// git repository.
+    pub fn with_git_history(mut self, on: bool) -> Self {
+        self.git_history = on;
+        self
+    }
+}
+
+/// How one text is scanned: the whole file, or the added lines of a commit.
+#[derive(Clone, Copy)]
+struct Scope {
+    /// Line number of the first line of the text.
+    first_line: u32,
+    /// Run the path-only rules on the file path.
+    path_rules: bool,
+    /// Also run data classification and the empty-password check.
+    extras: bool,
+}
+
+impl Scope {
+    const FILE: Scope = Scope {
+        first_line: 1,
+        path_rules: true,
+        extras: true,
+    };
 }
 
 impl Engine for SecretsEngine {
@@ -147,6 +185,10 @@ impl Engine for SecretsEngine {
             pattern_rule,
             regex_budget: ctx.settings.limits.regex_budget,
         });
+        if self.git_history {
+            let repo = history::Repo::open(&ctx.target_root).map_err(PrepareError::new)?;
+            let _ = self.repo.set(repo);
+        }
         Ok(())
     }
 
@@ -160,16 +202,40 @@ impl Engine for SecretsEngine {
         let Some(p) = self.prepared.get() else {
             return Err(EngineError::new("secrets engine used before prepare"));
         };
+        scan_content(p, file, budget, sink, Scope::FILE);
+        Ok(())
+    }
+
+    fn finish(&self, ctx: &ScanContext, sink: &mut dyn Sink) -> Result<EngineOutcome, EngineError> {
+        let (Some(p), Some(repo)) = (self.prepared.get(), self.repo.get()) else {
+            return Ok(EngineOutcome::ran());
+        };
+        scan_history(p, repo, ctx, sink)?;
+        Ok(EngineOutcome::ran())
+    }
+}
+
+/// Scans one text (a file, or the added lines of a commit) with every rule.
+fn scan_content(
+    p: &Prepared,
+    file: &FileInput,
+    budget: &Budget,
+    sink: &mut dyn Sink,
+    scope: Scope,
+) {
+    {
         let text = String::from_utf8_lossy(&file.content);
         let path = file.meta.path.as_str();
 
-        for rule in &p.path_rules {
-            if rule.matches(path) {
-                emit_path(rule, file, sink);
+        if scope.path_rules {
+            for rule in &p.path_rules {
+                if rule.matches(path) {
+                    emit_path(rule, file, sink);
+                }
             }
         }
 
-        let lines = LineIndex::new(&text);
+        let lines = LineIndex::with_first_line(&text, scope.first_line);
         let kept = scan_text(p, &text, path, budget, file, sink);
         for (idx, c) in &kept {
             let rule = &p.rules[*idx];
@@ -179,11 +245,154 @@ impl Engine for SecretsEngine {
             .iter()
             .map(|(i, c)| (*i, text[c.value_start..c.value_end].to_owned()))
             .collect();
-        scan_decoded(p, &text, &top, &lines, path, budget, file, sink);
+        scan_decoded(p, &text, &top, &lines, budget, file, sink);
         warn_unterminated_keys(&text, &lines, file, sink);
-        emit_empty_passwords(&text, &lines, file, sink);
-        emit_data_classification(&text, &lines, file, sink);
-        Ok(())
+        if scope.extras {
+            emit_empty_passwords(&text, &lines, file, sink);
+            emit_data_classification(&text, &lines, file, sink);
+        }
+    }
+}
+
+/// `--git-history`: scans the lines that each commit added (Requirements
+/// 8.11, 9.5 to 9.7). Each hunk is scanned as its own text with its real
+/// line numbers. Findings carry the commit, author and date; Findings of a
+/// commit that a rule's allowlist names are dropped.
+fn scan_history(
+    p: &Prepared,
+    repo: &history::Repo,
+    ctx: &ScanContext,
+    sink: &mut dyn Sink,
+) -> Result<(), EngineError> {
+    if repo.shallow {
+        sink.warning(Warning::new(
+            WARN_HISTORY_INCOMPLETE,
+            "the repository is a shallow clone; only the available commits were scanned",
+        ));
+    }
+    let limits = &ctx.settings.limits;
+    let globs = bellu_scan_walker::IgnoreGlobs::new(&ctx.settings.exclude)
+        .map_err(|e| EngineError::new(e.to_string()))?;
+    let mut skipped = 0usize;
+    repo.walk(|commit, change| {
+        let Some(file) = history_file(ctx, &globs, &change, limits.file_size, &mut skipped) else {
+            return;
+        };
+        let mut wrapped = CommitSink {
+            inner: &mut *sink,
+            commit,
+            p,
+        };
+        for (i, hunk) in change.hunks.iter().enumerate() {
+            let hunk_file = FileInput {
+                meta: FileMeta {
+                    size: hunk.text.len() as u64,
+                    ..file.meta.clone()
+                },
+                abs_path: file.abs_path.clone(),
+                content: hunk.text.as_slice().into(),
+            };
+            let budget = Budget::new(PER_FILE_BUDGET);
+            let scope = Scope {
+                first_line: hunk.start,
+                path_rules: i == 0,
+                extras: false,
+            };
+            scan_content(p, &hunk_file, &budget, &mut wrapped, scope);
+        }
+    })
+    .map_err(EngineError::new)?;
+    if skipped > 0 {
+        sink.warning(Warning::new(
+            WARN_HISTORY_FILES_SKIPPED,
+            format!(
+                "{skipped} file version(s) in the history were not scanned: binary, minified, excluded, or larger than the file size limit"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// The file entry for a changed file of a commit, or `None` (and a count)
+/// when the Walker would not scan such a file.
+fn history_file(
+    ctx: &ScanContext,
+    globs: &bellu_scan_walker::IgnoreGlobs,
+    change: &history::Change,
+    max_size: u64,
+    skipped: &mut usize,
+) -> Option<FileInput> {
+    use bellu_scan_walker::{GENERATED_DIRS, NOISE_DIRS, VENDORED_DIRS, is_binary, is_minified};
+    let path = bellu_scan_finding::RelPath::parse(&change.path).ok()?;
+    let mut parts: Vec<&str> = change.path.split('/').collect();
+    let name = parts.pop().unwrap_or("");
+    // Directories the Walker prunes stay pruned unless included.
+    let pruned = parts
+        .iter()
+        .any(|d| NOISE_DIRS.contains(d) && !ctx.settings.include_dirs.iter().any(|i| i == d));
+    if pruned || globs.matches_file(&change.path) {
+        return None;
+    }
+    let total: usize = change.hunks.iter().map(|h| h.text.len()).sum();
+    let content: Vec<u8> = change
+        .hunks
+        .iter()
+        .flat_map(|h| h.text.iter().copied())
+        .collect();
+    if total as u64 > max_size || is_binary(&content) || is_minified(&content) {
+        *skipped += 1;
+        return None;
+    }
+    Some(FileInput {
+        meta: FileMeta {
+            path,
+            size: total as u64,
+            binary: false,
+            minified: false,
+            vendored: parts.iter().any(|d| VENDORED_DIRS.contains(d)),
+            generated: parts.iter().any(|d| GENERATED_DIRS.contains(d)) || name.contains(".min."),
+        },
+        abs_path: ctx.target_root.join(&change.path),
+        content: Vec::new().into(),
+    })
+}
+
+/// Adds the commit to each secret Finding and drops the Findings that a
+/// rule's commit allowlist names.
+struct CommitSink<'a> {
+    inner: &'a mut dyn Sink,
+    commit: &'a Commit,
+    p: &'a Prepared,
+}
+
+impl Sink for CommitSink<'_> {
+    fn finding(&mut self, mut f: RawFinding) {
+        let id = f.finding.rule_id();
+        let allowed = self
+            .p
+            .rules
+            .iter()
+            .any(|r| r.id == id && r.commit_allowed(&self.commit.id))
+            || self
+                .p
+                .path_rules
+                .iter()
+                .any(|r| r.id == id && r.commit_allowed(&self.commit.id));
+        if allowed {
+            return;
+        }
+        let c = self.commit;
+        f.finding
+            .set_commit(c.id.clone(), c.author.clone(), c.date.clone());
+        self.inner.finding(f);
+    }
+
+    fn warning(&mut self, w: Warning) {
+        self.inner.warning(w);
+    }
+
+    fn artifact(&mut self, a: Artifact) {
+        self.inner.artifact(a);
     }
 }
 
@@ -265,11 +474,11 @@ fn scan_decoded(
     text: &str,
     top: &[(usize, String)],
     lines: &LineIndex,
-    path: &str,
     budget: &Budget,
     file: &FileInput,
     sink: &mut dyn Sink,
 ) {
+    let path = file.meta.path.as_str();
     // A decoded text queued for scanning.
     struct Item {
         text: String,
@@ -384,6 +593,7 @@ fn emit_decoded(
         details: Details::Secret(SecretDetails {
             redacted: String::new(),
             verification: None,
+            ..Default::default()
         }),
     };
     if let Ok(f) = Finding::new(finding) {
@@ -411,6 +621,7 @@ fn emit_path(rule: &PathRule, file: &FileInput, sink: &mut dyn Sink) {
         details: Details::Secret(SecretDetails {
             redacted: String::new(),
             verification: None,
+            ..Default::default()
         }),
     };
     if let Ok(f) = Finding::new(finding) {
@@ -482,6 +693,7 @@ fn emit(
         details: Details::Secret(SecretDetails {
             redacted: String::new(),
             verification: None,
+            ..Default::default()
         }),
     };
     if let Ok(f) = Finding::new(finding) {
@@ -513,24 +725,36 @@ fn evidence_for(text: &str, lines: &LineIndex, line: u32, c: &Candidate) -> Stri
 /// Byte offsets of line starts, for offset to line number lookups.
 pub(crate) struct LineIndex {
     starts: Vec<usize>,
+    /// Line number of the first line.
+    first: u32,
 }
 
 impl LineIndex {
     pub(crate) fn new(text: &str) -> Self {
-        let mut starts = vec![0];
-        starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
-        LineIndex { starts }
+        Self::with_first_line(text, 1)
     }
 
-    /// 1-based line of a byte offset.
+    /// An index for a text that starts at line `first` of its file.
+    pub(crate) fn with_first_line(text: &str, first: u32) -> Self {
+        let mut starts = vec![0];
+        starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
+        LineIndex {
+            starts,
+            first: first.max(1),
+        }
+    }
+
+    /// Line of a byte offset, 1-based in the file.
     pub(crate) fn line_of(&self, offset: usize) -> u32 {
         let n = self.starts.partition_point(|&s| s <= offset);
-        u32::try_from(n.max(1)).unwrap_or(u32::MAX)
+        u32::try_from(n.max(1))
+            .unwrap_or(u32::MAX)
+            .saturating_add(self.first - 1)
     }
 
     /// Byte range of a line without its line break.
     fn span(&self, line: u32, len: usize) -> (usize, usize) {
-        let i = (line as usize).saturating_sub(1);
+        let i = (line.saturating_sub(self.first) as usize).min(self.starts.len());
         let start = self.starts.get(i).copied().unwrap_or(len);
         let end = self
             .starts
@@ -604,6 +828,7 @@ fn emit_empty_passwords(text: &str, lines: &LineIndex, file: &FileInput, sink: &
             details: Details::Secret(SecretDetails {
                 redacted: String::new(),
                 verification: None,
+                ..Default::default()
             }),
         };
         if let Ok(f) = Finding::new(finding) {

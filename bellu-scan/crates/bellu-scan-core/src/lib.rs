@@ -10,16 +10,19 @@ mod engine;
 mod exit;
 mod orchestrator;
 mod plan;
+mod vex;
 
 pub use args::{SELECTABLE_ENGINES, UsageError, parse_engines, parse_severity, parse_threads};
 /// The Engine names of the Finding_Format, as used by `--engines`.
 pub use bellu_scan_finding::Engine as EngineName;
+pub use bellu_scan_walker::GitMode;
 pub use engine::{
     Artifact, ArtifactStore, Budget, BufferSink, Engine, EngineError, EngineOutcome, Interest,
     NetPolicy, PrepareError, RawFinding, ScanContext, Sink,
 };
 pub use exit::{ExitCode, exit_code};
 pub use orchestrator::{
-    Orchestrator, PER_FILE_BUDGET, ScanError, ScanOutcome, ScanRequest, StreamSink,
-    WARN_BASELINE_SUPPRESSED, WARN_ENGINE_ERROR, WARN_FILE_TIMEOUT, WARN_PARSER_PANIC,
+    IncrementalStats, Orchestrator, PER_FILE_BUDGET, ScanError, ScanOutcome, ScanRequest,
+    StreamSink, WARN_BASELINE_SUPPRESSED, WARN_ENGINE_ERROR, WARN_FILE_TIMEOUT, WARN_PARSER_PANIC,
 };
+pub use vex::{TAG_VEX_UNDER_INVESTIGATION, VexSource, VexVerdict, apply_vex};

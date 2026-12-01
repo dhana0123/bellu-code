@@ -1,0 +1,8 @@
+version: 2.1
+jobs:
+  build:
+    docker:
+      - image: cimg/base:2024.01
+    steps:
+      - run:
+          command: echo "$CIRCLE_BRANCH"

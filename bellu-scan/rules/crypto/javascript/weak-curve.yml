@@ -1,0 +1,20 @@
+id: crypto.javascript.weak-curve
+title: Elliptic curve with less than 112 bits of security
+languages: [javascript, typescript]
+message: The curve $CURVE has less than 112 bits of security. Curves of fewer than 224 bits are too small.
+severity: high
+cwe: [CWE-326]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use prime256v1 (P-256) or a stronger curve, or x25519 for key agreement.
+# The pattern selects `createECDH`. The crypto Engine keeps a match only when
+# the curve name literal is one of the small named curves.
+pattern:
+  call: { callee: "crypto.createECDH", args: { positional: ["$CURVE"] } }
+examples:
+  positive:
+    - "const crypto = require('crypto');\ncrypto.createECDH('secp160r1');\n"
+  negative:
+    - "const crypto = require('crypto');\ncrypto.createHash('sha256');\n"

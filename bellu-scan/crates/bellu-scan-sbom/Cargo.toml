@@ -19,5 +19,6 @@ toml.workspace = true
 miniz_oxide.workspace = true
 [dev-dependencies]
 bellu-scan-config.workspace = true
+bellu-scan-output.workspace = true
 bellu-scan-rules.workspace = true
 proptest = { workspace = true }

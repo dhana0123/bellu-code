@@ -1,4 +1,4 @@
-//! Semantic-version-like ordering shared by npm, Cargo, Go, NuGet, Packagist, Pub and Hex.
+//! Semantic-version-like ordering shared by npm, Cargo, Go, NuGet, Pub and Hex.
 
 use std::cmp::Ordering;
 
@@ -11,6 +11,9 @@ pub(crate) struct Options {
     pub(crate) max_parts: usize,
     /// Compare prerelease labels without regard to case.
     pub(crate) fold_case: bool,
+    /// Order by build metadata after the prerelease (Pub: `1.0.0 <
+    /// 1.0.0+1 < 1.0.0+2`). Off, build metadata is dropped (semver 2.0).
+    pub(crate) order_build: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -20,18 +23,39 @@ enum PreId {
     Alpha(String),
 }
 
-/// A parsed semver-like version. Build metadata is dropped at parse time.
+/// A parsed semver-like version. Build metadata is dropped at parse time
+/// unless [`Options::order_build`] is set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Semver {
     core: Vec<Num>,
     pre: Vec<PreId>,
+    /// `None` without build metadata.
+    build: Option<Vec<PreId>>,
+}
+
+fn identifiers(text: &str, fold_case: bool, what: &str) -> Result<Vec<PreId>, String> {
+    let mut out = Vec::new();
+    for id in text.split('.') {
+        if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+            return Err(format!("invalid {what} identifier"));
+        }
+        out.push(match Num::parse(id) {
+            Some(n) => PreId::Num(n),
+            None if fold_case => PreId::Alpha(id.to_ascii_lowercase()),
+            None => PreId::Alpha(id.to_string()),
+        });
+    }
+    Ok(out)
 }
 
 impl Semver {
     pub(crate) fn parse(input: &str, opts: Options) -> Result<Semver, String> {
         let s = input.trim();
         let s = s.strip_prefix(['v', 'V', '=']).unwrap_or(s);
-        let s = s.split_once('+').map_or(s, |(head, _)| head);
+        let (s, build_text) = match s.split_once('+') {
+            Some((head, tail)) => (head, Some(tail)),
+            None => (s, None),
+        };
         let (core_text, pre_text) = match s.split_once('-') {
             Some((c, p)) => (c, Some(p)),
             None => (s, None),
@@ -43,20 +67,15 @@ impl Semver {
         if core.len() > opts.max_parts {
             return Err(format!("more than {} numeric parts", opts.max_parts));
         }
-        let mut pre = Vec::new();
-        if let Some(p) = pre_text {
-            for id in p.split('.') {
-                if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
-                    return Err("invalid prerelease identifier".to_string());
-                }
-                pre.push(match Num::parse(id) {
-                    Some(n) => PreId::Num(n),
-                    None if opts.fold_case => PreId::Alpha(id.to_ascii_lowercase()),
-                    None => PreId::Alpha(id.to_string()),
-                });
-            }
-        }
-        Ok(Semver { core, pre })
+        let pre = match pre_text {
+            Some(p) => identifiers(p, opts.fold_case, "prerelease")?,
+            None => Vec::new(),
+        };
+        let build = match build_text {
+            Some(b) if opts.order_build => Some(identifiers(b, false, "build")?),
+            _ => None,
+        };
+        Ok(Semver { core, pre, build })
     }
 }
 
@@ -72,13 +91,15 @@ impl Ord for Semver {
                 o => return o,
             }
         }
-        match (self.pre.is_empty(), other.pre.is_empty()) {
+        let pre = match (self.pre.is_empty(), other.pre.is_empty()) {
             (true, true) => Ordering::Equal,
             (true, false) => Ordering::Greater,
             (false, true) => Ordering::Less,
             // Vec ordering is lexicographic and a shorter prefix sorts first.
             (false, false) => self.pre.cmp(&other.pre),
-        }
+        };
+        // `None < Some`: a version without build metadata sorts first.
+        pre.then_with(|| self.build.cmp(&other.build))
     }
 }
 

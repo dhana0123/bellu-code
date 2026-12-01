@@ -185,7 +185,8 @@ fn details() -> impl Strategy<Value = Details> {
         ]))
         .prop_map(|verification| Details::Secret(SecretDetails {
             redacted: String::new(),
-            verification
+            verification,
+            ..Default::default()
         })),
         misconfig().prop_map(Details::Posture),
         text().prop_map(
@@ -627,10 +628,10 @@ proptest! {
                 tags: vec![],
                 engines: vec![Engine::Secrets],
                 resolution: None,
-                details: Details::Secret(SecretDetails { redacted: String::new(), verification: None }),
+                details: Details::Secret(SecretDetails { redacted: String::new(), verification: None, ..Default::default() }),
             })
             .unwrap();
-            prop_assert_eq!(f.details(), &Details::Secret(SecretDetails { redacted: r.clone(), verification: None }));
+            prop_assert_eq!(f.details(), &Details::Secret(SecretDetails { redacted: r.clone(), verification: None, ..Default::default() }));
             let want = truncate_evidence(&redact_in(&raw, &v)).into_owned();
             prop_assert_eq!(f.evidence(), want.as_str());
         }

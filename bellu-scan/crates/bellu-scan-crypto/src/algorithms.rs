@@ -5,6 +5,7 @@
 //!
 //! One table (`ALGORITHMS`) feeds the inventory evidence and the certificate
 //! key names, so a name is spelled in one place.
+use bellu_scan_finding::{AlgorithmInfo, algorithm_info};
 use regex::Regex;
 /// Role of an algorithm, for the inventory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,17 +15,28 @@ pub enum Family {
     StreamCipher,
     PublicKey,
 }
-/// One row of the algorithm table.
+/// One row of the source-call table: how a callee is recognized. What is
+/// known about the algorithm itself (primitive, OID, quantum status,
+/// standard) lives in `bellu_scan_finding::CRYPTO_ALGORITHMS`, so the
+/// inventory and the CBOM spell it once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Algorithm {
     /// Canonical name used in evidence.
     pub name: &'static str,
     pub family: Family,
-    /// Broken by a quantum computer (Shor); the inventory lists these.
-    pub quantum_vulnerable: bool,
     /// Lower-case fragments of a callee name that identify it. The first row
     /// whose fragment occurs wins, so order matters (`ecdh` before `ec`).
     callee_fragments: &'static [&'static str],
+}
+impl Algorithm {
+    /// Broken by a quantum computer (Shor's algorithm).
+    pub fn quantum_vulnerable(&self) -> bool {
+        self.info().is_some_and(|i| i.quantum_vulnerable)
+    }
+    /// The shared table row of this algorithm.
+    pub fn info(&self) -> Option<&'static AlgorithmInfo> {
+        algorithm_info(self.name)
+    }
 }
 /// Public-key rows come first and in lookup order.
 pub const ALGORITHMS: &[Algorithm] = &[
@@ -39,36 +51,22 @@ pub const ALGORITHMS: &[Algorithm] = &[
         "DH",
         &["diffiehellman", "dhparam", "dh.", "'dh'", "\"dh\"", "dh_"],
     ),
-    Algorithm {
-        name: "MD5",
-        family: Family::Hash,
-        quantum_vulnerable: false,
-        callee_fragments: &[],
-    },
-    Algorithm {
-        name: "SHA-1",
-        family: Family::Hash,
-        quantum_vulnerable: false,
-        callee_fragments: &[],
-    },
-    Algorithm {
-        name: "DES",
-        family: Family::BlockCipher,
-        quantum_vulnerable: false,
-        callee_fragments: &[],
-    },
-    Algorithm {
-        name: "RC4",
-        family: Family::StreamCipher,
-        quantum_vulnerable: false,
-        callee_fragments: &[],
-    },
+    weak("MD5", Family::Hash),
+    weak("SHA-1", Family::Hash),
+    weak("DES", Family::BlockCipher),
+    weak("RC4", Family::StreamCipher),
 ];
+const fn weak(name: &'static str, family: Family) -> Algorithm {
+    Algorithm {
+        name,
+        family,
+        callee_fragments: &[],
+    }
+}
 const fn pk(name: &'static str, frags: &'static [&'static str]) -> Algorithm {
     Algorithm {
         name,
         family: Family::PublicKey,
-        quantum_vulnerable: true,
         callee_fragments: frags,
     }
 }

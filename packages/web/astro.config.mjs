@@ -296,6 +296,7 @@ export default defineConfig({
           items: [
             "bellu-scan/overview",
             "bellu-scan/install",
+            "bellu-scan/pre-commit",
             "bellu-scan/cli",
             "bellu-scan/configuration",
             "bellu-scan/output-formats",

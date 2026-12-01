@@ -68,6 +68,8 @@ fn php_call_shapes() {
     assert_eq!(path(l, "<?php include $a;", 0), "include");
     assert_eq!(path(l, "<?php print($a);", 0), "print");
     assert_eq!(calls(l, "<?php $f($a);")[0].0, None);
+    let c = &calls(l, "<?php $x = `ls $a`;")[0];
+    assert_eq!((c.0.as_deref(), c.1), (Some("shell_exec"), 1));
 }
 
 #[test]

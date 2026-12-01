@@ -8,12 +8,12 @@ Each item is documented in the release that ships it. Items below Milestone 1 ar
 
 | Area | Content |
 | ---- | ------- |
-| CLI and output | `scan`, `rules test` and `meta`. Table, JSON, SARIF and CycloneDX output. Exit codes `0` to `3`. |
+| CLI and output | `scan`, `rules test` and `meta`. Table, JSON, SARIF, CycloneDX (JSON and XML) and SPDX (JSON and tag-value) output. Exit codes `0` to `3`. |
 | Configuration | `.bellu-scan.yml`, the ignore file, inline suppressions, user configuration file |
 | Engines | `secrets`, `sbom`, `vuln`, `iac`, `code`, `crypto`, `ai` |
 | Vulnerability data | BSKG, OSV fallback, advisory cache, offline mode |
 | Rules | Bellu YAML and Rego rule formats, `rules test`, 768 built-in rules |
-| Baseline and stream | `--baseline`, `--write-baseline`, `--stream` |
+| Baseline, stream and diff | `--baseline`, `--write-baseline`, `--stream`, `--diff <ref>`, `--staged`, `--incremental` |
 | `bellud` | Sandboxed runs, scan on project open, the Scanners page (in progress) |
 | Documentation | This section. Generated CLI and rule catalogue pages are being added |
 
@@ -21,13 +21,12 @@ Each item is documented in the release that ships it. Items below Milestone 1 ar
 
 | Area | Content |
 | ---- | ------- |
-| CLI and output | CycloneDX XML, SPDX and CBOM output |
-| Diff | `--diff <ref>`, `--staged`, `--incremental` |
-| Secrets | `--git-history`, `--verify-secrets` live checks |
+| CLI and output | CBOM output |
+| Secrets | `--verify-secrets` live checks (`--git-history` is available) |
 | SBOM | More ecosystems, GitHub Actions and Terraform providers, AI models, import of an existing SBOM with `--sbom` |
-| Vulnerabilities | EPSS, VEX (`--vex`), malicious package, deprecated and end-of-life flags, Composer, Dart and Hex comparers |
+| Vulnerabilities | EPSS, Composer, Dart and Hex comparers |
 | Licenses | A license engine with allow and deny policy |
-| Code | More languages, cross-file taint, framework models, more bug classes, a generic mode |
+| Code | More languages (PHP, Ruby and C# are available; Kotlin, Rust, C and C++ are planned), cross-file taint, framework models, more bug classes, a generic mode |
 | IaC | Helm, Kustomize and CI pipeline files, compliance mapping with `--compliance` |
 | Crypto and AI | Post-quantum inventory, certificate checks, more AI security rules |
 | `bellud` | Version, data source and unresolved package counts on the Scanners page, removal of scan roots |

@@ -18,3 +18,6 @@ func KillGroup(cmd *exec.Cmd) {
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
 }
+
+// Attach is a no-op here: Setpgid already groups the child.
+func Attach(*exec.Cmd) error { return nil }

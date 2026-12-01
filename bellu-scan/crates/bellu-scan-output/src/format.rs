@@ -1,22 +1,29 @@
 use std::fmt;
 use std::str::FromStr;
 
-/// An output format selectable with `--format`. Only the Must formats exist
-/// here; `cyclonedx-xml`, `spdx-*` and `cbom` are later tasks.
+/// An output format selectable with `--format`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Format {
     Json,
     Sarif,
     Table,
     Cyclonedx,
+    CyclonedxXml,
+    SpdxJson,
+    SpdxTv,
+    Cbom,
 }
 
 impl Format {
-    pub const ALL: [Format; 4] = [
+    pub const ALL: [Format; 8] = [
         Format::Json,
         Format::Sarif,
         Format::Table,
         Format::Cyclonedx,
+        Format::CyclonedxXml,
+        Format::SpdxJson,
+        Format::SpdxTv,
+        Format::Cbom,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -25,6 +32,10 @@ impl Format {
             Format::Sarif => "sarif",
             Format::Table => "table",
             Format::Cyclonedx => "cyclonedx",
+            Format::CyclonedxXml => "cyclonedx-xml",
+            Format::SpdxJson => "spdx-json",
+            Format::SpdxTv => "spdx-tv",
+            Format::Cbom => "cbom",
         }
     }
 }
@@ -43,7 +54,7 @@ impl fmt::Display for UnknownFormat {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "unknown format `{}` (expected json, sarif, table or cyclonedx)",
+            "unknown format `{}` (expected json, sarif, table, cyclonedx, cyclonedx-xml, spdx-json, spdx-tv or cbom)",
             self.0
         )
     }

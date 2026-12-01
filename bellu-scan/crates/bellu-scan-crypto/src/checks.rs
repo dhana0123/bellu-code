@@ -1,17 +1,19 @@
 //! Findings for certificate and key files: expired certificate, weak
 //! signature, short RSA key and the public-key inventory (Req 29.6 to 29.11).
 use crate::material::{
-    Asset, AssetKind, KeyAlg, Parsed, date_string, days_from_civil, parse_material,
+    Asset, AssetKind, KeyAlg, MIN_CURVE_FIELD_BITS, Parsed, curve_info, date_string,
+    datetime_string, days_from_civil, parse_material,
 };
-use bellu_scan_core::{ScanContext, Sink};
+use bellu_scan_core::{Artifact, ScanContext, Sink};
 use bellu_scan_finding::{
-    CodeDetails, Details, Engine as EngineName, Finding, FingerprintSource, LineRange, NewFinding,
-    RelPath, Severity, Warning,
+    CodeDetails, CryptoAsset, CryptoAssetKind, CryptoOccurrence, Details, Engine as EngineName,
+    Finding, FingerprintSource, LineRange, NewFinding, RelPath, Severity, Warning,
 };
 pub const RULE_EXPIRED: &str = "crypto.x509.expired-certificate";
 pub const RULE_WEAK_SIGNATURE: &str = "crypto.x509.weak-signature";
 pub const RULE_SMALL_KEY: &str = "crypto.x509.rsa-small-key";
 pub const RULE_INVENTORY: &str = "crypto.x509.inventory";
+pub const RULE_WEAK_CURVE: &str = "crypto.x509.weak-curve";
 /// Warning code for a certificate or key file that cannot be parsed.
 pub const WARN_PARSE_FAILED: &str = "crypto_parse_failed";
 /// Environment variable that replaces the clock, for tests: Unix seconds,
@@ -70,7 +72,7 @@ pub fn run_clock() -> Result<i64, String> {
         .and_then(|d| i64::try_from(d.as_secs()).ok())
         .unwrap_or(0))
 }
-/// Metadata of the four `crypto.x509.*` checks, which have no rule file, for
+/// Metadata of the five `crypto.x509.*` checks, which have no rule file, for
 /// `RulePack::register_checks` so `--rules` and `--exclude-rules` accept them.
 pub fn builtin_checks() -> Vec<bellu_scan_rules::RuleMeta> {
     let meta = |id: &str, title: &str, severity: Severity, cwe: &str| bellu_scan_rules::RuleMeta {
@@ -108,6 +110,12 @@ pub fn builtin_checks() -> Vec<bellu_scan_rules::RuleMeta> {
             "CWE-326",
         ),
         meta(
+            RULE_WEAK_CURVE,
+            "Elliptic curve with less than 112 bits of security",
+            Severity::High,
+            "CWE-326",
+        ),
+        meta(
             RULE_INVENTORY,
             "Quantum-vulnerable public-key algorithm in use",
             Severity::Info,
@@ -137,7 +145,35 @@ pub fn scan_material(ctx: &ScanContext, rel: &RelPath, now: i64, sink: &mut dyn 
             for (i, a) in assets.iter().enumerate() {
                 findings_for(ctx, rel, i, a, now, sink);
             }
+            sink.artifact(Artifact::CryptoAssets(
+                assets.iter().map(|a| crypto_asset(rel, a)).collect(),
+            ));
         }
+    }
+}
+/// The Report entry of one parsed asset (input of the CBOM).
+fn crypto_asset(rel: &RelPath, a: &Asset) -> CryptoAsset {
+    CryptoAsset {
+        kind: match a.kind {
+            AssetKind::Certificate => CryptoAssetKind::Certificate,
+            AssetKind::PublicKey => CryptoAssetKind::PublicKey,
+            AssetKind::PrivateKey => CryptoAssetKind::PrivateKey,
+        },
+        format: a.format,
+        algorithm: a.alg.name().to_owned(),
+        oid: a.oid.clone(),
+        key_bits: a.bits,
+        curve: a.curve.map(str::to_owned),
+        signature_algorithm: a.signature.as_ref().and_then(|(_, n)| n.map(str::to_owned)),
+        signature_oid: a.signature.as_ref().map(|(o, _)| o.clone()),
+        not_after: a.not_after.map(datetime_string),
+        key_digest: a.key_digest.clone(),
+        quantum_vulnerable: bellu_scan_finding::algorithm_info(a.alg.name())
+            .is_none_or(|i| i.quantum_vulnerable),
+        occurrences: vec![CryptoOccurrence {
+            file: rel.clone(),
+            line: a.line,
+        }],
     }
 }
 fn what(a: &Asset) -> String {
@@ -266,6 +302,29 @@ fn findings_for(
             "RSA key shorter than 2048 bits",
             format!(
                 "The RSA key has {bits} bits. Keys shorter than 2048 bits can be factored with moderate resources."
+            ),
+            Severity::High,
+            desc.clone(),
+            "CWE-326",
+            false,
+        );
+    }
+    if ctx.check_enabled(RULE_WEAK_CURVE)
+        && let Some(name) = a.curve
+        && let Some(c) = curve_info(name)
+        && c.field_bits < MIN_CURVE_FIELD_BITS
+    {
+        push(
+            sink,
+            rel,
+            idx,
+            a,
+            RULE_WEAK_CURVE,
+            "Elliptic curve with less than 112 bits of security",
+            format!(
+                "The key uses {name}, a {}-bit curve with about {} bits of security. NIST SP 800-57 allows 112 bits at the least; use P-256 or stronger.",
+                c.field_bits,
+                c.field_bits / 2
             ),
             Severity::High,
             desc.clone(),

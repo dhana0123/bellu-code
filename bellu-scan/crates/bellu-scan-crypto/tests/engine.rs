@@ -346,6 +346,59 @@ fn interest_and_languages() {
     // Python rules do not fire on JavaScript.
     assert!(ids("a.js", "hashlib.md5(x)\n").is_empty());
 }
+#[test]
+fn weak_curves_in_source_are_high_and_strong_curves_are_not() {
+    let py = |c: &str| {
+        scan(
+            "a.py",
+            &format!(
+                "from cryptography.hazmat.primitives.asymmetric import ec\nk = ec.generate_private_key(ec.{c}())\n"
+            ),
+        )
+    };
+    assert!(
+        py("SECP192R1")
+            .iter()
+            .any(|(id, s)| id == "crypto.python.weak-curve" && *s == Severity::High)
+    );
+    assert!(
+        !py("SECP256R1")
+            .iter()
+            .any(|(id, _)| id.ends_with("weak-curve"))
+    );
+    let j = |c: &str| {
+        ids(
+            "A.java",
+            &java(&format!("Object o = new ECGenParameterSpec(\"{c}\");")),
+        )
+    };
+    for weak in [
+        "secp160r1",
+        "secp192r1",
+        "prime192v1",
+        "sect163k1",
+        "brainpoolP192r1",
+    ] {
+        assert!(
+            j(weak).contains(&"crypto.java.weak-curve".to_owned()),
+            "{weak}"
+        );
+    }
+    for ok in ["secp256r1", "secp224r1", "secp384r1", "brainpoolP256r1"] {
+        assert!(
+            !j(ok).contains(&"crypto.java.weak-curve".to_owned()),
+            "{ok}"
+        );
+    }
+    let js = |c: &str| {
+        ids(
+            "a.js",
+            &format!("const crypto = require('crypto');\ncrypto.createECDH('{c}');\n"),
+        )
+    };
+    assert!(js("secp160k1").contains(&"crypto.javascript.weak-curve".to_owned()));
+    assert!(!js("prime256v1").contains(&"crypto.javascript.weak-curve".to_owned()));
+}
 // ---- certificates and keys ----
 fn der(tag: u8, content: &[u8]) -> Vec<u8> {
     let mut out = vec![tag];
@@ -807,6 +860,197 @@ fn symlinked_candidates_are_not_followed() {
     let mut sink = BufferSink::default();
     e.finish(&ctx, &mut sink).unwrap();
     assert!(sink.findings.is_empty() && sink.warnings.is_empty());
+}
+const X509_CURVE: &str = "crypto.x509.weak-curve";
+fn ec_spki(curve_oid: &str) -> Vec<u8> {
+    der(
+        0x30,
+        &[
+            der(0x30, &[oid("1.2.840.10045.2.1"), oid(curve_oid)].concat()),
+            der(0x03, &[0, 4, 1, 2, 3]),
+        ]
+        .concat(),
+    )
+}
+#[test]
+fn curves_below_112_bits_of_security_are_high_and_others_are_not() {
+    let now = at(2020, 6, 1);
+    let weak = [
+        ("a.der", "1.3.132.0.8"),          // secp160r1
+        ("b.der", "1.2.840.10045.3.1.1"),  // P-192
+        ("c.der", "1.3.36.3.3.2.8.1.1.3"), // brainpoolP192r1
+    ];
+    let strong = [
+        ("d.der", "1.3.132.0.33"),        // P-224
+        ("e.der", "1.2.840.10045.3.1.7"), // P-256
+        ("f.der", "1.3.132.0.10"),        // secp256k1
+        ("g.der", "1.3.132.0.35"),        // P-521
+    ];
+    let files: Vec<(&str, Vec<u8>)> = weak
+        .iter()
+        .chain(strong.iter())
+        .map(|(n, o)| (*n, ec_spki(o)))
+        .collect();
+    let refs: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (*n, b.as_slice())).collect();
+    let r = material(now, &refs);
+    for (n, _) in weak {
+        assert_eq!(rules(&r, n), [X509_INV, X509_CURVE], "{n}");
+    }
+    for (n, _) in strong {
+        assert_eq!(rules(&r, n), [X509_INV], "{n}");
+    }
+    assert!(
+        r.0.iter()
+            .any(|(_, id, s)| id == X509_CURVE && *s == Severity::High)
+    );
+    // The same weak curve inside a certificate is found too.
+    let c = cert(SHA256_RSA, "300101000000Z", &ec_spki("1.3.132.0.8"));
+    let r = material(now, &[("w.crt", &c)]);
+    assert_eq!(rules(&r, "w.crt"), [X509_INV, X509_CURVE]);
+}
+fn collect_assets(now: i64, files: &[(&str, &[u8])]) -> Vec<bellu_scan_finding::CryptoAsset> {
+    let dir = temp_dir();
+    for (name, bytes) in files {
+        fs::write(dir.join(name), bytes).unwrap();
+    }
+    let ctx = context(dir);
+    let e = CryptoEngine::with_now(now);
+    e.prepare(&ctx).unwrap();
+    for (name, bytes) in files {
+        e.wants(&meta(name, bytes.len()));
+    }
+    let mut sink = BufferSink::default();
+    e.finish(&ctx, &mut sink).unwrap();
+    let store = ArtifactStore::default();
+    for a in sink.artifacts {
+        store.add(a);
+    }
+    bellu_scan_finding::merge_crypto_assets(store.crypto_assets())
+}
+#[test]
+fn certificates_and_keys_become_assets_with_a_shared_key_identity() {
+    use bellu_scan_finding::{CryptoAssetKind, CryptoFormat};
+    let now = at(2020, 6, 1);
+    let spki = spki_rsa(2048);
+    let c = cert(SHA256_RSA, "300101000000Z", &spki);
+    let pub_pem = pem("PUBLIC KEY", &spki);
+    let other = pem("PUBLIC KEY", &spki_rsa(3072));
+    let assets = collect_assets(
+        now,
+        &[
+            ("c.crt", &c),
+            ("k.pub", pub_pem.as_bytes()),
+            ("o.pem", other.as_bytes()),
+        ],
+    );
+    assert_eq!(assets.len(), 3, "{assets:#?}");
+    let cert_asset = assets
+        .iter()
+        .find(|a| a.kind == CryptoAssetKind::Certificate)
+        .unwrap();
+    assert_eq!(cert_asset.format, CryptoFormat::Der);
+    assert_eq!(cert_asset.algorithm, "RSA");
+    assert_eq!(cert_asset.key_bits, Some(2048));
+    assert_eq!(cert_asset.oid.as_deref(), Some(RSA_OID));
+    assert_eq!(
+        cert_asset.signature_algorithm.as_deref(),
+        Some("sha256WithRSAEncryption")
+    );
+    assert_eq!(cert_asset.signature_oid.as_deref(), Some(SHA256_RSA));
+    assert_eq!(
+        cert_asset.not_after.as_deref(),
+        Some("2030-01-01T00:00:00Z")
+    );
+    assert!(cert_asset.quantum_vulnerable);
+    // The certificate's key and the PUBLIC KEY block of the same key share a digest.
+    let key = assets
+        .iter()
+        .find(|a| a.kind == CryptoAssetKind::PublicKey && a.key_bits == Some(2048))
+        .unwrap();
+    assert_eq!(key.key_digest, cert_asset.key_digest);
+    assert!(key.key_digest.as_deref().is_some_and(|d| d.len() == 64));
+    // Nothing of a subject, issuer or serial number is in the asset.
+    let text = serde_json::to_string(&assets).unwrap();
+    assert!(!text.contains("subject") && !text.contains("issuer") && !text.contains("serial"));
+}
+#[test]
+fn private_keys_have_no_digest_and_never_merge() {
+    use bellu_scan_finding::CryptoAssetKind;
+    let body = |bits| {
+        der(
+            0x30,
+            &[der(0x02, &[0]), int_bytes(bits), der(0x02, &[1, 0, 1])].concat(),
+        )
+    };
+    let a = pem("RSA PRIVATE KEY", &body(2048));
+    let assets = collect_assets(
+        at(2020, 1, 1),
+        &[("a.key", a.as_bytes()), ("b.key", a.as_bytes())],
+    );
+    let private: Vec<_> = assets
+        .iter()
+        .filter(|x| x.kind == CryptoAssetKind::PrivateKey)
+        .collect();
+    assert_eq!(private.len(), 2);
+    assert!(
+        private
+            .iter()
+            .all(|x| x.key_digest.is_none() && x.key_bits == Some(2048))
+    );
+}
+#[test]
+fn dsa_key_size_is_read_from_the_public_parameters() {
+    let params = der(
+        0x30,
+        &[int_bytes(2048), int_bytes(256), int_bytes(2048)].concat(),
+    );
+    let spki = der(
+        0x30,
+        &[
+            der(0x30, &[oid("1.2.840.10040.4.1"), params].concat()),
+            der(0x03, &[0, 2, 1, 5]),
+        ]
+        .concat(),
+    );
+    let assets = collect_assets(at(2020, 1, 1), &[("d.der", &spki)]);
+    assert_eq!(assets[0].algorithm, "DSA");
+    assert_eq!(assets[0].key_bits, Some(2048));
+}
+#[test]
+fn quantum_vulnerable_table_cites_public_standards() {
+    use bellu_scan_finding::{CRYPTO_ALGORITHMS, algorithm_info};
+    // Requirement 29.6 names five algorithms; each is in the table.
+    for n in ["RSA", "DSA", "ECDSA", "ECDH", "DH"] {
+        assert!(
+            algorithm_info(n).is_some_and(|i| i.quantum_vulnerable),
+            "{n}"
+        );
+    }
+    // Every key algorithm the parser can return has a quantum-vulnerable row.
+    for n in [
+        "RSA", "EC", "DSA", "Ed25519", "Ed448", "X25519", "X448", "DH",
+    ] {
+        assert!(
+            algorithm_info(n).is_some_and(|i| i.quantum_vulnerable),
+            "{n}"
+        );
+    }
+    for i in CRYPTO_ALGORITHMS {
+        assert!(
+            ["RFC", "FIPS", "NIST"]
+                .iter()
+                .any(|p| i.standard.contains(p)),
+            "{} cites no standard",
+            i.name
+        );
+        if i.quantum_vulnerable {
+            assert!(i.standard.contains("NIST IR 8547"), "{}", i.name);
+        }
+    }
+    // The source table agrees with the shared one.
+    for a in bellu_scan_crypto::ALGORITHMS {
+        assert!(a.info().is_some(), "{}", a.name);
+    }
 }
 mod fuzz {
     use super::*;

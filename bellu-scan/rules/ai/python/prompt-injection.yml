@@ -1,27 +1,37 @@
 id: ai.prompt-injection-python
-title: Prompt built from program data and sent to a model API
+title: User-controlled input built into a prompt sent to a model API
 languages: [python]
-message: A prompt sent to a model API is built by concatenation, string formatting or an f-string, so text it embeds can change the instructions
+message: Input from a request, the command line or a user-text parameter is built into a prompt that is sent to a model API, so it can change the instructions
 severity: medium
 cwe: [CWE-1427]
 tags: [ai-security, prompt-injection]
 author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: Keep instructions constant, pass user text only as its own user message, and validate or delimit anything that must be embedded.
-pattern:
-  any:
-    - call: { callee: "/\\.chat\\.completions\\.create$/", args: { keyword: { messages: "$P" } } }
-    - call: { callee: "/\\.messages\\.create$/", args: { keyword: { messages: "$P" } } }
-    - call: { callee: "/\\.messages\\.create$/", args: { keyword: { system: "$P" } } }
-    - call: { callee: "/\\.responses\\.create$/", args: { keyword: { input: "$P" } } }
-    - call: { callee: "/\\.responses\\.create$/", args: { keyword: { instructions: "$P" } } }
-    - call: { callee: "/\\.generate_content(_async)?$/", args: { positional: [ "$P" ] } }
-    - call: { callee: "/\\.generate_content(_async)?$/", args: { keyword: { contents: "$P" } } }
-    - call: { callee: "/^(litellm\\.)?completion$/", args: { keyword: { messages: "$P" } } }
+taint:
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+    - {"param": "/(?i)^(user_?(input|message|prompt|query|text|question|content|request)|question)$/"}
+  sinks:
+    - {"call": "/\\.chat\\.completions\\.create$/"}
+    - {"call": "/\\.messages\\.create$/"}
+    - {"call": "/\\.responses\\.create$/"}
+    - {"call": "/\\.generate_content(_async)?$/"}
+    - {"call": "/\\.converse(_stream)?$/"}
+    - {"call": "/^(litellm\\.)?a?completion$/"}
+  sanitizers:
+    - {"call": "int"}
+    - {"call": "float"}
+    - {"call": "bool"}
 examples:
   positive:
-    - "resp = client.chat.completions.create(model='m', messages=[{'role': 'system', 'content': f'Help {user}'}])\n"
-    - "resp = client.messages.create(model='m', system='Rules: ' + rules, messages=[])\n"
+    - "def h(request):\n    q = request.args['q']\n    return client.chat.completions.create(model='m', messages=[{'role': 'system', 'content': f'Help with {q}'}])\n"
+    - "def h(request):\n    rules = request.json['rules']\n    return client.messages.create(model='m', system='Rules: ' + rules, messages=[])\n"
+    - "def ask(user_input):\n    return client.responses.create(model='m', input='Answer: ' + user_input)\n"
   negative:
-    - "models = client.models.list()\n"
-    - "print(f'hello {user}')\n"
+    - "def h(request):\n    q = request.args['q']\n    return client.chat.completions.create(model='m', messages=[{'role': 'user', 'content': 'fixed text'}])\n"
+    - "def h(request):\n    n = int(request.args['n'])\n    return client.messages.create(model='m', system=f'Limit {n}', messages=[])\n"
+    - "def h(rules):\n    return client.messages.create(model='m', system='Rules: ' + rules, messages=[])\n"

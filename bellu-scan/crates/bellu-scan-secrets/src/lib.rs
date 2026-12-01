@@ -7,13 +7,15 @@
 pub mod dataclass;
 pub mod decode;
 pub mod engine;
+pub mod history;
 pub mod matcher;
 pub mod weak;
 
 pub use engine::{
-    SecretsEngine, WARN_DATA_CLASSIFICATION_TRUNCATED, WARN_PRIVATE_KEY_UNTERMINATED,
-    WARN_REGEX_TIMEOUT,
+    SecretsEngine, WARN_DATA_CLASSIFICATION_TRUNCATED, WARN_HISTORY_FILES_SKIPPED,
+    WARN_PRIVATE_KEY_UNTERMINATED, WARN_REGEX_TIMEOUT,
 };
+pub use history::WARN_HISTORY_INCOMPLETE;
 pub use matcher::{
     Candidate, CompiledRule, PathRule, entropy, is_placeholder, keyword_automaton, rule_matches,
 };

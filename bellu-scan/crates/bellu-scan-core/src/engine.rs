@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 use bellu_scan_cache::Cache;
 use bellu_scan_config::Settings;
 use bellu_scan_finding::{
-    Dependency, Engine as EngineName, EngineState, EngineStatus, Finding, Package, Warning,
+    CryptoAsset, Dependency, Engine as EngineName, EngineState, EngineStatus, Finding, Package,
+    Warning,
 };
 use bellu_scan_rules::RulePack;
 use bellu_scan_walker::{FileInput, FileMeta};
@@ -51,6 +52,7 @@ impl From<Finding> for RawFinding {
 pub enum Artifact {
     Packages(Vec<Package>),
     Dependencies(Vec<Dependency>),
+    CryptoAssets(Vec<CryptoAsset>),
 }
 
 /// Where an Engine writes its results. Implementations are per thread and
@@ -119,6 +121,7 @@ impl Budget {
 pub struct ArtifactStore {
     packages: Mutex<Vec<Package>>,
     dependencies: Mutex<Vec<Dependency>>,
+    crypto_assets: Mutex<Vec<CryptoAsset>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -130,6 +133,7 @@ impl ArtifactStore {
         match a {
             Artifact::Packages(p) => lock(&self.packages).extend(p),
             Artifact::Dependencies(d) => lock(&self.dependencies).extend(d),
+            Artifact::CryptoAssets(c) => lock(&self.crypto_assets).extend(c),
         }
     }
 
@@ -138,6 +142,10 @@ impl ArtifactStore {
         lock(&self.packages).clone()
     }
 
+    /// A snapshot of all crypto assets added so far.
+    pub fn crypto_assets(&self) -> Vec<CryptoAsset> {
+        lock(&self.crypto_assets).clone()
+    }
     /// A snapshot of all dependency edges added so far.
     pub fn dependencies(&self) -> Vec<Dependency> {
         lock(&self.dependencies).clone()

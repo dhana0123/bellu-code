@@ -79,7 +79,7 @@ fn comparers_against_reference_pairs() {
         (Scheme::NuGet, "nuget-versions.txt"),
         (Scheme::Packagist, "packagist-versions.txt"),
         (Scheme::Packagist, "packagist-versions-generated.txt"),
-        (Scheme::Semver, "pub-versions.txt"),
+        (Scheme::Pub, "pub-versions.txt"),
     ];
     for (scheme, file) in cases {
         let Some(t) = run_file(scheme, file) else {
@@ -97,4 +97,49 @@ fn comparers_against_reference_pairs() {
             println!("    {d}");
         }
     }
+}
+
+/// CVSS v4.0 scores against a reference list: `$CVSS4_REF` names a file of
+/// `vector<TAB>score` lines produced by the reference scorer (the go-cvss
+/// module grype and osv-scanner embed). The list is generated at benchmark
+/// time and never stored in this repository.
+///
+/// Our scorer repeats the floating point steps of the FIRST calculator; the
+/// go-cvss module counts distances in integers. The two differ only on a
+/// score whose exact value ends in 5 in the second decimal (a tie), where
+/// floating point noise decides the rounding, so a difference of 0.1 is
+/// reported and tolerated; anything larger fails.
+#[test]
+#[ignore = "reads a generated reference list; run at benchmark time"]
+fn cvss4_against_reference_scores() {
+    use bellu_scan_vuln::cvss::{Scored, base_score};
+    let Some(path) = std::env::var_os("CVSS4_REF") else {
+        eprintln!("CVSS4_REF not set; skipped");
+        return;
+    };
+    let text = std::fs::read_to_string(path).expect("CVSS4_REF readable");
+    let (mut total, mut ties, mut differ) = (0_usize, Vec::new(), Vec::new());
+    for line in text.lines() {
+        let Some((vector, want)) = line.split_once('\t') else {
+            continue;
+        };
+        let want: f64 = want.trim().parse().expect("score");
+        total += 1;
+        match base_score(vector) {
+            Scored::Score(got) if (got - want).abs() < 1e-9 => {}
+            Scored::Score(got) if (got - want).abs() < 0.1 + 1e-9 => {
+                ties.push(format!("{vector}: ours {got}, reference {want}"));
+            }
+            other => differ.push(format!("{vector}: ours {other:?}, reference {want}")),
+        }
+    }
+    eprintln!(
+        "cvss4: {total} vectors, {} rounding ties differ by 0.1, {} differ more",
+        ties.len(),
+        differ.len()
+    );
+    for d in ties.iter().chain(&differ).take(max_shown()) {
+        eprintln!("  {d}");
+    }
+    assert!(differ.is_empty());
 }

@@ -25,6 +25,7 @@ where
     F: Fn(WalkEvent) + Sync,
 {
     let globs = IgnoreGlobs::new(&opts.ignore_globs)?;
+    let include_globs = IgnoreGlobs::new(&opts.include_globs)?;
     let root = fs::canonicalize(target).map_err(|e| WalkError::Target {
         path: target.to_path_buf(),
         message: e.to_string(),
@@ -35,6 +36,7 @@ where
         root_is_file: root.is_file(),
         opts,
         globs,
+        include_globs,
         include: Include::new(&opts.include_dirs),
         on_event: &on_event,
         seen: AtomicUsize::new(0),
@@ -152,6 +154,7 @@ struct Ctx<'a, F> {
     root_is_file: bool,
     opts: &'a WalkOptions,
     globs: IgnoreGlobs,
+    include_globs: IgnoreGlobs,
     include: Include,
     on_event: &'a F,
     /// Files counted against `max_files`.
@@ -199,7 +202,15 @@ impl<F: Fn(WalkEvent) + Sync> Ctx<'_, F> {
         if self.globs.matches_file(rel.as_str()) {
             return WalkState::Continue;
         }
-        if entry.path_is_symlink() {
+        if !self.include_globs.is_empty() && !self.include_globs.matches_file(rel.as_str()) {
+            return WalkState::Continue;
+        }
+        if let Some(sel) = &self.opts.select
+            && !sel.contains(rel.as_str())
+        {
+            return WalkState::Continue;
+        }
+        if entry.path_is_symlink() && !self.opts.select.as_ref().is_some_and(|s| s.is_staged()) {
             return self.visit_symlink(entry.path(), rel);
         }
         if ft.is_file() {
@@ -216,6 +227,11 @@ impl<F: Fn(WalkEvent) + Sync> Ctx<'_, F> {
             return WalkState::Skip;
         }
         if self.globs.matches_dir(rel.as_str()) {
+            return WalkState::Skip;
+        }
+        if let Some(sel) = &self.opts.select
+            && !sel.has_dir(rel.as_str())
+        {
             return WalkState::Skip;
         }
         WalkState::Continue
@@ -262,6 +278,16 @@ impl<F: Fn(WalkEvent) + Sync> Ctx<'_, F> {
             return WalkState::Quit;
         }
         let max = self.opts.max_file_size;
+        // A staged file is read from the git index, not from the disk.
+        let staged = self
+            .opts
+            .select
+            .as_ref()
+            .and_then(|s| s.blob(rel.as_str()).map(|oid| (s, oid)));
+        let size = match staged {
+            Some((sel, oid)) => sel.blob_size(oid).ok(),
+            None => size,
+        };
         let Some(size) = size else {
             self.skip(rel, SkipReason::Unreadable);
             return WalkState::Continue;
@@ -270,7 +296,13 @@ impl<F: Fn(WalkEvent) + Sync> Ctx<'_, F> {
             self.skip(rel, SkipReason::TooLarge);
             return WalkState::Continue;
         }
-        let content = match read_capped(&path, size, max) {
+        let read = match staged {
+            Some((sel, oid)) => sel
+                .blob_content(oid)
+                .map(|c| (c.len() as u64 <= max).then_some(c)),
+            None => read_capped(&path, size, max),
+        };
+        let content = match read {
             Ok(Some(c)) => c,
             Ok(None) => {
                 // The file grew past the limit after the metadata check.

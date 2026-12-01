@@ -101,6 +101,14 @@ pub struct Allowlist {
     pub stopwords: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub regexes: Vec<RuleRegex>,
+    /// Commit IDs (7 to 64 hex digits, a prefix of the full ID) whose
+    /// Findings are discarded; only used with `--git-history` [S].
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "commit_ids"
+    )]
+    pub commits: Vec<String>,
 }
 
 /// Where a live verification call goes (Requirement 9.12) [S].
@@ -214,6 +222,22 @@ fn entropy<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
             format!("entropy {v} is outside 0.0..=8.0 bits per character"),
         )))
     }
+}
+
+fn commit_ids<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let v = values::string_set(d)?;
+    let mut out = Vec::with_capacity(v.len());
+    for s in v {
+        let ok = (7..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit());
+        if !ok {
+            return Err(D::Error::custom(tagged(
+                RuleErrorKind::InvalidValue,
+                format!("`{s}` is not a commit ID (7 to 64 hexadecimal digits)"),
+            )));
+        }
+        out.push(s.to_ascii_lowercase());
+    }
+    Ok(out)
 }
 
 fn host<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {

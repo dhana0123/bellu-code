@@ -450,7 +450,7 @@ fn user_dir_loads_rules_and_fixtures() {
     dir.write("python/eval.yaml", PATTERN);
     let rego = builtin_files()
         .iter()
-        .find(|(p, _)| p.ends_with("privileged-container.rego"))
+        .find(|(p, _)| p.ends_with("kubernetes/privileged-container.rego"))
         .unwrap()
         .1
         .replace("iac.k8s.privileged-container", "iac.k8s.user-copy");
@@ -560,7 +560,7 @@ fn rego_provenance_and_engine_checks() {
     let dir = TempDir::new();
     let base = builtin_files()
         .iter()
-        .find(|(p, _)| p.ends_with("privileged-container.rego"))
+        .find(|(p, _)| p.ends_with("kubernetes/privileged-container.rego"))
         .unwrap()
         .1;
     dir.write(
@@ -828,4 +828,23 @@ fn path_only_and_composite_rules_are_checked() {
         &format!("secret_group: 1\nrequires:\n  - rule: {id}"),
     );
     assert_eq!(one_err(&selfref).key.as_deref(), Some("requires"));
+}
+
+#[test]
+fn allowlist_commits_are_hex_ids_in_lower_case() {
+    let ok = SECRET.replace(
+        "  stopwords: [dummy]",
+        "  stopwords: [dummy]\n  commits: ['ABCDEF1234567']",
+    );
+    let Rule::Secrets(r) = parse(&ok).expect("valid rule") else {
+        panic!("not a secrets rule");
+    };
+    assert_eq!(r.allowlist.commits, vec!["abcdef1234567".to_owned()]);
+    for bad in ["abc", "not-a-commit-id", "zzzzzzzz"] {
+        let t = SECRET.replace(
+            "  stopwords: [dummy]",
+            &format!("  stopwords: [dummy]\n  commits: ['{bad}']"),
+        );
+        assert_eq!(one_err(&t).kind, RuleErrorKind::InvalidValue, "{bad}");
+    }
 }

@@ -97,6 +97,7 @@ fn build(k: &Key, m: &Member) -> Finding {
         details = Details::Secret(SecretDetails {
             redacted: String::new(),
             verification: None,
+            ..Default::default()
         });
         FingerprintSource::Secret(&k.evidence)
     } else {

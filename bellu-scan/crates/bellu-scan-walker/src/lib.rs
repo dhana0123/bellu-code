@@ -13,6 +13,7 @@
 //! plain [`WalkOptions`].
 
 mod classify;
+mod git;
 mod globs;
 mod walk;
 
@@ -27,6 +28,7 @@ pub use classify::{
     BINARY_SNIFF_LEN, GENERATED_DIRS, MINIFIED_MAX_AVG_LINE, MINIFIED_MAX_FIRST_LINE,
     MINIFIED_MIN_SIZE, NOISE_DIRS, VENDORED_DIRS, is_binary, is_minified,
 };
+pub use git::{GitError, GitMode, GitSelection, companion_lockfiles};
 pub use globs::IgnoreGlobs;
 pub use walk::{WalkOutput, walk, walk_sorted};
 
@@ -63,6 +65,14 @@ pub struct WalkOptions {
     pub include_dirs: Vec<String>,
     /// Path globs from the Ignore_File (see [`IgnoreGlobs`] for the syntax).
     pub ignore_globs: Vec<String>,
+    /// When non-empty, only files matching one of these globs (same syntax
+    /// as `ignore_globs`) are walked. An ignore glob still wins. Directories
+    /// are never pruned by an include glob.
+    pub include_globs: Vec<String>,
+    /// When set, only these files are walked (`--diff`, `--staged`). The
+    /// other filters still apply, so the result is the full walk restricted
+    /// to the selection; staged files are read from the git index.
+    pub select: Option<GitSelection>,
 }
 
 impl Default for WalkOptions {
@@ -74,6 +84,8 @@ impl Default for WalkOptions {
             max_depth: None,
             include_dirs: Vec::new(),
             ignore_globs: Vec::new(),
+            include_globs: Vec::new(),
+            select: None,
         }
     }
 }

@@ -308,3 +308,69 @@ fn comparers_are_total_orders_on_fixture_pool() {
         }
     }
 }
+
+#[test]
+fn composer_normalizes_to_four_parts_and_orders_stability_words() {
+    same(
+        Scheme::Packagist,
+        &["1.0", "1.0.0", "1.0.0.0", "v1.0.0", "1"],
+    );
+    same(Scheme::Packagist, &["1.0.0-RC1", "1.0.0rc1", "1.0.0-rc.1"]);
+    same(
+        Scheme::Packagist,
+        &["1.0.0-p1", "1.0.0-pl1", "1.0.0-patch1"],
+    );
+    same(Scheme::Packagist, &["1.0.0-alpha2", "1.0.0-a2"]);
+    ascending(
+        Scheme::Packagist,
+        &[
+            "1.0.0-dev",
+            "1.0.0-alpha1",
+            "1.0.0-alpha2",
+            "1.0.0-beta",
+            "1.0.0-beta2",
+            "1.0.0-RC1",
+            "1.0.0",
+            "1.0.0-p1",
+            "1.0.0-p2",
+            "1.0.0.1",
+            "1.0.1",
+            "1.10",
+        ],
+    );
+}
+
+#[test]
+fn composer_rejects_branch_versions() {
+    for v in [
+        "dev-main",
+        "dev-master",
+        "1.x-dev",
+        "2.0.x-dev",
+        "",
+        "beta",
+        "1.0 0",
+    ] {
+        assert!(Scheme::Packagist.parse(v).is_err(), "{v}");
+    }
+}
+
+#[test]
+fn pub_orders_build_metadata_hex_ignores_it() {
+    ascending(
+        Scheme::Pub,
+        &[
+            "1.0.0-beta",
+            "1.0.0-beta+1",
+            "1.0.0",
+            "1.0.0+1",
+            "1.0.0+2",
+            "1.0.0+10",
+            "1.0.0+build",
+            "1.0.1",
+        ],
+    );
+    assert_eq!(Scheme::for_ecosystem("Pub"), Some(Scheme::Pub));
+    assert_eq!(Scheme::for_ecosystem("Hex"), Some(Scheme::Semver));
+    same(Scheme::Semver, &["1.0.0", "1.0.0+1", "1.0.0+build"]);
+}

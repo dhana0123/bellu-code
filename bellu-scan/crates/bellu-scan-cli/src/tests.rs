@@ -521,6 +521,36 @@ fn unwritable_write_baseline_exits_2_naming_the_file() {
 }
 
 #[test]
+fn bad_vex_file_exits_2_naming_the_path_and_runs_no_engine() {
+    let p = project_with_key("vex-bad");
+    let missing = p.path("missing-vex.json");
+    let (code, out, err) = exec(&scan_args(&["--vex", &missing], &p.path("")));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains(&missing), "{err}");
+    let invalid = p.path("vex.json");
+    fs::write(&invalid, r#"{"statements":[]}"#).unwrap();
+    let (code, out, err) = exec(&scan_args(&["--vex", &invalid], &p.path("")));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(
+        err.contains(&invalid) && err.contains("not an OpenVEX or CycloneDX"),
+        "{err}"
+    );
+}
+
+#[test]
+fn valid_vex_file_does_not_change_non_vulnerability_findings() {
+    let p = project_with_key("vex-ok");
+    let vex = p.path("vex.json");
+    fs::write(
+        &vex,
+        r#"{"@context":"https://openvex.dev/ns/v0.2.0","statements":[]}"#,
+    )
+    .unwrap();
+    let (code, _, err) = exec(&scan_args(&["--vex", &vex], &p.path("")));
+    assert_eq!(code, 1, "{err}");
+}
+
+#[test]
 fn stream_writes_one_json_object_per_line_and_no_report() {
     let p = project_with_key("stream");
     let (code, out, err) = exec(&scan_args(&["--stream"], &p.path("")));
@@ -546,4 +576,227 @@ fn stream_with_output_writes_the_report_to_the_file() {
     let report: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
     assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+}
+const SBOM_DOC: &str = r#"{"bomFormat":"CycloneDX","specVersion":"1.6","components":[
+{"name":"left-pad","version":"1.3.0","purl":"pkg:npm/left-pad@1.3.0"}]}"#;
+#[test]
+fn sbom_import_without_target_scans_the_document_only() {
+    let s = Scratch::new("sbom-only");
+    fs::write(s.0.join("bom.json"), SBOM_DOC).unwrap();
+    let bom = s.path("bom.json");
+    let (code, out, err) = exec(&[
+        "--sbom",
+        &bom,
+        "--offline",
+        "--no-cache",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("pkg:npm/left-pad@1.3.0"), "{out}");
+    assert!(out.contains("sbom.package"), "{out}");
+}
+#[test]
+fn sbom_import_replaces_lockfiles_unless_merged() {
+    let s = Scratch::new("sbom-merge");
+    fs::write(s.0.join("bom.json"), SBOM_DOC).unwrap();
+    fs::write(s.0.join("requirements.txt"), "locked==1.0\n").unwrap();
+    let (bom, dir) = (s.path("bom.json"), s.path(""));
+    let base = [
+        "--sbom",
+        &bom,
+        "--engines",
+        "sbom",
+        "--offline",
+        "--no-cache",
+        "--format",
+        "json",
+    ];
+    let (code, out, err) = exec(&[&base[..], &[dir.as_str()]].concat());
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("left-pad") && !out.contains("locked"), "{out}");
+    let (code, out, err) = exec(&[&base[..], &["--sbom-merge", dir.as_str()]].concat());
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("left-pad") && out.contains("locked"), "{out}");
+}
+#[test]
+fn bad_sbom_exits_2_naming_the_file_and_runs_no_engine() {
+    let s = Scratch::new("sbom-bad");
+    fs::write(s.0.join("bad.json"), "{\"hello\": 1}").unwrap();
+    for path in [s.path("bad.json"), s.path("missing.json")] {
+        let (code, out, err) = exec(&["--sbom", &path, "--offline"]);
+        assert_eq!(code, 2, "{out}{err}");
+        assert!(err.contains(&path), "{err}");
+        assert!(out.is_empty(), "{out}");
+    }
+}
+#[test]
+fn sbom_merge_needs_sbom() {
+    let (code, _, err) = exec(&["--sbom-merge", "."]);
+    assert_eq!(code, 2);
+    assert!(err.contains("--sbom"), "{err}");
+}
+
+fn git_in(dir: &std::path::Path, args: &[&str]) {
+    let st = std::process::Command::new("git")
+        .current_dir(dir)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])
+        .args([
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "init.defaultBranch=main",
+        ])
+        .args(args)
+        .status()
+        .unwrap();
+    assert!(st.success(), "git {args:?}");
+}
+
+#[test]
+fn git_history_outside_a_repository_exits_2_and_runs_no_engine() {
+    let p = project_with_key("history-norepo");
+    let (code, out, err) = exec(&scan_args(&["--git-history"], &p.path("")));
+    assert_eq!(code, 2, "{out}{err}");
+    assert!(err.contains("git repository"), "{err}");
+    assert!(out.is_empty(), "{out}");
+}
+
+#[test]
+fn git_history_reports_a_removed_secret_with_its_commit() {
+    let p = project_with_key("history-removed");
+    git_in(&p.0, &["init", "-q"]);
+    git_in(&p.0, &["add", "-A"]);
+    git_in(&p.0, &["commit", "-q", "-m", "add"]);
+    fs::write(p.0.join("src/app.env"), "key = none\n").unwrap();
+    git_in(&p.0, &["commit", "-q", "-am", "remove"]);
+    let dir = p.path("");
+    let args = scan_args(&["--git-history", "--format", "json"], &dir);
+    let (code, out, err) = exec(&args);
+    assert_eq!(code, 1, "{out}{err}");
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let found = report["findings"].as_array().unwrap();
+    assert_eq!(found.len(), 1, "{out}");
+    let d = &found[0]["details"];
+    assert_eq!(found[0]["file"], "src/app.env");
+    assert_eq!(d["commit"].as_str().map(str::len), Some(40));
+    assert_eq!(d["author"], "T");
+    assert!(!out.contains("AKIAUJGBIHHF64QKOJDG"));
+}
+fn diff_repo(name: &str) -> Scratch {
+    let p = Scratch::new(name);
+    fs::write(p.0.join("old.env"), "key = AKIAUJGBIHHF64QKOJDG\n").unwrap();
+    git_in(&p.0, &["init", "-q"]);
+    git_in(&p.0, &["add", "-A"]);
+    git_in(&p.0, &["commit", "-q", "-m", "base"]);
+    p
+}
+#[test]
+fn diff_scans_only_changed_files_and_staged_reads_the_index() {
+    let p = diff_repo("diff-cli");
+    let dir = p.path("");
+    // The committed key is unchanged: --diff HEAD does not report it.
+    let (code, out, err) = exec(&scan_args(&["--diff", "HEAD"], &dir));
+    assert_eq!(code, 0, "{out}{err}");
+    fs::write(p.0.join("new.env"), "key = AKIAUJGBIHHF64QKOJDG\n").unwrap();
+    let args = scan_args(&["--diff", "HEAD", "--format", "json"], &dir);
+    let (code, out, err) = exec(&args);
+    assert_eq!(code, 1, "{out}{err}");
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let files: Vec<&str> = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(files, ["new.env"]);
+    // Not staged yet: --staged finds nothing.
+    let (code, out, err) = exec(&scan_args(&["--staged"], &dir));
+    assert_eq!(code, 0, "{out}{err}");
+    git_in(&p.0, &["add", "new.env"]);
+    let (code, out, err) = exec(&scan_args(&["--staged"], &dir));
+    assert_eq!(code, 1, "{out}{err}");
+}
+#[test]
+fn diff_and_staged_usage_errors_exit_2() {
+    let p = diff_repo("diff-cli-errors");
+    let dir = p.path("");
+    let (code, _, err) = exec(&scan_args(&["--diff", "HEAD", "--staged"], &dir));
+    assert_eq!(code, 2);
+    assert!(err.contains("--diff") && err.contains("--staged"), "{err}");
+    let (code, out, err) = exec(&scan_args(&["--diff", "no-such-ref"], &dir));
+    assert_eq!(code, 2, "{out}{err}");
+    assert!(err.contains("no-such-ref"), "{err}");
+    let (code, _, err) = exec(&scan_args(&["--diff=--output=/tmp/x"], &dir));
+    assert_eq!(code, 2);
+    assert!(err.contains("must not start with `-`"), "{err}");
+    let plain = project_with_key("diff-cli-norepo");
+    for flags in [&["--staged"][..], &["--diff", "HEAD"][..]] {
+        let (code, out, err) = exec(&scan_args(flags, &plain.path("")));
+        assert_eq!(code, 2, "{out}{err}");
+        assert!(err.contains("git repository"), "{err}");
+        assert!(out.is_empty(), "{out}");
+    }
+}
+#[test]
+fn incremental_with_no_cache_exits_2() {
+    let p = project_with_key("incremental-nocache");
+    let (code, _, err) = exec(&scan_args(&["--incremental"], &p.path("")));
+    assert_eq!(code, 2);
+    assert!(err.contains("--incremental"), "{err}");
+}
+
+/// The `entry` of one hook in `.pre-commit-hooks.yaml`, split into words.
+fn hook_entry(id: &str) -> Vec<String> {
+    let text = fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../.pre-commit-hooks.yaml"
+    ))
+    .unwrap();
+    let mut in_hook = false;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("- id:") {
+            in_hook = rest.trim() == id;
+        } else if in_hook && let Some(entry) = line.trim().strip_prefix("entry:") {
+            return entry.split_whitespace().map(str::to_owned).collect();
+        }
+    }
+    panic!("hook `{id}` has no entry");
+}
+
+#[test]
+fn pre_commit_hook_entries_block_a_staged_secret_and_pass_a_clean_commit() {
+    for (id, engines) in [
+        ("bellu-scan", "secrets,code"),
+        ("bellu-scan-secrets", "secrets"),
+    ] {
+        let entry = hook_entry(id);
+        assert_eq!(entry[0], "bellu-scan");
+        let want = ["--staged", "--engines", engines, "--fail-on", "high"];
+        assert_eq!(entry[1..], want, "{id}");
+        let p = Scratch::new(&format!("hook-{id}"));
+        fs::write(p.0.join("clean.txt"), "hello\n").unwrap();
+        git_in(&p.0, &["init", "-q"]);
+        git_in(&p.0, &["add", "-A"]);
+        git_in(&p.0, &["commit", "-q", "-m", "base"]);
+        // The hook runs in the repository root with the flags of the entry and no target.
+        let dir = p.path("");
+        let run_hook = |extra: &[&str]| {
+            let mut a: Vec<&str> = entry[1..].iter().map(String::as_str).collect();
+            a.push("--no-cache");
+            a.extend_from_slice(extra);
+            a.push(&dir);
+            exec(&a)
+        };
+        git_in(&p.0, &["add", "-A"]);
+        let (code, out, err) = run_hook(&[]);
+        assert_eq!(code, 0, "{id}: {out}{err}");
+        fs::write(p.0.join("leak.env"), "key = AKIAUJGBIHHF64QKOJDG\n").unwrap();
+        git_in(&p.0, &["add", "leak.env"]);
+        let (code, out, err) = run_hook(&[]);
+        assert_eq!(code, 1, "{id}: {out}{err}");
+        assert!(out.contains("leak.env"), "{out}");
+    }
 }

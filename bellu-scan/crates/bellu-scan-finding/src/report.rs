@@ -5,6 +5,7 @@ use std::fmt;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::crypto::CryptoAsset;
 use crate::details::Relationship;
 use crate::finding::Finding;
 use crate::kind::Engine;
@@ -35,6 +36,10 @@ pub struct Report {
     pub engines: Vec<EngineStatus>,
     pub packages: Vec<Package>,
     pub dependencies: Vec<Dependency>,
+    /// Certificates and keys found by the crypto Engine, input of
+    /// `--format cbom`. Additive to 1.0: omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crypto_assets: Vec<CryptoAsset>,
 }
 
 impl Report {
@@ -51,6 +56,7 @@ impl Report {
             engines: Vec::new(),
             packages: Vec::new(),
             dependencies: Vec::new(),
+            crypto_assets: Vec::new(),
         }
     }
 }

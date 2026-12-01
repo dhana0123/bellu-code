@@ -123,6 +123,12 @@ impl Purl {
         self
     }
 
+    /// Sets the version (an empty value removes it).
+    #[must_use]
+    pub fn with_version(mut self, version: &str) -> Purl {
+        self.version = (!version.is_empty()).then(|| version.to_owned());
+        self
+    }
     pub fn ty(&self) -> &str {
         &self.ty
     }

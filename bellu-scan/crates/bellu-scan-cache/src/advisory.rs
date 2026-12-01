@@ -182,6 +182,20 @@ impl AdvisoryCache {
     /// removed, counted for the `cache_corrupt` warning and reported as a
     /// miss (Req 14.15); so is an entry whose checksum does not match. An entry dated in the future is treated as expired.
     pub fn get<T: DeserializeOwned>(&self, purl: &str) -> Option<CachedAdvisories<T>> {
+        self.lookup(purl, false)
+    }
+
+    /// The entry for `purl` whatever its age; for the opt-in
+    /// `vuln.serve_stale` only (the caller warns). Otherwise as [`Self::get`].
+    pub fn get_stale<T: DeserializeOwned>(&self, purl: &str) -> Option<CachedAdvisories<T>> {
+        self.lookup(purl, true)
+    }
+
+    fn lookup<T: DeserializeOwned>(
+        &self,
+        purl: &str,
+        any_age: bool,
+    ) -> Option<CachedAdvisories<T>> {
         let inner = self.inner.as_ref()?;
         let key = sha256_hex(purl.as_bytes());
         let path = entry_path(&inner.dir, &key);
@@ -208,7 +222,7 @@ impl AdvisoryCache {
         };
         let now = unix_ms(inner.clock.now());
         let fresh = entry.fetched_at <= now && now - entry.fetched_at < inner.ttl_ms;
-        if !fresh {
+        if !fresh && !any_age {
             return None;
         }
         let size = bytes.len() as u64;
@@ -460,6 +474,14 @@ mod tests {
             a.get::<Value>("pkg:pypi/requests@2.0.0").is_none(),
             "age == TTL: expired"
         );
+        // Only the opt-in stale read still sees it.
+        assert_eq!(
+            a.get_stale::<Value>("pkg:pypi/requests@2.0.0")
+                .unwrap()
+                .advisories,
+            adv("PYSEC-1")
+        );
+        assert!(a.get_stale::<Value>("pkg:pypi/absent@1.0.0").is_none());
         // Rewriting refreshes it.
         a.put("pkg:pypi/requests@2.0.0", "osv", &adv("PYSEC-1"));
         assert!(a.get::<Value>("pkg:pypi/requests@2.0.0").is_some());

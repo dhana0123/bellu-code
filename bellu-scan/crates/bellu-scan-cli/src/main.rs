@@ -102,7 +102,7 @@ fn run(args: &[String], env: &Env, out: &mut dyn Write, err: &mut dyn Write) -> 
             command: RulesCommand::Test { dir, verbose },
         }) => rules_test(&dir, verbose, out, err),
         Some(Command::Meta { command }) => meta_cmd(command, out, err),
-        None if cli.scan.target.is_none() => {
+        None if cli.scan.target.is_none() && cli.scan.sbom.is_none() => {
             let _ = write!(err, "{}", Cli::command().render_usage());
             let _ = writeln!(err, "\nerror: missing <target> directory; try --help");
             2

@@ -1,6 +1,6 @@
 ---
 title: Output formats
-description: The table, JSON, SARIF and CycloneDX output of bellu-scan, and the JSON schema.
+description: The table, JSON, SARIF, CycloneDX, SPDX and CBOM output of bellu-scan, and the JSON schema.
 ---
 Choose one format per run with `--format`. Add `--output FILE` to write to a file; otherwise the result goes to standard output. Findings are sorted, and the same input gives the same bytes in every format.
 
@@ -9,7 +9,11 @@ Choose one format per run with `--format`. Add `--output FILE` to write to a fil
 | `table` | Reading in a terminal. The default. |
 | `json` | Programs, including `bellud`. The full report. |
 | `sarif` | Code hosts that read SARIF 2.1.0. |
-| `cyclonedx` | The package inventory as a CycloneDX 1.6 BOM. |
+| `cyclonedx` | The package inventory as a CycloneDX 1.6 BOM in JSON. |
+| `cyclonedx-xml` | The same CycloneDX 1.6 BOM in XML. |
+| `spdx-json` | The package inventory as an SPDX 2.3 document in JSON. |
+| `spdx-tv` | The same SPDX 2.3 document in tag-value text. |
+| `cbom` | The cryptographic assets of the `crypto` engine as a CycloneDX 1.6 BOM. |
 
 ## JSON
 
@@ -31,6 +35,7 @@ bellu-scan . --format json --offline
 | `engines` | One entry per selected engine: `name`, `status` (`ran`, `skipped`, `failed`), `reason`, and for `vuln` also `data_source` and `unresolved_purls` |
 | `packages` | Inventory: `name`, `version`, `ecosystem`, `purl`, `relationship` (`direct`, `transitive`, `unknown`), `source_file` |
 | `dependencies` | Edges between packages |
+| `crypto_assets` | Certificates and keys found by the `crypto` engine. Optional: left out when there are none. |
 
 ### Finding
 
@@ -56,6 +61,20 @@ Print the complete JSON Schema with `bellu-scan meta schema`.
 
 Evidence of a secret is `****` when the value has 8 characters or fewer, and otherwise its first four characters followed by `****`. The cache, the report and the logs never hold the full value.
 
+The `details` of a secret hold `redacted`. With `--git-history` they also hold `commit`, `author` and `date` of the commit that added the secret.
+
+## CBOM
+
+`--format cbom` writes a CycloneDX 1.6 JSON document in which every component has the type `cryptographic-asset`. Run it with the `crypto` engine, which finds the assets.
+
+| Component | Content |
+| --------- | ------- |
+| Algorithm (`assetType` `algorithm`) | One per distinct name and OID, such as `RSA-2048`, `EC-P-256` or `sha256WithRSAEncryption`. It has the `primitive`, `cryptoFunctions`, parameter set or curve, the OID, and `nistQuantumSecurityLevel` `0` for a quantum-vulnerable algorithm. Algorithms used in source code come from the inventory findings. |
+| Certificate (`certificate`) | `notValidAfter`, the signature algorithm and the subject public key, both by reference. |
+| Key (`related-crypto-material`) | A public or private key with its algorithm and size. A key in a certificate and in a `PUBLIC KEY` block is one component. A private key has no value. |
+
+Each component lists the files and lines where it was found. Subject, issuer and serial number are never written. The output is the same for the same input: components are sorted, each `bom-ref` is a hash, the `serialNumber` comes from the content, and `metadata.timestamp` is left out unless the `SOURCE_DATE_EPOCH` environment variable holds Unix seconds.
+
 ## Stream
 
 `--stream` writes each finding to standard output as one JSON object per line, as soon as an engine produces it. Standard output then holds only these lines. The final report is written only when you also pass `--output`. Lines honor `--severity` and `--baseline`. A streamed finding can later be merged with a duplicate or suppressed in the final report, so treat the stream as a live view and the report as the result. The exit code is the same as without `--stream`.
@@ -64,6 +83,7 @@ Evidence of a secret is `****` when the value has 8 characters or fewer, and oth
 
 A baseline file lists findings you accept for now:
 
+{/* not-runnable */}
 ```json
 { "version": 1, "stable_ids": ["<64 hex characters>"] }
 ```
@@ -84,4 +104,20 @@ CycloneDX 1.6 JSON. Components are unique by purl, `bom-ref` is the purl, and ev
 
 ```bash
 bellu-scan . --engines sbom --format cyclonedx --output bom.json
+```
+## CycloneDX XML
+`cyclonedx-xml` writes the same BOM as `cyclonedx`, as CycloneDX 1.6 XML in the namespace `http://cyclonedx.org/schema/bom/1.6`. Components, licenses, dependencies and the serial number are identical to the JSON output, and the output is byte-identical between runs.
+```bash
+bellu-scan . --engines sbom --format cyclonedx-xml --output bom.xml
+```
+## SPDX
+`spdx-json` and `spdx-tv` write SPDX 2.3 from the same package inventory. Both hold the same content.
+- The scanned target is the root package. The document `DESCRIBES` it, and it `DEPENDS_ON` the direct packages. Every other dependency edge is a `DEPENDS_ON` relationship.
+- Each package carries its purl (and CPE when known) as an external reference.
+- A value bellu-scan does not know is `NOASSERTION`: the download location, the concluded license, the copyright and a missing declared license.
+- A license that is an SPDX expression or a common SPDX id is written as it is. Any other license text becomes a `LicenseRef-` entry that carries the text.
+- `created` is always `1970-01-01T00:00:00Z` and the document namespace comes from a hash of the content, so two runs over the same input are byte-identical.
+```bash
+bellu-scan . --engines sbom --format spdx-json --output sbom.spdx.json
+bellu-scan . --engines sbom --format spdx-tv --output sbom.spdx
 ```

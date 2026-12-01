@@ -1,0 +1,57 @@
+---
+title: Pre-commit hook
+description: Block a commit that adds a secret or a high severity code finding, with pre-commit or a plain git hook.
+---
+The `bellu-scan` repository has a hook definition in `.pre-commit-hooks.yaml`. Both hooks scan only the files staged in git, and they read the staged content, not the working tree. They exit with code 1 when a finding is at or above `high`, and the commit stops. See [exit codes](/docs/bellu-scan/exit-codes).
+
+| Hook id | Command |
+| --- | --- |
+| `bellu-scan` | `bellu-scan --staged --engines secrets,code --fail-on high` |
+| `bellu-scan-secrets` | `bellu-scan --staged --engines secrets --fail-on high` |
+
+Both hooks use `language: system`, so the `bellu-scan` binary must be on `PATH` (see [install](/docs/bellu-scan/install)). They set `pass_filenames: false` because bellu-scan lists the staged files itself.
+
+## With pre-commit
+Add the repository to `.pre-commit-config.yaml`. Replace `REV` with a release tag or a commit of the bellu-scan repository.
+
+{/* not-runnable */}
+```yaml
+repos:
+  - repo: https://example.com/bellu/bellu-scan
+    rev: REV
+    hooks:
+      - id: bellu-scan
+```
+
+Use `bellu-scan-secrets` instead of `bellu-scan` to scan only for secrets. For another set of engines or another threshold, define a local hook:
+
+{/* not-runnable */}
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: bellu-scan-medium
+        name: bellu-scan (secrets, iac, code)
+        entry: bellu-scan --staged --engines secrets,iac,code --fail-on medium
+        language: system
+        pass_filenames: false
+        always_run: true
+```
+
+Install the hook once per clone:
+
+{/* not-runnable */}
+```bash
+pre-commit install
+```
+
+## With a plain git hook
+Without pre-commit, save this script as `.git/hooks/pre-commit` and make it executable.
+
+{/* not-runnable */}
+```sh
+#!/bin/sh
+exec bellu-scan --staged --engines secrets,code --fail-on high
+```
+
+`git commit --no-verify` skips the hook, so run the same command in CI too.

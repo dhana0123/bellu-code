@@ -32,6 +32,11 @@ use crate::version::Scheme;
 pub const ENGINE_VERSION: &str = "vuln-1";
 /// Rule ID of every vulnerability Finding.
 pub const RULE_ID: &str = "vuln.advisory";
+/// Rule IDs and tags of deprecated and end-of-life package Findings.
+pub const RULE_DEPRECATED: &str = "vuln.deprecated";
+pub const RULE_END_OF_LIFE: &str = "vuln.end-of-life";
+pub const TAG_DEPRECATED: &str = "deprecated";
+pub const TAG_END_OF_LIFE: &str = "end-of-life";
 /// Warning codes.
 pub const WARN_UNPARSEABLE_VERSION: &str = "vuln_unparseable_version";
 pub const WARN_RANGE_SKIPPED: &str = "vuln_range_skipped";
@@ -93,6 +98,7 @@ fn default_transport(ctx: &ScanContext) -> Arc<dyn Transport> {
 
 /// One finding-to-be for a package, independent of the file.
 struct Hit {
+    kind: HitKind,
     id: String,
     aliases: Vec<String>,
     severity: bellu_scan_finding::Severity,
@@ -103,8 +109,22 @@ struct Hit {
     malicious: bool,
     fixed: String,
     summary: String,
+    /// CPEs BSKG matched the package by, for display only (Req 15.17).
+    cpe_matches: Vec<String>,
     source: AdvisorySource,
 }
+
+/// What a [`Hit`] reports.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HitKind {
+    Advisory,
+    /// `bskg.deprecated` is true (Req 16.6).
+    Deprecated,
+    /// `bskg.end_of_life` is true (Req 16.7).
+    EndOfLife,
+}
+/// CPE matches named in a description at most.
+const MAX_CPES_SHOWN: usize = 5;
 
 /// The Vulnerability Engine.
 #[derive(Default)]
@@ -137,6 +157,7 @@ fn client_config(ctx: &ScanContext) -> ClientConfig {
             .map(|k| ApiKey::new(k.expose())),
         osv_fallback: v.osv_fallback,
         offline: ctx.net.offline,
+        serve_stale: v.serve_stale,
         ..ClientConfig::default()
     }
 }
@@ -207,7 +228,21 @@ fn hits_for(
             .find(|s| !s.is_empty())
             .unwrap_or("")
             .to_owned();
+        // BSKG's CPE matches are reported as returned; no local CPE
+        // matching happens (Req 15.17).
+        let cpe_matches: Vec<String> = g
+            .members
+            .iter()
+            .filter_map(|r| r.bskg.as_ref())
+            .flat_map(|b| b.cpe_matches.iter())
+            .map(|c| c.trim())
+            .filter(|c| !c.is_empty())
+            .map(str::to_owned)
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
         out.push(Hit {
+            kind: HitKind::Advisory,
             id: g.id,
             aliases: g.aliases,
             severity: a.severity,
@@ -218,16 +253,104 @@ fn hits_for(
             malicious: a.malicious,
             fixed,
             summary,
+            cpe_matches,
             source: match source {
                 Source::Bskg => AdvisorySource::Bskg,
                 Source::Osv => AdvisorySource::Osv,
             },
         });
     }
+    // Package-level flags ride on the advisory records BSKG returned for the
+    // purl. Only an explicit `true` counts; absent is unknown (Req 15.8).
+    let flagged = |f: fn(&crate::record::BskgData) -> Option<bool>| {
+        advisories
+            .iter()
+            .filter_map(|r| r.bskg.as_ref())
+            .any(|b| f(b) == Some(true))
+    };
+    for (kind, set) in [
+        (HitKind::Deprecated, flagged(|b| b.deprecated)),
+        (HitKind::EndOfLife, flagged(|b| b.end_of_life)),
+    ] {
+        if set {
+            out.push(Hit {
+                kind,
+                id: String::new(),
+                aliases: Vec::new(),
+                severity: bellu_scan_finding::Severity::Low,
+                score: None,
+                vector: None,
+                kev: None,
+                epss: None,
+                malicious: false,
+                fixed: String::new(),
+                summary: String::new(),
+                cpe_matches: Vec::new(),
+                source: match source {
+                    Source::Bskg => AdvisorySource::Bskg,
+                    Source::Osv => AdvisorySource::Osv,
+                },
+            });
+        }
+    }
     Ok(out)
 }
 
+/// Finding for a deprecated or end-of-life package.
+fn build_status_finding(p: &Package, h: &Hit) -> Result<Finding, String> {
+    let (rule_id, tag, id, what) = match h.kind {
+        HitKind::EndOfLife => (
+            RULE_END_OF_LIFE,
+            TAG_END_OF_LIFE,
+            "END-OF-LIFE",
+            "is past end-of-life",
+        ),
+        _ => (
+            RULE_DEPRECATED,
+            TAG_DEPRECATED,
+            "DEPRECATED",
+            "is deprecated",
+        ),
+    };
+    Finding::new(NewFinding {
+        rule_id: rule_id.to_owned(),
+        title: format!("{} {} {what}", p.name, p.version),
+        description: format!(
+            "{} {} {what}, according to the advisory data.",
+            p.name, p.version
+        ),
+        severity: bellu_scan_finding::Severity::Low,
+        file: p.source_file.clone(),
+        lines: LineRange::whole_file(),
+        evidence: format!("{}@{}", p.name, p.version),
+        fingerprint: FingerprintSource::Package {
+            purl: &p.purl,
+            advisory_group: Some(id),
+        },
+        tags: vec![tag.to_owned()],
+        engines: vec![EngineName::Vuln],
+        resolution: None,
+        details: Details::Vulnerability(VulnerabilityDetails {
+            advisory_id: id.to_owned(),
+            aliases: Vec::new(),
+            purl: p.purl.clone(),
+            installed_version: p.version.clone(),
+            fixed_version: String::new(),
+            cvss: None,
+            cvss_vector: None,
+            kev: None,
+            epss: None,
+            source: h.source,
+            ignore_expired: None,
+        }),
+    })
+    .map_err(|e| format!("{id}: {e}"))
+}
+
 fn build_finding(p: &Package, h: &Hit) -> Result<Finding, String> {
+    if h.kind != HitKind::Advisory {
+        return build_status_finding(p, h);
+    }
     let mut tags: BTreeSet<String> = std::iter::once(&h.id)
         .chain(&h.aliases)
         .filter(|i| i.starts_with("CVE-"))
@@ -242,6 +365,21 @@ fn build_finding(p: &Package, h: &Hit) -> Result<Finding, String> {
     } else {
         description.push_str(": ");
         description.push_str(&h.summary);
+    }
+    if !h.cpe_matches.is_empty() {
+        let shown: Vec<&str> = h
+            .cpe_matches
+            .iter()
+            .take(MAX_CPES_SHOWN)
+            .map(String::as_str)
+            .collect();
+        description.push_str(" BSKG matched by CPE: ");
+        description.push_str(&shown.join(", "));
+        let more = h.cpe_matches.len().saturating_sub(MAX_CPES_SHOWN);
+        if more > 0 {
+            description.push_str(&format!(" and {more} more"));
+        }
+        description.push('.');
     }
     let resolution =
         (!h.fixed.is_empty()).then(|| format!("Upgrade {} to {} or later.", p.name, h.fixed));

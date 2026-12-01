@@ -78,7 +78,7 @@ type Options struct {
 	// for the same root (default 15 s), so the per-Kind jobs of one scan round
 	// run bellu-scan once. Negative disables reuse.
 	ReuseWindow time.Duration
-	// IsolateNet requests CLONE_NEWNET (default: sandbox.NetIsolationSupported).
+	// IsolateNet requests network confinement: CLONE_NEWNET on Linux, a seatbelt profile on macOS (default: sandbox.EgressEnforced()).
 	// Creation failure fails the run (all-or-nothing).
 	IsolateNet *bool
 	Logger     *slog.Logger
@@ -288,7 +288,7 @@ func (c *Coordinator) isolate() bool {
 	if c.o.IsolateNet != nil {
 		return *c.o.IsolateNet
 	}
-	return sandbox.NetIsolationSupported
+	return sandbox.EgressEnforced()
 }
 
 func (c *Coordinator) ensureProxy() (string, error) {
@@ -347,8 +347,8 @@ func (c *Coordinator) run(ctx context.Context, root string) (*Report, error) {
 			return nil, &RunError{Reason: ReasonScannerError, Msg: "egress proxy: " + err.Error()}
 		}
 		p.ProxySock = sock
-		if !sandbox.NetIsolationSupported {
-			warns = append(warns, "egress_not_enforced: this platform has no network namespace")
+		if mode, why := sandbox.HostEgress(); mode == sandbox.EgressNone {
+			warns = append(warns, "egress_not_enforced: "+why)
 		}
 	}
 	isolate := c.isolate()
@@ -373,6 +373,10 @@ func (c *Coordinator) run(ctx context.Context, root string) (*Report, error) {
 			reason = ReasonNetIsolation
 		}
 		return nil, &RunError{Reason: reason, Msg: "start: " + sandbox.Scrub(err.Error(), key), Err: err}
+	}
+
+	if aerr := sandbox.Attach(cmd); aerr != nil {
+		warns = append(warns, "sandbox_job_not_applied: "+aerr.Error())
 	}
 
 	var capped bool

@@ -8,7 +8,9 @@ use bellu_scan_cache::{Cache, CacheOptions};
 use bellu_scan_config::{
     CliOverrides, EnvOverrides, IgnoreDate, Settings, load_config_layers, load_ignore_file,
 };
-use bellu_scan_core::{Engine, ExitCode, Orchestrator, ScanError, ScanOutcome, ScanRequest};
+use bellu_scan_core::{
+    Engine, ExitCode, GitMode, Orchestrator, ScanError, ScanOutcome, ScanRequest,
+};
 use bellu_scan_finding::Baseline;
 use bellu_scan_output::{RenderOptions, color_enabled, render, write_file};
 use bellu_scan_rules::{LoadOptions, RulePack};
@@ -18,10 +20,10 @@ use crate::cli::ScanArgs;
 
 /// The Engines that exist in this build. An Engine that is not listed is
 /// reported `skipped` by the Orchestrator.
-fn engines() -> Vec<Arc<dyn Engine>> {
+fn engines(sbom: Arc<dyn Engine>, git_history: bool) -> Vec<Arc<dyn Engine>> {
     vec![
-        Arc::new(bellu_scan_secrets::SecretsEngine::new()),
-        Arc::new(bellu_scan_sbom::SbomEngine),
+        Arc::new(bellu_scan_secrets::SecretsEngine::new().with_git_history(git_history)),
+        sbom,
         Arc::new(bellu_scan_vuln::VulnEngine::new()),
         Arc::new(bellu_scan_sast::SastEngine::new()),
         Arc::new(bellu_scan_iac::IacEngine::new()),
@@ -43,13 +45,40 @@ pub fn run(
     err: &mut dyn Write,
     tool_version: &str,
 ) -> i32 {
-    let Some(target) = args.target.clone() else {
-        return fail(err, "missing <target> directory", ExitCode::Usage);
+    // `--sbom` without a target reads no file of the file system (Req 12.10).
+    let sbom_only = args.sbom.is_some() && args.target.is_none();
+    let target = match args.target.clone() {
+        Some(t) => t,
+        None if args.sbom.is_some() => std::path::PathBuf::from("."),
+        None => return fail(err, "missing <target> directory", ExitCode::Usage),
+    };
+    let sbom_engine: Arc<dyn Engine> = match &args.sbom {
+        None => Arc::new(bellu_scan_sbom::SbomEngine),
+        Some(path) => match load_sbom(path) {
+            Ok(imported) => Arc::new(bellu_scan_sbom::SbomImportEngine::new(
+                imported,
+                args.sbom_merge,
+            )),
+            Err(e) => return fail(err, e, ExitCode::Usage),
+        },
     };
     let baseline = match &args.baseline {
         Some(path) => match load_baseline(path) {
             Ok(b) => Some(b),
             Err(e) => return fail(err, e, ExitCode::Usage),
+        },
+        None => None,
+    };
+    let vex = match &args.vex {
+        Some(path) => match bellu_scan_vuln::VexDocument::load(path) {
+            Ok(d) => Some(Arc::new(d)),
+            Err(e) => {
+                return fail(
+                    err,
+                    format!("invalid VEX file {}: {e}", path.display()),
+                    ExitCode::Usage,
+                );
+            }
         },
         None => None,
     };
@@ -62,7 +91,16 @@ pub fn run(
         Err(e) => return fail(err, e, ExitCode::Usage),
     };
     let flags = CliOverrides {
-        engines: args.engines.clone(),
+        engines: args.engines.clone().or_else(|| {
+            sbom_only.then(|| {
+                [
+                    bellu_scan_finding::Engine::Sbom,
+                    bellu_scan_finding::Engine::Vuln,
+                ]
+                .into_iter()
+                .collect()
+            })
+        }),
         severity: args.severity,
         rules_enable: args.rules.clone(),
         rules_disable: args.exclude_rules.clone(),
@@ -117,12 +155,26 @@ pub fn run(
         tool_version: tool_version.to_owned(),
         today: IgnoreDate::today_utc(),
     };
-    let mut orchestrator = Orchestrator::new(engines());
+    let mut orchestrator = Orchestrator::new(engines(sbom_engine, args.git_history));
+    if sbom_only {
+        orchestrator = orchestrator.no_walk();
+    }
     if let Some(b) = baseline {
         orchestrator = orchestrator.baseline(b);
     }
     if args.write_baseline.is_some() {
         orchestrator = orchestrator.capture_baseline();
+    }
+    if let Some(v) = vex {
+        orchestrator = orchestrator.vex(v);
+    }
+    if let Some(r) = &args.diff {
+        orchestrator = orchestrator.git_selection(GitMode::Diff(r.clone()));
+    } else if args.staged {
+        orchestrator = orchestrator.git_selection(GitMode::Staged);
+    }
+    if args.incremental {
+        orchestrator = orchestrator.incremental();
     }
     let result = if args.stream {
         run_streaming(orchestrator, request, out)
@@ -137,6 +189,19 @@ pub fn run(
         && let Err(e) = write_file(path, &b.to_json())
     {
         return fail(err, e, ExitCode::Usage);
+    }
+    if let Some(i) = &outcome.incremental {
+        let _ = writeln!(
+            err,
+            "note: incremental scan: {} file(s) rescanned, {} reused{}",
+            i.rescanned,
+            i.reused,
+            if i.first_run {
+                " (no earlier scan of this target)"
+            } else {
+                ""
+            }
+        );
     }
     // With --stream, standard output carries only the finding lines.
     if args.stream && args.output.is_none() {
@@ -175,6 +240,12 @@ pub fn run(
     outcome.exit.code()
 }
 
+/// Reads an SBOM document for `--sbom`; the error names the path (Req 12.11,
+/// 12.12).
+fn load_sbom(path: &Path) -> Result<bellu_scan_sbom::Imported, String> {
+    let source = bellu_scan_sbom::source_label(path).map_err(|e| e.to_string())?;
+    bellu_scan_sbom::import_file(path, &source).map_err(|e| e.to_string())
+}
 /// Reads and validates a Baseline_File; the error names the path (Req 6.8).
 fn load_baseline(path: &Path) -> Result<Baseline, String> {
     let text = std::fs::read_to_string(path)

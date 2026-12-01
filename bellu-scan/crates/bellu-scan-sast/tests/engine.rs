@@ -193,3 +193,26 @@ fn numeric_condition_on_a_metavariable() {
             .is_err()
     );
 }
+#[test]
+fn code_finding_carries_ten_lines_of_context_each_side() {
+    let ctx = context(&[("a.yml", RULE)], None);
+    let mut text: String = (1..=30).map(|i| format!("v{i} = {i}\n")).collect();
+    text.insert_str(text.find("v15 =").unwrap(), "eval(user)\n");
+    // eval is now on line 15; window is lines 5..=25.
+    let sink = scan(&ctx, &file("a.py", &text));
+    let Details::Code(d) = sink.findings[0].finding.details() else {
+        panic!("not a code finding")
+    };
+    let c = d.context.as_deref().unwrap();
+    let lines: Vec<&str> = c.lines().collect();
+    assert_eq!(
+        (lines.len(), lines[0], lines[10]),
+        (21, "v5 = 5", "eval(user)")
+    );
+    // At the start of the file the window is shorter.
+    let sink = scan(&ctx, &file("b.py", "eval(user)\nx = 1\n"));
+    let Details::Code(d) = sink.findings[0].finding.details() else {
+        panic!()
+    };
+    assert_eq!(d.context.as_deref(), Some("eval(user)\nx = 1"));
+}

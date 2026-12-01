@@ -59,6 +59,33 @@ The package URL type `generic` is used for Terraform and model files because the
 - A range or an unpinned version is kept as written and tagged `unpinned`. bellu-scan never guesses a version from a range. Packages that a lockfile marks as development-only get the tag `dev`.
 - A truncated or broken file keeps the packages read before the error, with the warning `sbom_parse_error`. An empty file gives nothing and no warning.
 
+## Importing an SBOM
+`--sbom <file>` uses a CycloneDX or SPDX document as the package inventory instead of reading lockfiles. The packages go through the same path as lockfile packages: one `sbom.package` finding each, the package inventory in the report, and the `vuln` engine matches them.
+
+{/* not-runnable */}
+```bash
+bellu-scan --sbom bom.json --engines sbom,vuln
+```
+
+| Format | Versions |
+| ------ | -------- |
+| CycloneDX JSON and XML | 1.x |
+| SPDX JSON and tag-value | 2.x (SPDX 3 is not supported) |
+
+bellu-scan recognizes the format from the content, not the file name. Without a target directory, no file of the file system is read and the default engines are `sbom` and `vuln`. With a target, the other engines scan it as usual, and the lockfiles of the target are not read. Add `--sbom-merge` to read them as well and list both inventories.
+
+Rules for the components:
+
+- Nested `components` are read down to 32 levels. A deeper nesting makes the document invalid.
+- A component needs a package URL or a CPE. Without both, it is skipped with the warning `sbom_import`. CycloneDX `file` entries are not packages and are skipped without a warning.
+- A package URL that does not parse keeps the component by name and version as `pkg:generic`, with a warning.
+- The name and the version come from the package URL. When the package URL has no version, the component's version is added to it. A component with only a CPE takes its name and version from the CPE.
+- Relationships come from the dependency graph. A package that the document root depends on is `direct`, one reachable from those is `transitive`, and all others are `unknown`, which is also the result when the document lists no root dependencies. Other bellu-scan documents carry their own relationship.
+- The `source_file` of the packages is the path of the document (its file name when the path is absolute or leaves the current directory), and the packages have the tag `imported`.
+- The file size limit is 256 MiB, with at most 500,000 components. External entities and references are never followed.
+
+A file that does not exist, is not a regular file, cannot be read, is not valid or has an unrecognized or unsupported format exits with code `2`. The message names the path and the first problem, and no engine runs.
+
 ## Rule catalogue
 
 The engine has one rule, `sbom.package`. Parsers are not rules, so `--rules` and `--exclude-rules` affect only that ID.

@@ -274,6 +274,29 @@ fn start_errors() {
     ));
 }
 
+#[test]
+fn include_globs_keep_only_matching_files_and_exclude_wins() {
+    let t = TempDir::new("include");
+    t.write("a.rs", b"x");
+    t.write("src/b.rs", b"x");
+    t.write("src/c.py", b"x");
+    t.write("docs/d.md", b"x");
+    t.write("src/gen/e.rs", b"x");
+    let opts = WalkOptions {
+        include_globs: vec!["*.rs".into(), "docs/".into()],
+        ignore_globs: vec!["src/gen/".into()],
+        ..WalkOptions::default()
+    };
+    assert_eq!(paths(&run(&t, &opts)), ["a.rs", "docs/d.md", "src/b.rs"]);
+    let bad = WalkOptions {
+        include_globs: vec!["a/[b".into()],
+        ..WalkOptions::default()
+    };
+    assert!(matches!(
+        walk_sorted(t.path(), &bad),
+        Err(WalkError::InvalidGlob { .. })
+    ));
+}
 #[cfg(unix)]
 mod unix {
     use super::*;

@@ -356,3 +356,109 @@ fn malicious_package_ids_are_critical() {
     assert_eq!(f.severity(), Severity::Critical);
     assert!(f.tags().contains("malicious-package"));
 }
+
+#[test]
+fn bskg_cpe_matches_are_reported_and_v4_vectors_are_scored() {
+    let a = lodash_advisory(
+        "GHSA-cpe1-cpe1-cpe1",
+        &[],
+        json!({"severity": [{"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}],
+               "bskg": {"cpe_matches": ["cpe:2.3:a:lodash:lodash:4.0.0:*:*:*:*:node.js:*:*"],
+                        "epss": {"score": 0.25}}}),
+    );
+    let fake = Fake::new(move |r| bskg_reply(r, std::slice::from_ref(&a)));
+    let ctx = context(
+        vec![pkg("npm", "lodash", "4.0.0", "package-lock.json")],
+        with_bskg,
+    );
+    let (sink, _) = run(&VulnEngine::with_transport(fake), &ctx);
+    let f = &sink.findings[0].finding;
+    assert!(
+        f.description()
+            .contains("BSKG matched by CPE: cpe:2.3:a:lodash:lodash:4.0.0:*:*:*:*:node.js:*:*.")
+    );
+    let Details::Vulnerability(d) = f.details() else {
+        panic!("kind")
+    };
+    assert_eq!((d.cvss, d.epss), (Some(9.3), Some(0.25)));
+    assert_eq!(f.severity(), Severity::Critical);
+}
+
+#[test]
+fn no_osv_fallback_setting_never_contacts_osv() {
+    let fake = Fake::new(|r| {
+        if r.url.contains("bskg.test") {
+            Err(TransportError::Timeout)
+        } else {
+            panic!("OSV contacted: {}", r.url)
+        }
+    });
+    let ctx = context(
+        vec![pkg("npm", "lodash", "4.0.0", "package-lock.json")],
+        |s, n| {
+            with_bskg(s, n);
+            s.vuln.osv_fallback = false;
+        },
+    );
+    let (sink, out) = run(&VulnEngine::with_transport(fake.clone()), &ctx);
+    assert!(sink.findings.is_empty());
+    assert_eq!(out.unresolved_purls, Some(1));
+    assert!(
+        fake.seen
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|u| u.contains("bskg.test"))
+    );
+    assert!(
+        sink.warnings
+            .iter()
+            .any(|w| w.code == "vuln_unresolved_purls")
+    );
+}
+
+fn status_run(bskg: Value) -> BufferSink {
+    let a = lodash_advisory("GHSA-9", &[], json!({"bskg": bskg}));
+    let fake = Fake::new(move |r| bskg_reply(r, std::slice::from_ref(&a)));
+    let ctx = context(
+        vec![pkg("npm", "lodash", "9.9.9", "package-lock.json")],
+        with_bskg,
+    );
+    run(&VulnEngine::with_transport(fake), &ctx).0
+}
+
+#[test]
+fn deprecated_and_end_of_life_flags_give_low_findings() {
+    let sink = status_run(json!({"deprecated": true, "end_of_life": true}));
+    let mut seen: Vec<(String, String, Severity)> = sink
+        .findings
+        .iter()
+        .map(|r| {
+            let f = &r.finding;
+            let tag = f.tags().iter().next().cloned().unwrap_or_default();
+            (f.rule_id().to_owned(), tag, f.severity())
+        })
+        .collect();
+    seen.sort();
+    assert_eq!(
+        seen,
+        [
+            ("vuln.deprecated".into(), "deprecated".into(), Severity::Low),
+            (
+                "vuln.end-of-life".into(),
+                "end-of-life".into(),
+                Severity::Low
+            ),
+        ]
+    );
+}
+
+#[test]
+fn absent_or_false_flags_give_no_finding() {
+    assert!(status_run(json!({})).findings.is_empty());
+    assert!(
+        status_run(json!({"deprecated": false, "end_of_life": false}))
+            .findings
+            .is_empty()
+    );
+}

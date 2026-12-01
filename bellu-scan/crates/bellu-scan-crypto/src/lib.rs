@@ -19,14 +19,16 @@ use bellu_scan_core::{
 use bellu_scan_finding::{Engine as EngineName, RelPath, Warning};
 use bellu_scan_walker::{FileInput, FileMeta};
 pub use checks::{
-    RULE_EXPIRED, RULE_INVENTORY, RULE_SMALL_KEY, RULE_WEAK_SIGNATURE, WARN_PARSE_FAILED,
-    builtin_checks, now_override,
+    RULE_EXPIRED, RULE_INVENTORY, RULE_SMALL_KEY, RULE_WEAK_CURVE, RULE_WEAK_SIGNATURE,
+    WARN_PARSE_FAILED, builtin_checks, now_override,
 };
-pub use material::{Asset, AssetKind, KeyAlg, Parsed, parse_material};
+pub use material::{
+    Asset, AssetKind, CURVES, Curve, KeyAlg, MIN_CURVE_FIELD_BITS, Parsed, parse_material,
+};
 use source::SourceRules;
 use std::sync::{Mutex, OnceLock};
 /// Part of the file-cache key. Bump it when output for the same input changes.
-const VERSION: &str = "crypto-1";
+const VERSION: &str = "crypto-2";
 /// Candidate extensions for certificate and key files (case-insensitive).
 const MATERIAL_EXTENSIONS: &[&str] = &["pem", "crt", "cer", "der", "key", "pub"];
 /// Files larger than this are not read (design: 10 MiB cap).

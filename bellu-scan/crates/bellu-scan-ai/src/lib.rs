@@ -12,11 +12,15 @@
 //! `misconfiguration` for model files and agent configuration. Every
 //! security Finding carries the tag `ai-security` (Req 30.8).
 //!
-//! Prompt injection uses pattern rules with a metavariable condition on the
-//! prompt text, not taint: taint arrives with task 13.4 and these rules can
-//! move to it then. The built-in checks that are not YAML rules (inventory,
-//! pickle, agent configuration) honour `--rules` and `--exclude-rules` by ID
-//! through the settings, but are not listed in the Rule_Pack.
+//! Prompt injection (Req 30.3) uses the SAST taint analysis through its
+//! public API: a `taint:` rule names request, command-line and user-text
+//! sources and the model API calls as sinks. A flow is reported only when the
+//! sink call also builds its text (concatenation, format, f-string, template
+//! literal) or carries a `system`/`instructions` field; a tainted value passed
+//! alone as the user message is the normal call and is not reported.
+//! The built-in checks that are not YAML rules (inventory, pickle, agent
+//! configuration) honour `--rules` and `--exclude-rules` by ID through the
+//! settings and are listed by `builtin_checks`, but not in the Rule_Pack.
 mod agent;
 mod hub;
 mod inventory;
@@ -36,12 +40,13 @@ use bellu_scan_core::{
 };
 use bellu_scan_finding::{
     AiInventoryDetails, CodeDetails, Details, Engine as EngineName, Finding, FingerprintSource,
-    LineRange, MisconfigurationDetails, NewFinding, RelPath, Severity, Warning,
+    LineRange, MisconfigurationDetails, NewFinding, RelPath, Severity, TraceStep, TraceStepKind,
+    Warning,
 };
-use bellu_scan_rules::{Pattern, Rule, SastRule};
+use bellu_scan_rules::{Rule, SastRule};
 use bellu_scan_sast::{
-    DeadlineGuard, FileCtx, Language, MetaCond, ParseError, PatternRule, Prefilter, budget_warning,
-    parse, parse_error_warning, rule_languages,
+    DeadlineGuard, FileCtx, Language, ParseError, PatternRule, Prefilter, TaintHit, TaintRule,
+    budget_warning, parse, parse_error_warning, rule_languages,
 };
 use bellu_scan_walker::{FileInput, FileMeta};
 
@@ -52,12 +57,13 @@ use crate::inventory::{Asset, Hit};
 use crate::pickle::PickleKind;
 
 /// Part of the file-cache key. Bump it when output for the same input changes.
-const VERSION: &str = "ai-1";
+const VERSION: &str = "ai-2";
 
 pub const WARN_CONFIG_INVALID: &str = "ai_config_invalid";
 
 pub const RULE_INVENTORY: &str = "ai.inventory";
 pub const RULE_PICKLE: &str = "ai.pickle-model-file";
+pub const RULE_PICKLE_IMPORT: &str = "ai.pickle-dangerous-import";
 const RULE_HF: &str = "ai.hf-unpinned-revision";
 
 const TAG_SECURITY: &str = "ai-security";
@@ -84,6 +90,13 @@ const CHECKS: &[Check] = &[
         severity: Severity::High,
         cwe: "CWE-502",
         resolution: "Convert the model to safetensors or ONNX, or load it only from a source you control with weights_only loading.",
+    },
+    Check {
+        id: RULE_PICKLE_IMPORT,
+        title: "Pickle model file imports a dangerous callable",
+        severity: Severity::Critical,
+        cwe: "CWE-502",
+        resolution: "Do not load this file. Obtain the model from its source again, convert it to safetensors, or load it with weights_only loading in a sandbox.",
     },
     Check {
         id: RULE_SECRET,
@@ -170,42 +183,70 @@ fn check(id: &str) -> &'static Check {
         .expect("every emitted check id is in CHECKS")
 }
 
-// ---- prompt text conditions ----
+// ---- prompt text filter ----
 
 const PY_BUILT: &str = r#"(?s)(?:\b[fF][rR]?|\b[rR][fF])(?:"""|'''|"|')[^{}]*\{|["']\s*\+\s*[A-Za-z_(]|[\w)\]]\s*\+\s*["']|["']\s*%\s*[\w(]|\.format\s*\("#;
 const JS_BUILT: &str =
     r#"(?s)`[^`]*\$\{|["'`]\s*\+\s*[A-Za-z_(]|[\w)\]]\s*\+\s*["'`]|\.concat\s*\("#;
+/// A field that sets the instructions of the model.
+const INSTRUCTION_FIELD: &str = r"\b(system|instructions|developer)\b";
 
-/// Conditions on the prompt text for a rule, by rule ID. A prompt that is a
-/// plain variable or a constant is not reported.
-fn conditions(rule_id: &str) -> Vec<MetaCond> {
+/// Compiled filter on the text of a sink call, by rule ID. A tainted value
+/// that reaches a call whose text neither builds a string nor sets an
+/// instruction field is a plain user message and is not reported.
+fn sink_filter(rule_id: &str) -> Option<regex::Regex> {
     let built = match rule_id {
         "ai.prompt-injection-python" => PY_BUILT,
         "ai.prompt-injection-js" => JS_BUILT,
-        _ => return Vec::new(),
+        _ => return None,
     };
-    MetaCond::regex("$P", built).into_iter().collect()
+    regex::Regex::new(&format!("{built}|{INSTRUCTION_FIELD}")).ok()
+}
+
+/// How a rule finds its matches.
+enum Body {
+    Pattern(PatternRule),
+    Taint {
+        rule: TaintRule,
+        filter: Option<regex::Regex>,
+    },
+}
+
+impl Body {
+    fn required(&self) -> &bellu_scan_sast::Required {
+        match self {
+            Body::Pattern(p) => p.required(),
+            Body::Taint { rule, .. } => rule.required(),
+        }
+    }
+    fn needs_exprs(&self) -> bool {
+        match self {
+            Body::Pattern(p) => p.needs_exprs(),
+            Body::Taint { rule, .. } => rule.needs_exprs(),
+        }
+    }
 }
 
 struct Compiled {
     rule: SastRule,
     languages: Vec<Language>,
-    pattern: PatternRule,
+    body: Body,
 }
 
-fn compile_rule(rule: &SastRule, pattern: &Pattern) -> Result<Compiled, String> {
-    let base = PatternRule::compile(pattern)?;
-    let conds = conditions(&rule.id);
-    let pattern = if conds.is_empty() {
-        base
-    } else {
-        base.with_conditions(pattern, conds)?
+fn compile_rule(rule: &SastRule) -> Result<Option<Compiled>, String> {
+    let body = match (&rule.pattern, &rule.taint) {
+        (Some(p), _) => Body::Pattern(PatternRule::compile(p)?),
+        (None, Some(t)) => Body::Taint {
+            rule: TaintRule::compile(t)?,
+            filter: sink_filter(&rule.id),
+        },
+        (None, None) => return Ok(None),
     };
-    Ok(Compiled {
+    Ok(Some(Compiled {
         rule: rule.clone(),
         languages: rule_languages(rule),
-        pattern,
-    })
+        body,
+    }))
 }
 
 struct Prepared {
@@ -214,6 +255,12 @@ struct Prepared {
     /// Built-in checks that are on (see the module note).
     enabled: BTreeSet<&'static str>,
     inventory: bool,
+}
+
+impl Prepared {
+    fn pickle_on(&self) -> bool {
+        self.enabled.contains(RULE_PICKLE) || self.enabled.contains(RULE_PICKLE_IMPORT)
+    }
 }
 
 fn rule_on(ctx: &ScanContext, id: &str) -> bool {
@@ -359,7 +406,23 @@ fn emit_check(sink: &mut dyn Sink, id: &str, file: &RelPath, line: u32, t: Check
     );
 }
 
-fn emit_model_file(p: &Prepared, sink: &mut dyn Sink, file: &RelPath, pickle: Option<&PickleKind>) {
+/// A recognised pickle and what the opcode walk found in it.
+struct PickleFound {
+    kind: PickleKind,
+    walk: pickle::Walk,
+}
+
+fn pickle_found(bytes: &[u8], kind: PickleKind) -> PickleFound {
+    let walk = pickle::imports(bytes, &kind);
+    PickleFound { kind, walk }
+}
+
+fn emit_model_file(
+    p: &Prepared,
+    sink: &mut dyn Sink,
+    file: &RelPath,
+    pickle: Option<&PickleFound>,
+) {
     if p.inventory
         && let Some(name) = inventory::model_file_name(file.as_str())
     {
@@ -375,20 +438,57 @@ fn emit_model_file(p: &Prepared, sink: &mut dyn Sink, file: &RelPath, pickle: Op
             },
         );
     }
-    if let Some(kind) = pickle
-        && p.enabled.contains(RULE_PICKLE)
-    {
-        let name = file.as_str().rsplit('/').next().unwrap_or(file.as_str());
+    let Some(found) = pickle else { return };
+    let name = file.as_str().rsplit('/').next().unwrap_or(file.as_str());
+    let kind = found.kind.describe();
+    if p.enabled.contains(RULE_PICKLE) {
+        let count = |c: pickle::Class| found.walk.imports.iter().filter(|i| i.class == c).count();
+        let mut description = format!(
+            "`{name}` is a {kind}; loading it can run code chosen by whoever made the file"
+        );
+        if !found.walk.imports.is_empty() {
+            description.push_str(&format!(
+                ". Its opcodes import {} callable(s): {} dangerous, {} unrecognised, {} expected",
+                found.walk.imports.len(),
+                count(pickle::Class::Dangerous),
+                count(pickle::Class::Unrecognised),
+                count(pickle::Class::Expected),
+            ));
+        }
+        if let Some(why) = found.walk.stopped {
+            description.push_str(&format!(". The opcode walk stopped early ({why})"));
+        }
         let t = CheckText {
-            description: format!(
-                "`{name}` is a {}; loading it can run code chosen by whoever made the file",
-                kind.describe()
-            ),
-            evidence: format!("{name} ({})", kind.describe()),
+            description,
+            evidence: format!("{name} ({kind})"),
             resource: file.as_str().to_owned(),
             secret: None,
         };
         emit_check(sink, RULE_PICKLE, file, 1, t);
+    }
+    if p.enabled.contains(RULE_PICKLE_IMPORT) {
+        for i in found
+            .walk
+            .imports
+            .iter()
+            .filter(|i| i.class == pickle::Class::Dangerous)
+        {
+            let path = i.path();
+            let how = if i.called {
+                "and calls it"
+            } else {
+                "without a call opcode in the part read"
+            };
+            let t = CheckText {
+                description: format!(
+                    "`{name}` imports `{path}` {how}; unpickling it can run that callable"
+                ),
+                evidence: format!("{name}: {path}"),
+                resource: format!("{}:{path}", file.as_str()),
+                secret: None,
+            };
+            emit_check(sink, RULE_PICKLE_IMPORT, file, 1, t);
+        }
     }
 }
 
@@ -424,6 +524,7 @@ struct CodeHit<'a> {
     evidence: String,
     /// Matched source text, for the fingerprint.
     snippet: &'a str,
+    trace: Vec<TraceStep>,
 }
 
 fn emit_code(
@@ -439,6 +540,7 @@ fn emit_code(
         description,
         evidence,
         snippet,
+        trace,
     } = hit;
     let r = &c.rule;
     let mut tags: Vec<String> = r.cwe.iter().map(|x| x.as_str().to_owned()).collect();
@@ -468,7 +570,7 @@ fn emit_code(
                     .first()
                     .map(|x| x.as_str().to_owned())
                     .unwrap_or_default(),
-                trace: Vec::new(),
+                trace,
                 context: None,
             }),
         },
@@ -489,7 +591,7 @@ fn scan_code(
     let candidates: Vec<&Compiled> = p
         .rules
         .iter()
-        .filter(|r| r.languages.contains(&language) && r.pattern.required().satisfied(&present))
+        .filter(|r| r.languages.contains(&language) && r.body.required().satisfied(&present))
         .collect();
     if candidates.is_empty() {
         return;
@@ -511,7 +613,7 @@ fn scan_code(
     {
         sink.warning(w);
     }
-    let needs_exprs = candidates.iter().any(|r| r.pattern.needs_exprs());
+    let needs_exprs = candidates.iter().any(|r| r.body.needs_exprs());
     let fctx = FileCtx::new(&parsed, src, needs_exprs);
     if !fctx.complete() {
         if let Some(w) = budget_warning(path, limit) {
@@ -521,6 +623,7 @@ fn scan_code(
     }
     let starts = line_starts(src);
     let text = String::from_utf8_lossy(src);
+    let mut capped_warned = false;
     for c in candidates {
         if budget.expired() || bellu_scan_sast::expired() {
             if let Some(w) = budget_warning(path, limit) {
@@ -528,41 +631,98 @@ fn scan_code(
             }
             break;
         }
-        let mut seen = BTreeSet::new();
-        for m in c.pattern.find(&fctx) {
-            if !seen.insert((m.start, m.end)) {
-                continue;
+        match &c.body {
+            Body::Pattern(pattern) => {
+                let mut seen = BTreeSet::new();
+                for m in pattern.find(&fctx) {
+                    if !seen.insert((m.start, m.end)) {
+                        continue;
+                    }
+                    let call = String::from_utf8_lossy(src.get(m.start..m.end).unwrap_or_default())
+                        .into_owned();
+                    let start_line = line_of(&starts, m.start);
+                    let end_line = line_of(&starts, m.end.saturating_sub(1).max(m.start));
+                    let mut description = c.rule.message.clone();
+                    if c.rule.id == RULE_HF {
+                        let Some(u) = hub::check_call(&call, &ctx.target_root) else {
+                            continue;
+                        };
+                        description = match &u.revision {
+                            None => format!(
+                                "Hugging Face repository `{}` is loaded with no `revision`, so it follows the default branch",
+                                u.repo
+                            ),
+                            Some(r) => format!(
+                                "Hugging Face repository `{}` is loaded with revision `{r}`, which is a branch or tag, not a commit hash",
+                                u.repo
+                            ),
+                        };
+                    }
+                    let hit = CodeHit {
+                        start_line,
+                        end_line,
+                        description,
+                        evidence: line_text(&text, start_line),
+                        snippet: &call,
+                        trace: Vec::new(),
+                    };
+                    emit_code(c, language, &file.meta.path, hit, sink);
+                }
             }
-            let call =
-                String::from_utf8_lossy(src.get(m.start..m.end).unwrap_or_default()).into_owned();
-            let start_line = line_of(&starts, m.start);
-            let end_line = line_of(&starts, m.end.saturating_sub(1).max(m.start));
-            let mut description = c.rule.message.clone();
-            if c.rule.id == RULE_HF {
-                let Some(u) = hub::check_call(&call, &ctx.target_root) else {
-                    continue;
-                };
-                description = match &u.revision {
-                    None => format!(
-                        "Hugging Face repository `{}` is loaded with no `revision`, so it follows the default branch",
-                        u.repo
-                    ),
-                    Some(r) => format!(
-                        "Hugging Face repository `{}` is loaded with revision `{r}`, which is a branch or tag, not a commit hash",
-                        u.repo
-                    ),
-                };
+            Body::Taint { rule, filter } => {
+                let out = rule.analyze(&fctx, parsed.root(), ctx.settings.limits.taint_depth);
+                for h in &out.hits {
+                    let call = String::from_utf8_lossy(src.get(h.start..h.end).unwrap_or_default())
+                        .into_owned();
+                    if filter.as_ref().is_some_and(|f| !f.is_match(&call)) {
+                        continue;
+                    }
+                    let hit = CodeHit {
+                        start_line: h.sink_line,
+                        end_line: h.sink_end_line,
+                        description: c.rule.message.clone(),
+                        evidence: line_text(&text, h.sink_line),
+                        snippet: &call,
+                        trace: trace_of(h, &file.meta.path),
+                    };
+                    emit_code(c, language, &file.meta.path, hit, sink);
+                }
+                if out.capped && !capped_warned {
+                    capped_warned = true;
+                    if let Ok(rel) = RelPath::parse(path) {
+                        sink.warning(
+                            Warning::new(
+                                "taint_cap",
+                                format!(
+                                    "taint tracking cap reached in {path}; lowest-priority entries were dropped"
+                                ),
+                            )
+                            .with_file(rel),
+                        );
+                    }
+                }
+                if out.timed_out {
+                    if let Some(w) = budget_warning(path, limit) {
+                        sink.warning(w);
+                    }
+                    break;
+                }
             }
-            let hit = CodeHit {
-                start_line,
-                end_line,
-                description,
-                evidence: line_text(&text, start_line),
-                snippet: &call,
-            };
-            emit_code(c, language, &file.meta.path, hit, sink);
         }
     }
+}
+
+/// Source, propagation steps in order, sink (Req 18.5).
+fn trace_of(h: &TaintHit, file: &RelPath) -> Vec<TraceStep> {
+    let step = |line, step| TraceStep {
+        file: file.clone(),
+        line,
+        step,
+    };
+    let mut out = vec![step(h.source_line, TraceStepKind::Source)];
+    out.extend(h.steps.iter().map(|l| step(*l, TraceStepKind::Propagate)));
+    out.push(step(h.sink_line, TraceStepKind::Sink));
+    out
 }
 
 // ---- Engine ----
@@ -604,20 +764,16 @@ impl Engine for AiEngine {
             if loaded.meta.engine != EngineName::Ai || !ctx.selected_rules.contains(&rule.id) {
                 continue;
             }
-            // Taint rules wait for the taint engine (task 13.4).
-            let Some(pattern) = &rule.pattern else {
-                continue;
-            };
-            let compiled = compile_rule(rule, pattern).map_err(|e| {
+            let compiled = compile_rule(rule).map_err(|e| {
                 PrepareError::new(format!(
                     "rule `{}` ({}): {e}",
                     rule.id,
                     loaded.path.display()
                 ))
             })?;
-            rules.push(compiled);
+            rules.extend(compiled);
         }
-        let formulas: Vec<_> = rules.iter().map(|r| r.pattern.required()).collect();
+        let formulas: Vec<_> = rules.iter().map(|r| r.body.required()).collect();
         let prefilter = Prefilter::new(&formulas).map_err(PrepareError::new)?;
         let enabled = CHECKS
             .iter()
@@ -651,8 +807,9 @@ impl Engine for AiEngine {
         // Stage 1: model files, by name and by content.
         let named_model = inventory::model_file_name(&lower).is_some();
         if named_model || file.meta.binary {
-            let sniffed = if p.enabled.contains(RULE_PICKLE) {
+            let sniffed = if p.pickle_on() {
                 pickle::sniff(bytes, true, inventory::may_wrap_pickle(&lower))
+                    .map(|k| pickle_found(bytes, k))
             } else {
                 None
             };
@@ -724,7 +881,7 @@ impl Engine for AiEngine {
         let Some(p) = self.prepared.get() else {
             return Err(EngineError::new("ai engine used before prepare"));
         };
-        if !p.inventory && !p.enabled.contains(RULE_PICKLE) {
+        if !p.inventory && !p.pickle_on() {
             return Ok(EngineOutcome::ran());
         }
         let limit = ctx.settings.limits.file_size;
@@ -775,8 +932,9 @@ impl Engine for AiEngine {
             let Ok(rel) = RelPath::from_path(rel) else {
                 continue;
             };
-            let sniffed = if p.enabled.contains(RULE_PICKLE) {
-                read_prefix(entry.path()).and_then(|b| pickle::sniff(&b, false, false))
+            let sniffed = if p.pickle_on() {
+                read_prefix(entry.path())
+                    .and_then(|b| pickle::sniff(&b, false, false).map(|k| pickle_found(&b, k)))
             } else {
                 None
             };

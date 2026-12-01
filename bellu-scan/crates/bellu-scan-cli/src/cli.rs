@@ -48,7 +48,7 @@ pub struct Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Scan a directory (the default when no subcommand is given).
-    Scan(ScanArgs),
+    Scan(Box<ScanArgs>),
     /// Work with rules.
     Rules {
         #[command(subcommand)]
@@ -90,7 +90,7 @@ pub struct ScanArgs {
     /// Engines to run, separated by commas: secrets, sbom, vuln, iac, code, crypto, ai.
     #[arg(long, value_parser = engines, value_name = "LIST")]
     pub engines: Option<BTreeSet<Engine>>,
-    /// Output format: json, sarif, table, cyclonedx.
+    /// Output format: json, sarif, table, cyclonedx, cyclonedx-xml, spdx-json, spdx-tv, cbom.
     #[arg(long, value_parser = format, value_name = "FORMAT", default_value = "table")]
     pub format: Format,
     /// Write the result to this file instead of standard output.
@@ -130,7 +130,31 @@ pub struct ScanArgs {
     /// Write the stable_ids of all non-suppressed findings to this file.
     #[arg(long, value_name = "FILE")]
     pub write_baseline: Option<PathBuf>,
+    /// Suppress vulnerability findings that this OpenVEX or CycloneDX VEX file marks not_affected or fixed.
+    /// The file is read locally; no network call is made for it.
+    #[arg(long, value_name = "FILE")]
+    pub vex: Option<PathBuf>,
+    /// Scan only files added, modified or renamed between this git ref and the working tree.
+    #[arg(long, value_name = "REF", conflicts_with = "staged")]
+    pub diff: Option<String>,
+    /// Scan only files staged in git, using the staged content.
+    #[arg(long, conflicts_with = "diff")]
+    pub staged: bool,
+    /// Rescan only files whose content changed since the last scan of this target.
+    #[arg(long)]
+    pub incremental: bool,
+    /// Also scan the lines that every commit reachable from HEAD added, and report the
+    /// commit, author and date of each secret. Needs git and a git repository.
+    #[arg(long)]
+    pub git_history: bool,
     /// Do not fall back to the OSV API when the primary source fails.
     #[arg(long)]
     pub no_osv_fallback: bool,
+    /// Use this CycloneDX (JSON, XML) or SPDX 2.x (JSON, tag-value) document as the
+    /// package inventory instead of the lockfiles. Without a target directory no file is read.
+    #[arg(long, value_name = "FILE")]
+    pub sbom: Option<PathBuf>,
+    /// With --sbom, also scan the lockfiles of the target and add their packages.
+    #[arg(long, requires = "sbom")]
+    pub sbom_merge: bool,
 }

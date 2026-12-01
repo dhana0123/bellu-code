@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 use bellu_scan_core::{Budget, Engine, EngineError, Interest, PrepareError, ScanContext, Sink};
 use bellu_scan_finding::{
     CodeDetails, Details, Engine as EngineName, Finding, FingerprintSource, LineRange, NewFinding,
-    TraceStep, TraceStepKind, Warning,
+    TraceStep, TraceStepKind, Warning, context_window,
 };
 use bellu_scan_rules::{Rule, SastRule};
 use bellu_scan_walker::{FileInput, FileMeta};
@@ -414,7 +414,7 @@ fn emit(
                 .map(|c| c.as_str().to_owned())
                 .unwrap_or_default(),
             trace,
-            context: None,
+            context: context_window(src, m.start_line, m.end_line),
         }),
     };
     if let Ok(f) = Finding::new(finding) {

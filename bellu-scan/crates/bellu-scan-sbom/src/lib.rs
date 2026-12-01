@@ -21,6 +21,10 @@ mod engine;
 mod golang;
 mod haskell;
 mod hf;
+mod import;
+mod import_cdx;
+mod import_engine;
+mod import_spdx;
 mod java;
 mod model;
 mod models;
@@ -41,6 +45,11 @@ mod zip;
 pub use cpe::cpe_for;
 pub use detect::{Format, detect};
 pub use engine::{ENGINE_VERSION, RULE_ID, SbomEngine, WARN_PARSE, package_finding};
+pub use import::{
+    ImportError, Imported, MAX_COMPONENTS, MAX_DEPTH, MAX_SBOM_BYTES, TAG_IMPORTED, WARN_IMPORT,
+    import_bytes, import_file, source_label,
+};
+pub use import_engine::SbomImportEngine;
 pub use model::{ParseCtx, Parsed};
 pub use purl::{Purl, PurlError};
 

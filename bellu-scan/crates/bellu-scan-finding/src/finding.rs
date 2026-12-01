@@ -244,6 +244,20 @@ impl Finding {
         self.severity = severity;
     }
 
+    /// Records the commit that added a secret (`--git-history`). Returns
+    /// false and changes nothing when the Finding is not a secret.
+    pub fn set_commit(&mut self, commit: String, author: String, date: String) -> bool {
+        match &mut self.details {
+            Details::Secret(d) => {
+                d.commit = Some(commit);
+                d.author = Some(author);
+                d.date = Some(date);
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Merge step of dedupe: highest Severity, union of tags and engines.
     /// Sets stay sorted and distinct by construction.
     pub(crate) fn absorb(&mut self, other: &Finding) {
@@ -356,6 +370,7 @@ mod tests {
             details: Details::Secret(SecretDetails {
                 redacted: String::new(),
                 verification: None,
+                ..Default::default()
             }),
         }
     }

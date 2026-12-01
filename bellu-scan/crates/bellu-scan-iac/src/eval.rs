@@ -96,11 +96,11 @@ impl CompiledRule {
     }
 
     /// Whether the rule reads inputs of `format`. A rule without `inputs`
-    /// never runs on Terraform or CloudFormation (design: `inputs` is required
-    /// for resource formats).
+    /// only runs on Dockerfile and Kubernetes documents (design: `inputs` is
+    /// required for every other format).
     pub fn applies(&self, format: IacFormat) -> bool {
         if self.inputs.is_empty() {
-            return !matches!(format, IacFormat::Terraform | IacFormat::CloudFormation);
+            return matches!(format, IacFormat::Dockerfile | IacFormat::Kubernetes);
         }
         self.inputs.iter().any(|i| i == format.as_str())
     }

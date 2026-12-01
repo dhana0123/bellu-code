@@ -11,6 +11,7 @@ use std::fmt;
 use std::num::NonZeroUsize;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -24,7 +25,9 @@ use bellu_scan_finding::{
     SkipReason, Skipped, Tool, Warning, dedupe, output_order, severity_from_cvss, sha256_hex,
 };
 use bellu_scan_rules::{RulePack, SelectError, Selection};
-use bellu_scan_walker::{FileInput, WalkError, WalkEvent, WalkOptions};
+use bellu_scan_walker::{
+    FileInput, GitError, GitMode, GitSelection, WalkError, WalkEvent, WalkOptions,
+};
 
 use crate::engine::{
     Artifact, ArtifactStore, Budget, BufferSink, Engine, EngineError, Interest, NetPolicy,
@@ -32,6 +35,7 @@ use crate::engine::{
 };
 use crate::exit::{ExitCode, exit_code};
 use crate::plan::{Plan, plan};
+use crate::vex::{VexSource, apply_vex};
 
 /// Time one file may use across all Engines (design "Budgets").
 pub const PER_FILE_BUDGET: Duration = Duration::from_secs(30);
@@ -79,6 +83,10 @@ pub enum ScanError {
     },
     /// The walker could not start.
     Walk(WalkError),
+    /// `--diff` or `--staged` could not select files (Req 6.13, 6.14).
+    Git(GitError),
+    /// `--incremental` needs the cache (Req 7.17).
+    IncrementalNeedsCache,
 }
 
 impl ScanError {
@@ -97,6 +105,10 @@ impl fmt::Display for ScanError {
             ScanError::Rules(e) => e.fmt(f),
             ScanError::Prepare { engine, error } => write!(f, "engine {engine}: {error}"),
             ScanError::Walk(e) => e.fmt(f),
+            ScanError::Git(e) => e.fmt(f),
+            ScanError::IncrementalNeedsCache => f.write_str(
+                "--incremental needs the file cache; remove --no-cache or fix the cache directory",
+            ),
         }
     }
 }
@@ -116,6 +128,19 @@ pub struct ScanOutcome {
     /// Messages for standard error; non-empty exactly when `exit` is
     /// [`ExitCode::Internal`].
     pub internal_errors: Vec<String>,
+    /// File counts of an `--incremental` scan; `None` without the flag.
+    pub incremental: Option<IncrementalStats>,
+}
+
+/// What an `--incremental` scan did (Req 7.17).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct IncrementalStats {
+    /// Files at least one Engine had to run on.
+    pub rescanned: usize,
+    /// Files served entirely from cached results of an unchanged file.
+    pub reused: usize,
+    /// No record of an earlier scan of this Target existed.
+    pub first_run: bool,
 }
 
 /// Runs the registered Engines.
@@ -124,6 +149,10 @@ pub struct Orchestrator {
     baseline: Option<Arc<Baseline>>,
     stream: Option<Arc<StreamSink>>,
     capture_baseline: bool,
+    no_walk: bool,
+    git: Option<GitMode>,
+    incremental: bool,
+    vex: Option<Arc<dyn VexSource>>,
 }
 /// Receives each Finding as an Engine produces it (`--stream`, Req 1.16).
 pub type StreamSink = dyn Fn(&Finding) + Send + Sync;
@@ -151,6 +180,17 @@ struct Collected {
     skipped: Vec<Skipped>,
     artifacts: Vec<Artifact>,
     inline: InlineIndex,
+    incremental: Option<IncrementalStats>,
+}
+
+/// State of an `--incremental` scan shared by the walker threads.
+struct Incremental {
+    /// Digests of the last scan of the Target; empty on the first run.
+    prev: BTreeMap<String, String>,
+    /// Digests of this scan.
+    seen: Mutex<BTreeMap<String, String>>,
+    rescanned: AtomicUsize,
+    reused: AtomicUsize,
 }
 
 struct FileScan<'a> {
@@ -162,6 +202,7 @@ struct FileScan<'a> {
     stream: Option<&'a Streamer<'a>>,
     rule_pack_version: &'a str,
     rules_hash: &'a str,
+    incremental: Option<&'a Incremental>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -196,6 +237,14 @@ impl FileScan<'_> {
         let budget = Budget::new(PER_FILE_BUDGET);
         let digest = std::cell::OnceCell::new();
         let mut produced = false;
+        // Under --incremental a changed file is rescanned: its cached
+        // results, if any, belong to other content.
+        let unchanged = self.incremental.map(|inc| {
+            let d = digest.get_or_init(|| sha256_hex(&file.content));
+            lock(&inc.seen).insert(file.meta.path.as_str().to_owned(), d.clone());
+            inc.prev.get(file.meta.path.as_str()) == Some(d)
+        });
+        let (mut ran, mut any_hit) = (false, false);
         for &i in self.order {
             let engine = &self.engines[i];
             match engine.wants(&file.meta) {
@@ -220,16 +269,19 @@ impl FileScan<'_> {
                 rules_hash: self.rules_hash,
             });
             if let (Some(cache), Some(key)) = (&self.cache, &key)
-                && let Some(hit) = cache.get(&file.meta.path, key)
+                && unchanged != Some(false)
+                && let Some(cached) = cache.get(&file.meta.path, key)
             {
-                produced |= !hit.findings.is_empty();
+                any_hit = true;
+                produced |= !cached.findings.is_empty();
                 if keep {
-                    self.emit(&hit.findings);
-                    out.findings.extend(hit.findings);
+                    self.emit(&cached.findings);
+                    out.findings.extend(cached.findings);
                 }
-                out.warnings.extend(hit.warnings);
+                out.warnings.extend(cached.warnings);
                 continue;
             }
+            ran = true;
             let mut sink = BufferSink::default();
             let run = catch_unwind(AssertUnwindSafe(|| {
                 engine.scan_file(self.ctx, file, &budget, &mut sink)
@@ -274,6 +326,13 @@ impl FileScan<'_> {
                     out.warnings.extend(warnings);
                     out.artifacts.extend(sink.artifacts);
                 }
+            }
+        }
+        if let Some(inc) = self.incremental {
+            if ran {
+                inc.rescanned.fetch_add(1, Ordering::Relaxed);
+            } else if any_hit {
+                inc.reused.fetch_add(1, Ordering::Relaxed);
             }
         }
         if produced
@@ -354,6 +413,8 @@ fn walk_options(
         max_depth: None,
         include_dirs: settings.include_dirs.clone(),
         ignore_globs,
+        include_globs: settings.include.clone(),
+        select: None,
     }
 }
 
@@ -399,7 +460,32 @@ impl Orchestrator {
             baseline: None,
             stream: None,
             capture_baseline: false,
+            no_walk: false,
+            git: None,
+            incremental: false,
+            vex: None,
         }
+    }
+    /// Applies a VEX document to the vulnerability Findings left after the
+    /// Ignore_File (`--vex`, Req 16.2, 16.3).
+    #[must_use]
+    pub fn vex(mut self, vex: Arc<dyn VexSource>) -> Self {
+        self.vex = Some(vex);
+        self
+    }
+    /// Scans only the files `mode` selects (`--diff`, `--staged`, Req 6.11
+    /// to 6.16). An unusable repository or ref is a [`ScanError::Git`].
+    #[must_use]
+    pub fn git_selection(mut self, mode: GitMode) -> Self {
+        self.git = Some(mode);
+        self
+    }
+    /// Reuses cached results for files whose digest did not change since the
+    /// last scan of the Target and rescans the others (Req 7.17).
+    #[must_use]
+    pub fn incremental(mut self) -> Self {
+        self.incremental = true;
+        self
     }
     /// Omits Findings whose Stable_ID is in `baseline` from the report, the
     /// stream and the `--fail-on` evaluation (Req 6.7).
@@ -416,6 +502,13 @@ impl Orchestrator {
         self.stream = Some(sink);
         self
     }
+    /// Reads no file of the Target: only the Engines' `finish` phase runs
+    /// (`--sbom` without a Target, Req 12.10).
+    #[must_use]
+    pub fn no_walk(mut self) -> Self {
+        self.no_walk = true;
+        self
+    }
     /// Fills [`ScanOutcome::baseline`] (Req 6.9).
     #[must_use]
     pub fn capture_baseline(mut self) -> Self {
@@ -428,6 +521,13 @@ impl Orchestrator {
     pub fn run(&self, req: ScanRequest) -> Result<ScanOutcome, ScanError> {
         // Phase 1: validate.
         check_target(&req.target)?;
+        if self.incremental && !req.cache.as_ref().is_some_and(|c| c.is_enabled()) {
+            return Err(ScanError::IncrementalNeedsCache);
+        }
+        let git_sel = match &self.git {
+            Some(mode) => Some(GitSelection::resolve(&req.target, mode).map_err(ScanError::Git)?),
+            None => None,
+        };
         let selection = Selection {
             enable: req.settings.rules.enable.clone(),
             disable: req.settings.rules.disable.clone(),
@@ -481,7 +581,11 @@ impl Orchestrator {
             threshold: req.settings.severity,
             baseline: self.baseline.as_deref(),
         });
-        let mut collected = self.scan_files(&req, &ctx, &plan, &rules_hash, streamer.as_ref())?;
+        let mut collected = if self.no_walk {
+            Collected::default()
+        } else {
+            self.scan_files(&req, &ctx, &plan, &rules_hash, streamer.as_ref(), git_sel)?
+        };
         for a in std::mem::take(&mut collected.artifacts) {
             ctx.artifacts.add(a);
         }
@@ -497,7 +601,10 @@ impl Orchestrator {
         );
 
         // Phase 4: post-process.
-        Ok(self.assemble(&req, &ctx, &plan, collected, statuses, internal_errors))
+        let incremental = collected.incremental.take();
+        let mut outcome = self.assemble(&req, &ctx, &plan, collected, statuses, internal_errors);
+        outcome.incremental = incremental;
+        Ok(outcome)
     }
 
     fn scan_files(
@@ -507,23 +614,40 @@ impl Orchestrator {
         plan: &Plan,
         rules_hash: &str,
         stream: Option<&Streamer<'_>>,
+        selection: Option<GitSelection>,
     ) -> Result<Collected, ScanError> {
+        let partial = selection.is_some();
+        let file_cache = req
+            .cache
+            .as_deref()
+            .filter(|c| c.is_enabled())
+            .map(|c| c.files(&ctx.target_root));
+        let incremental = self.incremental.then(|| {
+            let prev = file_cache.as_ref().and_then(|c| c.load_index());
+            (
+                prev.is_none(),
+                Incremental {
+                    prev: prev.unwrap_or_default(),
+                    seen: Mutex::new(BTreeMap::new()),
+                    rescanned: AtomicUsize::new(0),
+                    reused: AtomicUsize::new(0),
+                },
+            )
+        });
         let scan = FileScan {
             ctx,
             engines: &self.engines,
             order: &plan.order,
             reported: &plan.reported,
-            cache: req
-                .cache
-                .as_deref()
-                .filter(|c| c.is_enabled())
-                .map(|c| c.files(&ctx.target_root)),
+            cache: file_cache.clone(),
             rule_pack_version: req.rules.version(),
             rules_hash,
             stream,
+            incremental: incremental.as_ref().map(|(_, i)| i),
         };
         let shared = Mutex::new(Collected::default());
-        let opts = walk_options(&req.settings, req.threads, req.ignore_file.as_ref());
+        let mut opts = walk_options(&req.settings, req.threads, req.ignore_file.as_ref());
+        opts.select = selection;
         bellu_scan_walker::walk(&req.target, &opts, |ev| match ev {
             WalkEvent::File(file) => {
                 let mut local = Collected::default();
@@ -545,7 +669,18 @@ impl Orchestrator {
             }
         })
         .map_err(ScanError::Walk)?;
-        Ok(shared.into_inner().unwrap_or_else(|p| p.into_inner()))
+        let mut collected = shared.into_inner().unwrap_or_else(|p| p.into_inner());
+        if let (Some((first_run, inc)), Some(files)) = (incremental, &file_cache) {
+            let mut index = if partial { inc.prev } else { BTreeMap::new() };
+            index.extend(inc.seen.into_inner().unwrap_or_else(|p| p.into_inner()));
+            files.store_index(&index);
+            collected.incremental = Some(IncrementalStats {
+                rescanned: inc.rescanned.into_inner(),
+                reused: inc.reused.into_inner(),
+                first_run,
+            });
+        }
+        Ok(collected)
     }
 
     /// Runs `finish` for each planned Engine and returns the status of every
@@ -644,6 +779,10 @@ impl Orchestrator {
         );
         let threshold = req.settings.severity;
         let mut kept = outcome.kept;
+        let mut vex_suppressed = Vec::new();
+        if let Some(v) = &self.vex {
+            (kept, vex_suppressed) = apply_vex(v.as_ref(), kept);
+        }
         kept.retain(|f| f.severity() >= threshold);
         kept.sort_by(output_order);
         let baseline_ids = self
@@ -663,6 +802,7 @@ impl Orchestrator {
             }
         }
         let mut suppressed = outcome.suppressed;
+        suppressed.extend(vex_suppressed);
         suppressed.retain(|s| s.finding.severity() >= threshold);
         suppressed.sort_by(|a, b| output_order(&a.finding, &b.finding));
 
@@ -719,6 +859,10 @@ impl Orchestrator {
             report.packages = packages;
             report.dependencies = deps;
         }
+        if plan.reported.contains(&EngineName::Crypto) {
+            report.crypto_assets =
+                bellu_scan_finding::merge_crypto_assets(ctx.artifacts.crypto_assets());
+        }
         report.findings = kept;
         report.suppressed = suppressed;
         report.skipped = skipped;
@@ -729,6 +873,7 @@ impl Orchestrator {
             exit,
             baseline: baseline_ids,
             internal_errors,
+            incremental: None,
         }
     }
 }

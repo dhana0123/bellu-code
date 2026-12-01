@@ -11,6 +11,8 @@
 //! Schema.
 
 mod baseline;
+mod context;
+mod crypto;
 mod cvss;
 mod dedupe;
 mod details;
@@ -24,6 +26,11 @@ mod severity;
 mod text;
 
 pub use baseline::{BASELINE_VERSION, Baseline, BaselineError};
+pub use context::{CONTEXT_LINES, context_window};
+pub use crypto::{
+    ALGORITHM_TAG_PREFIX, AlgorithmInfo, CRYPTO_ALGORITHMS, CryptoAsset, CryptoAssetKind,
+    CryptoFormat, CryptoOccurrence, KEY_BITS_TAG_PREFIX, algorithm_info, merge_crypto_assets,
+};
 pub use cvss::{WARN_INVALID_CVSS, cvss_band, severity_from_cvss};
 pub use dedupe::{DedupeKey, dedupe, output_order, sort_findings};
 pub use details::{

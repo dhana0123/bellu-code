@@ -1,4 +1,4 @@
-//! `bellu-scan-output`: JSON, SARIF, table and CycloneDX writers for bellu-scan
+//! `bellu-scan-output`: JSON, SARIF, table, CycloneDX and SPDX writers for bellu-scan
 //! (Requirement 4).
 //!
 //! Every writer is a pure function from a [`Report`] to text. Writers only
@@ -11,11 +11,17 @@
 //! * [`Format::Sarif`]: SARIF 2.1.0, one run; see [`sarif`].
 //! * [`Format::Table`]: text table, `No findings` when empty; see [`table`].
 //! * [`Format::Cyclonedx`]: CycloneDX 1.6 JSON; see [`cyclonedx`].
+//! * [`Format::CyclonedxXml`]: CycloneDX 1.6 XML; see [`cyclonedx_xml`].
+//! * [`Format::Cbom`]: CycloneDX 1.6 cryptographic bill of materials; see [`cbom`].
+//! * [`Format::SpdxJson`], [`Format::SpdxTv`]: SPDX 2.3; see [`spdx`].
+pub mod cbom;
 pub mod cyclonedx;
+pub mod cyclonedx_xml;
 mod error;
 mod file;
 mod format;
 pub mod sarif;
+pub mod spdx;
 pub mod table;
 
 use bellu_scan_finding::Report;
@@ -47,6 +53,10 @@ pub fn render(
         Format::Sarif => sarif::render(report),
         Format::Table => Ok(table::render(report, options.color)),
         Format::Cyclonedx => cyclonedx::render(report),
+        Format::CyclonedxXml => Ok(cyclonedx_xml::render(report)),
+        Format::SpdxJson => spdx::render_json(report),
+        Format::SpdxTv => Ok(spdx::render_tag_value(report)),
+        Format::Cbom => cbom::render(report),
     }
 }
 

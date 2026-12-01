@@ -1,6 +1,6 @@
 [package]
 name = "bellu-scan-output"
-description = "JSON, SARIF, table and CycloneDX writers for bellu-scan"
+description = "JSON, SARIF, table, CycloneDX and SPDX writers for bellu-scan"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -10,7 +10,10 @@
 //! status `ok` resolves the purl, including zero advisories. `not_covered`,
 //! `error`, a failed chunk or a missing purl leaves it for OSV. A purl is
 //! resolved by OSV only when its result and every one of its advisory ids
-//! were fetched. A stale cache entry is never used, online or offline.
+//! were fetched. A stale cache entry is never used by default, online or
+//! offline. With the opt-in `vuln.serve_stale`, an online run uses the
+//! expired entry of a purl no source answered for, with a warning; offline
+//! runs keep using only unexpired entries (Req 14.17).
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::Mutex;
@@ -45,6 +48,7 @@ pub const WARN_INVALID_RESPONSE: &str = "vuln_invalid_response";
 pub const WARN_UNRESOLVED: &str = "vuln_unresolved_purls";
 pub const WARN_INVALID_PURL: &str = "vuln_invalid_purl";
 pub const WARN_BSKG_UNAVAILABLE: &str = "vuln_bskg_unavailable";
+pub const WARN_STALE_CACHE: &str = "vuln_stale_cache";
 
 /// The BSKG API key. Its `Debug` prints `****`.
 #[derive(Clone, PartialEq, Eq)]
@@ -75,6 +79,9 @@ pub struct ClientConfig {
     pub osv_fallback: bool,
     /// `--offline` or `BELLU_SCAN_OFFLINE`: no network call at all.
     pub offline: bool,
+    /// `vuln.serve_stale` (default off): online, a purl no source answered
+    /// for is served from its expired Advisory_Cache entry.
+    pub serve_stale: bool,
     pub user_agent: String,
 }
 
@@ -86,6 +93,7 @@ impl Default for ClientConfig {
             osv_url: "https://api.osv.dev".to_owned(),
             osv_fallback: true,
             offline: false,
+            serve_stale: false,
             user_agent: format!("bellu-scan/{}", env!("CARGO_PKG_VERSION")),
         }
     }
@@ -113,6 +121,8 @@ pub struct Resolved {
     pub source: Source,
     pub advisories: Vec<Record>,
     pub from_cache: bool,
+    /// Served from an expired cache entry (`vuln.serve_stale`).
+    pub stale: bool,
 }
 
 /// The result of one lookup.
@@ -310,6 +320,7 @@ impl<'a> VulnClient<'a> {
                             source,
                             advisories: hit.advisories,
                             from_cache: true,
+                            stale: false,
                         },
                     );
                 }
@@ -365,7 +376,50 @@ impl<'a> VulnClient<'a> {
         } else {
             "BSKG did not resolve them and the OSV fallback is off"
         };
+        let pending = self.serve_stale(&mut out, pending);
         self.finish(out, pending, why, failure)
+    }
+
+    /// Resolves what it can of `pending` from expired cache entries when
+    /// `vuln.serve_stale` is on; returns the rest. Never used offline. The
+    /// engine status is left as the sources made it (Req 14.9).
+    fn serve_stale(&self, out: &mut Lookup, pending: Vec<String>) -> Vec<String> {
+        if !self.cfg.serve_stale || self.cfg.offline || pending.is_empty() {
+            return pending;
+        }
+        let mut left = Vec::new();
+        let mut served = 0_usize;
+        for q in pending {
+            match self.cache.get_stale::<Record>(&q) {
+                Some(hit) => {
+                    let source = if hit.source == "bskg" {
+                        Source::Bskg
+                    } else {
+                        Source::Osv
+                    };
+                    out.resolved.insert(
+                        q,
+                        Resolved {
+                            source,
+                            advisories: hit.advisories,
+                            from_cache: true,
+                            stale: true,
+                        },
+                    );
+                    served += 1;
+                }
+                None => left.push(q),
+            }
+        }
+        if served > 0 {
+            out.warnings.push(Warning::new(
+                WARN_STALE_CACHE,
+                format!(
+                    "{served} purl(s) matched against expired cache entries (vuln.serve_stale); results may be out of date"
+                ),
+            ));
+        }
+        left
     }
 
     fn finish(
@@ -475,6 +529,7 @@ impl<'a> VulnClient<'a> {
                                 source: Source::Bskg,
                                 advisories: records.clone(),
                                 from_cache: false,
+                                stale: false,
                             },
                         );
                     }
@@ -657,6 +712,7 @@ impl<'a> VulnClient<'a> {
                             source: Source::Osv,
                             advisories: records,
                             from_cache: false,
+                            stale: false,
                         },
                     );
                 }

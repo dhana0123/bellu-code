@@ -112,7 +112,7 @@ pub enum Verification {
     Unknown,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SecretDetails {
     /// The redacted secret value: first 4 characters + `****`, or `****`
     /// alone for values of 8 characters or fewer.
@@ -120,6 +120,15 @@ pub struct SecretDetails {
     /// Omitted unless `--verify-secrets` was passed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verification: Option<Verification>,
+    /// Commit that added the secret; only with `--git-history` [S].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
+    /// Author name of that commit; only with `--git-history` [S].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
+    /// Commit date (ISO 8601) of that commit; only with `--git-history` [S].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -198,6 +207,7 @@ mod tests {
             Details::Secret(SecretDetails {
                 redacted: "****".into(),
                 verification: None,
+                ..Default::default()
             }),
             Details::Posture(MisconfigurationDetails {
                 resource: None,
@@ -255,6 +265,7 @@ mod tests {
         let s = Details::Secret(SecretDetails {
             redacted: "AKIA****".into(),
             verification: None,
+            ..Default::default()
         });
         assert_eq!(
             serde_json::to_value(&s).unwrap(),

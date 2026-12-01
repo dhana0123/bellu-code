@@ -18,6 +18,8 @@ use bellu_scan_sast::{
 };
 use bellu_scan_walker::FileInput;
 use regex::Regex;
+// Tag prefixes of an inventory Finding; the CBOM writer reads them.
+use bellu_scan_finding::{ALGORITHM_TAG_PREFIX, KEY_BITS_TAG_PREFIX};
 use std::collections::BTreeSet;
 use std::path::Path;
 /// Judgments applied after the pattern and the conditions.
@@ -44,6 +46,11 @@ const JS_LITERAL: &str = r#"^(?:["'`]|Buffer\s*\.\s*from\s*\(\s*["'`])"#;
 const JAVA_LITERAL: &str = r#"^(?:"[^"]*"\s*\.\s*getBytes\s*\(|new\s+byte\s*\[\s*\]\s*\{)"#;
 /// `[]byte("literal")` (Go).
 const GO_LITERAL: &str = r#"^\[\]byte\(\s*["`]"#;
+/// Curve names of fewer than 224 bits, as Java (JCA) and Node (OpenSSL) spell
+/// them: SEC 2 `secp112`, `secp128`, `secp160`, `secp192`, binary `sect113` to
+/// `sect193`, X9.62 `prime192v1` to `v3`, Brainpool 160 and 192 (RFC 5639),
+/// and the NIST name P-192.
+const WEAK_CURVE_NAME: &str = r"(?i)^[\x22'`](?:nist )?(secp(112|128|160|192)[a-z0-9]*|prime192v[1-3]|brainpoolp(160|192)r1|sect(113|131|163|193)[a-z0-9]*|p-192|c2pnb[a-z0-9]*)[\x22'`]$";
 fn regex_cond(var: &str, pattern: &str) -> Result<MetaCond, String> {
     MetaCond::regex(var, pattern)
 }
@@ -64,6 +71,9 @@ fn check_for(id: &str) -> Result<Check, String> {
         "crypto.javascript.rsa-small-key" => c.custom = Some(Custom::JsRsaOptions),
         "crypto.javascript.weak-cipher-or-mode" => {
             c.conds.push(regex_cond("$ALG", JS_WEAK_CIPHER)?)
+        }
+        "crypto.java.weak-curve" | "crypto.javascript.weak-curve" => {
+            c.conds.push(regex_cond("$CURVE", WEAK_CURVE_NAME)?)
         }
         "crypto.java.weak-cipher-or-mode" => c.custom = Some(Custom::JavaTransformation),
         "crypto.javascript.hardcoded-iv-or-key" => c.conds.push(regex_cond("$KEY", JS_LITERAL)?),
@@ -355,6 +365,13 @@ fn emit(
     tags.insert("crypto".to_owned());
     if rule.check.inventory {
         tags.insert("pqc-inventory".to_owned());
+        // Machine-readable form of the evidence, read by `--format cbom`.
+        if let Some(a) = inventory_algorithm(&hit.call) {
+            tags.insert(format!("{ALGORITHM_TAG_PREFIX}{}", a.name));
+        }
+        if let Some(n) = key_size_in(&hit.call) {
+            tags.insert(format!("{KEY_BITS_TAG_PREFIX}{n}"));
+        }
     }
     let finding = NewFinding {
         rule_id: r.id.clone(),

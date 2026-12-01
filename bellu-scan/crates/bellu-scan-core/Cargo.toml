@@ -16,5 +16,6 @@ bellu-scan-config = { workspace = true }
 bellu-scan-walker = { workspace = true }
 bellu-scan-cache = { workspace = true }
 bellu-scan-rules = { workspace = true }
+serde_json = { workspace = true }
 [dev-dependencies]
 proptest = { workspace = true }

@@ -8,7 +8,9 @@ use std::time::{Duration, SystemTime};
 use bellu_scan_cache::{Cache, CacheOptions, ManualClock};
 use serde_json::{Value, json};
 
-use crate::client::{ApiKey, ClientConfig, VulnClient, WARN_INVALID_RESPONSE, WARN_UNRESOLVED};
+use crate::client::{
+    ApiKey, ClientConfig, VulnClient, WARN_INVALID_RESPONSE, WARN_STALE_CACHE, WARN_UNRESOLVED,
+};
 use crate::transport::{HttpRequest, HttpResponse, Method, Transport, TransportError};
 use crate::{Record, Source};
 
@@ -990,4 +992,39 @@ mod props {
             }
         }
     }
+}
+
+#[test]
+fn serve_stale_is_opt_in_online_only_and_keeps_the_failure() {
+    let ok_fake = route(bskg_all_ok, osv_handler);
+    let dir = Dir::new();
+    let clk = clock();
+    let c = cache(&dir, &clk, u64::MAX);
+    VulnClient::new(&cfg(), &ok_fake, c.advisories()).lookup(["pkg:npm/xa@1"]);
+    clk.advance(Duration::from_secs(25 * 3600));
+    let down = Fake::new(|_| status(503));
+    // Default: an expired entry is never used.
+    let l = VulnClient::new(&cfg(), &down, c.advisories()).lookup(["pkg:npm/xa@1"]);
+    assert_eq!(l.unresolved, vec!["pkg:npm/xa@1"]);
+    assert!(l.warnings.iter().all(|w| w.code != WARN_STALE_CACHE));
+    // Opt-in: used, flagged, warned; the sources still count as failed.
+    let stale = ClientConfig {
+        serve_stale: true,
+        ..cfg()
+    };
+    let l = VulnClient::new(&stale, &down, c.advisories()).lookup(["pkg:npm/xa@1", "pkg:npm/zz@1"]);
+    let r = &l.resolved["pkg:npm/xa@1"];
+    assert!(r.stale && r.from_cache);
+    assert_eq!(r.advisories.len(), 1);
+    assert_eq!(l.unresolved, vec!["pkg:npm/zz@1"]);
+    assert!(l.failure.is_some());
+    assert!(l.warnings.iter().any(|w| w.code == WARN_STALE_CACHE));
+    // Offline keeps Req 14.17: only unexpired entries, even when opted in.
+    let offline = ClientConfig {
+        offline: true,
+        ..stale
+    };
+    let l = VulnClient::new(&offline, &down, c.advisories()).lookup(["pkg:npm/xa@1"]);
+    assert_eq!(l.unresolved, vec!["pkg:npm/xa@1"]);
+    assert!(l.resolved.is_empty());
 }

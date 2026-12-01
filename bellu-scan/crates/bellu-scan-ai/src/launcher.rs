@@ -259,6 +259,22 @@ fn one_command(w: &[String], depth: u32, out: &mut Vec<CmdIssue>) {
         }
         return;
     }
+    if matches!(name.as_str(), "docker" | "podman")
+        && args.first().map(String::as_str) == Some("run")
+    {
+        if args.iter().any(|a| a == "--privileged") {
+            out.push(CmdIssue::ShellExec(
+                "the container runs with `--privileged`".to_owned(),
+            ));
+        }
+        if let Some(v) = flag_value(args, &["-v", "--volume"])
+            && v.split(':').next() == Some("/")
+        {
+            out.push(CmdIssue::ShellExec(
+                "the container mounts the host root directory".to_owned(),
+            ));
+        }
+    }
     let mut unpinned = |launcher: &str, spec: Option<&str>, pinned: bool| {
         if let Some(spec) = spec
             && !pinned
@@ -376,6 +392,15 @@ mod tests {
             CmdIssue::Unpinned { spec, .. } => Some(spec),
             CmdIssue::ShellExec(_) => None,
         })
+    }
+
+    #[test]
+    fn privileged_container_is_unrestricted() {
+        let issues = analyze("docker", &a(&["run", "--privileged", "img@sha256:abc"]));
+        assert!(issues.iter().any(|i| matches!(i, CmdIssue::ShellExec(_))));
+        let issues = analyze("docker", &a(&["run", "-v", "/:/host", "img:1.2"]));
+        assert!(issues.iter().any(|i| matches!(i, CmdIssue::ShellExec(_))));
+        assert!(analyze("docker", &a(&["run", "-v", "/data:/d", "img:1.2"])).is_empty());
     }
 
     #[test]

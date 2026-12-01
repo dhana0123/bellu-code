@@ -148,6 +148,15 @@ fn scheme_and_versions() -> impl Strategy<Value = (Scheme, Vec<String>)> {
             .prop_map(|v| (Scheme::NuGet, v)),
         prop::collection::vec(semver_text(4, SEMVER_PRE), n.clone())
             .prop_map(|v| (Scheme::Packagist, v)),
+        prop::collection::vec(
+            (semver_text(3, SEMVER_PRE), 0_u8..3).prop_map(|(s, b)| match b {
+                0 => s,
+                1 => format!("{s}+{b}"),
+                _ => format!("{s}+build.{b}"),
+            }),
+            n.clone()
+        )
+        .prop_map(|v| (Scheme::Pub, v)),
         prop::collection::vec(pep440_text(), n.clone()).prop_map(|v| (Scheme::Pep440, v)),
         prop::collection::vec(maven_text(), n.clone()).prop_map(|v| (Scheme::Maven, v)),
         prop::collection::vec(rubygems_text(), n).prop_map(|v| (Scheme::RubyGems, v)),

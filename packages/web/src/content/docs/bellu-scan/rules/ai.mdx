@@ -10,8 +10,8 @@ Rule pack `2025.1.0` has 3 rules here: 2 `medium`, 1 `low`. The [ai engine page]
 | Rule | Severity | Title |
 | ---- | -------- | ----- |
 | [`ai.hf-unpinned-revision`](#aihf-unpinned-revision) | `low` | Hugging Face model reference without a pinned revision |
-| [`ai.prompt-injection-js`](#aiprompt-injection-js) | `medium` | Prompt built from program data and sent to a model API |
-| [`ai.prompt-injection-python`](#aiprompt-injection-python) | `medium` | Prompt built from program data and sent to a model API |
+| [`ai.prompt-injection-js`](#aiprompt-injection-js) | `medium` | User-controlled input built into a prompt sent to a model API |
+| [`ai.prompt-injection-python`](#aiprompt-injection-python) | `medium` | User-controlled input built into a prompt sent to a model API |
 
 ## `ai.hf-unpinned-revision`
 
@@ -31,9 +31,9 @@ Resolution: Pass `revision` with the 40-character commit hash of the version you
 
 ## `ai.prompt-injection-js`
 
-**Prompt built from program data and sent to a model API**
+**User-controlled input built into a prompt sent to a model API**
 
-A prompt sent to a model API is built by concatenation or a template literal, so text it embeds can change the instructions.
+Input from a request or the command line is built into a prompt that is sent to a model API, so it can change the instructions.
 
 - Severity: `medium`
 - Kind: `code`
@@ -47,9 +47,9 @@ Resolution: Keep instructions constant, pass user text only as its own user mess
 
 ## `ai.prompt-injection-python`
 
-**Prompt built from program data and sent to a model API**
+**User-controlled input built into a prompt sent to a model API**
 
-A prompt sent to a model API is built by concatenation, string formatting or an f-string, so text it embeds can change the instructions.
+Input from a request, the command line or a user-text parameter is built into a prompt that is sent to a model API, so it can change the instructions.
 
 - Severity: `medium`
 - Kind: `code`

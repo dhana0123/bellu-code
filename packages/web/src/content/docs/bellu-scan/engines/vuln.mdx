@@ -12,15 +12,41 @@ Data sources, the cache, matching and the data that leaves your machine are on [
 
 ## What it supports
 
-**Ecosystems with a version comparer:** npm, PyPI, Go, crates.io, Maven, RubyGems, NuGet and Packagist. Packages from any other ecosystem are counted as unresolved with the warning `vuln_unsupported_ecosystem`.
+**Ecosystems with a version comparer:** npm, PyPI, Go, crates.io, Maven, RubyGems, NuGet, Packagist (Composer rules), Pub and Hex. Packages from any other ecosystem are counted as unresolved with the warning `vuln_unsupported_ecosystem`.
 
 **Input:** the packages from the files listed on the [SBOM engine](/docs/bellu-scan/engines/sbom) page.
 
 ## What it reports
 
-A finding of kind `vulnerability` per package, file and advisory group. It carries the advisory ID and aliases, the installed version, the fixed version when one exists, the CVSS score and vector when known, and the data source (`bskg` or `osv`). The severity comes from the CVSS base score; a vulnerability in the CISA KEV catalogue is at least `high`.
+A finding of kind `vulnerability` per package, file and advisory group. It carries the advisory ID and aliases, the installed version, the fixed version when one exists, the CVSS score and vector when known, the KEV flag and EPSS score when BSKG supplies them, and the data source (`bskg` or `osv`). The severity comes from the CVSS base score, which bellu-scan computes itself for CVSS v2, v3.0, v3.1 and v4.0 vectors. A vulnerability in the CISA KEV catalogue is at least `high`. When BSKG matched the package by CPE, the description lists those CPEs (up to five).
 
-Suppress a vulnerability with a `vuln:` entry in the [ignore file](/docs/bellu-scan/configuration#ignore-file).
+Suppress a vulnerability with a `vuln:` entry in the [ignore file](/docs/bellu-scan/configuration#ignore-file) or with a VEX document.
+
+## Package status findings
+
+BSKG can mark a package as deprecated or its version as past end-of-life (`bskg.deprecated`, `bskg.end_of_life`). Each flag that is `true` gives one `low` finding of kind `vulnerability` for the package: rule `vuln.deprecated` with tag `deprecated`, or rule `vuln.end-of-life` with tag `end-of-life`. The advisory ID of these findings is `DEPRECATED` or `END-OF-LIFE`. A flag that is absent or `false` gives no finding, because absent means unknown. The OSV API does not carry these flags, so a run that falls back to OSV reports none.
+
+## Malicious packages
+
+An advisory whose ID, or one of whose aliases, starts with `MAL-` gives a `critical` finding with the tag `malicious-package`, whatever its CVSS score.
+
+## VEX
+
+`--vex <file>` reads an [OpenVEX](https://openvex.dev) or CycloneDX VEX document from a local file; it makes no network call.
+
+```bash
+bellu-scan . --engines sbom,vuln --vex vex.json
+```
+
+A statement matches a finding when it names the advisory ID or one of its aliases (case does not matter) and a product purl for the package. A purl without a version covers every version; qualifiers and subpaths are ignored. OpenVEX products and their `subcomponents` are read, and a CycloneDX `affects[].ref` may be a purl or the `bom-ref` of a component with a purl.
+
+| Status | Effect |
+| ------ | ------ |
+| OpenVEX `not_affected` or `fixed`; CycloneDX `not_affected`, `false_positive`, `resolved`, `resolved_with_pedigree` | The finding moves to `suppressed` with source `vex`. The reason is the justification, followed by the impact statement or detail when there is one. |
+| OpenVEX `under_investigation`; CycloneDX `in_triage` | The finding stays and gets the tag `vex-under-investigation`. |
+| OpenVEX `affected`; CycloneDX `exploitable` | No effect. |
+
+When statements disagree, a suppressing statement wins. An ignore-file entry is applied before VEX. A file that is missing, is not valid JSON, is neither format, or has an unknown status makes bellu-scan exit with code 2 before any engine runs; the message names the file and the first problem.
 
 ## Warnings
 
@@ -32,7 +58,8 @@ Suppress a vulnerability with a `vuln:` entry in the [ignore file](/docs/bellu-s
 | `vuln_unsupported_ecosystem` | No version comparer for the ecosystem. |
 | `vuln_unparseable_version` | The installed version is not valid for its ecosystem. |
 | `vuln_range_skipped` | A range bound could not be compared. |
+| `vuln_stale_cache` | `vuln.serve_stale` is on and some packages were matched against expired cache entries. |
 
 ## Rule catalogue
 
-The engine has no rule files. Every finding has the rule ID `vuln.advisory`.
+The engine has no rule files. Advisory findings have the rule ID `vuln.advisory`; package status findings have `vuln.deprecated` and `vuln.end-of-life`.

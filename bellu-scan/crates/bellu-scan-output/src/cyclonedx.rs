@@ -19,7 +19,7 @@ pub const ROOT_REF: &str = "bellu-scan:target";
 /// SPDX license ids common enough to write as `license.id`. The CycloneDX
 /// schema restricts `id` to the SPDX list, and bellu-scan carries no full
 /// list, so any other value is written as `license.name`.
-const COMMON_SPDX_IDS: &[&str] = &[
+pub(crate) const COMMON_SPDX_IDS: &[&str] = &[
     "0BSD",
     "AGPL-3.0-only",
     "AGPL-3.0-or-later",
@@ -46,7 +46,7 @@ const COMMON_SPDX_IDS: &[&str] = &[
     "Zlib",
 ];
 
-fn is_id_token(t: &str) -> bool {
+pub(crate) fn is_id_token(t: &str) -> bool {
     !t.is_empty()
         && t.chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+' | ':'))
@@ -54,7 +54,7 @@ fn is_id_token(t: &str) -> bool {
 
 /// A compound SPDX expression: at least one `AND`/`OR`/`WITH` operator and
 /// only license-id-shaped operands.
-fn is_compound_expression(s: &str) -> bool {
+pub(crate) fn is_compound_expression(s: &str) -> bool {
     let spaced = s.replace(['(', ')'], " ");
     let mut operator = false;
     for t in spaced.split_whitespace() {
@@ -70,7 +70,7 @@ fn is_compound_expression(s: &str) -> bool {
 /// License choice: a compound expression is written as one `expression`
 /// (several licenses are joined with `AND`); otherwise each value becomes a
 /// `license` with `id` when it is a known SPDX id and `name` when not.
-fn licenses(values: &BTreeSet<String>) -> Vec<Value> {
+pub(crate) fn licenses(values: &BTreeSet<String>) -> Vec<Value> {
     if values.iter().any(|v| is_compound_expression(v))
         && values
             .iter()
@@ -107,10 +107,10 @@ fn licenses(values: &BTreeSet<String>) -> Vec<Value> {
 
 /// One merged component: packages that share a purl (the same dependency
 /// found in several lockfiles) become one.
-struct Merged<'a> {
-    first: &'a Package,
-    licenses: BTreeSet<String>,
-    sources: BTreeSet<&'a str>,
+pub(crate) struct Merged<'a> {
+    pub(crate) first: &'a Package,
+    pub(crate) licenses: BTreeSet<String>,
+    pub(crate) sources: BTreeSet<&'a str>,
 }
 
 fn component(purl: &str, m: &Merged<'_>) -> Value {
@@ -152,7 +152,7 @@ fn relationship(r: Relationship) -> &'static str {
 
 /// `urn:uuid:` derived from the document content (RFC 4122 layout, version
 /// nibble 5, variant `8`).
-fn serial_number(seed: &str) -> String {
+pub(crate) fn serial_number(seed: &str) -> String {
     let h = sha256_hex(seed.as_bytes());
     format!(
         "urn:uuid:{}-{}-5{}-8{}-{}",
@@ -164,8 +164,15 @@ fn serial_number(seed: &str) -> String {
     )
 }
 
-/// Builds the CycloneDX document.
-pub fn document(report: &Report) -> Value {
+/// The package graph both SBOM formats share: components unique by purl,
+/// edges only between known components, and the direct packages.
+pub(crate) struct Graph<'a> {
+    pub(crate) merged: BTreeMap<&'a str, Merged<'a>>,
+    pub(crate) edges: BTreeMap<&'a str, BTreeSet<&'a str>>,
+    pub(crate) roots: Vec<&'a str>,
+}
+
+pub(crate) fn graph(report: &Report) -> Graph<'_> {
     let mut merged: BTreeMap<&str, Merged<'_>> = BTreeMap::new();
     for p in &report.packages {
         let m = merged.entry(p.purl.as_str()).or_insert_with(|| Merged {
@@ -180,10 +187,8 @@ pub fn document(report: &Report) -> Value {
             m.first = p;
         }
     }
-    let components: Vec<Value> = merged.iter().map(|(purl, m)| component(purl, m)).collect();
-
     // Edges only between known components; every component is listed, with an
-    // empty `dependsOn` when it is a leaf.
+    // empty set when it is a leaf.
     let mut edges: BTreeMap<&str, BTreeSet<&str>> =
         merged.keys().map(|k| (*k, BTreeSet::new())).collect();
     for d in &report.dependencies {
@@ -198,6 +203,21 @@ pub fn document(report: &Report) -> Value {
         .filter(|(_, m)| m.first.relationship == Relationship::Direct)
         .map(|(k, _)| *k)
         .collect();
+    Graph {
+        merged,
+        edges,
+        roots,
+    }
+}
+
+/// Builds the CycloneDX document.
+pub fn document(report: &Report) -> Value {
+    let Graph {
+        merged,
+        edges,
+        roots,
+    } = graph(report);
+    let components: Vec<Value> = merged.iter().map(|(purl, m)| component(purl, m)).collect();
     let mut dependencies = vec![json!({ "ref": ROOT_REF, "dependsOn": roots })];
     dependencies.extend(
         edges

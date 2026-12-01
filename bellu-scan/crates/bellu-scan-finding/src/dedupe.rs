@@ -155,6 +155,7 @@ mod tests {
             details: Details::Secret(SecretDetails {
                 redacted: String::new(),
                 verification: None,
+                ..Default::default()
             }),
         })
         .unwrap()

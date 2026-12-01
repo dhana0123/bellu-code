@@ -149,6 +149,7 @@ dependencies = [
  "bellu-scan-rules",
  "bellu-scan-walker",
  "proptest",
+ "serde_json",
 ]
 
 [[package]]
@@ -164,6 +165,7 @@ dependencies = [
  "bellu-scan-walker",
  "proptest",
  "regex",
+ "serde_json",
 ]
 
 [[package]]
@@ -192,6 +194,7 @@ dependencies = [
  "regorus",
  "saphyr-parser",
  "serde_json",
+ "serde_yaml_ng",
 ]
 
 [[package]]
@@ -270,6 +273,7 @@ dependencies = [
  "bellu-scan-config",
  "bellu-scan-core",
  "bellu-scan-finding",
+ "bellu-scan-output",
  "bellu-scan-rules",
  "bellu-scan-walker",
  "miniz_oxide",

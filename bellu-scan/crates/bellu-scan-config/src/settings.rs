@@ -74,6 +74,10 @@ pub struct VulnSettings {
     pub cache_ttl: Duration,
     pub cache_max_mb: u64,
     pub osv_fallback: bool,
+    /// `vuln.serve_stale`: when no source answers for a purl (and in
+    /// offline runs), use its expired Advisory_Cache entry with a warning.
+    /// Off by default; never on unless the Config_File says so.
+    pub serve_stale: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -189,6 +193,7 @@ impl Settings {
                 cache_ttl: Duration::from_secs(24 * 3600),
                 cache_max_mb: 100,
                 osv_fallback: true,
+                serve_stale: false,
             },
             licenses: LicenseSettings::default(),
             offline: false,
@@ -235,6 +240,7 @@ impl Settings {
             set(&mut s.vuln.cache_ttl, v.cache_ttl.map(|d| d.0));
             set(&mut s.vuln.cache_max_mb, v.cache_max_mb.map(|n| n.get()));
             set(&mut s.vuln.osv_fallback, v.osv_fallback);
+            set(&mut s.vuln.serve_stale, v.serve_stale);
         }
         if let Some(l) = f.licenses {
             set(&mut s.licenses.allow, l.allow);

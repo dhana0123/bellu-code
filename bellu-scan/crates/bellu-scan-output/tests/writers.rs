@@ -86,6 +86,7 @@ fn secret_finding() -> Finding {
         details: Details::Secret(SecretDetails {
             redacted: String::new(),
             verification: None,
+            ..Default::default()
         }),
     })
     .unwrap()

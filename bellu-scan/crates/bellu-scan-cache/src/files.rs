@@ -1,5 +1,6 @@
 //! File-result cache (Req 7.10 to 7.13, 7.16).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use bellu_scan_finding::{Engine, Finding, RelPath, Warning, sha256_hex};
@@ -141,6 +142,64 @@ impl<'c> FileCache<'c> {
             diag.unavailable(dir, &e);
         }
     }
+
+    fn index_path(&self) -> Option<PathBuf> {
+        self.dir.as_ref().map(|d| d.join("incremental.json"))
+    }
+
+    /// The file digests recorded by the last `--incremental` scan of this
+    /// Target (Target-relative path to SHA-256), or `None` when there is no
+    /// usable record. A damaged record is removed, counted for the
+    /// `cache_corrupt` warning and read as missing, like a file entry.
+    pub fn load_index(&self) -> Option<BTreeMap<String, String>> {
+        let path = self.index_path()?;
+        let bytes = fsutil::read_optional(&path).ok()??;
+        let decoded = fsutil::unseal(&bytes)
+            .and_then(|b| serde_json::from_slice::<IndexIn>(b).ok())
+            .filter(|i| i.version == INDEX_VERSION);
+        if decoded.is_none() {
+            self.cache.diag().corrupt_file();
+            fsutil::remove_quietly(&path);
+        }
+        decoded.map(|i| i.files)
+    }
+
+    /// Replaces the record of the last `--incremental` scan. Failures are
+    /// reported like a failed [`FileCache::put`].
+    pub fn store_index(&self, files: &BTreeMap<String, String>) {
+        let diag = self.cache.diag();
+        let Some(path) = self.index_path() else {
+            return;
+        };
+        if !diag.writes_enabled() {
+            return;
+        }
+        let Ok(body) = serde_json::to_vec(&IndexOut {
+            version: INDEX_VERSION,
+            files,
+        }) else {
+            return;
+        };
+        if let Err(e) = fsutil::write_atomic(&path, &fsutil::seal(&body)) {
+            diag.unavailable(self.dir.as_deref().unwrap_or(&path), &e);
+        }
+    }
+}
+
+/// Layout version of the `--incremental` record.
+const INDEX_VERSION: u32 = 1;
+
+#[derive(Serialize)]
+struct IndexOut<'a> {
+    version: u32,
+    files: &'a BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IndexIn {
+    version: u32,
+    files: BTreeMap<String, String>,
 }
 
 #[cfg(test)]
@@ -213,6 +272,33 @@ mod tests {
             None
         );
         assert!(cache.take_warnings().is_empty());
+    }
+
+    #[test]
+    fn incremental_index_round_trips_and_recovers_from_damage() {
+        let t = TempDir::new("files-index");
+        let cache = Cache::open(CacheOptions::new(t.path()));
+        let fc = cache.files(Path::new("/repo"));
+        assert_eq!(fc.load_index(), None, "no record before the first scan");
+        let idx: BTreeMap<String, String> =
+            [("a.py".to_owned(), "d1".to_owned())].into_iter().collect();
+        fc.store_index(&idx);
+        assert_eq!(fc.load_index(), Some(idx.clone()));
+        assert_eq!(
+            cache.files(Path::new("/other")).load_index(),
+            None,
+            "records are per Target"
+        );
+        let path = files_under(t.path())
+            .into_iter()
+            .find(|p| p.ends_with("incremental.json"))
+            .unwrap();
+        fs::write(&path, b"{ torn").unwrap();
+        assert_eq!(fc.load_index(), None);
+        assert!(!path.exists(), "damaged record is removed");
+        let w = cache.take_warnings();
+        assert_eq!(w.len(), 1);
+        assert_eq!(w[0].code, WARN_CACHE_CORRUPT);
     }
 
     #[test]

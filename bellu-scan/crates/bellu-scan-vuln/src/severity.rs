@@ -1,8 +1,8 @@
 //! Severity, score, KEV and EPSS of an alias group (Req 15.7 to 15.10, 16.5).
 //!
 //! Score: the highest of every member's BSKG score and every parseable CVSS
-//! v2, v3.0 or v3.1 vector (the group maximum is kept). A v4
-//! vector or an unparseable vector adds nothing. Severity: the band of that
+//! v2, v3.0, v3.1 or v4.0 vector (the group maximum is kept); v4.0 is scored
+//! locally ([`crate::cvss`]). An unparseable vector adds nothing. Severity: the band of that
 //! score; else the strongest label of the members; else medium. A KEV
 //! listing raises the result to at least high.
 use bellu_scan_finding::{Severity, cvss_band};
@@ -171,36 +171,43 @@ mod tests {
     }
 
     #[test]
-    fn bskg_score_is_used_and_v4_falls_back_to_it() {
-        let r = bskg(
-            with_vector(
-                rec("A"),
-                "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-            ),
-            |b| {
-                b.cvss = Some(Cvss {
-                    score: Some(8.7),
-                    vector: None,
-                })
-            },
-        );
+    fn bskg_score_and_local_v4_score_compete_for_the_maximum() {
+        const V4: &str = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"; // 9.3
+        let r = bskg(with_vector(rec("A"), V4), |b| {
+            b.cvss = Some(Cvss {
+                score: Some(8.7),
+                vector: None,
+            })
+        });
         let x = assess(&[&r]);
-        assert_eq!(x.score, Some(8.7));
-        assert_eq!(x.severity, Severity::High);
+        assert_eq!(x.score, Some(9.3));
+        assert_eq!(x.vector.as_deref(), Some(V4));
+        assert_eq!(x.severity, Severity::Critical);
+        let only_bskg = bskg(rec("B"), |b| {
+            b.cvss = Some(Cvss {
+                score: Some(8.7),
+                vector: None,
+            })
+        });
+        assert_eq!(assess(&[&only_bskg]).severity, Severity::High);
     }
-
     #[test]
-    fn v4_without_score_uses_the_label_then_medium() {
-        let mut r = with_vector(
+    fn v4_vector_bands_follow_the_score() {
+        // 1.0: low; 5.2: medium (FIRST examples).
+        let low = with_vector(
             rec("A"),
-            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+            "CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
         );
-        assert_eq!(assess(&[&r]).severity, Severity::Medium);
-        assert_eq!(assess(&[&r]).score, None);
-        r.database_specific = Some(json!({"severity": "HIGH"}));
-        assert_eq!(assess(&[&r]).severity, Severity::High);
+        assert_eq!(assess(&[&low]).severity, Severity::Low);
+        let mut med = with_vector(
+            rec("B"),
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:P/VC:N/VI:H/VA:H/SC:N/SI:L/SA:L",
+        );
+        // The score wins over a label.
+        med.database_specific = Some(json!({"severity": "CRITICAL"}));
+        assert_eq!(assess(&[&med]).severity, Severity::Medium);
+        assert_eq!(assess(&[&med]).score, Some(5.2));
     }
-
     #[test]
     fn no_score_and_no_label_is_medium() {
         let x = assess(&[&rec("A")]);

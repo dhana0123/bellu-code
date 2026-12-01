@@ -51,6 +51,7 @@ pub struct CompiledRule {
     stopwords: Vec<String>,
     allow_regexes: Vec<Regex>,
     allow_paths: GlobSet,
+    allow_commits: Vec<String>,
 }
 
 impl CompiledRule {
@@ -88,7 +89,15 @@ impl CompiledRule {
                 .collect(),
             allow_regexes: rule.allowlist.regexes.iter().map(|r| r.compile()).collect(),
             allow_paths,
+            allow_commits: rule.allowlist.commits.clone(),
         })
+    }
+
+    /// True when the commit allowlist lists `commit` (Requirement 8.11). An
+    /// entry may be an abbreviated ID, so it matches as a prefix.
+    pub fn commit_allowed(&self, commit: &str) -> bool {
+        let commit = commit.to_ascii_lowercase();
+        self.allow_commits.iter().any(|c| commit.starts_with(c))
     }
 
     /// True when the path allowlist excludes `path` (`/` separators; a
@@ -157,6 +166,7 @@ pub struct PathRule {
     pub resolution: Option<String>,
     paths: GlobSet,
     allow_paths: GlobSet,
+    allow_commits: Vec<String>,
 }
 
 fn glob_set<'a>(globs: impl Iterator<Item = &'a str>) -> Result<GlobSet, String> {
@@ -189,7 +199,14 @@ impl PathRule {
             resolution: rule.resolution.clone(),
             paths: glob_set(rule.file_paths.iter().map(|g| g.as_str()))?,
             allow_paths: glob_set(rule.allowlist.paths.iter().map(|g| g.as_str()))?,
+            allow_commits: rule.allowlist.commits.clone(),
         })
+    }
+
+    /// True when the commit allowlist lists `commit` (prefix match).
+    pub fn commit_allowed(&self, commit: &str) -> bool {
+        let commit = commit.to_ascii_lowercase();
+        self.allow_commits.iter().any(|c| commit.starts_with(c))
     }
 
     /// True when `path` matches a pattern and no allowlist path.

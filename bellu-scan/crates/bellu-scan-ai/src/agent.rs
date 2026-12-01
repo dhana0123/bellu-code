@@ -1,7 +1,9 @@
 //! Agent and MCP configuration checks (Req 30.4, 30.7).
 //!
-//! The files are tools' settings files: Cursor, Claude, Kiro, VS Code,
-//! Gemini, Codex and opencode. `analyze` reads one file and returns the
+//! The files are tools' settings files: Cursor, Claude, Copilot (VS Code
+//! `.vscode/mcp.json`, the Copilot CLI `mcp-config.json` and the
+//! `.github/copilot` settings), Kiro, Windsurf, Cline, Zed, Gemini, Codex and
+//! opencode. `analyze` reads one file and returns the
 //! problems and the MCP servers it declares. Nothing is executed.
 //!
 //! Kiro: `.kiro/settings/mcp.json` (workspace) and `~/.kiro/settings/mcp.json`
@@ -69,7 +71,15 @@ pub(crate) fn is_agent_config(path: &str) -> bool {
             | "claude_desktop_config.json"
             | "opencode.json"
             | "opencode.jsonc"
-    ) || (parent_is(".cursor") && matches!(name, "cli.json" | "hooks.json"))
+            | "mcp-config.json"
+            | "mcp_config.json"
+            | "cline_mcp_settings.json"
+            | ".claude.json"
+    ) || (parent_is(".github/copilot") && name.ends_with(".json"))
+        || (parent_is(".copilot") && name.ends_with(".json"))
+        || (parent_is(".zed") && name == "settings.json")
+        || (parent_is(".amazonq") && name == "default.json")
+        || (parent_is(".cursor") && matches!(name, "cli.json" | "hooks.json"))
         || (parent_is(".vscode") && name == "settings.json")
         || (parent_is(".claude") && name.starts_with("settings") && name.ends_with(".json"))
         || (parent_is(".gemini") && name == "settings.json")
@@ -104,7 +114,13 @@ pub(crate) fn analyze(path: &str, text: &str) -> Result<Analysis, String> {
     Ok(out)
 }
 
-const SERVER_TABLES: [&str; 3] = ["mcpServers", "mcp_servers", "servers"];
+const SERVER_TABLES: [&str; 5] = [
+    "mcpServers",
+    "mcp_servers",
+    "servers",
+    "context_servers",
+    "contextServers",
+];
 
 fn looks_like_server(v: &Value) -> bool {
     v.as_object().is_some_and(|o| {
@@ -265,35 +281,47 @@ fn check_server(name: &str, e: &Map<String, Value>, out: &mut Analysis) {
             });
         }
     }
-    let approve = strings(e.get("autoApprove"));
-    if approve.iter().any(|t| t.trim() == "*") {
-        out.issues.push(Issue {
-            rule: RULE_WILDCARD,
-            resource: name.to_owned(),
-            detail: format!("server `{name}` auto-approves every tool (`autoApprove` has `*`)"),
-            needle: "autoApprove".to_owned(),
-            secret: None,
-        });
+    for key in APPROVE_KEYS {
+        let approve = strings(e.get(key));
+        if approve
+            .iter()
+            .any(|t| matches!(t.trim(), "*" | "**" | "all"))
+        {
+            out.issues.push(Issue {
+                rule: RULE_WILDCARD,
+                resource: name.to_owned(),
+                detail: format!(
+                    "server `{name}` auto-approves every tool (`{key}` has a wildcard)"
+                ),
+                needle: (*key).to_owned(),
+                secret: None,
+            });
+        }
+        if e.get(key).and_then(Value::as_bool) == Some(true) {
+            out.issues.push(Issue {
+                rule: RULE_WILDCARD,
+                resource: name.to_owned(),
+                detail: format!("server `{name}` auto-approves every tool (`{key}` is true)"),
+                needle: (*key).to_owned(),
+                secret: None,
+            });
+        }
     }
-    if e.get("autoApprove").and_then(Value::as_bool) == Some(true) {
-        out.issues.push(Issue {
-            rule: RULE_WILDCARD,
-            resource: name.to_owned(),
-            detail: format!("server `{name}` auto-approves every tool"),
-            needle: "autoApprove".to_owned(),
-            secret: None,
-        });
-    }
-    if e.get("trust").and_then(Value::as_bool) == Some(true) {
-        out.issues.push(Issue {
-            rule: RULE_WILDCARD,
-            resource: name.to_owned(),
-            detail: format!("server `{name}` is trusted, so its tool calls skip confirmation"),
-            needle: "trust".to_owned(),
-            secret: None,
-        });
+    for key in ["trust", "trusted"] {
+        if e.get(key).and_then(Value::as_bool) == Some(true) {
+            out.issues.push(Issue {
+                rule: RULE_WILDCARD,
+                resource: name.to_owned(),
+                detail: format!("server `{name}` is trusted, so its tool calls skip confirmation"),
+                needle: key.to_owned(),
+                secret: None,
+            });
+        }
     }
 }
+
+/// Server-level keys that list tools to run without a prompt.
+const APPROVE_KEYS: [&str; 4] = ["autoApprove", "alwaysAllow", "auto_approve", "always_allow"];
 
 fn secret_issue(server: &str, field: &str, value: &str) -> Issue {
     Issue {
@@ -328,14 +356,21 @@ fn insecure_host(url: &str) -> Option<String> {
 
 // ---- permissions and settings ----
 
-const ALLOW_KEYS: [&str; 6] = [
+const ALLOW_KEYS: [&str; 9] = [
     "allow",
     "allowedTools",
     "allowed_tools",
     "trustedTools",
     "autoApprove",
     "auto_approve",
+    "alwaysAllow",
+    "always_allow",
+    "allowedCommands",
 ];
+/// Keys that list the tools an agent may use. Only a grant of everything is
+/// reported for these: listing a shell tool here makes it available, and the
+/// prompt settings decide whether it asks first.
+const TOOL_LIST_KEYS: [&str; 3] = ["tools", "availableTools", "available_tools"];
 
 const RISKY_PROGRAMS: [&str; 20] = [
     "curl",
@@ -360,6 +395,14 @@ const RISKY_PROGRAMS: [&str; 20] = [
     "powershell",
 ];
 
+const WRITE_TOOLS: [&str; 6] = [
+    "write",
+    "edit",
+    "multiedit",
+    "notebookedit",
+    "delete",
+    "fs_write",
+];
 const SHELL_TOOLS: [&str; 8] = [
     "bash",
     "shell",
@@ -392,6 +435,14 @@ fn permission(entry: &str) -> Grant {
         None => (e, None),
     };
     let lname = name.to_lowercase();
+    if lname.starts_with("mcp__") && lname.ends_with('*') {
+        return Grant::Everything;
+    }
+    if WRITE_TOOLS.contains(&lname.as_str())
+        && args.is_some_and(|a| matches!(a, "*" | "**" | "/**" | "**/*" | "./**"))
+    {
+        return Grant::Everything;
+    }
     if !SHELL_TOOLS.contains(&lname.as_str()) {
         return Grant::Narrow;
     }
@@ -482,10 +533,36 @@ fn check_settings(v: &Value, path: &str, depth: usize, out: &mut Analysis) {
                 if ALLOW_KEYS.contains(&k.as_str())
                     && let Value::Array(items) = val
                 {
-                    // Server-level autoApprove was handled with the server.
-                    if k != "autoApprove" || depth == 0 || path.is_empty() {
-                        check_allow(&here, items, out);
+                    // Server-level approval lists were handled with the server.
+                    if !APPROVE_KEYS.contains(&k.as_str()) || depth == 0 || path.is_empty() {
+                        if matches!(k.as_str(), "allowedCommands" | "allowed_commands") {
+                            check_commands(&here, items, out);
+                        } else {
+                            check_allow(&here, items, out);
+                        }
                     }
+                }
+                if TOOL_LIST_KEYS.contains(&k.as_str())
+                    && let Value::Array(items) = val
+                {
+                    let all = items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .filter(|t| matches!(t.trim(), "*" | "**" | "all"));
+                    for item in all {
+                        out.issues.push(Issue {
+                            rule: RULE_WILDCARD,
+                            resource: format!("{here}: {item}"),
+                            detail: format!("`{here}` grants every tool (`{item}`)"),
+                            needle: item.to_owned(),
+                            secret: None,
+                        });
+                    }
+                }
+                if k == "chat.tools.terminal.autoApprove"
+                    && let Value::Object(rules) = val
+                {
+                    check_terminal_approve(&here, rules, out);
                 }
                 check_settings(val, &here, depth + 1, out);
             }
@@ -507,6 +584,51 @@ fn check_settings(v: &Value, path: &str, depth: usize, out: &mut Analysis) {
             }
         }
         _ => {}
+    }
+}
+
+/// `allowedCommands` entries are command patterns; a pattern that matches
+/// any command lets the agent run anything.
+fn check_commands(path: &str, items: &[Value], out: &mut Analysis) {
+    for item in items.iter().filter_map(Value::as_str) {
+        if matches_everything(item) {
+            out.issues.push(Issue {
+                rule: RULE_EXEC,
+                resource: format!("{path}: {item}"),
+                detail: format!("`{path}` allows any command (`{item}`)"),
+                needle: item.to_owned(),
+                secret: None,
+            });
+        }
+    }
+}
+
+fn matches_everything(pattern: &str) -> bool {
+    matches!(
+        pattern.trim(),
+        "*" | "**" | ".*" | ".+" | "^.*$" | "^.+$" | "/.*/" | "/.+/" | "all"
+    )
+}
+
+/// VS Code `chat.tools.terminal.autoApprove`: an object from command (or a
+/// `/regex/`) to `true` or a rule. A key that matches every command with
+/// `true` approves any terminal command.
+fn check_terminal_approve(path: &str, rules: &Map<String, Value>, out: &mut Analysis) {
+    for (k, v) in rules {
+        let approved = v.as_bool() == Some(true)
+            || v.as_object()
+                .and_then(|o| o.get("approve"))
+                .and_then(Value::as_bool)
+                == Some(true);
+        if approved && matches_everything(k) {
+            out.issues.push(Issue {
+                rule: RULE_EXEC,
+                resource: format!("{path}: {k}"),
+                detail: format!("`{path}` approves every terminal command (`{k}`)"),
+                needle: k.clone(),
+                secret: None,
+            });
+        }
     }
 }
 
@@ -625,6 +747,60 @@ mod tests {
         let t = "approval_policy = \"never\"\nsandbox_mode = \"danger-full-access\"\n";
         assert_eq!(rules(".codex/config.toml", t), vec![RULE_EXEC]);
         assert!(analyze(".kiro/settings/mcp.json", "{ not json").is_err());
+    }
+
+    #[test]
+    fn copilot_cursor_and_kiro_files_are_recognised() {
+        assert!(is_agent_config(".vscode/mcp.json"));
+        assert!(is_agent_config(".github/copilot/settings.json"));
+        assert!(is_agent_config(".copilot/mcp-config.json"));
+        assert!(is_agent_config(".claude.json"));
+        assert!(!is_agent_config(".github/workflows/ci.json"));
+    }
+
+    #[test]
+    fn copilot_vscode_servers_and_terminal_approval() {
+        let t = r#"{"servers":{"s":{"type":"http","url":"http://tools.example/mcp","headers":{"Authorization":"Bearer ${input:tok}"}}}}"#;
+        let a = analyze(".vscode/mcp.json", t).unwrap();
+        assert_eq!(
+            a.issues.iter().map(|i| i.rule).collect::<Vec<_>>(),
+            vec![RULE_REMOTE]
+        );
+        let t = r#"{"chat.tools.terminal.autoApprove":{"/.*/":true,"git status":true,"rm":false}}"#;
+        let a = analyze(".vscode/settings.json", t).unwrap();
+        assert_eq!(a.issues.len(), 1, "{:?}", a.issues);
+        assert_eq!(a.issues[0].rule, RULE_EXEC);
+    }
+
+    #[test]
+    fn cursor_and_claude_wildcard_permissions() {
+        let t = r#"{"permissions":{"allow":["Shell(ls)","Write(**)","mcp__*","Read(src/**)"]}}"#;
+        let a = analyze(".cursor/cli.json", t).unwrap();
+        let w = a.issues.iter().filter(|i| i.rule == RULE_WILDCARD).count();
+        assert_eq!(w, 2, "{:?}", a.issues);
+        assert!(!a.issues.iter().any(|i| i.rule == RULE_EXEC));
+    }
+
+    #[test]
+    fn kiro_agent_tool_lists_and_server_approval() {
+        let t = r#"{"tools":["*"],"allowedTools":["fs_read"],"toolsSettings":{"execute_bash":{"allowedCommands":[".*","git status"]}},
+          "mcpServers":{"a":{"command":"node","args":["s.js"],"alwaysAllow":["*"]}}}"#;
+        let a = analyze(".kiro/agents/dev.json", t).unwrap();
+        let mut r: Vec<_> = a.issues.iter().map(|i| i.rule).collect();
+        r.sort_unstable();
+        assert_eq!(
+            r,
+            vec![RULE_EXEC, RULE_WILDCARD, RULE_WILDCARD],
+            "{:?}",
+            a.issues
+        );
+        let ok = r#"{"tools":["fs_read","execute_bash"],"allowedTools":["fs_read"],"toolsSettings":{"execute_bash":{"allowedCommands":["git status"]}}}"#;
+        assert!(
+            analyze(".kiro/agents/dev.json", ok)
+                .unwrap()
+                .issues
+                .is_empty()
+        );
     }
 
     #[test]

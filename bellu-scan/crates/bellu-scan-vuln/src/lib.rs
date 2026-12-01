@@ -10,6 +10,8 @@
 
 pub mod client;
 pub mod cvss;
+mod cvss4;
+mod cvss4_table;
 pub mod engine;
 pub mod group;
 #[cfg(feature = "https")]
@@ -21,6 +23,7 @@ pub mod record;
 pub mod severity;
 pub mod transport;
 pub mod version;
+pub mod vex;
 
 #[cfg(test)]
 mod client_tests;
@@ -39,3 +42,4 @@ pub use record::Record;
 pub use severity::{Assessment, assess};
 pub use transport::{HttpRequest, HttpResponse, Method, Transport, TransportError};
 pub use version::{Scheme, Version, VersionError};
+pub use vex::{MAX_VEX_BYTES, VexDocument};

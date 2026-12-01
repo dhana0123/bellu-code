@@ -16,10 +16,13 @@ use bellu_scan_walker::{FileInput, FileMeta};
 
 fn extension(l: Language) -> &'static str {
     match l {
+        Language::Csharp => "cs",
         Language::Go => "go",
         Language::Java => "java",
         Language::Javascript => "js",
+        Language::Php => "php",
         Language::Python => "py",
+        Language::Ruby => "rb",
         Language::Typescript => "ts",
     }
 }

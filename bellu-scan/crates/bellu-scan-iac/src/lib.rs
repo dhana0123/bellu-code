@@ -9,11 +9,14 @@
 //! Parse failures never abort a load: they become [`Warning`]s that name the
 //! file and the error (Req 23.11).
 
+pub mod ci;
 pub mod cloudformation;
 pub mod dockerfile;
 pub mod engine;
 pub mod eval;
+pub mod gotpl;
 pub mod kubernetes;
+pub mod render;
 pub mod run;
 pub mod span;
 pub mod terraform;
@@ -35,6 +38,11 @@ pub enum IacFormat {
     Kubernetes,
     Terraform,
     CloudFormation,
+    GithubActions,
+    GitlabCi,
+    AzurePipelines,
+    CircleCi,
+    BitbucketPipelines,
 }
 
 impl IacFormat {
@@ -46,6 +54,11 @@ impl IacFormat {
             IacFormat::Kubernetes => "kubernetes",
             IacFormat::Terraform => "terraform",
             IacFormat::CloudFormation => "cloudformation",
+            IacFormat::GithubActions => "github-actions",
+            IacFormat::GitlabCi => "gitlab-ci",
+            IacFormat::AzurePipelines => "azure-pipelines",
+            IacFormat::CircleCi => "circleci",
+            IacFormat::BitbucketPipelines => "bitbucket-pipelines",
         }
     }
 }
@@ -145,6 +158,9 @@ pub fn detect(name: &str, head: &[u8]) -> Vec<IacFormat> {
         }
         if text.contains("Resources") {
             out.push(IacFormat::CloudFormation);
+        }
+        if is_yaml_name(base) {
+            out.extend(ci::sniff_text(name, &text));
         }
     }
     let lower = base.to_ascii_lowercase();

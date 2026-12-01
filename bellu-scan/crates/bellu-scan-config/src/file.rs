@@ -77,6 +77,8 @@ pub struct VulnSection {
     pub cache_ttl: Option<ConfigDuration>,
     pub cache_max_mb: Option<NonZeroU64>,
     pub osv_fallback: Option<bool>,
+    /// Opt-in: use expired Advisory_Cache entries when no source answers.
+    pub serve_stale: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -186,6 +188,7 @@ impl ConfigFile {
                 cache_ttl: b.cache_ttl.or(a.cache_ttl),
                 cache_max_mb: b.cache_max_mb.or(a.cache_max_mb),
                 osv_fallback: b.osv_fallback.or(a.osv_fallback),
+                serve_stale: b.serve_stale.or(a.serve_stale),
             }),
             licenses: merge_section(self.licenses, over.licenses, |a, b| LicensesSection {
                 allow: b.allow.or(a.allow),

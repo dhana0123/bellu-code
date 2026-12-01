@@ -1,22 +1,31 @@
 id: ai.prompt-injection-js
-title: Prompt built from program data and sent to a model API
+title: User-controlled input built into a prompt sent to a model API
 languages: [javascript, typescript]
-message: A prompt sent to a model API is built by concatenation or a template literal, so text it embeds can change the instructions
+message: Input from a request or the command line is built into a prompt that is sent to a model API, so it can change the instructions
 severity: medium
 cwe: [CWE-1427]
 tags: [ai-security, prompt-injection]
 author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: Keep instructions constant, pass user text only as its own user message, and validate or delimit anything that must be embedded.
-pattern:
-  any:
-    - call: { callee: "/\\.chat\\.completions\\.create$/", args: { positional: [ "$P" ] } }
-    - call: { callee: "/\\.messages\\.create$/", args: { positional: [ "$P" ] } }
-    - call: { callee: "/\\.responses\\.create$/", args: { positional: [ "$P" ] } }
-    - call: { callee: "/\\.generateContent$/", args: { positional: [ "$P" ] } }
+taint:
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+    - {"attribute": "process.argv"}
+    - {"param": "/^(userInput|userMessage|userPrompt|userQuery|userText|userQuestion|question)$/"}
+  sinks:
+    - {"call": "/\\.chat\\.completions\\.create$/"}
+    - {"call": "/\\.messages\\.create$/"}
+    - {"call": "/\\.responses\\.create$/"}
+    - {"call": "/\\.generateContent(Stream)?$/"}
+    - {"call": "/^(generateText|streamText)$/"}
+  sanitizers:
+    - {"call": "(parseInt|parseFloat|Number|Boolean)"}
 examples:
   positive:
-    - "const r = await client.chat.completions.create({ model: 'm', messages: [{ role: 'system', content: `Help ${user}` }] });\n"
+    - "app.post('/x', async (req, res) => {\n  const r = await client.chat.completions.create({ model: 'm', messages: [{ role: 'system', content: `Help ${req.body.topic}` }] });\n});\n"
+    - "app.post('/x', async (req, res) => {\n  const rules = req.query.rules;\n  await client.messages.create({ model: 'm', system: 'Rules: ' + rules, messages: [] });\n});\n"
   negative:
-    - "const m = await client.models.list();\n"
-    - "console.log(`hello ${user}`);\n"
+    - "app.post('/x', async (req, res) => {\n  await client.chat.completions.create({ model: 'm', messages: [{ role: 'user', content: 'fixed' }] });\n});\n"
+    - "app.post('/x', async (req, res) => {\n  const n = parseInt(req.query.n);\n  await client.messages.create({ model: 'm', system: `Limit ${n}`, messages: [] });\n});\n"
+    - "async function f(rules) {\n  await client.messages.create({ model: 'm', system: 'Rules: ' + rules, messages: [] });\n}\n"

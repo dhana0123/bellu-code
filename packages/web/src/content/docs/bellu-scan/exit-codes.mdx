@@ -35,6 +35,11 @@ Code `2` means the command line or a file you wrote is wrong. Examples:
 - an invalid rule file, a duplicate rule ID, or a rule without `author` or `source`;
 - a `BELLU_SCAN_OFFLINE` value that is not `1`, `true`, `0` or `false`;
 - a `--baseline` file that is missing or is not a valid baseline file;
+- a `--vex` file that is missing or is not a valid OpenVEX or CycloneDX VEX document;
+- a `--sbom` file that is missing, unreadable, invalid or in a format that is not recognized or supported;
+- `--git-history` when the target is not inside a git repository, or `git` is not installed;
+- `--diff` or `--staged` when the target is not inside a git repository or `git` is not installed, a `--diff` ref that does not name a commit or starts with `-`, or both flags together;
+- `--incremental` together with `--no-cache`, or when the cache directory cannot be used;
 - an `--output` or `--write-baseline` file that cannot be written (this is found after the scan).
 
 The message on standard error names the path, line, key or ID.

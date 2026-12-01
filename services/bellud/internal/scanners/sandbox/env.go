@@ -93,13 +93,21 @@ func BuildArgs(p Params) ([]string, error) {
 }
 
 // Command builds the child process: no shell, allow-listed env, own process
-// group and, on Linux, a new network namespace.
+// group and a confined network: a new network namespace on Linux, a seatbelt
+// profile on macOS. Call Attach after Start.
 func Command(p Params, isolateNet bool) (*exec.Cmd, []string, error) {
 	args, err := BuildArgs(p)
 	if err != nil {
 		return nil, nil, err
 	}
 	cmd := exec.Command(p.Binary, args...)
+	if mode, _ := HostEgress(); isolateNet && mode == EgressSeatbelt {
+		wrapped, err := seatbeltCommandArgs(resolveSock(p.ProxySock), p.Binary, args)
+		if err != nil {
+			return nil, nil, err
+		}
+		cmd = exec.Command(SeatbeltExec, wrapped...)
+	}
 	cmd.Dir = p.HomeDir
 	var warns []string
 	cmd.Env, warns = BuildEnv(p)

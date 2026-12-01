@@ -2,7 +2,7 @@
 //!
 //! `prepare` compiles every selected Rego rule of the pack (a compile error
 //! stops the run, Req 23.9). `scan_file` loads Dockerfiles, Kubernetes
-//! manifests and CloudFormation templates one file at a time. Terraform is
+//! manifests, CloudFormation templates and CI pipeline files one file at a time. Terraform is
 //! module based, so `finish` loads every directory that holds `*.tf` files
 //! and evaluates each root module once.
 use std::collections::{BTreeSet, HashMap};
@@ -20,16 +20,18 @@ use bellu_scan_rules::Rule;
 use bellu_scan_walker::{FileInput, FileMeta};
 
 use crate::eval::CompiledRule;
+use crate::render::Renderer;
 use crate::run::{Match, Problem, evaluate_doc};
 use crate::{IacDoc, detect, is_dockerfile_name, load_file, load_terraform};
 
 /// Part of the file-cache key. Bump it when output for the same input changes.
-const VERSION: &str = "iac-1";
+const VERSION: &str = "iac-2";
 
 pub const WARN_PARSE: &str = "iac_parse_error";
 pub const WARN_RULE_TIMEOUT: &str = "rego_timeout";
 pub const WARN_RULE_ERROR: &str = "rego_error";
 pub const WARN_TERRAFORM: &str = "terraform_warning";
+pub use crate::render::{WARN_ERROR as WARN_RENDER_ERROR, WARN_LIMITED as WARN_RENDER_LIMITED};
 
 /// Longest evidence line kept.
 const MAX_EVIDENCE: usize = 200;
@@ -112,6 +114,10 @@ impl Engine for IacEngine {
             return Ok(());
         }
         let name = file.meta.path.as_str();
+        // Chart templates are not YAML until rendered (see `finish`).
+        if crate::render::is_helm_template(name, &String::from_utf8_lossy(&file.content)) {
+            return Ok(());
+        }
         let head = &file.content[..file.content.len().min(crate::SNIFF_BYTES)];
         if detect(name, head).is_empty() {
             return Ok(());
@@ -144,43 +150,64 @@ impl Engine for IacEngine {
         let Some(p) = self.prepared.get() else {
             return Err(EngineError::new("iac engine used before prepare"));
         };
-        if !p
-            .rules
+        if p.rules
             .iter()
             .any(|r| r.applies(crate::IacFormat::Terraform))
         {
-            return Ok(EngineOutcome::ran());
-        }
-        let dirs = terraform_dirs(&ctx.target_root);
-        if dirs.is_empty() {
-            return Ok(EngineOutcome::ran());
-        }
-        let budget = Budget::new(ctx.settings.limits.rego_budget.saturating_mul(100));
-        let out = load_terraform(&ctx.target_root, &dirs);
-        for w in out.warnings {
-            let mut warning = Warning::new(WARN_TERRAFORM, w.message);
-            if let Ok(f) = RelPath::parse(&w.file) {
-                warning = warning.with_file(f);
+            let dirs = terraform_dirs(&ctx.target_root);
+            if !dirs.is_empty() {
+                let budget = Budget::new(ctx.settings.limits.rego_budget.saturating_mul(100));
+                let out = load_terraform(&ctx.target_root, &dirs);
+                for w in out.warnings {
+                    let mut warning = Warning::new(WARN_TERRAFORM, w.message);
+                    if let Ok(f) = RelPath::parse(&w.file) {
+                        warning = warning.with_file(f);
+                    }
+                    sink.warning(warning);
+                }
+                for doc in &out.docs {
+                    // A resource span names its own file; the directory is
+                    // only a fallback and is empty for the Target root.
+                    let fallback = RelPath::parse(&doc.file).ok();
+                    evaluate_and_emit(
+                        p,
+                        doc,
+                        &budget,
+                        Source::Disk(&ctx.target_root),
+                        fallback.as_ref(),
+                        sink,
+                    );
+                }
             }
-            sink.warning(warning);
         }
-        for doc in &out.docs {
-            // A resource span names its own file; the directory is only a
-            // fallback and is empty for the Target root.
-            let fallback = RelPath::parse(&doc.file).ok();
-            evaluate_and_emit(
-                p,
-                doc,
-                &budget,
-                Source::Disk(&ctx.target_root),
-                fallback.as_ref(),
-                sink,
-            );
+        if p.rules
+            .iter()
+            .any(|r| r.applies(crate::IacFormat::Kubernetes))
+        {
+            let budget = Budget::new(ctx.settings.limits.rego_budget.saturating_mul(100));
+            let out = Renderer::from_env().render(&ctx.target_root);
+            for w in out.warnings {
+                let mut warning = Warning::new(w.code, w.message);
+                if let Ok(f) = RelPath::parse(&w.file) {
+                    warning = warning.with_file(f);
+                }
+                sink.warning(warning);
+            }
+            for doc in &out.docs {
+                let fallback = RelPath::parse(&doc.file).ok();
+                evaluate_and_emit(
+                    p,
+                    doc,
+                    &budget,
+                    Source::Disk(&ctx.target_root),
+                    fallback.as_ref(),
+                    sink,
+                );
+            }
         }
         Ok(EngineOutcome::ran())
     }
 }
-
 /// Directories below `root` that directly hold `*.tf` files.
 fn terraform_dirs(root: &Path) -> Vec<PathBuf> {
     fn walk(dir: &Path, depth: usize, out: &mut BTreeSet<PathBuf>) {

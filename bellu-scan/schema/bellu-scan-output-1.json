@@ -49,6 +49,106 @@
       ],
       "type": "object"
     },
+    "CryptoAsset": {
+      "description": "One certificate or key, merged over every place it occurs.",
+      "properties": {
+        "algorithm": {
+          "description": "Public-key algorithm name, such as `RSA`, `EC` or `Ed25519`.",
+          "type": "string"
+        },
+        "curve": {
+          "description": "Elliptic curve name, when known.",
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/$defs/CryptoFormat"
+        },
+        "key_bits": {
+          "description": "RSA modulus length in bits, when known.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "key_digest": {
+          "description": "SHA-256 (hex) of the DER `SubjectPublicKeyInfo`. Absent for private\nkeys, whose public part is never rebuilt.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/CryptoAssetKind"
+        },
+        "not_after": {
+          "description": "Certificate `notAfter` as `YYYY-MM-DDTHH:MM:SSZ`.",
+          "type": "string"
+        },
+        "occurrences": {
+          "description": "Sorted, distinct.",
+          "items": {
+            "$ref": "#/$defs/CryptoOccurrence"
+          },
+          "type": "array"
+        },
+        "oid": {
+          "description": "Dotted OID of the public-key algorithm.",
+          "type": "string"
+        },
+        "quantum_vulnerable": {
+          "description": "True when a quantum computer running Shor's algorithm breaks the key.",
+          "type": "boolean"
+        },
+        "signature_algorithm": {
+          "description": "Certificate signature algorithm, such as `sha256WithRSAEncryption`.",
+          "type": "string"
+        },
+        "signature_oid": {
+          "description": "Dotted OID of the signature algorithm.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "format",
+        "algorithm",
+        "quantum_vulnerable",
+        "occurrences"
+      ],
+      "type": "object"
+    },
+    "CryptoAssetKind": {
+      "description": "What a certificate or key file held.",
+      "enum": [
+        "certificate",
+        "public_key",
+        "private_key"
+      ],
+      "type": "string"
+    },
+    "CryptoFormat": {
+      "description": "File encoding of the asset.",
+      "enum": [
+        "pem",
+        "der"
+      ],
+      "type": "string"
+    },
+    "CryptoOccurrence": {
+      "description": "Where an asset was seen.",
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "line": {
+          "description": "1-based line of the PEM `BEGIN` line, 1 for DER.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line"
+      ],
+      "type": "object"
+    },
     "DataClassificationDetails": {
       "properties": {
         "category": {
@@ -472,6 +572,18 @@
     },
     "SecretDetails": {
       "properties": {
+        "author": {
+          "description": "Author name of that commit; only with `--git-history` [S].",
+          "type": "string"
+        },
+        "commit": {
+          "description": "Commit that added the secret; only with `--git-history` [S].",
+          "type": "string"
+        },
+        "date": {
+          "description": "Commit date (ISO 8601) of that commit; only with `--git-history` [S].",
+          "type": "string"
+        },
         "redacted": {
           "description": "The redacted secret value: first 4 characters + `****`, or `****`\nalone for values of 8 characters or fewer.",
           "type": "string"
@@ -776,6 +888,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "bellu-scan JSON output, schema_version 1.0 (MAJOR 1).",
   "properties": {
+    "crypto_assets": {
+      "description": "Certificates and keys found by the crypto Engine, input of\n`--format cbom`. Additive to 1.0: omitted when empty.",
+      "items": {
+        "$ref": "#/$defs/CryptoAsset"
+      },
+      "type": "array"
+    },
     "dependencies": {
       "items": {
         "$ref": "#/$defs/Dependency"

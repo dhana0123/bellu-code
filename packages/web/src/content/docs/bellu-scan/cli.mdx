@@ -12,7 +12,7 @@ bellu-scan meta cli|rules|schema
 bellu-scan --version
 ```
 
-`bellu-scan <TARGET>` and `bellu-scan scan <TARGET>` are the same command. Running `bellu-scan` with no target prints a usage line and exits with code `2`.
+`bellu-scan <TARGET>` and `bellu-scan scan <TARGET>` are the same command. Running `bellu-scan` with no target prints a usage line and exits with code `2` unless you pass `--sbom`; see [SBOM engine](/docs/bellu-scan/engines/sbom#importing-an-sbom).
 
 {/* generated:cli:start (script/bellu-scan-docs.mjs, from `bellu-scan meta cli`) */}
 
@@ -33,7 +33,7 @@ bellu-scan --version
 | ---- | ----- | ------- | ----------- |
 | `[TARGET]` | target | unset | Directory to scan |
 | `--engines` | `LIST` | unset | Engines to run, separated by commas: secrets, sbom, vuln, iac, code, crypto, ai |
-| `--format` | `FORMAT` | `table` | Output format: json, sarif, table, cyclonedx |
+| `--format` | `FORMAT` | `table` | Output format: json, sarif, table, cyclonedx, cyclonedx-xml, spdx-json, spdx-tv, cbom |
 | `-o`, `--output` | `FILE` | unset | Write the result to this file instead of standard output |
 | `--severity` | `LEVEL` | unset | Report only findings at or above this severity: critical, high, medium, low, info |
 | `--fail-on` | `LEVEL` | unset | Exit with code 1 when a reported finding is at or above this severity |
@@ -46,7 +46,13 @@ bellu-scan --version
 | `--stream` |  | off | Write each finding to standard output as one JSON line while the scan runs. The final report is then written only when --output is given |
 | `--baseline` | `FILE` | unset | Omit findings whose stable_id is listed in this baseline file |
 | `--write-baseline` | `FILE` | unset | Write the stable_ids of all non-suppressed findings to this file |
+| `--diff` | `REF` | unset | Scan only files added, modified or renamed between this git ref and the working tree |
+| `--staged` |  | off | Scan only files staged in git, using the staged content |
+| `--incremental` |  | off | Rescan only files whose content changed since the last scan of this target |
+| `--git-history` |  | off | Also scan the lines that every commit reachable from HEAD added, and report the commit, author and date of each secret. Needs git and a git repository |
 | `--no-osv-fallback` |  | off | Do not fall back to the OSV API when the primary source fails |
+| `--sbom` | `FILE` | unset | Use this CycloneDX (JSON, XML) or SPDX 2.x (JSON, tag-value) document as the package inventory instead of the lockfiles. Without a target directory no file is read |
+| `--sbom-merge` |  | off | With --sbom, also scan the lockfiles of the target and add their packages |
 
 ## Other flags
 
@@ -72,6 +78,29 @@ error: invalid value 'foo' for '--engines <LIST>': invalid engine name `foo` in 
 
 `--rules` and `--exclude-rules` accept rule IDs of rule files and of checks that run in code, such as `ai.inventory`.
 
+## Scanning changes
+`--diff <ref>` scans only the files that were added, modified or renamed between the git ref and the working tree. Files that git does not track yet, and that `.gitignore` does not exclude, count as added. Deleted files are not scanned. The ref can be a branch, a tag, a commit or an expression such as `HEAD~3`.
+
+`--staged` scans only the files in the git index, and reads their staged content, not the working tree. This is the mode for a pre-commit hook.
+
+Both flags keep every other filter (`--engines`, `.bellu-scan-ignore`, size limits). When a lockfile is among the changed files, the `sbom` and `vuln` engines read the whole lockfile. When a manifest such as `package.json`, `Cargo.toml`, `go.mod` or `pyproject.toml` changes, its lockfile in the same directory is scanned too, because the resolved versions can change with it. Findings that need the whole project, such as cross-file code findings, see only the selected files.
+
+`--diff` and `--staged` exit with code `2` when the target is not inside a git repository, when the ref does not name a commit, or when both flags are given. bellu-scan runs `git` itself, without a shell, ignores the system and user git configuration, and turns off repository settings that could run programs (`core.fsmonitor`, hooks, external diff and pager), so scanning an untrusted repository does not run its code.
+
+`--incremental` reuses the cached findings of every file whose content digest is the same as in the last `--incremental` scan of the target, and rescans the others. The findings equal those of a full scan. Lockfiles are always parsed again, so the `vuln` engine sees all packages of the project. A short note on standard error gives the counts of rescanned and reused files. `--incremental` needs the cache, so it exits with code `2` together with `--no-cache`.
+
+{/* not-runnable */}
+```bash
+bellu-scan . --diff origin/main --fail-on high
+```
+{/* not-runnable */}
+```bash
+bellu-scan . --staged --engines secrets,code --fail-on high
+```
+{/* not-runnable */}
+```bash
+bellu-scan . --incremental
+```
 ## Environment variables
 
 | Variable | Effect |

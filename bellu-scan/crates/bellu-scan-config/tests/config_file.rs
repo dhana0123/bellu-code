@@ -201,6 +201,7 @@ fn defaults_match_requirements() {
     assert_eq!(d.vuln.cache_ttl, Duration::from_secs(86_400));
     assert_eq!(d.vuln.cache_max_mb, 100);
     assert!(d.vuln.osv_fallback);
+    assert!(!d.vuln.serve_stale);
     assert_eq!(d.vuln.bskg_url, None);
     assert!(!d.offline);
 }
@@ -368,4 +369,13 @@ fn layers_user_then_project() {
     assert_eq!(e.key.as_deref(), Some("bogus"));
 
     std::fs::remove_dir_all(&tmp).unwrap();
+}
+
+#[test]
+fn serve_stale_is_opt_in_from_the_file() {
+    let defaults = Settings::defaults(Some(Path::new(HOME)));
+    assert!(!defaults.vuln.serve_stale);
+    let on = parse("vuln: { serve_stale: true }\n").unwrap();
+    assert_eq!(on.vuln.as_ref().and_then(|v| v.serve_stale), Some(true));
+    assert!(parse("vuln: { serve_stale: \"yes\" }\n").is_err());
 }

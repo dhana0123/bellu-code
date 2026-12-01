@@ -4,6 +4,7 @@
 //! totally ordered. There is no constraint-expression parser and no fuzzy fallback:
 //! OSV and BSKG give range events, so only a total order is needed (Study_Note vuln.md).
 
+mod composer;
 mod maven;
 mod num;
 mod pep440;
@@ -13,6 +14,7 @@ mod semver;
 use std::cmp::Ordering;
 use std::fmt;
 
+use composer::Composer;
 use maven::Maven;
 use pep440::Pep440;
 use rubygems::Gem;
@@ -21,17 +23,26 @@ use semver::{Options, Semver};
 const SEMVER: Options = Options {
     max_parts: 3,
     fold_case: false,
+    order_build: false,
+};
+const PUB: Options = Options {
+    max_parts: 3,
+    fold_case: false,
+    order_build: true,
 };
 const FOUR_PART: Options = Options {
     max_parts: 4,
     fold_case: true,
+    order_build: false,
 };
 
 /// A version ordering rule.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Scheme {
-    /// npm, Cargo, Pub and Hex.
+    /// npm, Cargo and Hex (Elixir `Version` ignores build metadata too).
     Semver,
+    /// Dart Pub (`pub_semver`): semver that also orders by build metadata.
+    Pub,
     /// Go modules (semver with Go fixups).
     Go,
     /// PEP 440.
@@ -42,7 +53,7 @@ pub enum Scheme {
     RubyGems,
     /// NuGet (up to four parts, case-insensitive labels).
     NuGet,
-    /// Composer ([S], simplified: semver-like with four parts).
+    /// Composer: four-part normalization and PHP `version_compare` order.
     Packagist,
 }
 
@@ -79,6 +90,7 @@ enum Inner {
     Pep440(Pep440),
     Maven(Maven),
     Gem(Gem),
+    Composer(Composer),
 }
 
 impl Scheme {
@@ -87,7 +99,8 @@ impl Scheme {
     pub fn for_ecosystem(ecosystem: &str) -> Option<Scheme> {
         let base = base_ecosystem(ecosystem).to_ascii_lowercase();
         Some(match base.as_str() {
-            "npm" | "crates.io" | "pub" | "hex" => Scheme::Semver,
+            "npm" | "crates.io" | "hex" => Scheme::Semver,
+            "pub" => Scheme::Pub,
             "go" => Scheme::Go,
             "pypi" => Scheme::Pep440,
             "maven" => Scheme::Maven,
@@ -115,9 +128,9 @@ impl Scheme {
                     reason: e,
                 })?)
             }
-            Scheme::NuGet | Scheme::Packagist => {
-                Inner::Semver(Semver::parse(input, FOUR_PART).map_err(fail)?)
-            }
+            Scheme::Pub => Inner::Semver(Semver::parse(input, PUB).map_err(fail)?),
+            Scheme::NuGet => Inner::Semver(Semver::parse(input, FOUR_PART).map_err(fail)?),
+            Scheme::Packagist => Inner::Composer(Composer::parse(input).map_err(fail)?),
             Scheme::Pep440 => Inner::Pep440(Pep440::parse(input).map_err(fail)?),
             Scheme::Maven => Inner::Maven(Maven::parse(input).map_err(fail)?),
             Scheme::RubyGems => Inner::Gem(Gem::parse(input).map_err(fail)?),
@@ -129,7 +142,7 @@ impl Scheme {
     /// semver-based, plain semver otherwise.
     pub(crate) fn for_semver_range(self) -> Scheme {
         match self {
-            Scheme::Semver | Scheme::Go | Scheme::NuGet | Scheme::Packagist => self,
+            Scheme::Semver | Scheme::Go | Scheme::NuGet | Scheme::Pub | Scheme::Packagist => self,
             _ => Scheme::Semver,
         }
     }
@@ -154,6 +167,7 @@ impl Ord for Version {
             (Inner::Pep440(a), Inner::Pep440(b)) => a.cmp(b),
             (Inner::Maven(a), Inner::Maven(b)) => a.cmp(b),
             (Inner::Gem(a), Inner::Gem(b)) => a.cmp(b),
+            (Inner::Composer(a), Inner::Composer(b)) => a.cmp(b),
             // Different schemes are never compared by the matcher; keep the order total.
             (a, b) => rank(a).cmp(&rank(b)),
         }
@@ -172,6 +186,7 @@ fn rank(i: &Inner) -> u8 {
         Inner::Pep440(_) => 1,
         Inner::Maven(_) => 2,
         Inner::Gem(_) => 3,
+        Inner::Composer(_) => 4,
     }
 }
 

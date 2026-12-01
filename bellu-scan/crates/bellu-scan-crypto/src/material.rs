@@ -8,6 +8,7 @@
 //! * only lengths and algorithm identifiers of private keys are read. No
 //!   private field is copied, stored or printed (Req 29, design);
 //! * an OID that is not in the tables is skipped, never guessed.
+use bellu_scan_finding::{CryptoFormat, sha256_hex};
 /// What a file held.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Parsed {
@@ -72,13 +73,22 @@ pub struct Asset {
     /// 1-based line of the PEM `BEGIN` line, 1 for DER.
     pub line: u32,
     pub alg: KeyAlg,
-    /// RSA modulus length in bits; `None` when unknown.
+    /// RSA modulus length, or DSA and DH prime length, in bits; `None` when
+    /// unknown.
     pub bits: Option<u32>,
     pub curve: Option<&'static str>,
     /// Set for certificates whose signature hash is MD5 or SHA-1.
     pub weak_sig: Option<(SigHash, &'static str)>,
     /// `notAfter` as Unix seconds; `None` when missing or unreadable.
     pub not_after: Option<i64>,
+    pub format: CryptoFormat,
+    /// Dotted OID of the public-key algorithm.
+    pub oid: Option<String>,
+    /// SHA-256 (hex) of the `SubjectPublicKeyInfo`; `None` for private keys.
+    pub key_digest: Option<String>,
+    /// Signature algorithm of a certificate: dotted OID and, when the table
+    /// knows it, the name.
+    pub signature: Option<(String, Option<&'static str>)>,
 }
 // ---- DER reader ----
 struct Tlv<'a> {
@@ -173,13 +183,80 @@ fn key_alg_of(oid: &str) -> Option<KeyAlg> {
         _ => return None,
     })
 }
+/// A named elliptic curve and its field size in bits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Curve {
+    pub name: &'static str,
+    pub oid: &'static str,
+    pub field_bits: u32,
+}
+const fn curve(name: &'static str, oid: &'static str, field_bits: u32) -> Curve {
+    Curve {
+        name,
+        oid,
+        field_bits,
+    }
+}
+/// Named curves. Sources: SEC 2 v2 (Certicom, 2010) for the `secp*` OIDs
+/// under 1.3.132.0, ANSI X9.62 for the `prime*` OIDs under 1.2.840.10045.3.1
+/// and RFC 5639 for the Brainpool OIDs under 1.3.36.3.3.2.8.1.1. A curve of
+/// `field_bits` bits gives about `field_bits / 2` bits of classical security.
+pub const CURVES: &[Curve] = &[
+    curve("secp112r1", "1.3.132.0.6", 112),
+    curve("secp112r2", "1.3.132.0.7", 112),
+    curve("secp128r1", "1.3.132.0.28", 128),
+    curve("secp128r2", "1.3.132.0.29", 128),
+    curve("secp160k1", "1.3.132.0.9", 160),
+    curve("secp160r1", "1.3.132.0.8", 160),
+    curve("secp160r2", "1.3.132.0.30", 160),
+    curve("secp192k1", "1.3.132.0.31", 192),
+    curve("P-192", "1.2.840.10045.3.1.1", 192),
+    curve("secp224k1", "1.3.132.0.32", 224),
+    curve("P-224", "1.3.132.0.33", 224),
+    curve("secp256k1", "1.3.132.0.10", 256),
+    curve("P-256", "1.2.840.10045.3.1.7", 256),
+    curve("P-384", "1.3.132.0.34", 384),
+    curve("P-521", "1.3.132.0.35", 521),
+    curve("brainpoolP160r1", "1.3.36.3.3.2.8.1.1.1", 160),
+    curve("brainpoolP192r1", "1.3.36.3.3.2.8.1.1.3", 192),
+    curve("brainpoolP224r1", "1.3.36.3.3.2.8.1.1.5", 224),
+    curve("brainpoolP256r1", "1.3.36.3.3.2.8.1.1.7", 256),
+    curve("brainpoolP320r1", "1.3.36.3.3.2.8.1.1.9", 320),
+    curve("brainpoolP384r1", "1.3.36.3.3.2.8.1.1.11", 384),
+    curve("brainpoolP512r1", "1.3.36.3.3.2.8.1.1.13", 512),
+];
+/// Curves with fewer field bits than this have less than 112 bits of
+/// classical security, the minimum NIST SP 800-57 Part 1 Rev. 5 (Table 2)
+/// allows for protecting data after 2030.
+pub const MIN_CURVE_FIELD_BITS: u32 = 224;
 fn curve_of(oid: &str) -> Option<&'static str> {
+    CURVES.iter().find(|c| c.oid == oid).map(|c| c.name)
+}
+/// The curve table row of a curve name.
+pub fn curve_info(name: &str) -> Option<&'static Curve> {
+    CURVES.iter().find(|c| c.name == name)
+}
+/// Signature algorithm names. Sources: RFC 8017 appendix C (PKCS#1 arcs),
+/// RFC 5758 (ECDSA and DSA with SHA-2), RFC 8410 (EdDSA), X9.62 and the
+/// OIW arcs for the SHA-1 and MD5 forms.
+fn signature_name(oid: &str) -> Option<&'static str> {
     Some(match oid {
-        "1.2.840.10045.3.1.7" => "P-256",
-        "1.3.132.0.34" => "P-384",
-        "1.3.132.0.35" => "P-521",
-        "1.3.132.0.10" => "secp256k1",
-        "1.2.840.10045.3.1.1" => "P-192",
+        "1.2.840.113549.1.1.4" | "1.3.14.3.2.3" => "md5WithRSAEncryption",
+        "1.2.840.113549.1.1.5" | "1.3.14.3.2.29" => "sha1WithRSAEncryption",
+        "1.2.840.113549.1.1.10" => "RSASSA-PSS",
+        "1.2.840.113549.1.1.11" => "sha256WithRSAEncryption",
+        "1.2.840.113549.1.1.12" => "sha384WithRSAEncryption",
+        "1.2.840.113549.1.1.13" => "sha512WithRSAEncryption",
+        "1.2.840.113549.1.1.14" => "sha224WithRSAEncryption",
+        "1.2.840.10040.4.3" => "dsaWithSHA1",
+        "2.16.840.1.101.3.4.3.2" => "dsaWithSHA256",
+        "1.2.840.10045.4.1" => "ecdsaWithSHA1",
+        "1.2.840.10045.4.3.1" => "ecdsaWithSHA224",
+        "1.2.840.10045.4.3.2" => "ecdsaWithSHA256",
+        "1.2.840.10045.4.3.3" => "ecdsaWithSHA384",
+        "1.2.840.10045.4.3.4" => "ecdsaWithSHA512",
+        "1.3.101.112" => "Ed25519",
+        "1.3.101.113" => "Ed448",
         _ => return None,
     })
 }
@@ -198,6 +275,8 @@ struct KeyInfo {
     alg: KeyAlg,
     bits: Option<u32>,
     curve: Option<&'static str>,
+    oid: String,
+    digest: Option<String>,
 }
 /// `AlgorithmIdentifier` content: the OID and, for EC, the curve OID.
 fn algorithm_id(content: &[u8]) -> Option<(String, Option<&'static str>)> {
@@ -209,6 +288,14 @@ fn algorithm_id(content: &[u8]) -> Option<(String, Option<&'static str>)> {
         .and_then(|c| curve_of(&c));
     Some((oid, curve))
 }
+/// Prime length of a DSA or DH `AlgorithmIdentifier`: the first INTEGER of
+/// the parameter SEQUENCE. Public domain parameters, not key material.
+fn param_prime_bits(content: &[u8]) -> Option<u32> {
+    let (_, rest) = expect(content, OID)?;
+    let (params, _) = expect(rest, SEQ)?;
+    let (p, _) = expect(params, INT)?;
+    int_bits(p)
+}
 /// Modulus bits of a PKCS#1 `RSAPublicKey` or `RSAPrivateKey` body. Reads the
 /// first two INTEGERs only: the private form puts the version first.
 fn rsa_modulus_bits(der: &[u8], private: bool) -> Option<u32> {
@@ -218,18 +305,26 @@ fn rsa_modulus_bits(der: &[u8], private: bool) -> Option<u32> {
     int_bits(n)
 }
 fn parse_spki(der: &[u8]) -> Option<KeyInfo> {
+    let used = der.len() - read(der)?.1.len();
     let (body, _) = expect(der, SEQ)?;
     let (alg, rest) = expect(body, SEQ)?;
     let (bitstring, _) = expect(rest, BITS)?;
     let (oid, curve) = algorithm_id(alg)?;
-    let alg = key_alg_of(&oid)?;
-    let bits = match alg {
+    let kind = key_alg_of(&oid)?;
+    let bits = match kind {
         KeyAlg::Rsa => bitstring
             .split_first()
             .and_then(|(_, key)| rsa_modulus_bits(key, false)),
+        KeyAlg::Dsa | KeyAlg::Dh => param_prime_bits(alg),
         _ => None,
     };
-    Some(KeyInfo { alg, bits, curve })
+    Some(KeyInfo {
+        alg: kind,
+        bits,
+        curve,
+        oid,
+        digest: Some(sha256_hex(&der[..used])),
+    })
 }
 fn parse_pkcs8(der: &[u8]) -> Option<KeyInfo> {
     let (body, _) = expect(der, SEQ)?;
@@ -237,11 +332,19 @@ fn parse_pkcs8(der: &[u8]) -> Option<KeyInfo> {
     let (alg, rest) = expect(rest, SEQ)?;
     let (key, _) = expect(rest, OCTETS)?;
     let (oid, curve) = algorithm_id(alg)?;
-    let alg = key_alg_of(&oid)?;
-    let bits = (alg == KeyAlg::Rsa)
-        .then(|| rsa_modulus_bits(key, true))
-        .flatten();
-    Some(KeyInfo { alg, bits, curve })
+    let kind = key_alg_of(&oid)?;
+    let bits = match kind {
+        KeyAlg::Rsa => rsa_modulus_bits(key, true),
+        KeyAlg::Dsa | KeyAlg::Dh => param_prime_bits(alg),
+        _ => None,
+    };
+    Some(KeyInfo {
+        alg: kind,
+        bits,
+        curve,
+        oid,
+        digest: None,
+    })
 }
 /// SEC1 `ECPrivateKey`: the private scalar is skipped, only the optional
 /// curve parameter is read.
@@ -258,6 +361,8 @@ fn parse_sec1(der: &[u8]) -> Option<KeyInfo> {
         alg: KeyAlg::Ec,
         bits: None,
         curve,
+        oid: "1.2.840.10045.2.1".to_owned(),
+        digest: None,
     })
 }
 /// Unix seconds of a UTCTime or GeneralizedTime element.
@@ -320,8 +425,24 @@ pub fn date_string(secs: i64) -> String {
     let (y, m, d) = civil_from_days(secs.div_euclid(86_400));
     format!("{y:04}-{m:02}-{d:02}")
 }
-/// Subject key, weak signature hash and `notAfter` of a certificate.
-type CertFacts = (KeyInfo, Option<(SigHash, &'static str)>, Option<i64>);
+/// `YYYY-MM-DDTHH:MM:SSZ` of Unix seconds.
+pub fn datetime_string(secs: i64) -> String {
+    let rem = secs.rem_euclid(86_400);
+    format!(
+        "{}T{:02}:{:02}:{:02}Z",
+        date_string(secs),
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
+}
+/// What a certificate yields.
+struct CertFacts {
+    key: KeyInfo,
+    weak: Option<(SigHash, &'static str)>,
+    not_after: Option<i64>,
+    signature_oid: String,
+}
 fn parse_cert(der: &[u8]) -> Option<CertFacts> {
     let (cert, _) = expect(der, SEQ)?;
     let (tbs, rest) = expect(cert, SEQ)?;
@@ -343,7 +464,7 @@ fn parse_cert(der: &[u8]) -> Option<CertFacts> {
     if spki_tlv.tag != SEQ {
         return None;
     }
-    // Re-wrap: parse_spki wants the whole element.
+    // `parse_spki` wants the whole element.
     let spki_len = cur.len() - read(cur)?.1.len();
     let key = parse_spki(&cur[..spki_len])?;
     let (_, after_nb) = read(validity)?;
@@ -351,7 +472,46 @@ fn parse_cert(der: &[u8]) -> Option<CertFacts> {
     let not_after = parse_time(na.tag, na.content);
     let inner_oid = algorithm_id(inner_sig).map(|(o, _)| o);
     let weak = weak_sig_of(&outer_oid).or_else(|| inner_oid.as_deref().and_then(weak_sig_of));
-    Some((key, weak, not_after))
+    Some(CertFacts {
+        key,
+        weak,
+        not_after,
+        signature_oid: outer_oid,
+    })
+}
+const RSA_OID: &str = "1.2.840.113549.1.1.1";
+/// DER of a definite-length element.
+fn encode(tag: u8, content: &[u8]) -> Vec<u8> {
+    let mut out = vec![tag];
+    let len = content.len();
+    if len < 0x80 {
+        out.push(u8::try_from(len).unwrap_or(0));
+    } else {
+        let bytes: Vec<u8> = len
+            .to_be_bytes()
+            .into_iter()
+            .skip_while(|b| *b == 0)
+            .collect();
+        out.push(0x80 | u8::try_from(bytes.len()).unwrap_or(0));
+        out.extend(bytes);
+    }
+    out.extend_from_slice(content);
+    out
+}
+/// The `SubjectPublicKeyInfo` of a PKCS#1 `RSAPublicKey`.
+fn rsa_spki(pkcs1: &[u8]) -> Vec<u8> {
+    // OID 1.2.840.113549.1.1.1 followed by NULL.
+    let alg = encode(
+        SEQ,
+        &[
+            0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
+        ],
+    );
+    let mut bits = vec![0u8];
+    bits.extend_from_slice(pkcs1);
+    let mut body = alg;
+    body.extend(encode(BITS, &bits));
+    encode(SEQ, &body)
 }
 // ---- base64 and PEM ----
 fn b64_value(b: u8) -> Option<u8> {
@@ -432,7 +592,7 @@ enum One {
     Skip,
     Fail,
 }
-fn asset_from(info: KeyInfo, kind: AssetKind, line: u32) -> Asset {
+fn asset_from(info: KeyInfo, kind: AssetKind, line: u32, format: CryptoFormat) -> Asset {
     Asset {
         kind,
         line,
@@ -441,21 +601,28 @@ fn asset_from(info: KeyInfo, kind: AssetKind, line: u32) -> Asset {
         curve: info.curve,
         weak_sig: None,
         not_after: None,
+        format,
+        oid: Some(info.oid),
+        key_digest: info.digest,
+        signature: None,
     }
 }
-fn from_der_cert(der: &[u8], line: u32) -> One {
+fn from_der_cert(der: &[u8], line: u32, format: CryptoFormat) -> One {
     match parse_cert(der) {
-        Some((key, weak, na)) => {
-            let mut a = asset_from(key, AssetKind::Certificate, line);
-            a.weak_sig = weak;
-            a.not_after = na;
+        Some(c) => {
+            let mut a = asset_from(c.key, AssetKind::Certificate, line, format);
+            a.weak_sig = c.weak;
+            a.not_after = c.not_after;
+            a.signature = Some((c.signature_oid.clone(), signature_name(&c.signature_oid)));
             One::Asset(a)
         }
         None => One::Fail,
     }
 }
 fn from_info(info: Option<KeyInfo>, kind: AssetKind, line: u32) -> One {
-    info.map_or(One::Fail, |i| One::Asset(asset_from(i, kind, line)))
+    info.map_or(One::Fail, |i| {
+        One::Asset(asset_from(i, kind, line, CryptoFormat::Pem))
+    })
 }
 fn pem_block(b: &PemBlock<'_>) -> One {
     let encrypted_header = b
@@ -482,13 +649,19 @@ fn pem_block(b: &PemBlock<'_>) -> One {
         return One::Fail;
     };
     match b.tag {
-        "CERTIFICATE" | "TRUSTED CERTIFICATE" | "X509 CERTIFICATE" => from_der_cert(&der, b.line),
+        "CERTIFICATE" | "TRUSTED CERTIFICATE" | "X509 CERTIFICATE" => {
+            from_der_cert(&der, b.line, CryptoFormat::Pem)
+        }
         "PUBLIC KEY" => from_info(parse_spki(&der), AssetKind::PublicKey, b.line),
         "RSA PUBLIC KEY" => from_info(
             rsa_modulus_bits(&der, false).map(|bits| KeyInfo {
                 alg: KeyAlg::Rsa,
                 bits: Some(bits),
                 curve: None,
+                oid: RSA_OID.to_owned(),
+                // The digest of the equivalent SubjectPublicKeyInfo, so the
+                // same key in PKCS#1 and SPKI form is one asset.
+                digest: Some(sha256_hex(&rsa_spki(&der))),
             }),
             AssetKind::PublicKey,
             b.line,
@@ -499,6 +672,8 @@ fn pem_block(b: &PemBlock<'_>) -> One {
                 alg: KeyAlg::Rsa,
                 bits: Some(bits),
                 curve: None,
+                oid: RSA_OID.to_owned(),
+                digest: None,
             }),
             AssetKind::PrivateKey,
             b.line,
@@ -510,6 +685,8 @@ fn pem_block(b: &PemBlock<'_>) -> One {
                 alg: KeyAlg::Dsa,
                 bits: None,
                 curve: None,
+                oid: "1.2.840.10040.4.1".to_owned(),
+                digest: None,
             }),
             AssetKind::PrivateKey,
             b.line,
@@ -544,14 +721,24 @@ pub fn parse_material(bytes: &[u8]) -> Parsed {
     if is_ssh_public_key(bytes) {
         return Parsed::Skipped;
     }
-    if let One::Asset(a) = from_der_cert(bytes, 1) {
+    if let One::Asset(a) = from_der_cert(bytes, 1, CryptoFormat::Der) {
         return Parsed::Assets(vec![a]);
     }
     if let Some(i) = parse_spki(bytes) {
-        return Parsed::Assets(vec![asset_from(i, AssetKind::PublicKey, 1)]);
+        return Parsed::Assets(vec![asset_from(
+            i,
+            AssetKind::PublicKey,
+            1,
+            CryptoFormat::Der,
+        )]);
     }
     if let Some(i) = parse_pkcs8(bytes) {
-        return Parsed::Assets(vec![asset_from(i, AssetKind::PrivateKey, 1)]);
+        return Parsed::Assets(vec![asset_from(
+            i,
+            AssetKind::PrivateKey,
+            1,
+            CryptoFormat::Der,
+        )]);
     }
     Parsed::Failed
 }
