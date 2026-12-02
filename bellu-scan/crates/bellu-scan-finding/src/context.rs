@@ -76,16 +76,44 @@ mod tests {
     }
 
     proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        // Feature: bellu-scan, Property 80: Code context window bounds
         /// **Validates: Requirements 21.1**
         #[test]
-        fn window_is_bounded(n in 1u32..80, s in 1u32..80, len in 0u32..5) {
-            let s = s.min(n);
-            let e = (s + len).min(n);
-            let c = context_window(&numbered(n), s, e).unwrap();
-            let got = u32::try_from(c.lines().count()).unwrap();
-            let want = e.saturating_add(10).min(n) - s.saturating_sub(10).max(1) + 1;
-            prop_assert_eq!(got, want);
-            prop_assert!(got <= (e - s + 1) + 20);
+        fn prop80_code_context_window_bounds(
+            lines in proptest::collection::vec("[a-z0-9 ]{0,6}", 0..60),
+            crlf in proptest::collection::vec(any::<bool>(), 60),
+            final_nl in any::<bool>(),
+            s in 0u32..80,
+            len in 0u32..30,
+            reversed in any::<bool>(),
+        ) {
+            let mut src = String::new();
+            for (i, l) in lines.iter().enumerate() {
+                src.push_str(l);
+                if i + 1 < lines.len() || final_nl {
+                    src.push_str(if crlf[i] { "\r\n" } else { "\n" });
+                }
+            }
+            // An empty last line without a final break is not a line.
+            let mut lines = lines;
+            if !final_nl && lines.last().is_some_and(String::is_empty) {
+                lines.pop();
+            }
+            let total = u32::try_from(lines.len()).unwrap();
+            let e = if reversed { s.saturating_sub(len + 1) } else { s + len };
+            let got = context_window(src.as_bytes(), s, e);
+            if s == 0 || e < s || s > total {
+                prop_assert_eq!(got, None);
+            } else {
+                let first = s.saturating_sub(10).max(1);
+                let last = (e + 10).min(total);
+                let want = lines[(first - 1) as usize..last as usize].join("\n");
+                let got = got.unwrap();
+                prop_assert!(!got.contains('\r'));
+                prop_assert_eq!(got, want);
+            }
         }
     }
 }

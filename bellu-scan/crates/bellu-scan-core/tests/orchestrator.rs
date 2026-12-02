@@ -155,6 +155,13 @@ impl Engine for Stub {
     }
 }
 
+/// The built-in pack is slow to build in a debug profile; build it once.
+fn builtin_pack() -> Arc<RulePack> {
+    static PACK: std::sync::OnceLock<Arc<RulePack>> = std::sync::OnceLock::new();
+    PACK.get_or_init(|| Arc::new(RulePack::builtin().unwrap()))
+        .clone()
+}
+
 fn request(dir: &Path, engines: &[EngineName]) -> ScanRequest {
     let mut settings = Settings::defaults(None);
     settings.engines = engines.iter().copied().collect();
@@ -163,7 +170,7 @@ fn request(dir: &Path, engines: &[EngineName]) -> ScanRequest {
         settings,
         threads: None,
         fail_on: None,
-        rules: Arc::new(RulePack::builtin().unwrap()),
+        rules: builtin_pack(),
         ignore_file: None,
         cache: None,
         tool_version: "0.0.0-test".into(),
@@ -700,7 +707,7 @@ fn extra_findings_take_the_same_path_as_engine_findings() {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(16))]
     // Feature: bellu-scan, Property 55: Baseline filtering and write
-    /// **Validates: Requirements 6.7, 6.9**
+    /// **Validates: Requirements 6.7, 6.8, 6.9, 6.10**
     #[test]
     fn baseline_filters_exactly_the_listed_ids(
         sevs in proptest::collection::vec(0usize..3, 1..6),
@@ -730,10 +737,32 @@ proptest! {
             .unwrap();
         let want: Vec<String> = all_ids.iter().filter(|i| !listed.contains(i)).cloned().collect();
         prop_assert_eq!(ids(&out), want);
-        let written: Vec<String> = out.baseline.unwrap().ids().map(str::to_owned).collect();
+        let baseline = out.baseline.unwrap();
+        let written: Vec<String> = baseline.ids().map(str::to_owned).collect();
         let mut sorted = all_ids.clone();
         sorted.sort();
         sorted.dedup();
-        prop_assert_eq!(written, sorted);
+        prop_assert_eq!(&written, &sorted);
+        // The written file parses back to the same set and holds nothing
+        // but the version and the Stable_IDs (no evidence or secret value).
+        let text = baseline.to_json();
+        prop_assert_eq!(&bellu_scan_finding::Baseline::parse(&text).unwrap(), &baseline);
+        prop_assert!(!text.contains("TOKEN"), "{}", text);
+        // Scanning again with the written file reports nothing.
+        let again = Orchestrator::new(vec![Arc::new(Stub::new(EngineName::Secrets))])
+            .baseline(bellu_scan_finding::Baseline::parse(&text).unwrap())
+            .run(request(&d.0, &[EngineName::Secrets]))
+            .unwrap();
+        prop_assert!(ids(&again).is_empty());
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+    // Feature: bellu-scan, Property 55: Baseline filtering and write
+    /// **Validates: Requirements 6.8**
+    #[test]
+    fn invalid_baseline_files_are_rejected(text in "\\PC{0,60}") {
+        prop_assert!(bellu_scan_finding::Baseline::parse(&text).is_err());
     }
 }

@@ -439,8 +439,7 @@ fn spec() -> impl Strategy<Value = Vec<(&'static str, String, String, bool, Opti
 }
 
 proptest! {
-    /// Property 58: SBOM import round trip.
-    ///
+    // Feature: bellu-scan, Property 58: SBOM import round trip
     /// **Validates: Requirements 12.7, 12.9, 12.10**
     #[test]
     fn prop58_import_round_trips_the_writers(
@@ -448,5 +447,165 @@ proptest! {
         edges in proptest::collection::vec((0usize..8, 0usize..8), 0..10),
     ) {
         check_round_trip(&report_of(&spec, &edges))?;
+    }
+}
+
+// ---- Property 59: component rules, generated -----------------------------
+
+/// One generated component: how much of its identity the document gives.
+#[derive(Debug, Clone, Copy)]
+enum Kind {
+    /// Name and version, no purl and no CPE: skipped with one warning.
+    Bare,
+    /// Name, version and a purl that does not parse: one generic package.
+    BadPurl,
+    /// A purl only: name and version come from the purl.
+    PurlOnly,
+    /// A name and a purl that holds the version.
+    NameAndPurl,
+}
+
+fn kinds() -> impl Strategy<Value = Vec<(Kind, usize)>> {
+    proptest::collection::vec(
+        (
+            prop_oneof![
+                Just(Kind::Bare),
+                Just(Kind::BadPurl),
+                Just(Kind::PurlOnly),
+                Just(Kind::NameAndPurl)
+            ],
+            0usize..3,
+        ),
+        0..8,
+    )
+}
+
+fn cdx_component(i: usize, kind: Kind, nest: usize) -> String {
+    let body = match kind {
+        Kind::Bare => format!(r#""name":"c{i}","version":"1.{i}""#),
+        Kind::BadPurl => {
+            format!(r#""name":"c{i}","version":"1.{i}","purl":"pkg:npm/c{i}@%zz""#)
+        }
+        Kind::PurlOnly => format!(r#""purl":"pkg:npm/c{i}@1.{i}""#),
+        Kind::NameAndPurl => format!(r#""name":"c{i}","purl":"pkg:npm/c{i}@1.{i}""#),
+    };
+    // Wrap the component in `nest` parents, each a plain library.
+    let mut doc = format!("{{{body}}}");
+    for d in 0..nest {
+        doc = format!(
+            r#"{{"name":"w{i}x{d}","version":"0","purl":"pkg:npm/w{i}x{d}@0","components":[{doc}]}}"#
+        );
+    }
+    doc
+}
+
+fn spdx_package(i: usize, kind: Kind) -> String {
+    let refs = |loc: &str| {
+        format!(
+            r#","externalRefs":[{{"referenceCategory":"PACKAGE-MANAGER","referenceType":"purl","referenceLocator":"{loc}"}}]"#
+        )
+    };
+    let head = format!(r#"{{"SPDXID":"SPDXRef-p{i}""#);
+    match kind {
+        Kind::Bare => format!(r#"{head},"name":"c{i}","versionInfo":"1.{i}"}}"#),
+        Kind::BadPurl => format!(
+            r#"{head},"name":"c{i}","versionInfo":"1.{i}"{}}}"#,
+            refs(&format!("pkg:npm/c{i}@%zz"))
+        ),
+        Kind::PurlOnly => format!(r#"{head}{}}}"#, refs(&format!("pkg:npm/c{i}@1.{i}"))),
+        Kind::NameAndPurl => format!(
+            r#"{head},"name":"c{i}"{}}}"#,
+            refs(&format!("pkg:npm/c{i}@1.{i}"))
+        ),
+    }
+}
+
+fn expected(kinds: &[(Kind, usize)]) -> (BTreeSet<(String, String, String)>, usize) {
+    let mut pkgs = BTreeSet::new();
+    let mut warnings = 0;
+    for (i, (k, nest)) in kinds.iter().enumerate() {
+        for d in 0..*nest {
+            pkgs.insert(t("npm", &format!("w{i}x{d}"), "0"));
+        }
+        match k {
+            Kind::Bare => warnings += 1,
+            Kind::BadPurl => {
+                warnings += 1;
+                pkgs.insert(t("generic", &format!("c{i}"), &format!("1.{i}")));
+            }
+            Kind::PurlOnly | Kind::NameAndPurl => {
+                pkgs.insert(t("npm", &format!("c{i}"), &format!("1.{i}")));
+            }
+        }
+    }
+    (pkgs, warnings)
+}
+
+fn deep_cdx(levels: usize) -> String {
+    let mut doc = String::new();
+    for _ in 0..levels {
+        doc.push_str(r#"{"name":"n","version":"1","purl":"pkg:npm/n@1","components":["#);
+    }
+    doc.push_str(&"]}".repeat(levels));
+    format!(r#"{{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{doc}]}}"#)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+
+    // Feature: bellu-scan, Property 59: SBOM import component rules
+    /// **Validates: Requirements 12.10, 12.11**
+    #[test]
+    fn prop59_component_rules_cyclonedx_and_spdx(kinds in kinds()) {
+        let (want, warnings) = expected(&kinds);
+        let comps: Vec<String> = kinds
+            .iter()
+            .enumerate()
+            .map(|(i, (k, nest))| cdx_component(i, *k, *nest))
+            .collect();
+        let cdx = format!(
+            r#"{{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{}]}}"#,
+            comps.join(",")
+        );
+        let got = import(&cdx);
+        prop_assert_eq!(names(&got).into_iter().collect::<BTreeSet<_>>(), want);
+        prop_assert_eq!(got.warnings.len(), warnings);
+        prop_assert!(got.packages.iter().all(|p| p.source_file == src()));
+
+        // SPDX has no nesting: the same top-level components as packages.
+        let top: Vec<(Kind, usize)> = kinds.iter().map(|(k, _)| (*k, 0)).collect();
+        let (want, warnings) = expected(&top);
+        let pkgs: Vec<String> =
+            kinds.iter().enumerate().map(|(i, (k, _))| spdx_package(i, *k)).collect();
+        let spdx = format!(
+            r#"{{"spdxVersion":"SPDX-2.3","SPDXID":"SPDXRef-DOCUMENT","name":"d","packages":[{}]}}"#,
+            pkgs.join(",")
+        );
+        let got = import(&spdx);
+        prop_assert_eq!(names(&got).into_iter().collect::<BTreeSet<_>>(), want);
+        prop_assert_eq!(got.warnings.len(), warnings);
+    }
+
+    // Feature: bellu-scan, Property 59: SBOM import component rules
+    /// **Validates: Requirements 12.11, 12.12**
+    #[test]
+    fn prop59_nesting_limit_and_errors_name_the_path(levels in 1usize..45, junk in "[a-z]{1,8}") {
+        let dir = tmp_dir("p59");
+        let file = dir.join(format!("{junk}.json"));
+        std::fs::write(&file, deep_cdx(levels)).unwrap();
+        let r = import_file(&file, &src());
+        if levels > bellu_scan_sbom::MAX_DEPTH {
+            let e = r.unwrap_err().to_string();
+            prop_assert!(e.contains(&file.display().to_string()), "{e}");
+            prop_assert!(e.contains("nested deeper"), "{e}");
+        } else {
+            // All levels are the same package, so the document holds one.
+            prop_assert_eq!(r.unwrap().packages.len(), 1);
+        }
+        // A document that is not an SBOM fails and names the path too.
+        std::fs::write(&file, format!("{{\"{junk}\": 1}}")).unwrap();
+        let e = import_file(&file, &src()).unwrap_err().to_string();
+        prop_assert!(e.contains(&file.display().to_string()), "{e}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -1,5 +1,5 @@
 //! Property tests for the Secrets_Engine (task 9.4; Properties 25, 26, 27,
-//! 28 and 47). Property 16 (no leakage across every output) runs through the
+//! 28 and 47; task 21.10: Properties 68, 69 and 70). Property 16 (no leakage across every output) runs through the
 //! CLI in `bellu-scan-cli`.
 use std::collections::BTreeSet;
 use std::fs;
@@ -10,9 +10,14 @@ use std::time::Duration;
 
 use bellu_scan_config::Settings;
 use bellu_scan_core::{ArtifactStore, Budget, BufferSink, Engine, NetPolicy, ScanContext};
+use bellu_scan_finding::Verification;
 use bellu_scan_finding::{Details, RelPath};
 use bellu_scan_rules::{LoadOptions, Rule, RulePack};
-use bellu_scan_secrets::{CompiledRule, SecretsEngine, entropy};
+use bellu_scan_secrets::weak::{empty_passwords, is_config_path, is_password_name};
+use bellu_scan_secrets::{
+    CompiledRule, SecretsEngine, Verifier, VerifyError, VerifyRequest, VerifyTransport, entropy,
+    is_placeholder, map_status,
+};
 use bellu_scan_walker::{FileInput, FileMeta};
 use proptest::prelude::*;
 
@@ -499,5 +504,310 @@ proptest! {
         let base_json = serde_json::to_string(&base[0].finding).unwrap();
         prop_assert_eq!(&json, &base_json, "the Finding depends on the value");
         prop_assert!(!json.contains(v.as_str()));
+    }
+}
+
+// ------------------------------------------------------------ Property 68
+
+#[derive(Debug, Clone, Copy)]
+enum Layer {
+    Base64,
+    Percent,
+    Unicode,
+}
+
+fn encode_layer(layer: Layer, s: &str) -> String {
+    match layer {
+        Layer::Base64 => {
+            const T: &[u8; 64] =
+                b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            let mut out = String::new();
+            for chunk in s.as_bytes().chunks(3) {
+                let n = chunk
+                    .iter()
+                    .enumerate()
+                    .fold(0u32, |a, (i, &c)| a | u32::from(c) << (16 - 8 * i));
+                for k in 0..=chunk.len() {
+                    out.push(T[(n >> (18 - 6 * k) & 63) as usize] as char);
+                }
+                for _ in chunk.len()..3 {
+                    out.push('=');
+                }
+            }
+            out
+        }
+        Layer::Percent => s.bytes().map(|b| format!("%{b:02x}")).collect(),
+        Layer::Unicode => s.chars().map(|c| format!("\\u{:04x}", c as u32)).collect(),
+    }
+}
+
+fn layer() -> impl Strategy<Value = Layer> {
+    prop::sample::select(vec![Layer::Base64, Layer::Percent, Layer::Unicode])
+}
+
+/// `(rule_id, start_line, end_line, stable_id, tags)` of every Finding.
+fn detail(sink: &BufferSink) -> Vec<(String, u32, u32, String, Vec<String>)> {
+    let mut v: Vec<_> = sink
+        .findings
+        .iter()
+        .map(|f| {
+            (
+                f.finding.rule_id().to_owned(),
+                f.finding.start_line(),
+                f.finding.end_line(),
+                f.finding.stable_id().to_owned(),
+                f.finding.tags().iter().cloned().collect(),
+            )
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(48))]
+
+    // Feature: bellu-scan, Property 68: Nested decoder depth and idempotence
+    /// **Validates: Requirements 8.12**
+    ///
+    /// A secret wrapped in k <= 3 nested encodings (any mix of base64,
+    /// percent and `\u` escapes) is found once, on the line of the outermost
+    /// encoded span, and carries a `decoded:*` tag when k >= 1. At k = 4 it is
+    /// not found. Scanning the same file again gives the same Findings.
+    #[test]
+    fn nested_decoder_depth_and_idempotence(
+        value in "[A-Za-z0-9]{20}".prop_filter("not a placeholder", |v| !is_placeholder(v)),
+        layers in prop::collection::vec(layer(), 0..5),
+        before in 0usize..5,
+        after in 0usize..3,
+    ) {
+        let secret = format!("tk_{value}");
+        let encoded = layers.iter().fold(secret.clone(), |s, l| encode_layer(*l, &s));
+        let mut text = String::new();
+        for i in 0..before {
+            text.push_str(&format!("note {i}\n"));
+        }
+        text.push_str(&format!("v = {encoded}\n"));
+        for i in 0..after {
+            text.push_str(&format!("tail {i}\n"));
+        }
+        let t = TempRules::new(&[(
+            "t.yml".into(),
+            rule("secrets.t.nested", "", "\\b(tk_[A-Za-z0-9]{20})\\b", "tk_"),
+        )]);
+        let ctx = context(t.pack());
+        let f = file("src/a.txt", &text);
+        let first = scan(&ctx, &f);
+        let hits = found(&first, "secrets.t.nested");
+        let k = layers.len();
+        if k <= bellu_scan_secrets::decode::MAX_DEPTH {
+            prop_assert_eq!(&hits, &vec![("secrets.t.nested".to_owned(), before as u32 + 1)], "layers {:?}", layers);
+            let tags = first.findings[0].finding.tags();
+            prop_assert_eq!(tags.iter().any(|t| t.starts_with("decoded:")), k >= 1, "{:?}", tags);
+        } else {
+            prop_assert!(hits.is_empty(), "k = {} layers {:?}", k, layers);
+        }
+        let second = scan(&ctx, &f);
+        prop_assert_eq!(detail(&first), detail(&second));
+    }
+}
+
+// ------------------------------------------------------------ Property 69
+
+type Calls = Arc<std::sync::Mutex<Vec<(String, String)>>>;
+
+struct Mock {
+    answer: Result<u16, VerifyError>,
+    calls: Calls,
+}
+
+impl VerifyTransport for Mock {
+    fn status(&self, req: &VerifyRequest<'_>) -> Result<u16, VerifyError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((req.host.to_owned(), req.authorization.clone()));
+        self.answer.clone()
+    }
+}
+
+const HOSTS: [&str; 5] = [
+    "api.alpha.example",
+    "API.Beta.example",
+    "gamma.example",
+    "Delta.example",
+    "api.evil.example",
+];
+
+fn answer() -> impl Strategy<Value = Result<u16, VerifyError>> {
+    prop_oneof![
+        3 => (100u16..600).prop_map(Ok),
+        1 => Just(Err(VerifyError::Timeout)),
+        1 => Just(Err(VerifyError::Refused("private".into()))),
+        1 => Just(Err(VerifyError::Network("reset".into()))),
+    ]
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    // Feature: bellu-scan, Property 69: Verification host scoping and failure mapping
+    /// **Validates: Requirements 9.8, 9.11, 9.12**
+    ///
+    /// The Verifier sends a value only to the lower-cased host of the rule
+    /// that matched, and only when a selected rule names that host; any other
+    /// host gives `unknown` and no request. An answer of HTTP 200 is `active`,
+    /// 401 and 403 are `inactive`, every other status (2xx other than 200,
+    /// redirects, 429, 5xx) is `unknown`, and a timeout, refusal or network
+    /// error is `unknown`, never `active`.
+    #[test]
+    fn verification_host_scoping_and_failure_mapping(
+        allowed in prop::sample::subsequence(HOSTS.to_vec(), 0..=HOSTS.len()),
+        targets in prop::collection::vec((0..HOSTS.len(), "[A-Za-z0-9_]{8,30}"), 1..8),
+        ans in answer(),
+        status in any::<u16>(),
+    ) {
+        // The status mapping, over every status.
+        let want = match status {
+            200 => Verification::Active,
+            401 | 403 => Verification::Inactive,
+            _ => Verification::Unknown,
+        };
+        prop_assert_eq!(map_status(status), want);
+
+        let calls: Calls = Arc::default();
+        let v = Verifier::new(
+            Box::new(Mock { answer: ans.clone(), calls: calls.clone() }),
+            allowed.iter().map(|h| (*h).to_owned()),
+        );
+        let lowered: BTreeSet<String> = allowed.iter().map(|h| h.to_ascii_lowercase()).collect();
+        prop_assert_eq!(v.allowed_hosts(), &lowered);
+        for (i, value) in &targets {
+            let host = HOSTS[*i];
+            let spec = bellu_scan_rules::Verify {
+                host: host.to_owned(),
+                method: bellu_scan_rules::VerifyMethod::Get,
+                path: "/me".to_owned(),
+                auth: bellu_scan_rules::VerifyAuth::Bearer,
+            };
+            let before = calls.lock().unwrap().len();
+            let got = v.verify("secrets.t.rule", value, &spec);
+            let sent = calls.lock().unwrap().len() - before;
+            if !lowered.contains(&host.to_ascii_lowercase()) {
+                prop_assert_eq!(got, Verification::Unknown);
+                prop_assert_eq!(sent, 0);
+                continue;
+            }
+            prop_assert!(sent <= 1, "repeated values are answered from the run cache");
+            let expect = match &ans {
+                Ok(s) => map_status(*s),
+                Err(_) => Verification::Unknown,
+            };
+            prop_assert_eq!(got, expect);
+            if ans.is_err() {
+                prop_assert_ne!(got, Verification::Active);
+            }
+        }
+        for (host, auth) in calls.lock().unwrap().iter() {
+            prop_assert!(lowered.contains(host), "request to {}", host);
+            prop_assert_eq!(host, &host.to_ascii_lowercase());
+            prop_assert!(auth.starts_with("Bearer "));
+        }
+    }
+}
+
+// ------------------------------------------------------------ Property 70
+
+const TEMPLATES: [&str; 6] = [
+    "${PASSWORD}",
+    "${DB_PASS:-}",
+    "{{ password }}",
+    "{{password}}",
+    "<%= password %>",
+    "$PASSWORD",
+];
+
+const NAME_PREFIXES: [&str; 4] = ["", "DB_", "db.", "app-"];
+const PASSWORD_WORDS: [&str; 4] = ["password", "PASSWORD", "passwd", "Pwd"];
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    // Feature: bellu-scan, Property 70: Weak-credential placeholder suppression
+    /// **Validates: Requirements 31.4, 31.5**
+    ///
+    /// The empty-password detector reports an assignment in a configuration
+    /// file when the name's last identifier component is a password word and
+    /// the value is empty; it reports nothing for a template placeholder, a
+    /// non-empty value, a name such as `author`, or a file that is not a
+    /// configuration file. A repeated character or a listed placeholder is a
+    /// placeholder value in any case.
+    #[test]
+    fn weak_credential_placeholder_suppression(
+        prefix in prop::sample::select(NAME_PREFIXES.to_vec()),
+        word in prop::sample::select(PASSWORD_WORDS.to_vec()),
+        template in prop::sample::select(TEMPLATES.to_vec()),
+        filler in "[a-z]{1,8}",
+        quoted in any::<bool>(),
+        c in proptest::char::range('a', 'z'),
+        n in 2usize..30,
+        bits in any::<u64>(),
+        ph in prop::sample::select(PLACEHOLDERS.to_vec()),
+    ) {
+        let name = format!("{prefix}{word}");
+        prop_assert!(is_password_name(&name), "{}", name);
+        let suffixed = format!("{name}_{filler}");
+        prop_assert!(!is_password_name(&suffixed));
+        let q = if quoted { "\"" } else { "" };
+        // Empty values are reported in configuration files.
+        let empty = format!("{name} = \"\"\n");
+        prop_assert_eq!(empty_passwords("app/a.ini", &empty).len(), 1);
+        prop_assert_eq!(empty_passwords("app/a.py", &empty).len(), 0);
+        prop_assert!(is_config_path("x/.env") && !is_config_path("x/main.rs"));
+        // Template placeholders and non-empty values give nothing.
+        for path in ["a.env", "a.ini", "a.yml", "a.json", "a.toml", "a.properties"] {
+            let line = format!("{name} = {q}{template}{q}\n");
+            prop_assert_eq!(empty_passwords(path, &line).len(), 0, "{} {:?}", path, line);
+            let line = format!("{name}: {q}{filler}{q}\n");
+            prop_assert_eq!(empty_passwords(path, &line).len(), 0, "{} {:?}", path, line);
+        }
+        // A name that is not a password word never matches.
+        let other = format!("{prefix}{filler}x");
+        prop_assert_eq!(empty_passwords("a.ini", &format!("{other} = \"\"\n")).len(), 0);
+        // Placeholder values.
+        prop_assert!(is_placeholder(&c.to_string().repeat(n)));
+        prop_assert!(is_placeholder(&random_case(ph, bits)));
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(6))]
+
+    // Feature: bellu-scan, Property 70: Weak-credential placeholder suppression
+    /// **Validates: Requirements 31.4, 31.5**
+    ///
+    /// Through the Engine with the built-in rules, a password setting that
+    /// holds a template placeholder gives no `weak-credential` Finding, and
+    /// the same setting holding a well-known weak value gives one.
+    #[test]
+    fn weak_credential_engine_placeholder_suppression(
+        prefix in prop::sample::select(NAME_PREFIXES.to_vec()),
+        word in prop::sample::select(vec!["password", "PASSWORD", "passwd", "pwd"]),
+        template in prop::sample::select(TEMPLATES.to_vec()),
+        weak in prop::sample::select(vec!["admin", "123456", "root", "qwerty", "letmein"]),
+    ) {
+        let ctx = context(builtin().clone());
+        let name = format!("{prefix}{word}");
+        let weak_hits = |text: &str| {
+            let sink = scan(&ctx, &file("config/app.env", text));
+            sink.findings
+                .iter()
+                .filter(|f| f.finding.tags().contains("weak-credential"))
+                .count()
+        };
+        prop_assert_eq!(weak_hits(&format!("{name}={template}\n")), 0);
+        prop_assert_eq!(weak_hits(&format!("{name}=\"{template}\"\n")), 0);
+        let weak_line = format!("{name}={weak}\n");
+        prop_assert!(weak_hits(&weak_line) >= 1);
     }
 }

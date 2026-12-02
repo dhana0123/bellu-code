@@ -354,14 +354,18 @@ impl SastRule {
         }
     }
 
-    /// The compiled `files` globs. A glob without a `/` also matches at any
-    /// depth (`*.conf` is `**/*.conf` too), as in the Walker's globs.
+    /// The compiled `files` globs, with the Walker's syntax: `*` and `?` stay
+    /// inside one path segment, `**` crosses segments, and a glob without a
+    /// `/` also matches at any depth (`*.conf` is `**/*.conf` too).
     pub fn file_globs(&self) -> Result<globset::GlobSet, String> {
         let mut b = globset::GlobSetBuilder::new();
         for g in &self.files {
             let g = g.as_str();
             let add = |b: &mut globset::GlobSetBuilder, p: &str| {
-                globset::Glob::new(p)
+                globset::GlobBuilder::new(p)
+                    .literal_separator(true)
+                    .backslash_escape(true)
+                    .build()
                     .map(|g| {
                         b.add(g);
                     })

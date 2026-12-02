@@ -182,23 +182,30 @@ fn clean(s: &str) -> String {
         .collect::<String>()
         .trim()
         .to_owned();
-    if out.len() > MAX_REASON {
+    cap(&mut out);
+    out
+}
+
+/// Cuts `s` to at most [`MAX_REASON`] bytes on a character boundary.
+fn cap(s: &mut String) {
+    if s.len() > MAX_REASON {
         let mut end = MAX_REASON;
-        while !out.is_char_boundary(end) {
+        while !s.is_char_boundary(end) {
             end -= 1;
         }
-        out.truncate(end);
+        s.truncate(end);
     }
-    out
 }
 
 fn reason(status: &str, justification: Option<String>, detail: Option<String>) -> String {
     let parts: Vec<String> = justification.into_iter().chain(detail).collect();
-    if parts.is_empty() {
+    let mut out = if parts.is_empty() {
         status.to_owned()
     } else {
         parts.join(": ")
-    }
+    };
+    cap(&mut out);
+    out
 }
 
 fn parse_openvex(v: &Value) -> Result<VexDocument, String> {

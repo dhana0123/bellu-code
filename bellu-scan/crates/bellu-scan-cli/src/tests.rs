@@ -357,8 +357,8 @@ mod props {
         /// A planted secret value (at least 9 characters) matched by a rule
         /// appears in no output format, not on stderr, not in the `--output`
         /// file, not in the cache directory and not in the `stable_id`; the
-        /// same holds for the BSKG key. The Baseline_File does not exist yet
-        /// (no task has built it), so it is not covered.
+        /// same holds for the BSKG key, and for the Baseline_File that
+        /// `--write-baseline` writes.
         #[test]
         fn no_secret_leakage(
             secret in "bk_[A-Za-z0-9]{6,30}",
@@ -396,6 +396,25 @@ mod props {
                 }
                 texts.push((output.clone(), fs::read(&output).unwrap()));
             }
+            // The Baseline_File lists the finding and not the value.
+            let baseline = out_dir.path("baseline.json");
+            let (code, out, err) = exec_env(
+                &env,
+                &[
+                    "--engines", "secrets,sbom,vuln", "--offline", "--rules-dir",
+                    &rules_dir, "--write-baseline", &baseline, &target,
+                ],
+            );
+            prop_assert_eq!(code, 0, "{}", err);
+            texts.push(("baseline stdout".to_owned(), out.into_bytes()));
+            texts.push(("baseline stderr".to_owned(), err.into_bytes()));
+            let baseline_bytes = fs::read(&baseline).unwrap();
+            prop_assert!(!baseline_bytes.is_empty(), "the Baseline_File was written");
+            let parsed = bellu_scan_finding::Baseline::parse(
+                std::str::from_utf8(&baseline_bytes).unwrap(),
+            );
+            prop_assert_eq!(parsed.map(|b| b.len()).ok(), Some(1), "one finding listed");
+            texts.push((baseline.clone(), baseline_bytes));
             // The rule fired: the JSON report holds the finding.
             let json: serde_json::Value =
                 serde_json::from_slice(&fs::read(out_dir.path("report.json")).unwrap()).unwrap();
@@ -450,6 +469,66 @@ mod props {
                 err.contains(&id) || err.contains(&file.display().to_string()),
                 "{}", err
             );
+        }
+    }
+
+    proptest! {
+        // Each case runs up to four scans of a one-file project.
+        #![proptest_config(ProptestConfig::with_cases(6))]
+
+        // Feature: bellu-scan, Property 85: Template error exits
+        /// **Validates: Requirements 4.15, 4.16**
+        ///
+        /// A `--template` file that is missing, does not parse, or fails to
+        /// render exits 2, writes nothing to stdout or to `--output`, and
+        /// names the file on stderr. A valid template renders the same text
+        /// on every run and keeps the exit code of the Findings (1).
+        #[test]
+        fn template_errors_exit_2_and_valid_templates_are_deterministic(
+            before in "[a-zA-Z0-9 ,.:;-]{0,12}",
+            syntax in prop::sample::select(vec!["{% if %}", "{{ ", "{% for x in %}", "{% endfor %}", "{# open"]),
+            render in prop::sample::select(vec![
+                "{{ nope_variable }}",
+                "{{ report.nope_attribute }}",
+                "{{ findings | no_such_filter }}",
+                "{% include 'other' %}",
+            ]),
+        ) {
+            let project = scratch("tpl-target");
+            fs::create_dir_all(project.0.join("src")).unwrap();
+            fs::write(project.0.join("src/app.env"), "key = AKIAUJGBIHHF64QKOJDG\n").unwrap();
+            let dir = scratch("tpl-files");
+            let target = project.path("");
+            let dest = dir.path("out.txt");
+            for (name, text) in [
+                ("syntax.tpl", format!("{before}{syntax}")),
+                ("render.tpl", format!("{before}{render}")),
+            ] {
+                let tpl = dir.path(name);
+                fs::write(&tpl, text).unwrap();
+                let (code, out, err) = exec(&scan_args(&["--template", &tpl, "-o", &dest], &target));
+                prop_assert_eq!(code, 2, "{}", err);
+                prop_assert_eq!(out.as_str(), "");
+                prop_assert!(err.contains(&tpl), "{}", err);
+                prop_assert!(!Path::new(&dest).exists());
+            }
+            let missing = dir.path("missing.tpl");
+            let (code, out, err) = exec(&scan_args(&["--template", &missing], &target));
+            prop_assert_eq!((code, out.as_str()), (2, ""));
+            prop_assert!(err.contains(&missing), "{}", err);
+
+            let ok = dir.path("ok.tpl");
+            fs::write(
+                &ok,
+                format!("{before}{{% for f in findings %}}{{{{ f.rule_id }}}}\n{{% endfor %}}n={{{{ findings | length }}}}"),
+            )
+            .unwrap();
+            let (code, first, err) = exec(&scan_args(&["--template", &ok], &target));
+            prop_assert_eq!(code, 1, "{}", err);
+            prop_assert!(first.contains("n=1"), "{}", first);
+            let (code, second, _) = exec(&scan_args(&["--template", &ok], &target));
+            prop_assert_eq!(code, 1);
+            prop_assert_eq!(first, second);
         }
     }
 }

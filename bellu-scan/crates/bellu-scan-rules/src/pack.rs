@@ -171,7 +171,7 @@ impl RulePack {
     ) -> Result<(), String> {
         let mut added: Vec<RuleMeta> = Vec::new();
         for meta in checks {
-            let engine = check_id(&meta.id)?;
+            let engine = check_engine(&meta.id)?;
             if engine != meta.engine {
                 return Err(format!(
                     "check `{}` names Engine {engine:?} but is registered for {:?}",
@@ -532,6 +532,14 @@ fn check_frameworks(
     }
 }
 
+/// Engine of a built-in check ID. The `license.` prefix names the sbom Engine;
+/// it is for checks only, rule files still use the five rule-file prefixes.
+fn check_engine(id: &str) -> Result<bellu_scan_finding::Engine, String> {
+    match id.strip_prefix("license.") {
+        Some(rest) => check_id(&format!("ai.{rest}")).map(|_| bellu_scan_finding::Engine::Sbom),
+        None => check_id(id),
+    }
+}
 fn load_rego(
     f: &SourceFile,
     checks: CheckOptions,

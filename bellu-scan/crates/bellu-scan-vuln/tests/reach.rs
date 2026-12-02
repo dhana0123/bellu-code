@@ -4,11 +4,12 @@ use bellu_scan_config::Settings;
 use bellu_scan_core::{ArtifactStore, BufferSink, Engine, NetPolicy, ScanContext};
 use bellu_scan_finding::{Details, Package, Reachable, RelPath, Relationship};
 use bellu_scan_rules::{LoadOptions, RulePack};
-use bellu_scan_vuln::reach::{Analyzer, Symbols, Verdict, symbols_of};
+use bellu_scan_vuln::reach::{Analyzer, GoImport, Symbols, Verdict, combine, symbols_of};
 use bellu_scan_vuln::{
     HttpRequest, HttpResponse, Transport, TransportError, VulnEngine, render_fix_suggestions,
     suggest_fixes,
 };
+use proptest::prelude::*;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -446,5 +447,109 @@ proptest::proptest! {
         let r = Symbols::Rust(vec!["badcrate::danger".to_owned()]);
         proptest::prop_assert_ne!(a.verdict(&g), Verdict::No);
         proptest::prop_assert_ne!(a.verdict(&r), Verdict::No);
+    }
+}
+
+// ------------------------------------------------------------ Property 83
+
+fn verdict_strategy() -> impl Strategy<Value = Verdict> {
+    prop::sample::select(vec![Verdict::Yes, Verdict::No, Verdict::Unknown])
+}
+
+/// A vendored Go project whose `main` calls only `Other`, so the dependency
+/// source is complete and an uncalled symbol is a definite `No`.
+fn vendored_go_project(name: &str) -> Project {
+    let p = Project::new(name);
+    p.file("go.mod", GO_MOD)
+        .file(
+            "vendor/modules.txt",
+            "# example.com/vuln v1.0.0\nexample.com/vuln\n",
+        )
+        .file("vendor/example.com/vuln/vuln.go", VULN_PKG)
+        .file(
+            "main.go",
+            "package main\n\nimport v \"example.com/vuln\"\n\nfunc main() { v.Other() }\n",
+        );
+    p
+}
+
+fn go_symbols(symbol: &str) -> Symbols {
+    Symbols::Go(vec![GoImport {
+        path: MODULE.to_owned(),
+        symbols: vec![symbol.to_owned()],
+    }])
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(100))]
+
+    // Feature: bellu-scan, Property 83: Reachability budget
+    /// **Validates: Requirements 16.8, 16.9, 16.10**
+    ///
+    /// `combine` is `Yes` when any answer is `Yes`, `No` when the list is
+    /// not empty and every answer is `No`, and `Unknown` otherwise, whatever
+    /// the order of the answers.
+    #[test]
+    fn reachability_combine_semantics(
+        answers in prop::collection::vec(verdict_strategy(), 0..8),
+        rot in 0usize..8,
+    ) {
+        let want = if answers.contains(&Verdict::Yes) {
+            Verdict::Yes
+        } else if !answers.is_empty() && answers.iter().all(|a| *a == Verdict::No) {
+            Verdict::No
+        } else {
+            Verdict::Unknown
+        };
+        prop_assert_eq!(combine(&answers), want);
+        let mut rotated = answers.clone();
+        if !rotated.is_empty() {
+            let n = rot % rotated.len();
+            rotated.rotate_left(n);
+        }
+        rotated.reverse();
+        prop_assert_eq!(combine(&rotated), want);
+        // `Unknown` never hides a `Yes`, and never turns into `No`.
+        let mut with_unknown = answers.clone();
+        with_unknown.push(Verdict::Unknown);
+        prop_assert_ne!(combine(&with_unknown), Verdict::No);
+        prop_assert_eq!(combine(&with_unknown) == Verdict::Yes, want == Verdict::Yes);
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(24))]
+
+    // Feature: bellu-scan, Property 83: Reachability budget
+    /// **Validates: Requirements 16.8, 16.9, 16.10**
+    ///
+    /// With a budget that allows the analysis, an advisory symbol is `Yes`
+    /// when a path from `main` mentions it and `No` when the vendored source
+    /// is complete and none does. With a zero or an expired budget the same
+    /// question gives `Unknown`, never `No` and never `Yes`, `timed_out()`
+    /// becomes true, and every later answer stays `Unknown`.
+    #[test]
+    fn reachability_budget(
+        symbol in prop::sample::select(vec!["Parse", "Other", "Dec.Decode", "Dec.Safe"]),
+        rust_symbol in "[a-z]{1,8}(::[a-z]{1,8}){1,2}",
+        expire in prop::sample::select(vec![0u64, 1]),
+    ) {
+        let p = vendored_go_project("budget-prop");
+        let symbols = go_symbols(symbol);
+
+        let mut ok = Analyzer::new(p.0.clone(), Duration::from_secs(60));
+        let want = if symbol == "Other" { Verdict::Yes } else { Verdict::No };
+        prop_assert_eq!(ok.verdict(&symbols), want);
+        prop_assert!(!ok.timed_out());
+
+        let mut late = Analyzer::new(p.0.clone(), Duration::from_millis(expire));
+        if expire > 0 {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        prop_assert_eq!(late.verdict(&symbols), Verdict::Unknown);
+        prop_assert!(late.timed_out());
+        prop_assert_eq!(late.verdict(&go_symbols("Other")), Verdict::Unknown);
+        prop_assert_eq!(late.verdict(&Symbols::Rust(vec![rust_symbol])), Verdict::Unknown);
+        prop_assert!(late.timed_out());
     }
 }

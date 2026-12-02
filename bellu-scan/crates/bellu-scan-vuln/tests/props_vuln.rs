@@ -565,3 +565,196 @@ proptest! {
         prop_assert_eq!(bskg_purls.len(), n, "every package purl was asked once");
     }
 }
+
+// ------------------------------------------------------------ Property 86
+
+fn deb_text() -> impl Strategy<Value = String> {
+    (
+        prop::option::of(0u32..3),
+        "[0-9][0-9a-z.+~]{0,7}",
+        prop::option::of("[0-9a-z.+~]{1,5}"),
+    )
+        .prop_map(|(epoch, upstream, revision)| {
+            let mut s = String::new();
+            if let Some(e) = epoch {
+                s.push_str(&format!("{e}:"));
+            }
+            s.push_str(&upstream);
+            if let Some(r) = revision {
+                s.push('-');
+                s.push_str(&r);
+            }
+            s
+        })
+}
+
+fn rpm_text() -> impl Strategy<Value = String> {
+    (
+        prop::option::of(0u32..3),
+        "[0-9a-z][0-9a-z._~^]{0,7}",
+        prop::option::of("[0-9a-z._~^]{1,5}"),
+    )
+        .prop_map(|(epoch, version, release)| {
+            let mut s = String::new();
+            if let Some(e) = epoch {
+                s.push_str(&format!("{e}:"));
+            }
+            s.push_str(&version);
+            if let Some(r) = release {
+                s.push('-');
+                s.push_str(&r);
+            }
+            s
+        })
+}
+
+fn apk_text() -> impl Strategy<Value = String> {
+    (
+        "[0-9]{1,2}(\\.[0-9]{1,2}){0,2}",
+        prop::option::of("[a-z]"),
+        prop::collection::vec(
+            (
+                prop::sample::select(vec![
+                    "alpha", "beta", "pre", "rc", "cvs", "svn", "git", "hg", "p",
+                ]),
+                prop::option::of(0u32..3),
+            ),
+            0..3,
+        ),
+        prop::option::of(0u32..3),
+    )
+        .prop_map(|(base, letter, suffixes, release)| {
+            let mut s = base;
+            if let Some(l) = letter {
+                s.push_str(&l);
+            }
+            for (name, n) in suffixes {
+                s.push('_');
+                s.push_str(name);
+                if let Some(n) = n {
+                    s.push_str(&n.to_string());
+                }
+            }
+            if let Some(r) = release {
+                s.push_str(&format!("-r{r}"));
+            }
+            s
+        })
+}
+
+fn os_scheme_and_versions() -> impl Strategy<Value = (Scheme, Vec<String>)> {
+    let n = 3..7;
+    prop_oneof![
+        prop::collection::vec(deb_text(), n.clone()).prop_map(|v| (Scheme::Deb, v)),
+        prop::collection::vec(rpm_text(), n.clone()).prop_map(|v| (Scheme::Rpm, v)),
+        prop::collection::vec(apk_text(), n).prop_map(|v| (Scheme::Apk, v)),
+    ]
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(512))]
+
+    // Feature: bellu-scan, Property 86: Debian/RPM/APK version ordering
+    /// **Validates: Requirements 15.14, 15.18**
+    ///
+    /// For the Debian, RPM and Alpine schemes the order of parsed versions is
+    /// total (reflexive, antisymmetric and transitive), and `cmp_to_bound`
+    /// equals the order itself.
+    #[test]
+    fn os_version_order_is_total((scheme, texts) in os_scheme_and_versions()) {
+        let vs: Vec<_> = texts
+            .iter()
+            .filter_map(|t| scheme.parse(t).ok().map(|v| (t, v)))
+            .collect();
+        for (ta, a) in &vs {
+            prop_assert_eq!(a.cmp(a), Ordering::Equal, "{:?} {}", scheme, ta);
+            for (tb, b) in &vs {
+                prop_assert_eq!(a.cmp(b), b.cmp(a).reverse(), "{:?} {} vs {}", scheme, ta, tb);
+                prop_assert_eq!(a.cmp_to_bound(b), a.cmp(b));
+                for (tc, c) in &vs {
+                    if a <= b && b <= c {
+                        prop_assert!(a <= c, "{:?} {} <= {} <= {}", scheme, ta, tb, tc);
+                    }
+                    if a < b && b < c {
+                        prop_assert!(a < c, "{:?} {} < {} < {}", scheme, ta, tb, tc);
+                    }
+                }
+            }
+        }
+    }
+
+    // Feature: bellu-scan, Property 86: Debian/RPM/APK version ordering
+    /// **Validates: Requirements 15.14, 15.18**
+    ///
+    /// A higher epoch wins over any upstream version and any revision or
+    /// release (Debian and RPM), and an absent epoch is 0.
+    #[test]
+    fn epoch_dominates(
+        (scheme, low, high) in prop_oneof![
+            (Just(Scheme::Deb), deb_text(), deb_text()),
+            (Just(Scheme::Rpm), rpm_text(), rpm_text()),
+        ],
+        e_low in 0u32..4,
+        e_gap in 1u32..4,
+    ) {
+        // Strip any epoch the generator added, then set our own.
+        let bare = |s: &str| match s.split_once(':') {
+            Some((e, rest)) if e.bytes().all(|b| b.is_ascii_digit()) => rest.to_owned(),
+            _ => s.to_owned(),
+        };
+        let (low, high) = (bare(&low), bare(&high));
+        let a = scheme.parse(&format!("{e_low}:{low}"));
+        let b = scheme.parse(&format!("{}:{high}", e_low + e_gap));
+        if let (Ok(a), Ok(b)) = (a, b) {
+            prop_assert_eq!(a.cmp(&b), Ordering::Less);
+            prop_assert_eq!(b.cmp(&a), Ordering::Greater);
+        }
+        if let (Ok(none), Ok(zero)) = (scheme.parse(&low), scheme.parse(&format!("0:{low}"))) {
+            prop_assert_eq!(none.cmp(&zero), Ordering::Equal);
+        }
+    }
+
+    // Feature: bellu-scan, Property 86: Debian/RPM/APK version ordering
+    /// **Validates: Requirements 15.14, 15.18**
+    ///
+    /// Known orderings hold for any base version: a tilde sorts before the
+    /// release without it (Debian and RPM), a caret after it (RPM), a
+    /// Debian revision with a tilde before the same revision without one,
+    /// and Alpine suffixes order `_alpha < _beta < _pre < _rc < (none) <
+    /// _cvs < _svn < _git < _hg < _p`, with a letter and a `-rN` release
+    /// above the plain version.
+    #[test]
+    fn known_pairs_hold(
+        base in "[0-9]{1,3}(\\.[0-9]{1,3}){0,2}",
+        tag in "[a-z]{1,4}",
+        rev in 1u32..9,
+    ) {
+        let lt = |s: Scheme, a: &str, b: &str| -> Result<(), TestCaseError> {
+            let (x, y) = (s.parse(a).unwrap(), s.parse(b).unwrap());
+            prop_assert!(x < y, "{:?}: {} < {}", s, a, b);
+            prop_assert!(y > x);
+            Ok(())
+        };
+        for s in [Scheme::Deb, Scheme::Rpm] {
+            lt(s, &format!("{base}~{tag}"), &base)?;
+            lt(s, &format!("{base}~{tag}"), &format!("{base}~{tag}x"))?;
+        }
+        lt(Scheme::Rpm, &base, &format!("{base}^{tag}"))?;
+        lt(Scheme::Rpm, &format!("{base}~{tag}"), &format!("{base}^{tag}"))?;
+        lt(Scheme::Rpm, &format!("{base}-1"), &format!("{base}-{}", rev + 1))?;
+        lt(Scheme::Deb, &format!("{base}-{rev}~{tag}"), &format!("{base}-{rev}"))?;
+        lt(Scheme::Deb, &format!("{base}-{rev}"), &format!("{base}-{}", rev + 1))?;
+        lt(Scheme::Deb, &format!("9:{base}"), "10:0.1")?;
+
+        let order = [
+            "_alpha", "_beta", "_pre", "_rc", "", "_cvs", "_svn", "_git", "_hg", "_p",
+        ];
+        for pair in order.windows(2) {
+            lt(Scheme::Apk, &format!("{base}{}", pair[0]), &format!("{base}{}", pair[1]))?;
+        }
+        lt(Scheme::Apk, &format!("{base}_rc"), &format!("{base}_rc1"))?;
+        lt(Scheme::Apk, &base, &format!("{base}a"))?;
+        lt(Scheme::Apk, &base, &format!("{base}-r{rev}"))?;
+        lt(Scheme::Apk, &format!("{base}-r{rev}"), &format!("{base}-r{}", rev + 1))?;
+    }
+}

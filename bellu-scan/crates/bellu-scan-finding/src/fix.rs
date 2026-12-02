@@ -201,4 +201,149 @@ mod tests {
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
     }
+
+    // ------------------------------------------------------------ Property 84
+
+    use proptest::prelude::*;
+    use std::collections::BTreeSet;
+
+    /// Edits `(start, end, rule index, replacement)` over a text, some
+    /// outside the text or inside a multi-byte character.
+    fn text_and_edits() -> impl Strategy<Value = (String, Vec<(usize, usize, String)>)> {
+        "[a-zé]{0,24}".prop_flat_map(|text| {
+            let n = text.len();
+            let edits = prop::collection::vec(
+                (0..=n + 2, 0usize..7, "[A-Z]{0,3}").prop_map(|(s, l, r)| (s, s + l, r)),
+                0..9,
+            );
+            (Just(text), edits)
+        })
+    }
+
+    fn overlap_by_definition(a: (usize, usize), b: (usize, usize)) -> bool {
+        if a.0 == a.1 && b.0 == b.1 {
+            return a.0 == b.0;
+        }
+        a.0 < b.1 && b.0 < a.1
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        // Feature: bellu-scan, Property 84: Overlapping fix replacements
+        /// **Validates: Requirements 21.7, 21.8**
+        ///
+        /// Every edit that shares a byte with another edit (or inserts at the
+        /// same offset) is dropped, and each overlapping pair is reported.
+        /// Every other valid edit is applied, so the result equals the text
+        /// with exactly those replacements spliced in, and it does not depend
+        /// on the order of the edits.
+        #[test]
+        fn overlapping_edits_are_not_applied(
+            (text, raw) in text_and_edits(),
+            seed in any::<u64>(),
+        ) {
+            let ids: Vec<String> = (0..raw.len()).map(|i| format!("r{i:02}")).collect();
+            let edits: Vec<FixEdit<'_>> = raw
+                .iter()
+                .zip(&ids)
+                .map(|((s, e, r), id)| FixEdit { rule_id: id, start: *s, end: *e, replacement: r })
+                .collect();
+            let got = apply_edits(&text, &edits);
+
+            let valid: Vec<usize> = (0..edits.len())
+                .filter(|&i| {
+                    let (s, e) = (edits[i].start, edits[i].end);
+                    e <= text.len() && text.is_char_boundary(s) && text.is_char_boundary(e)
+                })
+                .collect();
+            prop_assert_eq!(got.invalid, edits.len() - valid.len());
+            let mut conflicted = BTreeSet::new();
+            let mut pairs = BTreeSet::new();
+            for (x, &i) in valid.iter().enumerate() {
+                for &j in &valid[x + 1..] {
+                    let a = (edits[i].start, edits[i].end);
+                    let b = (edits[j].start, edits[j].end);
+                    if overlap_by_definition(a, b) {
+                        conflicted.insert(i);
+                        conflicted.insert(j);
+                        pairs.insert((ids[i].clone().min(ids[j].clone()), ids[i].clone().max(ids[j].clone())));
+                    }
+                }
+            }
+            let reported: BTreeSet<(String, String)> = got
+                .overlaps
+                .iter()
+                .map(|o| {
+                    (
+                        o.first_rule.clone().min(o.second_rule.clone()),
+                        o.first_rule.clone().max(o.second_rule.clone()),
+                    )
+                })
+                .collect();
+            prop_assert_eq!(&reported, &pairs);
+            prop_assert_eq!(got.overlaps.len(), pairs.len());
+
+            // Splice the kept edits from the last to the first.
+            let mut kept: Vec<usize> =
+                valid.iter().copied().filter(|i| !conflicted.contains(i)).collect();
+            kept.sort_by_key(|&i| (edits[i].start, edits[i].end));
+            let mut want = text.clone();
+            for &i in kept.iter().rev() {
+                want.replace_range(edits[i].start..edits[i].end, edits[i].replacement);
+            }
+            prop_assert_eq!(got.applied, kept.len());
+            prop_assert_eq!(&got.text, &want);
+
+            // The order of the input does not matter.
+            let mut shuffled = edits.clone();
+            let mut state = seed | 1;
+            for i in (1..shuffled.len()).rev() {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                shuffled.swap(i, (state % (i as u64 + 1)) as usize);
+            }
+            prop_assert_eq!(apply_edits(&text, &shuffled), got);
+        }
+
+        // Feature: bellu-scan, Property 84: Overlapping fix replacements
+        /// **Validates: Requirements 21.7, 21.8**
+        ///
+        /// Edits whose ranges are disjoint or only touch are all applied, none
+        /// is reported, and the result is the text with the replacements
+        /// spliced in.
+        #[test]
+        fn disjoint_edits_are_all_applied(
+            text in "[a-zé]{0,30}",
+            cuts in prop::collection::btree_set(0usize..40, 0..12),
+            repl in prop::collection::vec("[A-Z]{0,3}", 6),
+        ) {
+            let points: Vec<usize> = cuts
+                .into_iter()
+                .filter(|p| *p <= text.len() && text.is_char_boundary(*p))
+                .collect();
+            let ids: Vec<String> = (0..points.len() / 2).map(|i| format!("r{i}")).collect();
+            let edits: Vec<FixEdit<'_>> = points
+                .chunks_exact(2)
+                .zip(&ids)
+                .enumerate()
+                .map(|(i, (c, id))| FixEdit {
+                    rule_id: id,
+                    start: c[0],
+                    end: c[1],
+                    replacement: &repl[i % repl.len()],
+                })
+                .collect();
+            let got = apply_edits(&text, &edits);
+            let mut want = text.clone();
+            for e in edits.iter().rev() {
+                want.replace_range(e.start..e.end, e.replacement);
+            }
+            prop_assert_eq!(got.applied, edits.len());
+            prop_assert!(got.overlaps.is_empty());
+            prop_assert_eq!(got.invalid, 0);
+            prop_assert_eq!(got.text, want);
+        }
+    }
 }

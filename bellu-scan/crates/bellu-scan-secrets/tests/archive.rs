@@ -11,7 +11,10 @@ use bellu_scan_core::{ArtifactStore, Budget, BufferSink, Engine, NetPolicy, Scan
 use bellu_scan_finding::RelPath;
 use bellu_scan_rules::RulePack;
 use bellu_scan_secrets::SecretsEngine;
-use bellu_scan_secrets::archive::{ArchiveLimits, ArchiveState, safe_entry_name, sniff, walk};
+use bellu_scan_secrets::archive::{
+    ArchiveLimits, ArchiveState, WARN_ARCHIVE_LIMIT, WARN_ARCHIVE_UNSAFE_PATH, safe_entry_name,
+    sniff, walk,
+};
 use bellu_scan_walker::{FileInput, FileMeta, is_binary};
 use miniz_oxide::deflate::compress_to_vec;
 use proptest::prelude::*;
@@ -350,5 +353,159 @@ proptest! {
             walk(k, &data, "g", 1, &ArchiveLimits::default(), &mut st, &mut |_, _| n += 1);
         }
         prop_assert!(n <= ArchiveLimits::default().max_entries);
+    }
+}
+
+// ------------------------------------------------------------ Property 82
+
+#[derive(Debug, Clone, Copy)]
+enum Wrap {
+    Zip,
+    Tar,
+    Gzip,
+}
+
+fn wrap(kind: Wrap, inner: &[u8], i: usize) -> Vec<u8> {
+    match kind {
+        Wrap::Zip => zip(&[(&format!("l{i}.bin"), inner, i.is_multiple_of(2))]),
+        Wrap::Tar => tar(&[(&format!("l{i}.bin"), inner)]),
+        Wrap::Gzip => gzip(inner),
+    }
+}
+
+fn nested(kinds: &[Wrap]) -> Vec<u8> {
+    kinds
+        .iter()
+        .enumerate()
+        .fold(secret_text(), |data, (i, k)| wrap(*k, &data, i))
+}
+
+fn wrap_kind() -> impl Strategy<Value = Wrap> {
+    prop::sample::select(vec![Wrap::Zip, Wrap::Tar, Wrap::Gzip])
+}
+
+const UNSAFE_NAMES: [&str; 6] = [
+    "../evil.txt",
+    "a/../../evil.txt",
+    "/etc/evil.txt",
+    "C:evil.txt",
+    "a\\..\\evil.txt",
+    "\\\\srv\\evil.txt",
+];
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+
+    // Feature: bellu-scan, Property 82: Archive depth bound
+    /// **Validates: Requirements 8.14**
+    ///
+    /// For any nesting of n zip, tar and gzip levels around a text file and
+    /// any `max_depth` d (the file itself is level 1), the text is visited
+    /// iff n <= d. When n > d the walk visits nothing deeper than level d,
+    /// records exactly one `archive_limit_reached` note and no other.
+    #[test]
+    fn archive_depth_bound(
+        kinds in prop::collection::vec(wrap_kind(), 1..=6),
+        max_depth in 1u32..=4,
+    ) {
+        let data = nested(&kinds);
+        let limits = ArchiveLimits { max_depth, ..ArchiveLimits::default() };
+        let mut seen = Vec::new();
+        let mut st = ArchiveState::default();
+        walk(
+            sniff(&data).unwrap(),
+            &data,
+            "o",
+            1,
+            &limits,
+            &mut st,
+            &mut |l, b| seen.push((l.to_owned(), b.to_vec())),
+        );
+        if kinds.len() <= max_depth as usize {
+            prop_assert_eq!(seen.len(), 1, "{:?}", st.notes);
+            prop_assert_eq!(&seen[0].1, &secret_text());
+            prop_assert!(st.notes.is_empty(), "{:?}", st.notes);
+        } else {
+            prop_assert!(seen.is_empty());
+            prop_assert_eq!(st.notes.len(), 1, "{:?}", st.notes);
+            prop_assert_eq!(st.notes[0].code, WARN_ARCHIVE_LIMIT);
+        }
+    }
+
+    // Feature: bellu-scan, Property 82: Archive depth bound
+    /// **Validates: Requirements 8.14**
+    ///
+    /// A zip entry whose name is absolute, has a drive prefix, a NUL or a
+    /// `..` segment is skipped with one `archive_unsafe_path` note each; the
+    /// other entries are visited under cleaned, `/`-separated labels.
+    #[test]
+    fn unsafe_entry_names_are_rejected(
+        names in prop::collection::vec(
+            prop_oneof![
+                prop::sample::select(UNSAFE_NAMES.to_vec()).prop_map(|n| (n.to_owned(), false)),
+                "[a-z]{1,6}(/[a-z]{1,6}){0,2}".prop_map(|n| (n, true)),
+                "[a-z]{1,6}".prop_map(|n| (format!("./{n}"), true)),
+            ],
+            1..8,
+        ),
+    ) {
+        let owned: Vec<(String, Vec<u8>)> = names
+            .iter()
+            .enumerate()
+            .map(|(i, (n, safe))| {
+                // Unique names keep the labels distinguishable.
+                let name = if *safe { format!("{n}{i}") } else { n.clone() };
+                (name, vec![b'a' + (i % 26) as u8; 4])
+            })
+            .collect();
+        let entries: Vec<(&str, &[u8], bool)> =
+            owned.iter().map(|(n, d)| (n.as_str(), d.as_slice(), false)).collect();
+        let data = zip(&entries);
+        let mut seen = Vec::new();
+        let mut st = ArchiveState::default();
+        walk(
+            sniff(&data).unwrap(),
+            &data,
+            "o.zip",
+            1,
+            &ArchiveLimits::default(),
+            &mut st,
+            &mut |l, _| seen.push(l.to_owned()),
+        );
+        let want: Vec<String> = owned
+            .iter()
+            .zip(&names)
+            .filter(|(_, (_, safe))| *safe)
+            .map(|((n, _), _)| format!("o.zip!/{}", safe_entry_name(n).unwrap()))
+            .collect();
+        prop_assert_eq!(&seen, &want);
+        for l in &seen {
+            prop_assert!(!l.split('/').any(|s| s == ".." || s == "."), "{}", l);
+        }
+        let unsafe_count = names.iter().filter(|(_, safe)| !safe).count();
+        let notes = st.notes.iter().filter(|n| n.code == WARN_ARCHIVE_UNSAFE_PATH).count();
+        prop_assert_eq!(notes, unsafe_count, "{:?}", st.notes);
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(6))]
+
+    // Feature: bellu-scan, Property 82: Archive depth bound
+    /// **Validates: Requirements 8.14**
+    ///
+    /// Through the Engine with the default limits (3 levels), a secret inside
+    /// n nested archive levels is found iff n <= 3, and a deeper one gives
+    /// the warning `archive_limit_reached` and no Finding.
+    #[test]
+    fn engine_archive_depth_bound(kinds in prop::collection::vec(wrap_kind(), 1..=5)) {
+        let sink = scan("outer.zip", &nested(&kinds));
+        if kinds.len() <= 3 {
+            prop_assert!(!sink.findings.is_empty(), "{:?}", codes(&sink));
+            prop_assert!(!codes(&sink).contains(&"archive_limit_reached"));
+        } else {
+            prop_assert!(sink.findings.is_empty());
+            prop_assert_eq!(codes(&sink), ["archive_limit_reached"]);
+        }
     }
 }

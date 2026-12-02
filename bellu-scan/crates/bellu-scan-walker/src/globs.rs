@@ -186,4 +186,92 @@ mod tests {
         let err = IgnoreGlobs::new(&["a/[b"]).unwrap_err();
         assert!(matches!(err, WalkError::InvalidGlob { ref pattern, .. } if pattern == "a/[b"));
     }
+
+    mod props {
+        use super::*;
+        use proptest::prelude::*;
+
+        const EXTS: &[&str] = &["conf", "cfg", "tpl", "dat", "ini"];
+        const DIRS: &[&str] = &["src", "conf", "deploy"];
+
+        type Shape = (String, fn(&str, &str, &str) -> bool, String, String);
+
+        /// `(glob text, selects, dir, ext)`: the model of each glob shape, written
+        /// without the glob library. `*` stays in one segment and a glob
+        /// with no `/` matches at any depth.
+        fn shape() -> impl Strategy<Value = Shape> {
+            let ext = prop::sample::select(EXTS).prop_map(str::to_owned);
+            let dir = prop::sample::select(DIRS).prop_map(str::to_owned);
+            prop_oneof![
+                ext.clone().prop_map(|e| (
+                    format!("*.{e}"),
+                    (|p: &str, _d: &str, e: &str| p
+                        .rsplit('/')
+                        .next()
+                        .is_some_and(|b| b.ends_with(&format!(".{e}"))))
+                        as fn(&str, &str, &str) -> bool,
+                    String::new(),
+                    e
+                )),
+                dir.clone().prop_map(|d| (
+                    format!("{d}/**"),
+                    (|p: &str, d: &str, _e: &str| {
+                        p.strip_prefix(&format!("{d}/"))
+                            .is_some_and(|r| !r.is_empty())
+                    }) as fn(&str, &str, &str) -> bool,
+                    d,
+                    String::new()
+                )),
+                (dir.clone(), ext.clone()).prop_map(|(d, e)| (
+                    format!("{d}/*.{e}"),
+                    (|p: &str, d: &str, e: &str| {
+                        p.strip_prefix(&format!("{d}/"))
+                            .is_some_and(|r| !r.contains('/') && r.ends_with(&format!(".{e}")))
+                    }) as fn(&str, &str, &str) -> bool,
+                    d,
+                    e
+                )),
+                (dir, ext).prop_map(|(d, e)| (
+                    format!("{d}/**/*.{e}"),
+                    (|p: &str, d: &str, e: &str| {
+                        p.starts_with(&format!("{d}/")) && p.ends_with(&format!(".{e}"))
+                    }) as fn(&str, &str, &str) -> bool,
+                    d,
+                    e
+                )),
+            ]
+        }
+
+        fn path() -> impl Strategy<Value = String> {
+            (
+                prop_oneof![
+                    Just(String::new()),
+                    prop::sample::select(DIRS).prop_map(|d| format!("{d}/")),
+                    prop::sample::select(DIRS).prop_map(|d| format!("{d}/deep/")),
+                    prop::sample::select(DIRS).prop_map(|d| format!("x/{d}/")),
+                ],
+                "[a-z]{1,3}",
+                prop::sample::select(EXTS),
+            )
+                .prop_map(|(d, s, e)| format!("{d}{s}.{e}"))
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig::with_cases(256))]
+
+            // Feature: bellu-scan, Property 78: Generic-mode glob scoping
+            /// **Validates: Requirements 20.3**
+            #[test]
+            fn prop78_walker_globs_select_the_modelled_paths(
+                shape in shape(),
+                paths in prop::collection::vec(path(), 1..8),
+            ) {
+                let (text, selects, dir, ext) = shape;
+                let m = IgnoreGlobs::new(&[text.as_str()]).unwrap();
+                for p in &paths {
+                    prop_assert_eq!(m.matches_file(p), selects(p, &dir, &ext), "{} on {}", text, p);
+                }
+            }
+        }
+    }
 }

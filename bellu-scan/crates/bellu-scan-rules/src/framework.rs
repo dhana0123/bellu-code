@@ -99,21 +99,23 @@ impl FrameworkModel {
     }
 
     /// Adds the entries of this model that apply to `rule` to its taint
-    /// section. Does nothing for a rule without `taint`.
+    /// section. An entry the rule already lists is not added again, so
+    /// applying a model twice gives the same rule as applying it once. Does
+    /// nothing for a rule without `taint`.
     pub fn apply(&self, rule: &mut SastRule) {
         let Some(mut spec) = rule.taint.take() else {
             return;
         };
-        let pick = |entries: &[ModelEntry]| -> Vec<TaintMatcher> {
-            entries
-                .iter()
-                .filter(|e| e.applies_to(rule))
-                .map(|e| e.matcher.clone())
-                .collect()
+        let add = |list: &mut Vec<TaintMatcher>, entries: &[ModelEntry]| {
+            for e in entries.iter().filter(|e| e.applies_to(rule)) {
+                if !list.contains(&e.matcher) {
+                    list.push(e.matcher.clone());
+                }
+            }
         };
-        spec.sources.extend(pick(&self.sources));
-        spec.sinks.extend(pick(&self.sinks));
-        spec.sanitizers.extend(pick(&self.sanitizers));
+        add(&mut spec.sources, &self.sources);
+        add(&mut spec.sinks, &self.sinks);
+        add(&mut spec.sanitizers, &self.sanitizers);
         rule.taint = Some(spec);
     }
 }

@@ -33,6 +33,8 @@ pub mod vex;
 #[cfg(test)]
 mod client_tests;
 #[cfg(test)]
+mod cvss4_props;
+#[cfg(test)]
 mod range_tests;
 
 pub use client::{ApiKey, ClientConfig, Lookup, Resolved, Source, VulnClient};
