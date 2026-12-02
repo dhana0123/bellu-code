@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["CIS:AWS-3.1"]
 package bellu.iac.aws.cloudtrail_not_multi_region
 import rego.v1
 

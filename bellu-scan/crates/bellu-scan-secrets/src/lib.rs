@@ -4,13 +4,18 @@
 //! placeholder, allowlist and entropy filters). The Engine in [`engine`] and
 //! the example harness in `bellu-scan-rule-tests` both call it, so a rule
 //! behaves the same in a scan and under `bellu-scan rules test`.
+pub mod archive;
 pub mod dataclass;
 pub mod decode;
 pub mod engine;
 pub mod history;
 pub mod matcher;
+pub mod verify;
 pub mod weak;
 
+pub use archive::{
+    ArchiveLimits, WARN_ARCHIVE_LIMIT, WARN_ARCHIVE_UNREADABLE, WARN_ARCHIVE_UNSAFE_PATH,
+};
 pub use engine::{
     SecretsEngine, WARN_DATA_CLASSIFICATION_TRUNCATED, WARN_HISTORY_FILES_SKIPPED,
     WARN_PRIVATE_KEY_UNTERMINATED, WARN_REGEX_TIMEOUT,
@@ -18,4 +23,7 @@ pub use engine::{
 pub use history::WARN_HISTORY_INCOMPLETE;
 pub use matcher::{
     Candidate, CompiledRule, PathRule, entropy, is_placeholder, keyword_automaton, rule_matches,
+};
+pub use verify::{
+    Verifier, VerifyError, VerifyRequest, VerifyTransport, WARN_VERIFICATION_OFFLINE, map_status,
 };

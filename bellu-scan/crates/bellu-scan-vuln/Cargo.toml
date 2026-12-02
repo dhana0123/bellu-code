@@ -19,6 +19,10 @@ https = ["dep:rustls", "dep:webpki-roots"]
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+tree-sitter.workspace = true
+tree-sitter-go.workspace = true
+tree-sitter-rust.workspace = true
 bellu-scan-cache.workspace = true
 bellu-scan-core.workspace = true
 bellu-scan-finding.workspace = true

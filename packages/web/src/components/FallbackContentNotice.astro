@@ -1,0 +1,10 @@
+---
+// Starlight reads its own UI strings from src/content/i18n by BCP-47 tag (`de-DE.json`), but the files of this site
+// are named by the short docs locale (`de.json`). Read the notice for a page served from English by that short name.
+import ContentNotice from "@astrojs/starlight/components/ContentNotice.astro"
+const files = import.meta.glob<Record<string, string>>("../content/i18n/*.json", { eager: true, import: "default" })
+const loc = (Astro.locals.starlightRoute.locale ?? "").toLowerCase()
+const own = Object.entries(files).find(([path]) => path.split("/").pop()?.slice(0, -5).toLowerCase() === loc)?.[1]
+const label = own?.["i18n.untranslatedContent"] ?? Astro.locals.t("i18n.untranslatedContent")
+---
+<ContentNotice icon="warning" label={label} />

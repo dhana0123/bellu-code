@@ -40,6 +40,8 @@ type wireRoot struct {
 	RulePackVersion string         `json:"rulePackVersion,omitempty"`
 	DataSource      string         `json:"dataSource,omitempty"`
 	UnresolvedPurls uint64         `json:"unresolvedPurls,omitempty"`
+	Mode            string         `json:"mode,omitempty"`
+	Partial         bool           `json:"partial,omitempty"`
 	Engines         []wireEngine   `json:"engines"`
 	Severity        map[string]int `json:"severity"`
 	Warnings        []string       `json:"warnings"`
@@ -63,6 +65,7 @@ func toWireRoot(r belluscan.Root) wireRoot {
 	if len(r.Report) > 0 && json.Unmarshal(r.Report, &sum) == nil {
 		w.ToolVersion, w.RulePackVersion = sum.ToolVersion, sum.RulePackVersion
 		w.DataSource, w.UnresolvedPurls = sum.DataSource, sum.UnresolvedPurls
+		w.Mode, w.Partial = sum.Mode, sum.Partial
 		for _, e := range sum.Engines {
 			w.Engines = append(w.Engines, wireEngine{Name: e.Name, Status: e.Status, Reason: e.Reason,
 				DataSource: e.DataSource, UnresolvedPurls: e.UnresolvedPurls})

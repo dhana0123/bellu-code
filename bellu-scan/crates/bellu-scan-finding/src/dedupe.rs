@@ -134,6 +134,7 @@ mod tests {
                 cwe: "CWE-327".into(),
                 trace: vec![],
                 context: None,
+                fix: None,
             }),
         })
         .unwrap()

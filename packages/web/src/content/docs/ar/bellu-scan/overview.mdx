@@ -1,0 +1,48 @@
+---
+title: "نظرة عامة على bellu-scan"
+description: "bellu-scan هو الماسح الأمني المحلي في Bellu Code. يكتشف الأسرار والتبعيات المعرضة للثغرات وأخطاء إعداد البنية التحتية وضعف الشيفرة ومشكلات التشفير ومخاطر الذكاء الاصطناعي."
+---
+bellu-scan برنامج واحد لسطر الأوامر مكتوب بلغة Rust. يفحص مجلدًا على جهازك ويكتب النتائج على شكل جدول أو JSON أو SARIF أو CycloneDX. لا يحتاج إلى خادم، ولا يحتفظ بنسخة محلية من قاعدة بيانات الثغرات.
+
+```bash
+bellu-scan . --format table
+```
+
+## ما الذي يفحصه
+
+تعمل سبعة محركات افتراضيًا. لكل محرك صفحة خاصة به.
+
+| المحرك | ما يكتشفه | الصفحة |
+| ------ | ----- | ---- |
+| `secrets` | بيانات اعتماد مكتوبة في الشيفرة، ومفاتيح خاصة، وفئات البيانات الشخصية | [Secrets](/docs/ar/bellu-scan/engines/secrets) |
+| `sbom` | الحزم التي تعلنها ملفات القفل وملفات البيان | [SBOM](/docs/ar/bellu-scan/engines/sbom) |
+| `vuln` | الثغرات المعروفة في تلك الحزم | [Vulnerabilities](/docs/ar/bellu-scan/engines/vuln) |
+| `iac` | أخطاء الإعداد في Dockerfile وملفات Kubernetes وTerraform | [IaC](/docs/ar/bellu-scan/engines/iac) |
+| `code` | الحقن وتجاوز المسار وSSRF وما يشبهها من نقاط الضعف في Go وJava وJavaScript وTypeScript وPython وPHP وRuby وC# وKotlin وRust وC وC++ | [Code](/docs/ar/bellu-scan/engines/code) |
+| `crypto` | دوال التجزئة والتشفير وأحجام المفاتيح الضعيفة، ومشكلات الشهادات | [Crypto](/docs/ar/bellu-scan/engines/crypto) |
+| `ai` | جرد حزم الذكاء الاصطناعي والنماذج، وإعدادات الوكلاء وMCP غير الآمنة، وبناء المطالبات الخطرة | [AI](/docs/ar/bellu-scan/engines/ai) |
+
+يسرد [فهرس القواعد](/docs/ar/bellu-scan/rules) كل قاعدة مضمنة. تعمل بعض الفحوصات الإضافية في الشيفرة وليس لها ملف قاعدة.
+
+## كيف يعمل
+
+1. يسرد الماسح الملفات تحت الهدف. يحترم `.gitignore` و`.ignore` و[ملف التجاهل](/docs/ar/bellu-scan/configuration#ignore-file)، ويتخطى مجلدات مثل `node_modules` و`vendor` و`target` و`dist` و`build` و`.git`.
+2. يقرأ كل محرك الملفات التي يفهمها ويبلغ عن النتائج. لا يُنفَّذ أي شيء من الهدف أبدًا.
+3. يزيل bellu-scan التكرارات، ويطبق [الإخفاءات](/docs/ar/bellu-scan/configuration#suppress-a-finding)، ويرشح حسب الخطورة، ويرتب النتيجة.
+4. يطبع الكاتب التقرير، وتنتهي العملية برمز [خروج موثق](/docs/ar/bellu-scan/exit-codes).
+
+لا تحتوي النتائج على قيم الأسرار أبدًا. تعرض أدلة السر أول أربعة أحرف على الأكثر متبوعة بـ `****`.
+
+## أين يعمل
+
+- في سطر الأوامر، وفي خطاف pre-commit أو في CI.
+- داخل Bellu Code. تشغّل خدمة `bellud` الأداة bellu-scan في صندوق حماية عند فتح مشروع وتعرض النتائج في صفحة Scanners. راجع [الفحص عند الفتح وصفحة Scanners](/docs/ar/bellu-scan/bellud-integration).
+
+## إلى أين تذهب بعد ذلك
+
+- [التثبيت والبدء السريع](/docs/ar/bellu-scan/install)
+- [مرجع سطر الأوامر](/docs/ar/bellu-scan/cli)
+- [الإعداد وملف التجاهل والإخفاءات](/docs/ar/bellu-scan/configuration)
+- [كتابة قواعد مخصصة](/docs/ar/bellu-scan/rule-authoring)
+- [الخصوصية والشبكة](/docs/ar/bellu-scan/privacy-network)
+- [خارطة الطريق](/docs/ar/bellu-scan/roadmap) و [بيان النزاهة (clean-room)](/docs/ar/bellu-scan/clean-room)

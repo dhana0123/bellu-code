@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [github-actions]
+#   compliance: ["NIST-800-53:IA-2", "NIST-800-53:IA-5", "PCI-DSS:8.3", "SOC2:CC6.1"]
 package bellu.iac.ci.gha_secrets_inherit
 import rego.v1
 deny contains res if {

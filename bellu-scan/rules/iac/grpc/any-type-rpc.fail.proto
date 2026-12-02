@@ -1,0 +1,9 @@
+syntax = "proto3";
+package demo.v1;
+import "google/protobuf/any.proto";
+service Echo {
+  rpc Send (google.protobuf.Any) returns (Reply);
+}
+message Reply {
+  string text = 1;
+}

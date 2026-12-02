@@ -47,13 +47,24 @@ fn every_builtin_crypto_rule_passes_the_example_harness() {
 
 fn extension(l: Language) -> &'static str {
     match l {
+        Language::Apex => "cls",
+        Language::Bash => "sh",
+        Language::C => "c",
+        Language::Cpp => "cpp",
         Language::Csharp => "cs",
+        Language::Generic => "txt",
         Language::Go => "go",
+        Language::Groovy => "groovy",
         Language::Java => "java",
         Language::Javascript => "js",
+        Language::Kotlin => "kt",
         Language::Php => "php",
         Language::Python => "py",
         Language::Ruby => "rb",
+        Language::Rust => "rs",
+        Language::Scala => "scala",
+        Language::Solidity => "sol",
+        Language::Swift => "swift",
         Language::Typescript => "ts",
     }
 }

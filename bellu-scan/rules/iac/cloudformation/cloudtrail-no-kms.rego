@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [cloudformation]
+#   compliance: ["CIS:AWS-3.7", "NIST-800-53:SC-12", "NIST-800-53:SC-28", "PCI-DSS:3.5", "SOC2:CC6.1"]
 package bellu.iac.cfn.cloudtrail_no_kms
 import rego.v1
 

@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["NIST-800-53:CM-2", "NIST-800-53:SI-2", "PCI-DSS:6.3", "SOC2:CC7.1"]
 package bellu.iac.gcp.gke_pool_no_auto_upgrade
 import rego.v1
 

@@ -19,13 +19,14 @@ use bellu_scan_finding::{
 use bellu_scan_rules::Rule;
 use bellu_scan_walker::{FileInput, FileMeta};
 
+use crate::bicep::BicepCompiler;
 use crate::eval::CompiledRule;
 use crate::render::Renderer;
 use crate::run::{Match, Problem, evaluate_doc};
 use crate::{IacDoc, detect, is_dockerfile_name, load_file, load_terraform};
 
 /// Part of the file-cache key. Bump it when output for the same input changes.
-const VERSION: &str = "iac-2";
+const VERSION: &str = "iac-3";
 
 pub const WARN_PARSE: &str = "iac_parse_error";
 pub const WARN_RULE_TIMEOUT: &str = "rego_timeout";
@@ -75,7 +76,7 @@ impl Engine for IacEngine {
         if meta.binary {
             return Interest::Skip;
         }
-        if is_dockerfile_name(&n) || yaml_or_json {
+        if is_dockerfile_name(&n) || yaml_or_json || n.ends_with(".proto") {
             Interest::Text
         } else {
             Interest::Skip
@@ -205,6 +206,22 @@ impl Engine for IacEngine {
                 );
             }
         }
+        if p.rules.iter().any(|r| r.applies(crate::IacFormat::Arm)) {
+            let budget = Budget::new(ctx.settings.limits.rego_budget.saturating_mul(100));
+            let out = BicepCompiler::from_env().compile(&ctx.target_root);
+            for w in out.warnings {
+                let mut warning = Warning::new(w.code, w.message);
+                if let Ok(f) = RelPath::parse(&w.file) {
+                    warning = warning.with_file(f);
+                }
+                sink.warning(warning);
+            }
+            for doc in &out.docs {
+                // The compiled template has no lines of the Bicep source.
+                let fallback = RelPath::parse(&doc.file).ok();
+                evaluate_and_emit(p, doc, &budget, Source::None, fallback.as_ref(), sink);
+            }
+        }
         Ok(EngineOutcome::ran())
     }
 }
@@ -245,6 +262,8 @@ enum Source<'a> {
     Text(&'a str),
     /// Files below the Target root (Terraform spans several files).
     Disk(&'a Path),
+    /// No source lines belong to the document (compiled Bicep).
+    None,
 }
 
 fn evaluate_and_emit(
@@ -313,6 +332,7 @@ fn evaluate_and_emit(
             continue;
         }
         let text: Option<&str> = match source {
+            Source::None => None,
             Source::Text(t) => Some(t),
             Source::Disk(root) => {
                 if !disk.contains_key(&file) {
@@ -369,7 +389,7 @@ fn build_finding(
         lines,
         evidence: evidence.clone(),
         fingerprint: FingerprintSource::Snippet(&evidence),
-        tags: Vec::new(),
+        tags: rule.meta.compliance.clone(),
         engines: vec![EngineName::Iac],
         resolution: Some(rule.meta.resolution.clone()),
         details,

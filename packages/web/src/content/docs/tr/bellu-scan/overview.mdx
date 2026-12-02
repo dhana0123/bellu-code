@@ -1,0 +1,48 @@
+---
+title: "bellu-scan genel bakış"
+description: "bellu-scan, Bellu Code'un yerel güvenlik tarayıcısıdır. Gizli bilgileri, savunmasız bağımlılıkları, altyapı yapılandırma hatalarını, koddaki zayıflıkları, kriptografi sorunlarını ve yapay zekâ risklerini bulur."
+---
+bellu-scan, Rust ile yazılmış tek bir komut satırı programıdır. Makinenizdeki bir dizini tarar ve bulguları tablo, JSON, SARIF veya CycloneDX olarak yazar. Sunucu gerektirmez ve zafiyet veritabanının yerel bir kopyasını tutmaz.
+
+```bash
+bellu-scan . --format table
+```
+
+## Neyi tarar
+
+Varsayılan olarak yedi motor çalışır. Her motorun kendi sayfası vardır.
+
+| Motor | Bulduğu | Sayfa |
+| ------ | ----- | ---- |
+| `secrets` | Koda gömülü kimlik bilgileri, özel anahtarlar ve kişisel veri kategorileri | [Secrets](/docs/tr/bellu-scan/engines/secrets) |
+| `sbom` | Kilit dosyalarınızın ve manifestlerinizin bildirdiği paketler | [SBOM](/docs/tr/bellu-scan/engines/sbom) |
+| `vuln` | Bu paketlerdeki bilinen zafiyetler | [Vulnerabilities](/docs/tr/bellu-scan/engines/vuln) |
+| `iac` | Dockerfile, Kubernetes manifestleri ve Terraform içindeki yapılandırma hataları | [IaC](/docs/tr/bellu-scan/engines/iac) |
+| `code` | Go, Java, JavaScript, TypeScript, Python, PHP, Ruby, C#, Kotlin, Rust, C ve C++ dillerinde enjeksiyon, path traversal, SSRF ve benzeri zayıflıklar | [Code](/docs/tr/bellu-scan/engines/code) |
+| `crypto` | Zayıf özetler, şifreler ve anahtar boyutları ile sertifika sorunları | [Crypto](/docs/tr/bellu-scan/engines/crypto) |
+| `ai` | Yapay zekâ SDK'ları ve modellerinin envanteri, güvensiz ajan ve MCP yapılandırması, riskli prompt oluşturma | [AI](/docs/tr/bellu-scan/engines/ai) |
+
+[Kural kataloğu](/docs/tr/bellu-scan/rules) yerleşik her kuralı listeler. Birkaç ek kontrol kod içinde çalışır ve kural dosyası yoktur.
+
+## Nasıl çalışır
+
+1. Walker hedefin altındaki dosyaları listeler. `.gitignore`, `.ignore` ve [yoksayma dosyasına](/docs/tr/bellu-scan/configuration#ignore-file) uyar; `node_modules`, `vendor`, `target`, `dist`, `build` ve `.git` gibi dizinleri atlar.
+2. Her motor anladığı dosyaları okur ve bulguları bildirir. Hedefteki hiçbir şey çalıştırılmaz.
+3. bellu-scan yinelenenleri kaldırır, [bastırmaları](/docs/tr/bellu-scan/configuration#suppress-a-finding) uygular, önem derecesine göre filtreler ve sonucu sıralar.
+4. Writer raporu yazdırır ve süreç [belgelenmiş bir çıkış koduyla](/docs/tr/bellu-scan/exit-codes) sona erer.
+
+Bulgular hiçbir zaman gizli değerleri içermez. Bir gizli bilginin kanıtı en fazla ilk dört karakteri ve ardından `****` gösterir.
+
+## Nerede çalışır
+
+- Komut satırında, bir pre-commit hook'unda veya CI'da.
+- Bellu Code içinde. Bir proje açtığınızda `bellud` hizmeti bellu-scan'i bir sandbox içinde çalıştırır ve sonuçları Scanners sayfasında gösterir. Bkz. [Açılışta tarama ve Scanners sayfası](/docs/tr/bellu-scan/bellud-integration).
+
+## Sonraki adımlar
+
+- [Kurulum ve hızlı başlangıç](/docs/tr/bellu-scan/install)
+- [CLI başvurusu](/docs/tr/bellu-scan/cli)
+- [Yapılandırma, yoksayma dosyası ve bastırmalar](/docs/tr/bellu-scan/configuration)
+- [Özel kurallar yazma](/docs/tr/bellu-scan/rule-authoring)
+- [Gizlilik ve ağ](/docs/tr/bellu-scan/privacy-network)
+- [Yol haritası](/docs/tr/bellu-scan/roadmap) ve [clean-room bildirimi](/docs/tr/bellu-scan/clean-room)

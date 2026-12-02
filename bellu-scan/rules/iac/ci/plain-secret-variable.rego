@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [github-actions, gitlab-ci, azure-pipelines, circleci, bitbucket-pipelines]
+#   compliance: ["NIST-800-53:IA-2", "NIST-800-53:IA-5", "PCI-DSS:8.3", "SOC2:CC6.1"]
 package bellu.iac.ci.plain_secret_variable
 import rego.v1
 secret_name := `(?i)(password|passwd|secret|token|api_?key|private_?key|access_?key)`

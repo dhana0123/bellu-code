@@ -1,0 +1,30 @@
+id: code.rust.ldap-injection
+title: "LDAP injection from external input"
+languages: [rust]
+message: "External input flows into an LDAP search"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"method": "(search|streaming_search|search_s)", "arg": 2}
+  sanitizers:
+    - {"call": "/(^|\\.)ldap_escape$/"}
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let user = req.query_string();\n    ldap.search(\"ou=people,dc=x\", Scope::Subtree, &format!(\"(uid={})\", user), vec![\"cn\"]);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let n = std::env::args().nth(1).unwrap();\n    let filter = format!(\"(&(objectClass=person)(cn={n}))\");\n    ldap.search(\"dc=x\", Scope::Subtree, &filter, vec![\"*\"]);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let u = req.match_info().get(\"u\").unwrap();\n    ldap.streaming_search(\"dc=x\", Scope::Subtree, &(\"(uid=\".to_owned() + u + \")\"), vec![\"cn\"]);\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    ldap.search(\"dc=x\", Scope::Subtree, \"(objectClass=*)\", vec![\"cn\"]);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let u = ldap3::ldap_escape(req.query_string());\n    ldap.search(\"dc=x\", Scope::Subtree, &format!(\"(uid={})\", u), vec![\"cn\"]);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut u = req.query_string().to_string();\n    u = String::from(\"bob\");\n    ldap.search(\"dc=x\", Scope::Subtree, &format!(\"(uid={})\", u), vec![\"cn\"]);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let attr = req.query_string();\n    ldap.search(\"dc=x\", Scope::Subtree, \"(objectClass=*)\", vec![attr]);\n}\n"

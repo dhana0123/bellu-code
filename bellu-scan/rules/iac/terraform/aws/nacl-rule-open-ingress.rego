@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["CIS:AWS-5.1", "NIST-800-53:AC-4", "NIST-800-53:SC-7", "PCI-DSS:1.3", "PCI-DSS:1.4", "SOC2:CC6.6"]
 package bellu.iac.aws.nacl_rule_open_ingress
 import rego.v1
 

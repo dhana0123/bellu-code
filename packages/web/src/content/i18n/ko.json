@@ -72,5 +72,6 @@
   "share.match_other": "일치",
   "share.result_one": "결과",
   "share.result_other": "결과",
-  "share.debug_key": "키"
+  "share.debug_key": "키",
+  "i18n.untranslatedContent": "이 페이지는 아직 번역되지 않았습니다. 영어 버전을 표시합니다."
 }

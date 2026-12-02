@@ -1,0 +1,22 @@
+id: code.python.missing-csrf
+title: "CSRF protection turned off"
+languages: [python]
+message: "CSRF protection is disabled for a handler or for the whole application"
+severity: medium
+cwe: [CWE-352]
+owasp: ["A01:2021"]
+tags: [csrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Keep CSRF protection on for state-changing requests that use cookie authentication, and exempt only token-authenticated APIs."
+pattern: {"any": [{"attribute": "/(^|\\.)csrf_exempt$/"}, {"call": {"callee": "method_decorator", "args": {"positional": ["csrf_exempt"]}}}]}
+examples:
+  positive:
+    - "def h(request):\n    @csrf_exempt\n    def view(request):\n        return ok()\n"
+    - "def h(request):\n    @method_decorator(csrf_exempt, name=\"dispatch\")\n    class V:\n        pass\n"
+    - "def h(request):\n    @csrf.csrf_exempt\n    def v(r):\n        pass\n"
+  negative:
+    - "def h(request):\n    def view(request):\n        return ok()\n"
+    - "def h(request):\n    @csrf_protect\n    def view(request):\n        return ok()\n"
+    - "def h(request):\n    @method_decorator(csrf_protect, name=\"dispatch\")\n    class V:\n        pass\n"
+    - "def h(request):\n    x = 1\n"

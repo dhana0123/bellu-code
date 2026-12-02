@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use bellu_scan_finding::{
     AdvisorySource, AiInventoryDetails, CodeDetails, DataClassificationDetails, Dependency,
     Details, Engine, EngineStatus, Finding, FingerprintSource, LineRange, MisconfigurationDetails,
-    NewFinding, OUTPUT_SCHEMA_FILE, Package, RelPath, Relationship, Report, SbomDetails,
+    NewFinding, OUTPUT_SCHEMA_FILE, Package, Reachable, RelPath, Relationship, Report, SbomDetails,
     SecretDetails, Severity, SkipReason, Skipped, SuppressedFinding, Suppression,
     SuppressionSource, Tool, TraceStep, TraceStepKind, VulnerabilityDetails, Warning, dedupe,
     output_schema, output_schema_text, sort_findings,
@@ -125,6 +125,7 @@ fn full_report() -> Report {
                 epss: Some(0.01),
                 source: AdvisorySource::Bskg,
                 ignore_expired: Some(true),
+                reachable: Some(Reachable::Unknown),
             }),
         ),
         finding(
@@ -209,6 +210,7 @@ fn full_report() -> Report {
                     },
                 ],
                 context: Some("def f(q):".into()),
+                fix: None,
             }),
         ),
     ];

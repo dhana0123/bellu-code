@@ -310,6 +310,16 @@ fn is_executable(p: &Path) -> bool {
     p.is_file()
 }
 
+/// Runs an external tool without helm settings (used for `bicep build`).
+pub(crate) fn run_external(
+    bin: &Path,
+    args: &[OsString],
+    cwd: &Path,
+    timeout: Duration,
+) -> Result<String, String> {
+    run_tool(bin, args, cwd, false, timeout).map_err(|e| e.to_string())
+}
+
 static SCRATCH: AtomicU64 = AtomicU64::new(0);
 
 fn read_capped(mut r: impl Read, cap: usize) -> (Vec<u8>, bool) {
@@ -394,6 +404,9 @@ fn run_in(
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("NO_PROXY", "")
         .env("KUBECONFIG", home.join("none"))
+        // .NET tools (Bicep) must not look for ICU libraries or phone home.
+        .env("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1")
+        .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -1600,7 +1613,10 @@ mod tests {
     #[test]
     fn timeout_kills_the_process_group() {
         let start = Instant::now();
-        let args = [OsString::from("-c"), OsString::from("(while :; do :; done) & while :; do :; done")];
+        let args = [
+            OsString::from("-c"),
+            OsString::from("(while :; do :; done) & while :; do :; done"),
+        ];
         let r = run_tool(
             Path::new("/bin/sh"),
             &args,

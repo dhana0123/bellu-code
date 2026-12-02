@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [cloudformation]
+#   compliance: ["CIS:AWS-2.2.1", "NIST-800-53:SC-12", "NIST-800-53:SC-28", "PCI-DSS:3.5", "SOC2:CC6.1"]
 package bellu.iac.cfn.ebs_volume_unencrypted
 import rego.v1
 

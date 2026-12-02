@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -335,5 +336,138 @@ func TestNetIsolationIsAllOrNothing(t *testing.T) {
 	}
 	if re := runErr(t, err); re.Reason != ReasonNetIsolation {
 		t.Fatalf("want %s, got %+v", ReasonNetIsolation, re)
+	}
+}
+
+func TestScanModesArgvCacheAndPartial(t *testing.T) {
+	bin, dir := fake(t, catFull())
+	root := t.TempDir()
+	baseline := filepath.Join(t.TempDir(), "base.json")
+	if err := os.WriteFile(baseline, []byte(`{"version":1,"stable_ids":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c := newCo(t, bin, func(o *Options) { o.ReuseWindow = -1 })
+	ctx := context.Background()
+	argv := func() string { return readFile(t, filepath.Join(dir, "argv.log")) }
+	home := func() string {
+		for _, l := range strings.Split(readFile(t, filepath.Join(dir, "env.log")), "\n") {
+			if v, ok := strings.CutPrefix(l, "HOME="); ok {
+				return v
+			}
+		}
+		return ""
+	}
+
+	rep, err := c.ScanWith(ctx, root, ScanOptions{Mode: ModeIncremental})
+	if err != nil || rep.Partial() || rep.Mode() != ModeIncremental || !strings.Contains(argv(), "--incremental") {
+		t.Fatalf("incremental: %v partial=%v mode=%s argv=%s", err, rep != nil && rep.Partial(), rep.Mode(), argv())
+	}
+	h1 := home()
+	rep, err = c.ScanWith(ctx, root, ScanOptions{Mode: ModeDiff, Ref: "origin/main", Baseline: baseline})
+	if err != nil || !rep.Partial() || rep.Mode() != ModeDiff ||
+		!strings.Contains(argv(), "--diff=origin/main") || !strings.Contains(argv(), "--baseline="+baseline) {
+		t.Fatalf("diff: %v argv=%s", err, argv())
+	}
+	if h2 := home(); h1 == "" || h1 != h2 || !strings.HasPrefix(h1, c.o.RunDir) {
+		t.Fatalf("file cache home is not stable under the run dir: %q then %q", h1, h2)
+	}
+	rep, err = c.ScanWith(ctx, root, ScanOptions{Mode: ModeStaged})
+	if err != nil || !rep.Partial() || !strings.Contains(argv(), "--staged") {
+		t.Fatalf("staged: %v argv=%s", err, argv())
+	}
+	rep, err = c.Scan(ctx, root, false)
+	if err != nil || rep.Partial() || rep.Mode() != ModeFull || strings.Contains(argv(), "--diff") || strings.Contains(argv(), "--incremental") {
+		t.Fatalf("full: %v argv=%s", err, argv())
+	}
+	// Baseline alone also leaves findings out.
+	if rep, err = c.ScanWith(ctx, root, ScanOptions{Baseline: baseline}); err != nil || !rep.Partial() {
+		t.Fatalf("baseline: %v", err)
+	}
+	if _, err := c.ScanWith(ctx, root, ScanOptions{Mode: "bogus"}); err == nil {
+		t.Fatal("unknown mode accepted")
+	}
+	// The home is a persistent directory until the root is forgotten.
+	if _, err := os.Stat(h1); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Forget(root); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(h1); !os.IsNotExist(err) {
+		t.Fatalf("cache dir survived Forget: %v", err)
+	}
+}
+
+func TestAdapterPartialFollowsTheRun(t *testing.T) {
+	bin, _ := fake(t, catFull())
+	root := t.TempDir()
+	c := newCo(t, bin, func(o *Options) { o.ReuseWindow = -1 })
+	a, err := NewAdapter(c, scanners.KindCode, AdapterOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tg := scanners.Target{Type: scanners.TargetRepository, ID: "r1", Path: root}
+	if a.Partial(tg) {
+		t.Fatal("partial before any run")
+	}
+	// A diff run by the project service, joined by the adapter.
+	c.o.ReuseWindow = time.Minute
+	if _, err := c.ScanWith(context.Background(), root, ScanOptions{Mode: ModeDiff, Ref: "main"}); err != nil {
+		t.Fatal(err)
+	}
+	_ = a.Run(context.Background(), tg, &recSink{})
+	if !a.Partial(tg) {
+		t.Fatal("adapter did not report the joined diff run as partial")
+	}
+	if _, err := c.ScanWith(context.Background(), root, ScanOptions{Force: true}); err != nil {
+		t.Fatal(err)
+	}
+	_ = a.Run(context.Background(), tg, &recSink{})
+	if a.Partial(tg) {
+		t.Fatal("full run still reported as partial")
+	}
+}
+
+// The secrets engine scans git history only for a git root on full and
+// incremental runs, so a plain directory or a partial run never exits 2 for
+// a missing repository (task 21.34).
+func TestGitHistoryArgv(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	bin, dir := fake(t, catFull())
+	argv := func() string { return readFile(t, filepath.Join(dir, "argv.log")) }
+	ctx := context.Background()
+	plain, repo := t.TempDir(), t.TempDir()
+	if err := os.Mkdir(filepath.Join(repo, ".git"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c := newCo(t, bin, func(o *Options) { o.ReuseWindow = -1; o.GitHistory = true })
+	for _, tc := range []struct {
+		root string
+		opts ScanOptions
+		want bool
+	}{
+		{repo, ScanOptions{}, true},
+		{repo, ScanOptions{Mode: ModeIncremental}, true},
+		{repo, ScanOptions{Mode: ModeStaged}, false},
+		{repo, ScanOptions{Mode: ModeDiff, Ref: "main"}, false},
+		{plain, ScanOptions{}, false},
+	} {
+		if _, err := c.ScanWith(ctx, tc.root, tc.opts); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(argv(), "--git-history"); got != tc.want {
+			t.Errorf("root=%s opts=%+v: --git-history=%v, want %v (argv %s)", tc.root, tc.opts, got, tc.want, argv())
+		}
+	}
+	// Without the secret Kind there is no history scan.
+	off := newCo(t, bin, func(o *Options) {
+		o.ReuseWindow = -1
+		o.GitHistory = true
+		o.Kinds = []scanners.Kind{scanners.KindCode}
+	})
+	if _, err := off.Scan(ctx, repo, false); err != nil || strings.Contains(argv(), "--git-history") {
+		t.Fatalf("code only: %v argv=%s", err, argv())
 	}
 }

@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
 taint:
+  frameworks: [express]
   sources:
     - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
   sinks:

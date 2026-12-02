@@ -71,7 +71,10 @@ impl<'a> Builder<'a> {
                 .ok_or_else(|| "alias to unknown anchor".to_string()),
             Event::Scalar(text, style, anchor, tag) => {
                 let mut end = span.end.line();
-                if end > start && span.end.col() == 0 {
+                let block = matches!(style, ScalarStyle::Literal | ScalarStyle::Folded);
+                // A block scalar ends where the next token starts, so its
+                // span stops one line short of that token.
+                if end > start && (span.end.col() == 0 || block) {
                     end -= 1;
                 }
                 let value = scalar_value(&text, style, tag.as_deref());

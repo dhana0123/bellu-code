@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["NIST-800-53:CM-6", "NIST-800-53:CM-7", "NIST-800-53:SC-12", "NIST-800-53:SC-28", "PCI-DSS:2.2", "PCI-DSS:3.5", "SOC2:CC6.1", "SOC2:CC7.1"]
 package bellu.iac.aws.dynamodb_sse_disabled
 import rego.v1
 

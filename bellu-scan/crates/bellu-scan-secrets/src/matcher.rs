@@ -12,7 +12,7 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 use regex::Regex;
 
 use bellu_scan_finding::Severity;
-use bellu_scan_rules::{Requirement, SecretsRule};
+use bellu_scan_rules::{Requirement, SecretsRule, Verify};
 
 /// Values that are never reported (Requirement 8.7), compared in lower case.
 const PLACEHOLDERS: [&str; 4] = ["example", "changeme", "xxxx", "your_api_key_here"];
@@ -45,6 +45,8 @@ pub struct CompiledRule {
     pub keywords: Vec<String>,
     /// Companion matches this rule needs (composite rule).
     pub requires: Vec<Requirement>,
+    /// Live_Verification target [S]; `None` when the rule cannot be verified.
+    pub verify: Option<Verify>,
     regex: Regex,
     group: usize,
     entropy: Option<f64>,
@@ -78,6 +80,7 @@ impl CompiledRule {
             resolution: rule.resolution.clone(),
             keywords: rule.keywords.clone(),
             requires: rule.requires.clone(),
+            verify: rule.verify.clone(),
             regex: regex.compile(),
             group: rule.secret_group.unwrap_or(0) as usize,
             entropy: rule.entropy,

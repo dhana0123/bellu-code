@@ -11,6 +11,7 @@ mod beam;
 mod binary;
 mod bun;
 mod cargo;
+mod clojure;
 mod conda;
 mod cpe;
 mod cpp;
@@ -18,6 +19,7 @@ mod dart;
 mod detect;
 mod dotnet;
 mod engine;
+mod files;
 mod golang;
 mod haskell;
 mod hf;
@@ -26,9 +28,15 @@ mod import_cdx;
 mod import_engine;
 mod import_spdx;
 mod java;
+mod julia;
+mod lua;
 mod model;
 mod models;
+mod nim;
 mod npm;
+mod ocaml;
+mod os;
+mod perl;
 mod php;
 mod pnpm;
 mod purl;
@@ -40,17 +48,20 @@ mod terraform;
 mod util;
 mod xml;
 mod yarn;
+mod zig;
 mod zip;
 
 pub use cpe::cpe_for;
 pub use detect::{Format, detect};
 pub use engine::{ENGINE_VERSION, RULE_ID, SbomEngine, WARN_PARSE, package_finding};
+pub use files::{FileDigest, Unhashed, add_to_cyclonedx, add_to_spdx, hash_files};
 pub use import::{
     ImportError, Imported, MAX_COMPONENTS, MAX_DEPTH, MAX_SBOM_BYTES, TAG_IMPORTED, WARN_IMPORT,
     import_bytes, import_file, source_label,
 };
 pub use import_engine::SbomImportEngine;
 pub use model::{ParseCtx, Parsed};
+pub use os::catalog_root;
 pub use purl::{Purl, PurlError};
 
 /// Parses one package file. Returns `None` when `path` is not a package file
@@ -105,6 +116,33 @@ pub fn parse_file(format: Format, content: &[u8], ctx: &ParseCtx<'_>) -> Parsed 
         Format::ModelSafetensors => models::parse_model(models::Kind::Safetensors, content, ctx),
         Format::ModelOnnx => models::parse_model(models::Kind::Onnx, content, ctx),
         Format::HfRefs => hf::parse_refs(content, ctx),
+        Format::Rockspec => lua::parse_rockspec(content, ctx),
+        Format::LuarocksLock => lua::parse_lock(content, ctx),
+        Format::Cpanfile => perl::parse_cpanfile(content, ctx),
+        Format::CpanSnapshot => perl::parse_snapshot(content, ctx),
+        Format::PerlMeta => perl::parse_meta(content, ctx),
+        Format::Opam => ocaml::parse_opam(content, ctx),
+        Format::OpamInstalled => ocaml::parse_installed(content, ctx),
+        Format::JuliaManifest => julia::parse_manifest(content, ctx),
+        Format::JuliaProject => julia::parse_project(content, ctx),
+        Format::ZigZon => zig::parse_zon(content, ctx),
+        Format::Nimble => nim::parse_nimble(content, ctx),
+        Format::NimbleLock => nim::parse_lock(content, ctx),
+        Format::NimInstalled => nim::parse_installed(content, ctx),
+        Format::ProjectClj => clojure::parse_project_clj(content, ctx),
+        Format::DepsEdn => clojure::parse_deps_edn(content, ctx),
+        Format::Dpkg => os::parse_dpkg(content, ctx),
+        Format::Apk => os::parse_apk(content, ctx),
+        Format::RpmSqlite => os::parse_rpm_sqlite(content, ctx),
+        Format::RpmBdb => os::parse_rpm_bdb(content, ctx),
+        Format::RpmNdb => os::parse_rpm_ndb(content, ctx),
+        Format::Pacman => os::parse_pacman(content, ctx),
+        Format::Portage => os::parse_portage(content, ctx),
+        Format::NixDb => os::parse_nix(content, ctx),
+        Format::Brew => os::parse_brew(content, ctx),
+        Format::Snap => os::parse_snap(content, ctx),
+        Format::Flatpak => os::parse_flatpak(content, ctx),
+        Format::WingetDb => os::parse_winget(content, ctx),
         Format::Binary => {
             let mut b = binary::parse_go_binary(content, ctx);
             b.absorb(binary::parse_rust_binary(content, ctx));

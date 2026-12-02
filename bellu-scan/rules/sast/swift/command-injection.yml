@@ -1,0 +1,32 @@
+id: code.swift.command-injection
+title: "OS command injection from request data"
+languages: [swift]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(req|request)\\.(query|content|parameters|headers|cookies|body)(\\..*)?$/"}
+    - {"call": "readLine"}
+    - {"call": "CommandLine.arguments"}
+    - {"attribute": "CommandLine.arguments"}
+  sinks:
+    - {"call": "/^(system|popen)$/", "arg": 0}
+    - {"pattern": {"assign": {"target": "/(^|\\.)(arguments|launchPath|executableURL)$/"}}}
+  sanitizers:
+    - {"call": "/^(Int|Int32|Int64|UInt|Double|Float|Bool|UUID)$/"}
+examples:
+  positive:
+    - "func f(req: Request) {\n  let host = req.query[\"host\"]\n  system(\"ping \" + host)\n}\n"
+    - "func f(req: Request) {\n  let h = req.parameters.get(\"h\")!\n  let t = Process()\n  t.arguments = [\"-c\", h]\n}\n"
+    - "func f(req: Request) {\n  let c = CommandLine.arguments[1]\n  popen(c, \"r\")\n}\n"
+  negative:
+    - "func f(req: Request) {\n  system(\"ls\")\n}\n"
+    - "func f(req: Request) {\n  let n = Int(req.query[\"n\"]) ?? 0\n  system(\"sleep \\(n)\")\n}\n"
+    - "func f(req: Request) {\n  var host = req.query[\"host\"]\n  host = \"localhost\"\n  system(\"ping \" + host)\n}\n"
+    - "func f(req: Request) {\n  let t = Process()\n  t.arguments = [\"-l\"]\n}\n"

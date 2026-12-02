@@ -13,7 +13,9 @@
 #               the Reference_Corpus (~/scanner-ref or $BELLU_SCAN_REFERENCE; skipped with a notice if absent) (Req 37, 43.9)
 #   standalone  copy bellu-scan/ alone into an empty temp folder, then build and test there (Req 42)
 #   release-test  test the checksum steps of scripts/release.sh (Req 42.12)
-#   all         every step above except toolchain
+#   ci-templates  test the CI templates in ci-templates/ (Req 35.3)
+#   subtree     check that `git subtree split` yields a standalone repository; throwaway clone, no push (Req 42.13)
+#   all         every step above except toolchain and subtree (subtree needs full history, run it on its own)
 #
 # The script runs from any working directory; it always acts on the
 # bellu-scan folder that contains it.
@@ -74,6 +76,14 @@ do_release_test() {
 	sh scripts/test-release.sh
 }
 
+do_ci_templates() {
+	step "CI template tests"
+	sh scripts/test-ci-templates.sh
+}
+do_subtree() {
+	step "git subtree split publishing check"
+	sh scripts/check-subtree.sh
+}
 do_standalone() {
 	step "standalone copy build + test"
 	base=${RUNNER_TEMP:-${TMPDIR:-/tmp}}
@@ -100,7 +110,7 @@ do_standalone() {
 }
 
 [ $# -gt 0 ] || {
-	sed -n '5,16p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '5,19p' "$0" | sed 's/^# \{0,1\}//'
 	exit 2
 }
 
@@ -115,6 +125,8 @@ for s in "$@"; do
 	provenance) do_provenance ;;
 	standalone) do_standalone ;;
 	release-test) do_release_test ;;
+	ci-templates) do_ci_templates ;;
+	subtree) do_subtree ;;
 	all)
 		do_fmt
 		do_clippy
@@ -123,6 +135,7 @@ for s in "$@"; do
 		do_boundary
 		do_provenance
 		do_release_test
+		do_ci_templates
 		do_standalone
 		;;
 	*)

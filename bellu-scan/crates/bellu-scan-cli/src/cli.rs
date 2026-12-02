@@ -85,14 +85,45 @@ pub enum MetaCommand {
 
 #[derive(Debug, Clone, Args)]
 pub struct ScanArgs {
-    /// Directory to scan.
+    /// Directory to scan, or a container image archive (`docker save` or OCI layout tarball,
+    /// optionally gzip-compressed). An image is unpacked into a private scratch directory that is
+    /// removed afterwards; nothing in it is executed.
     pub target: Option<PathBuf>,
+    /// Scan this container image instead of a path. It is pulled from a registry (default) or
+    /// exported from the local container daemon (--image-source daemon), unpacked like an image
+    /// archive and removed afterwards. A registry pull sends no credentials unless they are in
+    /// `BELLU_SCAN_REGISTRY_USER` and `BELLU_SCAN_REGISTRY_PASSWORD` or in the Docker config.
+    /// With --offline a registry pull fails with exit code 3.
+    #[arg(long, value_name = "REF", conflicts_with_all = ["target", "rootfs", "sbom"])]
+    pub image: Option<String>,
+    /// Where --image comes from: `registry` (default) or `daemon` (the Docker socket; no container
+    /// is started).
+    #[arg(long, value_name = "SOURCE", value_parser = ["registry", "daemon"])]
+    pub image_source: Option<String>,
+    /// With --image from a registry: the platform to scan when the image has several (os/arch or
+    /// os/arch/variant). Default: linux and the architecture of this machine.
+    #[arg(long, value_name = "PLATFORM")]
+    pub platform: Option<String>,
+    /// With --image: allow plain HTTP to these registries (host or host:port, separated by commas).
+    /// Credentials are never sent over plain HTTP.
+    #[arg(long, value_delimiter = ',', value_name = "HOSTS")]
+    pub insecure_registry: Vec<String>,
+    /// Scan the target directory as a root file system (an unpacked image or a host): it does not
+    /// follow mounts or symbolic links that leave it, reads no ignore, config or rule file from it
+    /// and does not apply suppression comments found in it. The distribution comes from its own
+    /// `/etc/os-release`.
+    #[arg(long)]
+    pub rootfs: bool,
     /// Engines to run, separated by commas: secrets, sbom, vuln, iac, code, crypto, ai.
     #[arg(long, value_parser = engines, value_name = "LIST")]
     pub engines: Option<BTreeSet<Engine>>,
     /// Output format: json, sarif, table, cyclonedx, cyclonedx-xml, spdx-json, spdx-tv, cbom.
     #[arg(long, value_parser = format, value_name = "FORMAT", default_value = "table")]
     pub format: Format,
+    /// Render the findings through this Jinja template file instead of --format.
+    /// The template sees `report`, `findings` and `tool_version`.
+    #[arg(long, value_name = "FILE", conflicts_with = "format")]
+    pub template: Option<PathBuf>,
     /// Write the result to this file instead of standard output.
     #[arg(long, short = 'o', value_name = "FILE")]
     pub output: Option<PathBuf>,
@@ -134,6 +165,10 @@ pub struct ScanArgs {
     /// The file is read locally; no network call is made for it.
     #[arg(long, value_name = "FILE")]
     pub vex: Option<PathBuf>,
+    /// After the normal output, print a pass and fail table per control of this framework:
+    /// cis, nist-800-53, pci-dss, soc2. Findings carry `<framework>:<control>` tags.
+    #[arg(long, value_name = "FRAMEWORK")]
+    pub compliance: Option<String>,
     /// Scan only files added, modified or renamed between this git ref and the working tree.
     #[arg(long, value_name = "REF", conflicts_with = "staged")]
     pub diff: Option<String>,
@@ -147,9 +182,31 @@ pub struct ScanArgs {
     /// commit, author and date of each secret. Needs git and a git repository.
     #[arg(long)]
     pub git_history: bool,
+    /// Confirm each detected secret with a live call to the API host of its rule and set its
+    /// verification to active, inactive or unknown. Active secrets become critical. This is the
+    /// only network use of the secrets engine; without the flag no call is made.
+    #[arg(long)]
+    pub verify_secrets: bool,
     /// Do not fall back to the OSV API when the primary source fails.
     #[arg(long)]
     pub no_osv_fallback: bool,
+    /// For Go and Rust advisories that list vulnerable symbols, set `reachable` on each
+    /// vulnerability finding from a source-level call graph of the project (true, false or
+    /// "unknown"). Reads source files only; runs no project code and no build. Limited to 60 s.
+    #[arg(long)]
+    pub reachability: bool,
+    /// Print the lockfile edit that moves each vulnerable package to its lowest fixed version.
+    /// With --format table the edits follow the table; with other formats they go to standard error.
+    #[arg(long)]
+    pub fix_suggestions: bool,
+    /// Write the source-code fixes that code findings suggest (rule `fix` templates) into the files
+    /// of the target. Only regular files below the target are written, symbolic links are never
+    /// followed, a file that changed since the scan is skipped, each file is replaced atomically,
+    /// and when two fixes overlap neither is applied and a warning names both rules. Without this
+    /// flag no source file is modified. Not related to --fix-suggestions, which prints lockfile
+    /// edits for vulnerable packages and writes nothing.
+    #[arg(long)]
+    pub apply_fixes: bool,
     /// Use this CycloneDX (JSON, XML) or SPDX 2.x (JSON, tag-value) document as the
     /// package inventory instead of the lockfiles. Without a target directory no file is read.
     #[arg(long, value_name = "FILE")]
@@ -157,4 +214,8 @@ pub struct ScanArgs {
     /// With --sbom, also scan the lockfiles of the target and add their packages.
     #[arg(long, requires = "sbom")]
     pub sbom_merge: bool,
+    /// Add the SHA-256 digest of every package file to the SBOM as a file inventory.
+    /// Needs --format cyclonedx or spdx-json and a target directory.
+    #[arg(long)]
+    pub hash_files: bool,
 }

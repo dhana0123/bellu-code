@@ -2,6 +2,7 @@ package belluscan
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -306,5 +307,117 @@ func TestNewProjectsMarksStaleRootsFailed(t *testing.T) {
 	defer p.Close()
 	if r, _ := roots.Get(d); r.Status != StatusFailed || r.Error != "restarted" {
 		t.Fatalf("root = %+v", r)
+	}
+}
+
+func TestSubmitOptionsValidate(t *testing.T) {
+	base := filepath.Join(t.TempDir(), "base.json")
+	if err := os.WriteFile(base, []byte(`{"version":1,"stable_ids":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	cases := []struct {
+		name string
+		o    SubmitOptions
+		bad  string // field of the InvalidOptionError, "" when valid
+	}{
+		{"default is full", SubmitOptions{}, ""},
+		{"incremental", SubmitOptions{Mode: "incremental"}, ""},
+		{"diff with ref", SubmitOptions{Mode: "diff", Ref: "origin/main~2"}, ""},
+		{"staged", SubmitOptions{Mode: "staged"}, ""},
+		{"baseline file", SubmitOptions{Baseline: base}, ""},
+		{"unknown mode", SubmitOptions{Mode: "all"}, "mode"},
+		{"diff needs ref", SubmitOptions{Mode: "diff"}, "ref"},
+		{"ref only with diff", SubmitOptions{Mode: "full", Ref: "main"}, "ref"},
+		{"ref cannot be a flag", SubmitOptions{Mode: "diff", Ref: "--output=/tmp/x"}, "ref"},
+		{"ref cannot be a range", SubmitOptions{Mode: "diff", Ref: "a..b"}, "ref"},
+		{"ref cannot hold a space", SubmitOptions{Mode: "diff", Ref: "a b"}, "ref"},
+		{"relative baseline", SubmitOptions{Baseline: "base.json"}, "baseline"},
+		{"missing baseline", SubmitOptions{Baseline: filepath.Join(dir, "none.json")}, "baseline"},
+		{"baseline directory", SubmitOptions{Baseline: dir}, "baseline"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := c.o.Validate()
+			var bad *InvalidOptionError
+			switch {
+			case c.bad == "" && err != nil:
+				t.Fatal(err)
+			case c.bad != "" && (!errors.As(err, &bad) || bad.Field != c.bad):
+				t.Fatalf("err = %v, want invalid %s", err, c.bad)
+			case c.bad == "" && got.Mode == "":
+				t.Fatal("mode not defaulted")
+			}
+		})
+	}
+}
+
+func TestPartialScansAreNeverSkippedAndKeepTheDigest(t *testing.T) {
+	ctx := context.Background()
+	jobs := newFakeJobs()
+	p, roots := newProjects(t, 1, jobs)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	first, err := p.Submit(ctx, dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := tid(t, first.Root)
+	waitFor(t, "jobs", func() bool { return jobs.targets()[id] == 2 })
+	jobs.finish(id, "succeeded")
+	waitFor(t, "full done", func() bool {
+		r, _ := roots.Get(first.Root)
+		_, busy := p.existing(first.Root)
+		return r.Status == StatusSucceeded && !busy
+	})
+	full, _ := roots.Get(first.Root)
+	if full.Digest == "" {
+		t.Fatal("full scan recorded no digest")
+	}
+
+	// Same content: an incremental scan can be skipped like a full one, a diff scan cannot.
+	if s, err := p.SubmitWith(ctx, dir, SubmitOptions{Mode: ModeIncremental}); err != nil || !s.Skipped {
+		t.Fatalf("incremental on unchanged content = %+v, %v", s, err)
+	}
+	jobs.reset(id)
+	d, err := p.SubmitWith(ctx, dir, SubmitOptions{Mode: ModeDiff, Ref: "HEAD~1"})
+	if err != nil || d.Skipped || d.ScanID == "" {
+		t.Fatalf("diff = %+v, %v", d, err)
+	}
+	waitFor(t, "diff jobs", func() bool { return jobs.targets()[id] == 4 })
+	jobs.mu.Lock()
+	forced := append([]bool(nil), jobs.forced...)
+	jobs.mu.Unlock()
+	if !forced[len(forced)-1] || !forced[len(forced)-2] {
+		t.Fatalf("diff jobs not forced: %v", forced)
+	}
+	jobs.finish(id, "succeeded")
+	waitFor(t, "diff done", func() bool { _, busy := p.existing(first.Root); return !busy })
+	after, _ := roots.Get(first.Root)
+	if after.Digest != full.Digest {
+		t.Fatalf("diff scan replaced the digest of the full scan: %q -> %q", full.Digest, after.Digest)
+	}
+	var sum RunSummary
+	if err := json.Unmarshal(after.Report, &sum); err != nil || sum.Mode != ModeDiff || !sum.Partial {
+		t.Fatalf("summary %+v, %v", sum, err)
+	}
+	// The next normal scan of unchanged content is still skipped, because the full digest stayed.
+	if s, err := p.Submit(ctx, dir, false); err != nil || !s.Skipped {
+		t.Fatalf("full after diff = %+v, %v", s, err)
+	}
+}
+
+func TestSubmitRejectsBadOptionsBeforeQueueing(t *testing.T) {
+	p, roots := newProjects(t, 1, newFakeJobs())
+	dir := t.TempDir()
+	_, err := p.SubmitWith(context.Background(), dir, SubmitOptions{Mode: "diff"})
+	var bad *InvalidOptionError
+	if !errors.As(err, &bad) {
+		t.Fatalf("err = %v", err)
+	}
+	if _, ok := roots.Get(dir); ok {
+		t.Fatal("a rejected scan added the root")
 	}
 }

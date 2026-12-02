@@ -7,6 +7,13 @@ import { POLL_INTERVAL_MS, REQUEST_TIMEOUT_MS } from "./model"
 import {
   canRemove,
   canScan,
+  choiceValid,
+  defaultChoice,
+  isPartial,
+  SCAN_MODES,
+  scanBody,
+  type ScanChoice,
+  type ScanMode,
   idle,
   initial,
   isBusy,
@@ -39,6 +46,7 @@ export function ProjectScansPanel() {
   const [machine, setMachine] = createSignal(initial)
   const [actions, setActions] = createSignal(idle)
   const [path, setPath] = createSignal("")
+  const [choice, setChoice] = createSignal<ScanChoice>(defaultChoice)
 
   const dispatch = (event: RootsEvent) => {
     const previous = untrack(machine)
@@ -98,7 +106,7 @@ export function ProjectScansPanel() {
     const action = current.action
     const api = sdk.api.experimental.scans
     const call = () => {
-      if (action.name === "scan") return api.project({ directory: action.path, force: true })
+      if (action.name === "scan") return api.project(scanBody(action.path, action.choice ?? defaultChoice))
       if (action.name === "add") return api.addRoot({ path: action.path })
       return api.removeRoot({ path: action.path })
     }
@@ -160,6 +168,36 @@ export function ProjectScansPanel() {
           {language.t("security.scanners.projects.add")}
         </button>
       </form>
+      <fieldset data-slot="scan-options">
+        <legend>{language.t("security.scanners.projects.options")}</legend>
+        <label>
+          <span>{language.t("security.scanners.projects.mode")}</span>
+          <select
+            value={choice().mode}
+            onChange={(event) => setChoice({ ...choice(), mode: event.currentTarget.value as ScanMode })}
+          >
+            <For each={SCAN_MODES}>
+              {(mode) => <option value={mode}>{language.t(`security.scanners.projects.mode.${mode}`)}</option>}
+            </For>
+          </select>
+        </label>
+        <Show when={choice().mode === "diff"}>
+          <label>
+            <span>{language.t("security.scanners.projects.ref")}</span>
+            <input value={choice().ref} onInput={(event) => setChoice({ ...choice(), ref: event.currentTarget.value })} />
+          </label>
+        </Show>
+        <label>
+          <span>{language.t("security.scanners.projects.baseline")}</span>
+          <input
+            value={choice().baseline}
+            onInput={(event) => setChoice({ ...choice(), baseline: event.currentTarget.value })}
+          />
+        </label>
+        <Show when={choice().mode === "diff" || choice().mode === "staged" || choice().baseline.trim() !== ""}>
+          <p data-slot="hint">{language.t("security.scanners.projects.partialHint")}</p>
+        </Show>
+      </fieldset>
       <Show when={selectMessage(actions())}>
         {(message) => (
           <p data-slot="inline-error" role="alert">
@@ -196,9 +234,9 @@ export function ProjectScansPanel() {
                       type="button"
                       class="ss-button"
                       data-variant="primary"
-                      disabled={!canScan(root, available()) || selectBusy(actions())}
+                      disabled={!canScan(root, available()) || selectBusy(actions()) || !choiceValid(choice())}
                       aria-busy={selectActing(actions(), "scan", root.path)}
-                      onClick={() => submit({ name: "scan", path: root.path })}
+                      onClick={() => submit({ name: "scan", path: root.path, choice: choice() })}
                     >
                       {language.t("security.scanners.projects.scan")}
                     </button>
@@ -218,6 +256,17 @@ export function ProjectScansPanel() {
                 <dl data-slot="facts">
                   <dt>{language.t("security.scanners.projects.lastRun")}</dt>
                   <dd>{lastRun(root) ? formatTime(lastRun(root)!) : language.t("security.scanners.never")}</dd>
+                  <Show when={root.mode}>
+                    {(value) => (
+                      <>
+                        <dt>{language.t("security.scanners.projects.mode")}</dt>
+                        <dd>
+                          {language.t(`security.scanners.projects.mode.${value()}`)}
+                          <Show when={isPartial(root)}> ({language.t("security.scanners.projects.partial")})</Show>
+                        </dd>
+                      </>
+                    )}
+                  </Show>
                   <Show when={root.toolVersion}>
                     {(value) => (
                       <>

@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [cloudformation]
+#   compliance: ["NIST-800-53:CP-10", "NIST-800-53:CP-9", "SOC2:A1.2"]
 package bellu.iac.cfn.rds_cluster_short_backups
 import rego.v1
 

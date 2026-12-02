@@ -17,6 +17,7 @@ mod cvss;
 mod dedupe;
 mod details;
 mod finding;
+mod fix;
 mod ids;
 mod kind;
 mod location;
@@ -28,17 +29,19 @@ mod text;
 pub use baseline::{BASELINE_VERSION, Baseline, BaselineError};
 pub use context::{CONTEXT_LINES, context_window};
 pub use crypto::{
-    ALGORITHM_TAG_PREFIX, AlgorithmInfo, CRYPTO_ALGORITHMS, CryptoAsset, CryptoAssetKind,
-    CryptoFormat, CryptoOccurrence, KEY_BITS_TAG_PREFIX, algorithm_info, merge_crypto_assets,
+    ALGORITHM_TAG_PREFIX, AlgorithmInfo, CRYPTO_ALGORITHMS, Cnsa2Status, CryptoAsset,
+    CryptoAssetKind, CryptoFormat, CryptoOccurrence, KEY_BITS_TAG_PREFIX, PARAMETER_SET_TAG_PREFIX,
+    algorithm_info, cnsa2_guidance, cnsa2_status, merge_crypto_assets, nist_quantum_level,
 };
 pub use cvss::{WARN_INVALID_CVSS, cvss_band, severity_from_cvss};
 pub use dedupe::{DedupeKey, dedupe, output_order, sort_findings};
 pub use details::{
     AdvisorySource, AiInventoryDetails, CodeDetails, DataClassificationDetails, Details,
-    MisconfigurationDetails, Relationship, SbomDetails, SecretDetails, TraceStep, TraceStepKind,
-    Verification, VulnerabilityDetails,
+    MisconfigurationDetails, Reachable, Relationship, SbomDetails, SecretDetails, TraceStep,
+    TraceStepKind, Verification, VulnerabilityDetails,
 };
 pub use finding::{Finding, FindingError, NewFinding};
+pub use fix::{Applied, FixEdit, FixOverlap, FixSuggestion, apply_edits, content_digest};
 pub use ids::{
     FingerprintSource, evidence_fingerprint, fingerprint, is_stable_id, sha256_hex, stable_id,
     to_hex,

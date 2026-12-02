@@ -9,13 +9,16 @@
 //! Parse failures never abort a load: they become [`Warning`]s that name the
 //! file and the error (Req 23.11).
 
+pub mod bicep;
 pub mod ci;
 pub mod cloudformation;
 pub mod dockerfile;
 pub mod engine;
 pub mod eval;
+pub mod formats;
 pub mod gotpl;
 pub mod kubernetes;
+pub mod proto;
 pub mod render;
 pub mod run;
 pub mod span;
@@ -43,6 +46,15 @@ pub enum IacFormat {
     AzurePipelines,
     CircleCi,
     BitbucketPipelines,
+    DockerCompose,
+    Ansible,
+    Arm,
+    Pulumi,
+    Serverless,
+    OpenApi,
+    Grpc,
+    Crossplane,
+    Knative,
 }
 
 impl IacFormat {
@@ -59,6 +71,15 @@ impl IacFormat {
             IacFormat::AzurePipelines => "azure-pipelines",
             IacFormat::CircleCi => "circleci",
             IacFormat::BitbucketPipelines => "bitbucket-pipelines",
+            IacFormat::DockerCompose => "docker-compose",
+            IacFormat::Ansible => "ansible",
+            IacFormat::Arm => "arm",
+            IacFormat::Pulumi => "pulumi",
+            IacFormat::Serverless => "serverless",
+            IacFormat::OpenApi => "openapi",
+            IacFormat::Grpc => "grpc",
+            IacFormat::Crossplane => "crossplane",
+            IacFormat::Knative => "knative",
         }
     }
 }
@@ -162,6 +183,14 @@ pub fn detect(name: &str, head: &[u8]) -> Vec<IacFormat> {
         if is_yaml_name(base) {
             out.extend(ci::sniff_text(name, &text));
         }
+        for f in formats::sniff_text(name, &text) {
+            if !out.contains(&f) {
+                out.push(f);
+            }
+        }
+    }
+    if base.to_ascii_lowercase().ends_with(".proto") {
+        out.push(IacFormat::Grpc);
     }
     let lower = base.to_ascii_lowercase();
     if lower.ends_with(".tfplan.json") {
@@ -193,6 +222,17 @@ pub fn load_file(name: &str, text: &str) -> LoadOutcome {
         let (value, spans) = dockerfile::load_dockerfile(text);
         out.docs.push(IacDoc {
             format: IacFormat::Dockerfile,
+            file: name.to_owned(),
+            doc_index: 0,
+            value,
+            spans,
+        });
+        return out;
+    }
+    if name.to_ascii_lowercase().ends_with(".proto") {
+        let (value, spans) = proto::load_proto(text);
+        out.docs.push(IacDoc {
+            format: IacFormat::Grpc,
             file: name.to_owned(),
             doc_index: 0,
             value,
@@ -260,6 +300,15 @@ pub fn load_file(name: &str, text: &str) -> LoadOutcome {
     };
     for (i, d) in docs.into_iter().enumerate() {
         if kubernetes::is_kubernetes(&d.value) {
+            if let Some((format, value)) = formats::k8s_extra(&d.value) {
+                out.docs.push(IacDoc {
+                    format,
+                    file: name.to_owned(),
+                    doc_index: i,
+                    value,
+                    spans: d.spans.clone(),
+                });
+            }
             out.docs.push(IacDoc {
                 format: IacFormat::Kubernetes,
                 file: name.to_owned(),
@@ -271,6 +320,22 @@ pub fn load_file(name: &str, text: &str) -> LoadOutcome {
             let (value, spans) = cloudformation::load_template(&d.value, &d.spans);
             out.docs.push(IacDoc {
                 format: IacFormat::CloudFormation,
+                file: name.to_owned(),
+                doc_index: i,
+                value,
+                spans,
+            });
+        } else if let Some(format) = ci::classify(name, &d.value) {
+            out.docs.push(IacDoc {
+                format,
+                file: name.to_owned(),
+                doc_index: i,
+                value: ci::load(format, d.value),
+                spans: d.spans,
+            });
+        } else if let Some((format, value, spans)) = formats::classify(name, &d.value, &d.spans) {
+            out.docs.push(IacDoc {
+                format,
                 file: name.to_owned(),
                 doc_index: i,
                 value,

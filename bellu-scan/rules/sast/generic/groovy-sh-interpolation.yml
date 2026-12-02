@@ -1,0 +1,25 @@
+id: code.generic.groovy-sh-interpolation
+title: "Jenkins sh step with Groovy interpolation"
+languages: [generic]
+message: "A Jenkins pipeline interpolates a parameter into a shell step, so the parameter value runs as shell code"
+severity: high
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Pass the value as an environment variable and use single quotes so the shell, not Groovy, expands it."
+files: ["Jenkinsfile", "*.jenkinsfile", "*.groovy"]
+generic:
+  not_regex: "^\\s*//"
+  regex: "\\bsh\\s*\\(?\\s*\\\"[^\\\"]*\\$\\{?(params|env)\\."
+examples:
+  positive:
+    - "sh \"make deploy ENV=${params.ENV}\"\n"
+    - "  sh(\"echo ${env.BRANCH_NAME}\")\n"
+    - "sh \"git checkout $params.BRANCH\"\n"
+  negative:
+    - "sh 'make deploy ENV=$ENV'\n"
+    - "sh \"make build\"\n"
+    - "echo \"${params.ENV}\"\n"
+    - "// sh \"x ${params.A}\"\n"

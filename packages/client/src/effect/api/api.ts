@@ -4260,7 +4260,13 @@ export type ExperimentalScansScheduleOperation<E = never> = (
   input: ExperimentalScansScheduleInput,
 ) => Effect.Effect<ExperimentalScansScheduleOutput, E>
 
-export type ExperimentalScansProjectInput = { readonly directory: string; readonly force?: boolean | undefined }
+export type ExperimentalScansProjectInput = {
+  readonly directory: string
+  readonly force?: boolean | undefined
+  readonly mode?: ("full" | "incremental" | "diff" | "staged") | undefined
+  readonly ref?: string | undefined
+  readonly baseline?: string | undefined
+}
 export type ExperimentalScansProjectOutput =
   | { readonly scanId: string; readonly directory: string }
   | { readonly skipped: true }
@@ -4282,6 +4288,8 @@ export type ExperimentalScansProjectsOutput = {
     readonly rulePackVersion?: string | undefined
     readonly dataSource?: string | undefined
     readonly unresolvedPurls?: number | undefined
+    readonly mode?: ("full" | "incremental" | "diff" | "staged") | undefined
+    readonly partial?: boolean | undefined
     readonly engines: ReadonlyArray<{
       readonly name: string
       readonly status: "ran" | "skipped" | "failed"
@@ -4310,6 +4318,8 @@ export type ExperimentalScansAddRootOutput = {
   readonly rulePackVersion?: string | undefined
   readonly dataSource?: string | undefined
   readonly unresolvedPurls?: number | undefined
+  readonly mode?: ("full" | "incremental" | "diff" | "staged") | undefined
+  readonly partial?: boolean | undefined
   readonly engines: ReadonlyArray<{
     readonly name: string
     readonly status: "ran" | "skipped" | "failed"

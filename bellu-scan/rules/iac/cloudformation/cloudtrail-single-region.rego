@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [cloudformation]
+#   compliance: ["CIS:AWS-3.1"]
 package bellu.iac.cfn.cloudtrail_single_region
 import rego.v1
 

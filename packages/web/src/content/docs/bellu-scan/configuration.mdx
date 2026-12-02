@@ -54,7 +54,7 @@ vuln:
 | `vuln.cache_ttl` | duration | `24h` | Lifetime of an advisory cache entry. |
 | `vuln.cache_max_mb` | integer | `100` | Size bound of the advisory cache. |
 | `vuln.osv_fallback` | boolean | `true` | Allow the OSV API when BSKG cannot answer. |
-| `licenses.allow`, `licenses.deny` | lists | none | Accepted and validated. No engine reads them yet. |
+| `licenses.allow`, `licenses.deny` | lists of SPDX identifiers | none | Allow and deny lists for package licenses. See [license checks](/docs/bellu-scan/engines/license). |
 
 Value rules:
 

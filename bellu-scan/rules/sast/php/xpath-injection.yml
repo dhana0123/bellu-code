@@ -1,0 +1,30 @@
+id: code.php.xpath-injection
+title: "XPath injection from request data"
+languages: [php]
+message: "Request data flows into an XPath expression"
+severity: high
+cwe: [CWE-643]
+owasp: ["A03:2021"]
+tags: [xpath-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Pass untrusted values as XPath variables or escape them for the XPath string context before they are added to an expression."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?\\w*(xpath|xml|dom|doc)\\w*$/", "method": "/^(query|evaluate|xpath)$/"}}}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $nodes = $xpath->query(\"//user[@name='\" . $_GET['n'] . \"']\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $q = \"//u[@id='\" . $_POST['id'] . \"']\";\n  $r = $xml->xpath($q);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $request->input('u');\n  $dom->evaluate(\"//a[@k='$u']\");\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $nodes = $xpath->query(\"//user[@name='admin']\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $n = intval($_GET['n']);\n  $xpath->query(\"//u[@id='$n']\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $x = $_GET['n'];\n  echo 1;\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $other->run($_GET['n']);\n}\n"

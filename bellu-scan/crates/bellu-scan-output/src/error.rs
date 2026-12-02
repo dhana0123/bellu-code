@@ -8,6 +8,9 @@ pub enum OutputError {
     Serialize(serde_json::Error),
     /// Writing to a stream (stdout) failed.
     Stream(std::io::Error),
+    /// The `--template` file is missing or fails to render; names the path
+    /// (Requirement 4.16).
+    Template { path: PathBuf, message: String },
     /// Writing the `--output` file failed; names the path (Requirement 1.8).
     File {
         path: PathBuf,
@@ -20,6 +23,9 @@ impl fmt::Display for OutputError {
         match self {
             OutputError::Serialize(e) => write!(f, "cannot serialize output: {e}"),
             OutputError::Stream(e) => write!(f, "cannot write output: {e}"),
+            OutputError::Template { path, message } => {
+                write!(f, "template {}: {message}", path.display())
+            }
             OutputError::File { path, source } => {
                 write!(f, "cannot write {}: {source}", path.display())
             }
@@ -33,6 +39,7 @@ impl std::error::Error for OutputError {
             OutputError::Serialize(e) => Some(e),
             OutputError::Stream(e) => Some(e),
             OutputError::File { source, .. } => Some(source),
+            OutputError::Template { .. } => None,
         }
     }
 }

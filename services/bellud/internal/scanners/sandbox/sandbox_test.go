@@ -166,3 +166,56 @@ func TestProxyAllowList(t *testing.T) {
 		t.Fatalf("dialed %v", dialed)
 	}
 }
+
+func TestArgsScanModes(t *testing.T) {
+	base := Params{Target: "/work/p", Engines: []string{"code"}}
+	join := func(p Params) string {
+		a, err := BuildArgs(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(a, " ")
+	}
+	p := base
+	p.Incremental, p.Baseline = true, "/b/base.json"
+	if j := join(p); !strings.Contains(j, "--incremental") || !strings.Contains(j, "--baseline=/b/base.json") {
+		t.Fatalf("args %s", j)
+	}
+	p = base
+	p.Diff = "origin/main"
+	if j := join(p); !strings.Contains(j, "--diff=origin/main") {
+		t.Fatalf("args %s", j)
+	}
+	p = base
+	p.Staged = true
+	if j := join(p); !strings.Contains(j, "--staged") || strings.Contains(j, "--diff") {
+		t.Fatalf("args %s", j)
+	}
+	for _, bad := range []Params{{Target: "/p", Diff: "-x"}, {Target: "/p", Diff: "main", Staged: true}} {
+		if _, err := BuildArgs(bad); err == nil {
+			t.Fatalf("accepted %+v", bad)
+		}
+	}
+}
+
+func TestCacheHomeIsHomeButNotTmp(t *testing.T) {
+	env, _ := BuildEnv(Params{HomeDir: "/scratch", CacheHome: "/cache/x", Getenv: func(string) string { return "" }})
+	j := strings.Join(env, "\n")
+	if !strings.Contains(j, "HOME=/cache/x") || !strings.Contains(j, "TMPDIR=/scratch") {
+		t.Fatalf("env %s", j)
+	}
+}
+func TestArgsGitHistory(t *testing.T) {
+	p := Params{Target: "/work/p", Engines: []string{"secrets"}, GitHistory: true}
+	a, err := BuildArgs(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j := strings.Join(a, " "); !strings.HasSuffix(j, "--git-history -- /work/p") {
+		t.Fatalf("args %s", j)
+	}
+	p.GitHistory = false
+	if a, _ := BuildArgs(p); strings.Contains(strings.Join(a, " "), "--git-history") {
+		t.Fatalf("args %v", a)
+	}
+}

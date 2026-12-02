@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! bellu-scan-bench [--root DIR] [--bellu-scan PATH] [--out DIR] [--engines LIST]
-//!                  [--check] [--update-thresholds]
+//!                  [--check] [--update-thresholds] [--repos DIR,DIR,...]
 //! ```
 //!
 //! - default: run everything, write `report.md` and `report.json` to
@@ -13,11 +13,20 @@
 //!   `bench/thresholds.json`, write nothing, exit 1 on a drop.
 //! - `--update-thresholds`: record the current scores as the new thresholds.
 //!
+//! - `--repos` (or `BELLU_BENCH_REPOS`, colon-separated): real project folders
+//!   for the SBOM name/version comparison (Requirement 39.7).
+//!
+//! The vuln corpus runs offline against `bench/advisories/` (Requirement
+//! 39.2): the records fill bellu-scan's Advisory_Cache under a private `HOME`
+//! and a local database for osv-scanner; grype needs its own database and is
+//! `not_run` without one (`GRYPE_DB_CACHE_DIR`).
+//!
 //! Reference tools are looked up in the folders of `BELLU_BENCH_REF_BIN`
 //! (colon-separated) and then in `PATH`. They run as subprocesses only.
 use bellu_scan_bench::{
-    Key, Label, Score, Threshold, check_threshold, only_in, parse_expected, parse_gitleaks,
-    parse_ours, parse_semgrep, parse_syft, parse_trivy_config, score,
+    Key, Label, Score, Threshold, agreement, check_threshold, normalize_pkg, only_in,
+    parse_expected, parse_gitleaks, parse_grype, parse_osv_scanner, parse_ours, parse_semgrep,
+    parse_syft, parse_trivy_config, parse_trivy_packages, prefill, score, single_tool,
 };
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -49,6 +58,7 @@ struct Args {
     engines: Option<Vec<String>>,
     check: bool,
     update: bool,
+    repos: Vec<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -59,6 +69,9 @@ fn parse_args() -> Result<Args, String> {
         engines: None,
         check: false,
         update: false,
+        repos: std::env::var_os("BELLU_BENCH_REPOS")
+            .map(|v| std::env::split_paths(&v).collect())
+            .unwrap_or_default(),
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -70,6 +83,7 @@ fn parse_args() -> Result<Args, String> {
             "--engines" => {
                 a.engines = Some(val("--engines")?.split(',').map(str::to_owned).collect())
             }
+            "--repos" => a.repos = val("--repos")?.split(',').map(PathBuf::from).collect(),
             "--check" => a.check = true,
             "--update-thresholds" => a.update = true,
             other => return Err(format!("unknown argument `{other}`")),
@@ -144,6 +158,8 @@ struct RefTool {
     engines: &'static [&'static str],
     args: &'static [&'static str],
     parse: fn(&str) -> Result<BTreeSet<Key>, String>,
+    /// Exit codes that mean "ran" (osv-scanner exits 1 when it finds something).
+    ok_codes: &'static [i32],
     /// The tool writes its report to this file instead of stdout.
     report_file: Option<&'static str>,
 }
@@ -170,6 +186,7 @@ const REF_TOOLS: &[RefTool] = &[
             "0",
         ],
         parse: parse_gitleaks,
+        ok_codes: &[0],
         report_file: Some("gitleaks.json"),
     },
     RefTool {
@@ -177,6 +194,7 @@ const REF_TOOLS: &[RefTool] = &[
         engines: &["sbom"],
         args: &["scan", "dir:.", "-o", "json", "-q"],
         parse: parse_syft,
+        ok_codes: &[0],
         report_file: None,
     },
     RefTool {
@@ -191,6 +209,31 @@ const REF_TOOLS: &[RefTool] = &[
             ".",
         ],
         parse: trivy_keys,
+        ok_codes: &[0],
+        report_file: None,
+    },
+    RefTool {
+        name: "grype",
+        engines: &["vuln"],
+        args: &["dir:.", "-o", "json"],
+        parse: parse_grype,
+        ok_codes: &[0],
+        report_file: None,
+    },
+    RefTool {
+        name: "osv-scanner",
+        engines: &["vuln"],
+        args: &[
+            "scan",
+            "source",
+            "--offline",
+            "--recursive",
+            "--format",
+            "json",
+            ".",
+        ],
+        parse: parse_osv_scanner,
+        ok_codes: &[0, 1],
         report_file: None,
     },
     RefTool {
@@ -206,6 +249,7 @@ const REF_TOOLS: &[RefTool] = &[
             ".",
         ],
         parse: parse_semgrep,
+        ok_codes: &[0],
         report_file: None,
     },
 ];
@@ -222,6 +266,7 @@ fn run_tool(
     dir: &Path,
     report: Option<&Path>,
     ok_codes: &[i32],
+    envs: &[(String, String)],
 ) -> Result<(String, f64), String> {
     let args: Vec<String> = args
         .iter()
@@ -235,6 +280,9 @@ fn run_tool(
         .args(&args)
         .current_dir(dir)
         .env("SYFT_CHECK_FOR_APP_UPDATE", "false")
+        .env("GRYPE_CHECK_FOR_APP_UPDATE", "false")
+        .env("GRYPE_DB_AUTO_UPDATE", "false")
+        .envs(envs.iter().map(|(k, v)| (k, v)))
         .output()
         .map_err(|e| format!("cannot start: {e}"))?;
     let seconds = start.elapsed().as_secs_f64();
@@ -285,8 +333,16 @@ fn load_projects(root: &Path, engine: &str) -> Result<Vec<Project>, String> {
     Ok(out)
 }
 
-fn run_ours(bin: &Path, engine: &str, p: &Project) -> Result<Run, String> {
-    let args = [
+/// Environment shared by the runs of one benchmark invocation.
+struct Ctx {
+    /// `HOME` of bellu-scan runs on the vuln corpus; its cache is pre-filled.
+    home: PathBuf,
+    /// `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY` of osv-scanner runs.
+    osv_db: PathBuf,
+}
+
+fn run_ours(bin: &Path, engine: &str, p: &Project, ctx: &Ctx) -> Result<Run, String> {
+    let mut args = vec![
         "scan",
         ".",
         "--engines",
@@ -294,9 +350,15 @@ fn run_ours(bin: &Path, engine: &str, p: &Project) -> Result<Run, String> {
         "--format",
         "json",
         "--offline",
-        "--no-cache",
     ];
-    let (text, seconds) = run_tool(bin, &args, &p.dir, None, &[0, 1])?;
+    let mut envs = Vec::new();
+    if engine == "vuln" {
+        // Read the pre-filled Advisory_Cache; nothing else is cached.
+        envs.push(("HOME".to_owned(), ctx.home.display().to_string()));
+    } else {
+        args.push("--no-cache");
+    }
+    let (text, seconds) = run_tool(bin, &args, &p.dir, None, &[0, 1], &envs)?;
     let keys = parse_ours(&text, engine)?
         .into_iter()
         .map(|k| k.in_project(&p.name))
@@ -304,17 +366,169 @@ fn run_ours(bin: &Path, engine: &str, p: &Project) -> Result<Run, String> {
     Ok(Run { keys, seconds })
 }
 
-fn run_ref(tool: &RefTool, prog: &Path, p: &Project, tmp: &Path) -> Result<Run, String> {
+fn run_ref(tool: &RefTool, prog: &Path, p: &Project, tmp: &Path, ctx: &Ctx) -> Result<Run, String> {
+    let envs = match tool.name {
+        "osv-scanner" => vec![(
+            "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY".to_owned(),
+            ctx.osv_db.display().to_string(),
+        )],
+        _ => Vec::new(),
+    };
     let report = tool.report_file.map(|f| tmp.join(f));
     if let Some(r) = &report {
         let _ = fs::remove_file(r);
     }
-    let (text, seconds) = run_tool(prog, tool.args, &p.dir, report.as_deref(), &[0])?;
+    let (text, seconds) = run_tool(
+        prog,
+        tool.args,
+        &p.dir,
+        report.as_deref(),
+        tool.ok_codes,
+        &envs,
+    )?;
     let keys = (tool.parse)(&text)?
         .into_iter()
         .map(|k| k.in_project(&p.name))
         .collect();
     Ok(Run { keys, seconds })
+}
+
+/// A tool that lists the packages of a project folder.
+struct SbomTool {
+    name: &'static str,
+    args: &'static [&'static str],
+    parse: fn(&str) -> Result<BTreeSet<Key>, String>,
+}
+
+const SBOM_TOOLS: &[SbomTool] = &[
+    SbomTool {
+        name: "syft",
+        args: &["scan", "dir:.", "-o", "json", "-q"],
+        parse: parse_syft,
+    },
+    SbomTool {
+        name: "trivy",
+        args: &[
+            "fs",
+            "--format",
+            "json",
+            "--list-all-pkgs",
+            "--scanners",
+            "license",
+            "--skip-db-update",
+            "--quiet",
+            ".",
+        ],
+        parse: parse_trivy_packages,
+    },
+];
+
+/// Longest list of differing packages kept per repository and tool.
+const MAX_LISTED: usize = 25;
+
+/// Package name and version agreement with the reference tools on real
+/// projects (Requirement 39.7): the share of pairs both tools report, out of
+/// the pairs either reports, exactly and after spelling normalization.
+fn sbom_comparison(bin: &Path, dirs: &[PathBuf], repos: &[PathBuf]) -> Value {
+    if repos.is_empty() {
+        return json!({"status": "no_repos", "reason": "pass --repos or set BELLU_BENCH_REPOS"});
+    }
+    let tools: Vec<(&SbomTool, Option<PathBuf>)> = SBOM_TOOLS
+        .iter()
+        .map(|t| (t, find_in_dirs(t.name, dirs)))
+        .collect();
+    let mut per_tool: BTreeMap<&str, Vec<Value>> = BTreeMap::new();
+    let mut failures: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let ours_args = [
+        "scan",
+        ".",
+        "--engines",
+        "sbom",
+        "--format",
+        "json",
+        "--offline",
+        "--no-cache",
+    ];
+    for repo in repos {
+        let name = repo
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let ours = run_tool(bin, &ours_args, repo, None, &[0, 1], &[])
+            .and_then(|(t, secs)| parse_ours(&t, "sbom").map(|k| (k, secs)));
+        let (ours, ours_secs) = match ours {
+            Ok(r) => r,
+            Err(e) => {
+                for (t, _) in &tools {
+                    failures
+                        .entry(t.name)
+                        .or_default()
+                        .push(format!("{name}: bellu-scan: {e}"));
+                }
+                continue;
+            }
+        };
+        for (tool, prog) in &tools {
+            let Some(prog) = prog else { continue };
+            let theirs = run_tool(prog, tool.args, repo, None, &[0], &[])
+                .and_then(|(t, secs)| (tool.parse)(&t).map(|k| (k, secs)));
+            let (theirs, secs) = match theirs {
+                Ok(r) => r,
+                Err(e) => {
+                    failures
+                        .entry(tool.name)
+                        .or_default()
+                        .push(format!("{name}: {e}"));
+                    continue;
+                }
+            };
+            let exact = agreement(&ours, &theirs);
+            let norm = agreement(
+                &ours.iter().map(normalize_pkg).collect(),
+                &theirs.iter().map(normalize_pkg).collect(),
+            );
+            per_tool.entry(tool.name).or_default().push(json!({
+                "repo": name,
+                "bellu_scan_packages": ours.len(),
+                "reference_packages": theirs.len(),
+                "common": exact.common,
+                "agreement_percent": exact.percent,
+                "agreement_percent_normalized": norm.percent,
+                "bellu_scan_seconds": round3(ours_secs),
+                "reference_seconds": round3(secs),
+                "only_bellu_scan": exact.only_a.iter().take(MAX_LISTED).collect::<Vec<_>>(),
+                "only_reference": exact.only_b.iter().take(MAX_LISTED).collect::<Vec<_>>(),
+            }));
+        }
+    }
+    let mut out = Vec::new();
+    for (tool, prog) in &tools {
+        if prog.is_none() {
+            out.push(json!({"tool": tool.name, "status": "not_run", "reason": "not installed"}));
+            continue;
+        }
+        let rows = per_tool.remove(tool.name).unwrap_or_default();
+        let fails = failures.remove(tool.name).unwrap_or_default();
+        if rows.is_empty() {
+            out.push(json!({"tool": tool.name, "status": "not_run", "reason": fails.join("; ")}));
+            continue;
+        }
+        let mean = |key: &str| {
+            let sum: f64 = rows.iter().filter_map(|r| r[key].as_f64()).sum();
+            round3(sum / rows.len() as f64)
+        };
+        out.push(json!({
+            "tool": tool.name, "status": "ran",
+            "repos_compared": rows.len(),
+            "meets_minimum_10_repos": rows.len() >= 10,
+            "mean_agreement_percent": mean("agreement_percent"),
+            "mean_agreement_percent_normalized": mean("agreement_percent_normalized"),
+            "repos": rows,
+            "failures": fails,
+        }));
+    }
+    json!({"status": "ran", "repos_requested": repos.len(), "tools": out})
 }
 
 fn show<'a>(it: impl IntoIterator<Item = &'a Label>) -> Vec<String> {
@@ -348,6 +562,15 @@ fn real_main() -> Result<ExitCode, String> {
     let dirs = search_dirs();
     let tmp = std::env::temp_dir().join(format!("bellu-scan-bench-{}", std::process::id()));
     fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+    let ctx = Ctx {
+        home: tmp.join("home"),
+        osv_db: tmp.join("osv-db"),
+    };
+    if engines.contains(&"vuln") {
+        let entries = prefill::load_entries(&root.join("bench").join("advisories"))?;
+        prefill::fill_cache(&ctx.home, &entries)?;
+        prefill::write_osv_db(&ctx.osv_db, &entries)?;
+    }
 
     let mut tools = BTreeMap::new();
     for name in NAMED_TOOLS {
@@ -371,12 +594,14 @@ fn real_main() -> Result<ExitCode, String> {
         let mut ours_keys = BTreeSet::new();
         let mut ours_secs = 0.0;
         for p in &projects {
-            let r = run_ours(&bin, engine, p).map_err(|e| format!("{engine}/{}: {e}", p.name))?;
+            let r =
+                run_ours(&bin, engine, p, &ctx).map_err(|e| format!("{engine}/{}: {e}", p.name))?;
             ours_keys.extend(r.keys);
             ours_secs += r.seconds;
         }
         let ours = score(&labels, &ours_keys);
         let mut refs = Vec::new();
+        let mut by_tool: Vec<(String, BTreeSet<Key>)> = vec![("bellu-scan".into(), ours_keys)];
         if ref_only {
             for tool in REF_TOOLS.iter().filter(|t| t.engines.contains(&engine)) {
                 let Some(prog) = find_in_dirs(tool.name, &dirs) else {
@@ -387,7 +612,7 @@ fn real_main() -> Result<ExitCode, String> {
                 };
                 let (mut keys, mut secs, mut failure) = (BTreeSet::new(), 0.0, None);
                 for p in &projects {
-                    match run_ref(tool, &prog, p, &tmp) {
+                    match run_ref(tool, &prog, p, &tmp, &ctx) {
                         Ok(r) => {
                             keys.extend(r.keys);
                             secs += r.seconds;
@@ -400,6 +625,7 @@ fn real_main() -> Result<ExitCode, String> {
                     continue;
                 }
                 let s = score(&labels, &keys);
+                by_tool.push((tool.name.to_owned(), keys));
                 refs.push(json!({
                     "tool": tool.name, "status": "ran", "seconds": round3(secs),
                     "score": s,
@@ -412,8 +638,18 @@ fn real_main() -> Result<ExitCode, String> {
                 refs.push(json!({"status": "no_reference_tool", "reason": "no named tool covers this engine"}));
             }
         }
+        // Findings reported by one tool only, for manual review (Requirement 39.8).
+        let single: Vec<Value> = if engine == "vuln" && by_tool.len() > 1 {
+            single_tool(&by_tool)
+                .into_iter()
+                .map(|(t, k)| json!({"tool": t, "finding": k.to_string()}))
+                .collect()
+        } else {
+            Vec::new()
+        };
         engine_reports.push(json!({
             "engine": engine, "status": "ran",
+            "single_tool_findings": single,
             "projects": projects.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
             "bellu_scan": {
                 "seconds": round3(ours_secs), "score": ours,
@@ -425,6 +661,11 @@ fn real_main() -> Result<ExitCode, String> {
         }));
         scores.insert(engine.to_owned(), ours);
     }
+    let sbom = if ref_only {
+        sbom_comparison(&bin, &dirs, &args.repos)
+    } else {
+        json!({"status": "skipped"})
+    };
     let _ = fs::remove_dir_all(&tmp);
 
     let thr_path = root.join("bench").join("thresholds.json");
@@ -459,6 +700,7 @@ fn real_main() -> Result<ExitCode, String> {
         "bellu_scan": tool_version(&bin),
         "tools": tools,
         "engines": engine_reports,
+        "sbom_comparison": sbom,
     });
     let out = args
         .out
@@ -520,6 +762,65 @@ fn list(v: &Value) -> String {
     }
 }
 
+fn sbom_markdown(c: &Value) -> String {
+    let mut m = String::from("\n## SBOM comparison on real projects\n\n");
+    if c["status"] != "ran" {
+        m.push_str(&format!(
+            "Not run: {}\n",
+            c["reason"]
+                .as_str()
+                .unwrap_or(c["status"].as_str().unwrap_or("skipped"))
+        ));
+        return m;
+    }
+    m.push_str("Agreement is common name and version pairs out of all pairs either tool reports.\n\n| Tool | Status | Repos | Mean agreement | Mean agreement, normalized | At least 10 repos |\n|---|---|---|---|---|---|\n");
+    for t in c["tools"].as_array().into_iter().flatten() {
+        let n = |k: &str| {
+            t[k].as_f64()
+                .map(|x| format!("{x:.1}%"))
+                .unwrap_or_default()
+        };
+        m.push_str(&format!(
+            "| {} | {} | {} | {} | {} | {} |\n",
+            t["tool"].as_str().unwrap_or(""),
+            t["status"].as_str().unwrap_or(""),
+            t["repos_compared"],
+            n("mean_agreement_percent"),
+            n("mean_agreement_percent_normalized"),
+            t["meets_minimum_10_repos"]
+        ));
+    }
+    for t in c["tools"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|t| t["status"] == "ran")
+    {
+        let tool = t["tool"].as_str().unwrap_or("");
+        m.push_str(&format!("\n### Per repository vs {tool}\n\n| Repository | bellu-scan | {tool} | Common | Agreement | Normalized |\n|---|---|---|---|---|---|\n"));
+        for r in t["repos"].as_array().into_iter().flatten() {
+            m.push_str(&format!(
+                "| {} | {} | {} | {} | {}% | {}% |\n",
+                r["repo"].as_str().unwrap_or(""),
+                r["bellu_scan_packages"],
+                r["reference_packages"],
+                r["common"],
+                r["agreement_percent"],
+                r["agreement_percent_normalized"]
+            ));
+        }
+        for f in t["failures"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            m.push_str(&format!("\n- failed: {f}\n"));
+        }
+    }
+    m
+}
+
 fn markdown(r: &Value) -> String {
     let mut m = String::from("# bellu-scan benchmark report\n\n");
     m.push_str(&format!(
@@ -570,6 +871,7 @@ fn markdown(r: &Value) -> String {
             );
         }
     }
+    m.push_str(&sbom_markdown(&r["sbom_comparison"]));
     m.push_str("\n## Differences\n");
     for e in r["engines"]
         .as_array()
@@ -586,6 +888,19 @@ fn markdown(r: &Value) -> String {
         {
             let tool = t["tool"].as_str().unwrap_or("");
             m.push_str(&format!("- vs {tool}: found only by bellu-scan: {}; found only by {tool}: {}; {tool} unlabelled: {}\n", list(&t["found_only_by_ours"]), list(&t["found_only_by_reference"]), list(&t["reference_unlabelled"])));
+        }
+        if let Some(list) = e["single_tool_findings"]
+            .as_array()
+            .filter(|l| !l.is_empty())
+        {
+            m.push_str("- found by one tool only (manual review):\n");
+            for f in list {
+                m.push_str(&format!(
+                    "  - {}: {}\n",
+                    f["tool"].as_str().unwrap_or(""),
+                    f["finding"].as_str().unwrap_or("")
+                ));
+            }
         }
         for t in e["references"]
             .as_array()

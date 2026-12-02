@@ -7,7 +7,7 @@ use std::fmt;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::details::Details;
+use crate::details::{Details, Verification};
 use crate::ids::{FingerprintSource, evidence_fingerprint, fingerprint, is_stable_id, stable_id};
 use crate::kind::{Engine, Kind};
 use crate::location::{LineRange, LocationError, RelPath};
@@ -239,6 +239,12 @@ impl Finding {
         &self.details
     }
 
+    /// Adds a tag, for example the layer of an image the file came from. The
+    /// Stable_ID does not depend on tags, so it does not change.
+    pub fn add_tag(&mut self, tag: String) {
+        self.tags.insert(tag);
+    }
+
     /// Replaces the Severity, e.g. after CVSS normalization or a KEV bump.
     pub fn set_severity(&mut self, severity: Severity) {
         self.severity = severity;
@@ -258,6 +264,21 @@ impl Finding {
         }
     }
 
+    /// Records the Live_Verification result of a secret (`--verify-secrets`).
+    /// An `active` result raises the Severity to critical (Requirement 9.13).
+    /// Returns false and changes nothing when the Finding is not a secret.
+    pub fn set_verification(&mut self, verification: Verification) -> bool {
+        match &mut self.details {
+            Details::Secret(d) => {
+                d.verification = Some(verification);
+                if verification == Verification::Active {
+                    self.severity = Severity::Critical;
+                }
+                true
+            }
+            _ => false,
+        }
+    }
     /// Merge step of dedupe: highest Severity, union of tags and engines.
     /// Sets stay sorted and distinct by construction.
     pub(crate) fn absorb(&mut self, other: &Finding) {
@@ -393,6 +414,7 @@ mod tests {
                 cwe: "CWE-89".into(),
                 trace: vec![],
                 context: None,
+                fix: None,
             }),
         }
     }

@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
 taint:
+  frameworks: [django, fastapi, flask]
   sources:
     - {"call": "random.(random|randint|randrange|choice|choices|getrandbits|sample|uniform|randbytes)"}
   sinks:

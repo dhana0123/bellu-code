@@ -1,0 +1,4 @@
+- hosts: all
+  tasks:
+    - name: install the tool
+      ansible.builtin.shell: curl -fsSL https://example.org/install.sh | sh

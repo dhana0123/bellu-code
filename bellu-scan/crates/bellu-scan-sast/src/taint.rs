@@ -27,8 +27,11 @@ use tree_sitter::Node;
 
 use crate::adapter::Call;
 use crate::budget;
+use crate::cross::Cross;
 use crate::lang::Language;
-use crate::matcher::{FileCtx, Name, PatternRule, method_name, param_names, path_of};
+use crate::matcher::{
+    FileCtx, Name, PatternRule, function_body, method_name, param_names, path_of,
+};
 use crate::prefilter::Required;
 
 const MAX_VARS: usize = 50;
@@ -140,10 +143,24 @@ impl TaintRule {
 
     /// Analyzes one file. `depth` is the call depth (Req 18.6).
     pub fn analyze<'a>(&self, ctx: &FileCtx<'a>, root: Node<'a>, depth: u32) -> TaintOutcome {
+        self.analyze_cross(ctx, root, depth, None).0
+    }
+
+    /// [`TaintRule::analyze`] that may also call functions of other files,
+    /// through the summaries in `cross`. Returns the file's own summaries
+    /// (locations are [`LOCAL`]) so the caller can export them.
+    pub(crate) fn analyze_cross<'a>(
+        &self,
+        ctx: &FileCtx<'a>,
+        root: Node<'a>,
+        depth: u32,
+        cross: Option<&Cross<'_>>,
+    ) -> (TaintOutcome, Sums) {
         let mut an = Analyzer::new(self, ctx);
+        an.cross = cross;
         let funcs = an.functions();
         let rounds = depth.max(1) + 1;
-        let mut earlier: HashMap<(usize, usize), Hit> = HashMap::new();
+        let mut earlier: HashMap<(u32, usize, usize), Hit> = HashMap::new();
         for _ in 0..rounds {
             // Findings come from the last pass only: earlier passes assumed
             // the worst for callees that had no summary yet.
@@ -179,15 +196,25 @@ impl TaintRule {
                 sink_line: h.sink.line,
                 sink_end_line: h.sink.end_line,
                 source_line: h.trace.source_line(),
+                sink_file: (h.sink.file != LOCAL).then_some(h.sink.file as usize),
+                source_file: (h.trace.src_file != LOCAL).then_some(h.trace.src_file as usize),
                 steps: h.trace.steps,
             })
             .collect();
-        hits.sort_by_key(|h| (h.start, h.end));
-        TaintOutcome {
-            hits,
-            capped: an.cap.get(),
-            timed_out: an.timed_out,
-        }
+        hits.sort_by_key(|h| (h.sink_file, h.start, h.end));
+        let sums = if an.timed_out {
+            Sums::new()
+        } else {
+            std::mem::take(&mut an.sums)
+        };
+        (
+            TaintOutcome {
+                hits,
+                capped: an.cap.get(),
+                timed_out: an.timed_out,
+            },
+            sums,
+        )
     }
 }
 
@@ -199,7 +226,12 @@ pub struct TaintHit {
     pub sink_line: u32,
     pub sink_end_line: u32,
     pub source_line: u32,
-    /// Lines of the propagation steps, in order.
+    /// File of the sink when it is not the analyzed file (cross-file flow).
+    pub sink_file: Option<usize>,
+    /// File of the source when it is not the analyzed file.
+    pub source_file: Option<usize>,
+    /// Lines of the propagation steps, in order. They belong to the
+    /// analyzed file.
     pub steps: Vec<u32>,
 }
 
@@ -220,10 +252,16 @@ enum Origin {
     Param(usize),
 }
 
+/// Marks a location or origin that belongs to the file being analyzed.
+/// Summaries imported from another file carry that file's index instead.
+pub(crate) const LOCAL: u32 = u32::MAX;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Trace {
     origin: Origin,
     steps: Vec<u32>,
+    /// File of a `Source` origin ([`LOCAL`] or an index into the Linker).
+    src_file: u32,
 }
 
 impl Trace {
@@ -264,17 +302,19 @@ struct SinkLoc {
     end: usize,
     line: u32,
     end_line: u32,
+    /// [`LOCAL`] or the index of the file that holds the sink.
+    file: u32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct Summary {
+pub(crate) struct Summary {
     params: Vec<String>,
     to_return: BTreeSet<usize>,
     to_sink: BTreeSet<(usize, SinkLoc)>,
     source_return: Taints,
 }
 
-type Sums = HashMap<(String, usize), Summary>;
+pub(crate) type Sums = HashMap<(String, usize), Summary>;
 
 struct Hit {
     sink: SinkLoc,
@@ -332,7 +372,7 @@ impl<'r> Item<'r> {
                 // A member chain through a call (`a.b().c`) has no path; its
                 // source text stands in for it.
                 let p = path_of(n, ctx.src)
-                    .or_else(|| member_field(n).is_some().then(|| ctx.text(n).to_owned()));
+                    .or_else(|| member_object(n).is_some().then(|| ctx.text(n).to_owned()));
                 p.is_some_and(|p| !name.matches_any(&ctx.candidates(&p)).is_empty())
             }
             Kind::Pattern(_) => self.span_hit(n),
@@ -351,12 +391,13 @@ struct Analyzer<'r, 'a> {
     sanitizers: Vec<Item<'r>>,
     sums: Sums,
     next: Sums,
-    hits: HashMap<(usize, usize), Hit>,
+    hits: HashMap<(u32, usize, usize), Hit>,
     cur: Summary,
     ret: Taints,
     cap: Cell<bool>,
     timed_out: bool,
     tick: u32,
+    cross: Option<&'r Cross<'r>>,
 }
 
 const FOR_KINDS: &[&str] = &[
@@ -369,6 +410,11 @@ const FOR_KINDS: &[&str] = &[
     "for",
     "while",
     "until",
+    "for_expression",
+    "while_expression",
+    "loop_expression",
+    "for_range_loop",
+    "do_while_statement",
 ];
 const BRANCH_KINDS: &[&str] = &[
     "case_clause",
@@ -388,6 +434,7 @@ const BRANCH_KINDS: &[&str] = &[
     "switch_section",
     "when",
     "rescue",
+    "catch_block",
 ];
 const COMPREHENSIONS: &[&str] = &[
     "list_comprehension",
@@ -409,27 +456,79 @@ const SUBSCRIPT_BASE: &[(&str, &str)] = &[
     ("array_access", "array"),
     ("element_access_expression", "expression"),
     ("element_reference", "object"),
+    ("indexing_expression", "base"),
 ];
 
-/// Field that holds the object of a member access. PHP names it `object`,
-/// C# `expression`, both under one node kind.
-fn member_field(n: Node) -> Option<&'static str> {
+/// The object of a member access. PHP names it `object`, C# `expression`,
+/// Rust `value` and C `argument`; Kotlin names no field, the object is the
+/// first child.
+fn member_object(n: Node) -> Option<Node> {
     let k = n.kind();
-    if k == "member_access_expression" && n.child_by_field_name("object").is_none() {
-        return Some("expression");
+    match k {
+        "member_access_expression" => n
+            .child_by_field_name("object")
+            .or_else(|| n.child_by_field_name("expression")),
+        "field_expression" => n
+            .child_by_field_name("value")
+            .or_else(|| n.child_by_field_name("argument")),
+        "navigation_expression" => n.named_child(0),
+        _ => {
+            let (_, f) = MEMBER_OBJECT.iter().find(|(m, _)| *m == k)?;
+            n.child_by_field_name(f)
+        }
     }
-    MEMBER_OBJECT.iter().find(|(m, _)| *m == k).map(|(_, f)| *f)
 }
-
-/// Base of a subscript. PHP's `subscript_expression` has no field names, so
-/// its first named child is the base.
-fn subscript_base(n: Node) -> Option<Node> {
+/// Base of a subscript. PHP's `subscript_expression`, Rust's
+/// `index_expression` and Kotlin's `indexing_expression` have no field name
+/// for it, so their first named child is the base; C calls it `argument`.
+pub(crate) fn subscript_base(n: Node) -> Option<Node> {
     let (_, f) = SUBSCRIPT_BASE.iter().find(|(m, _)| *m == n.kind())?;
-    n.child_by_field_name(f).or_else(|| {
-        (n.kind() == "subscript_expression")
+    n.child_by_field_name(f)
+        .or_else(|| n.child_by_field_name("argument"))
+        .or_else(|| {
+            matches!(
+                n.kind(),
+                "subscript_expression" | "index_expression" | "indexing_expression"
+            )
             .then(|| n.named_child(0))
             .flatten()
-    })
+        })
+}
+/// The name a function is known by: its own, the declarator of a C function,
+/// or the variable or property it is assigned to.
+pub(crate) fn function_name<'a>(ctx: &FileCtx<'a>, f: Node<'a>) -> Option<String> {
+    if let Some(n) = f.child_by_field_name("name") {
+        return Some(ctx.text(n).to_owned());
+    }
+    if f.kind() == "function_definition" {
+        // C and C++: the name sits at the bottom of the declarator chain;
+        // `A::m` is known as `m`.
+        let mut d = f.child_by_field_name("declarator")?;
+        while matches!(
+            d.kind(),
+            "function_declarator"
+                | "pointer_declarator"
+                | "reference_declarator"
+                | "parenthesized_declarator"
+        ) {
+            d = d
+                .child_by_field_name("declarator")
+                .or_else(|| d.named_child(0))?;
+        }
+        let t = ctx.text(d);
+        return Some(t.rsplit("::").next().unwrap_or(t).to_owned());
+    }
+    let p = f.parent()?;
+    let name = match p.kind() {
+        "variable_declarator" => p.child_by_field_name("name")?,
+        "assignment_expression" => p.child_by_field_name("left")?,
+        "pair" | "public_field_definition" | "field_definition" => p
+            .child_by_field_name("key")
+            .or(p.child_by_field_name("name"))?,
+        _ => return None,
+    };
+    let t = ctx.text(name);
+    Some(t.rsplit('.').next().unwrap_or(t).to_owned())
 }
 
 fn line_of(n: Node) -> u32 {
@@ -442,6 +541,7 @@ fn loc_of(n: Node) -> SinkLoc {
         end: n.end_byte(),
         line: line_of(n),
         end_line: u32::try_from(n.end_position().row + 1).unwrap_or(u32::MAX),
+        file: LOCAL,
     }
 }
 
@@ -517,6 +617,7 @@ impl<'r, 'a> Analyzer<'r, 'a> {
             cap: Cell::new(false),
             timed_out: false,
             tick: 0,
+            cross: None,
         }
     }
 
@@ -528,6 +629,7 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         vec![Trace {
             origin: Origin::Source(line_of(n)),
             steps: Vec::new(),
+            src_file: LOCAL,
         }]
     }
 
@@ -552,22 +654,8 @@ impl<'r, 'a> Analyzer<'r, 'a> {
     }
 
     fn fn_name(&self, f: Node<'a>) -> Option<String> {
-        if let Some(n) = f.child_by_field_name("name") {
-            return Some(self.text(n).to_owned());
-        }
-        let p = f.parent()?;
-        let name = match p.kind() {
-            "variable_declarator" => p.child_by_field_name("name")?,
-            "assignment_expression" => p.child_by_field_name("left")?,
-            "pair" | "public_field_definition" | "field_definition" => p
-                .child_by_field_name("key")
-                .or(p.child_by_field_name("name"))?,
-            _ => return None,
-        };
-        let t = self.text(name);
-        Some(t.rsplit('.').next().unwrap_or(t).to_owned())
+        function_name(self.ctx, f)
     }
-
     fn analyze_fn(&mut self, f: &Func<'a>) {
         self.cur = Summary::default();
         self.ret = Vec::new();
@@ -576,6 +664,7 @@ impl<'r, 'a> Analyzer<'r, 'a> {
             let mut t = vec![Trace {
                 origin: Origin::Param(i),
                 steps: Vec::new(),
+                src_file: LOCAL,
             }];
             let is_source = self
                 .sources
@@ -586,12 +675,17 @@ impl<'r, 'a> Analyzer<'r, 'a> {
             }
             st.vars.insert(name.clone(), t);
         }
-        if let Some(body) = f.node.child_by_field_name("body") {
+        if let Some(body) = function_body(f.node) {
             let t = self.visit(body, &mut st);
-            if !matches!(
-                body.kind(),
-                "block" | "statement_block" | "constructor_body"
-            ) {
+            // A Rust block yields its last expression; any other block
+            // returns only through `return`.
+            let tail = self.ctx.language == Language::Rust && body.kind() == "block";
+            if tail
+                || !matches!(
+                    body.kind(),
+                    "block" | "statement_block" | "constructor_body" | "compound_statement"
+                )
+            {
                 self.ret.extend(t);
             }
         }
@@ -683,12 +777,13 @@ impl<'r, 'a> Analyzer<'r, 'a> {
     fn collect_targets(n: Node<'a>, out: &mut Vec<Node<'a>>) {
         match n.kind() {
             "identifier"
+            | "simple_identifier"
             | "shorthand_property_identifier_pattern"
             | "shorthand_property_identifier"
             | "field_identifier"
             | "variable_name"
             | "instance_variable" => out.push(n),
-            _ if member_field(n).is_some() || subscript_base(n).is_some() => {
+            _ if member_object(n).is_some() || subscript_base(n).is_some() => {
                 out.push(n);
             }
             "pair_pattern" => {
@@ -696,7 +791,7 @@ impl<'r, 'a> Analyzer<'r, 'a> {
                     Self::collect_targets(v, out);
                 }
             }
-            "type_identifier" | "type_annotation" | "type" => {}
+            "type_identifier" | "type_annotation" | "type" | "user_type" | "primitive_type" => {}
             _ => {
                 for c in children(n) {
                     Self::collect_targets(c, out);
@@ -718,7 +813,13 @@ impl<'r, 'a> Analyzer<'r, 'a> {
 
     fn bind(&self, target: Node<'a>, t: &[Trace], line: u32, st: &mut State, kill: bool) {
         let k = target.kind();
-        if matches!(k, "unary_expression" | "parenthesized_expression") {
+        if matches!(
+            k,
+            "unary_expression"
+                | "parenthesized_expression"
+                | "pointer_expression"
+                | "reference_expression"
+        ) {
             // `&x` and `(x)` stand for `x`.
             if let Some(inner) = target.named_child(0) {
                 self.bind(inner, t, line, st, kill);
@@ -734,10 +835,9 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         let Some(key) = self.target_key(target) else {
             return;
         };
-        if let Some(f) = member_field(target) {
+        if let Some(obj) = member_object(target) {
             // `a.b = taint` also taints `a`.
-            if let Some(obj) = target.child_by_field_name(f)
-                && let Some(ok) = path_of(obj, self.ctx.src)
+            if let Some(ok) = path_of(obj, self.ctx.src)
                 && !t.is_empty()
             {
                 self.union_var(st, ok, &stepped(t, line));
@@ -764,11 +864,11 @@ impl<'r, 'a> Analyzer<'r, 'a> {
                 Origin::Source(_) => {
                     let better = self
                         .hits
-                        .get(&(loc.start, loc.end))
+                        .get(&(loc.file, loc.start, loc.end))
                         .is_none_or(|h| t.key() < h.trace.key());
                     if better {
                         self.hits.insert(
-                            (loc.start, loc.end),
+                            (loc.file, loc.start, loc.end),
                             Hit {
                                 sink: loc,
                                 trace: t.clone(),
@@ -808,7 +908,19 @@ impl<'r, 'a> Analyzer<'r, 'a> {
             return Vec::new();
         }
         if let Some(c) = adapter.call_parts(n, self.ctx.src) {
-            return self.visit_call(n, c, st);
+            let t = self.visit_call(n, c, st);
+            // C++ `Type name(args);` is a call that also declares `name`.
+            if n.kind() == "declaration"
+                && let Some(d) = n.child_by_field_name("declarator")
+            {
+                let name = d.child_by_field_name("declarator").unwrap_or(d);
+                let mut targets = Vec::new();
+                Self::collect_targets(name, &mut targets);
+                for tg in targets {
+                    self.bind(tg, &t, line_of(n), st, true);
+                }
+            }
+            return t;
         }
         if let Some((l, r)) = adapter.assignment(n) {
             return self.visit_assign(n, l, r, st);
@@ -847,18 +959,86 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         let kind = n.kind();
         match kind {
             "identifier"
+            | "simple_identifier"
             | "shorthand_property_identifier"
             | "variable_name"
             | "instance_variable" => {
                 return st.vars.get(self.text(n)).cloned().unwrap_or_default();
             }
-            "return_statement" => {
+            // `Type name(a);` reads `a` as an unnamed parameter type.
+            "type_identifier"
+                if self.ctx.language == Language::Cpp
+                    && n.parent()
+                        .is_some_and(|p| p.kind() == "parameter_declaration") =>
+            {
+                return st.vars.get(self.text(n)).cloned().unwrap_or_default();
+            }
+            "return_statement" | "return_expression" => {
                 let t = self.visit_children(n, st);
                 let ret = stepped(&t, line_of(n));
                 merge(&mut self.ret, &ret, &self.cap);
                 return t;
             }
-            "if_statement" | "if" | "unless" => return self.visit_if(n, st),
+            "if_statement" | "if" | "unless" | "if_expression" => return self.visit_if(n, st),
+            // Rust: the value of a block is its last expression.
+            "block" if self.ctx.language == Language::Rust => {
+                let mut last = Vec::new();
+                for c in children(n) {
+                    let t = self.visit(c, st);
+                    last = if matches!(
+                        c.kind(),
+                        "expression_statement"
+                            | "let_declaration"
+                            | "empty_statement"
+                            | "line_comment"
+                            | "block_comment"
+                    ) {
+                        Vec::new()
+                    } else {
+                        t
+                    };
+                }
+                return last;
+            }
+            // An arm runs on some paths only; its value is the arm's value.
+            "match_arm" | "when_entry" => {
+                let pre = st.clone();
+                let t = self.visit_children(n, st);
+                let after = std::mem::take(st);
+                *st = join(pre, after, &self.cap);
+                return t;
+            }
+            // `if let pat = value`: the pattern takes the taint of the value.
+            "let_condition" => {
+                if let (Some(p), Some(v)) = (
+                    n.child_by_field_name("pattern"),
+                    n.child_by_field_name("value"),
+                ) {
+                    let t = self.visit(v, st);
+                    let mut targets = Vec::new();
+                    Self::collect_targets(p, &mut targets);
+                    for tg in targets {
+                        self.bind(tg, &t, line_of(n), st, true);
+                    }
+                    return t;
+                }
+            }
+            // Kotlin `"$name"` is not always parsed as a template, Rust
+            // `"{name}"` is a captured variable of the macro.
+            "string_literal" | "multiline_string_literal"
+                if self.ctx.language == Language::Kotlin
+                    || (self.ctx.language == Language::Rust
+                        && n.parent().is_some_and(|p| p.kind() == "token_tree")) =>
+            {
+                let mut out = self.visit_children(n, st);
+                let refs = self.inline_refs(n);
+                for name in refs {
+                    if let Some(t) = st.vars.get(&name) {
+                        merge(&mut out, t, &self.cap);
+                    }
+                }
+                return out;
+            }
             "for_in_clause" | "range_clause" => {
                 self.bind_loop_header(n, st);
                 return Vec::new();
@@ -877,13 +1057,13 @@ impl<'r, 'a> Analyzer<'r, 'a> {
             }
             _ => {}
         }
-        if let Some(f) = member_field(n) {
+        if let Some(obj) = member_object(n) {
             if let Some(p) = path_of(n, self.ctx.src)
                 && let Some(t) = st.vars.get(&p)
             {
                 return t.clone();
             }
-            return match n.child_by_field_name(f) {
+            return match Some(obj) {
                 Some(o) => self.visit(o, st),
                 None => Vec::new(),
             };
@@ -929,6 +1109,42 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         self.visit_children(n, st)
     }
 
+    /// Variable names a string literal captures by text: `$name` and `${name`
+    /// in Kotlin, `{name}` and `{name:` in Rust format strings.
+    fn inline_refs(&self, n: Node<'a>) -> Vec<String> {
+        let text = self.text(n);
+        let (open, kotlin) = if self.ctx.language == Language::Kotlin {
+            ('$', true)
+        } else {
+            ('{', false)
+        };
+        let mut out = Vec::new();
+        let b = text.as_bytes();
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] as char == open {
+                let mut j = i + 1;
+                if kotlin && b.get(j) == Some(&b'{') {
+                    j += 1;
+                } else if !kotlin && b.get(j) == Some(&b'{') {
+                    // `{{` is a literal brace.
+                    i += 2;
+                    continue;
+                }
+                let start = j;
+                while j < b.len() && (b[j].is_ascii_alphanumeric() || b[j] == b'_') {
+                    j += 1;
+                }
+                if j > start && !b[start].is_ascii_digit() {
+                    out.push(text[start..j].to_owned());
+                }
+                i = j.max(i + 1);
+            } else {
+                i += 1;
+            }
+        }
+        out
+    }
     fn bind_loop_header(&mut self, n: Node<'a>, st: &mut State) {
         let (l, r) = match (
             n.child_by_field_name("left"),
@@ -946,6 +1162,26 @@ impl<'r, 'a> Analyzer<'r, 'a> {
                         Some(r) => (l, r),
                         None => return,
                     },
+                    // Rust: `for pattern in value`.
+                    ("for_expression", Some(l)) => match n.child_by_field_name("value") {
+                        Some(r) => (l, r),
+                        None => return,
+                    },
+                    // C++: `for (auto &x : range)`.
+                    ("for_range_loop", _) => match (
+                        n.child_by_field_name("declarator"),
+                        n.child_by_field_name("right"),
+                    ) {
+                        (Some(l), Some(r)) => (l, r),
+                        _ => return,
+                    },
+                    // Kotlin: `for (x in range)` names no field.
+                    ("for_statement", _) if self.ctx.language == Language::Kotlin => {
+                        match (n.named_child(0), n.named_child(1)) {
+                            (Some(l), Some(r)) => (l, r),
+                            _ => return,
+                        }
+                    }
                     // PHP: `foreach (iterable as target)` has no field names.
                     ("foreach_statement", _) => match (n.named_child(1), n.named_child(0)) {
                         (Some(l), Some(r)) => (l, r),
@@ -969,15 +1205,43 @@ impl<'r, 'a> Analyzer<'r, 'a> {
                 self.visit(c, st);
             }
         }
+        // Rust and Kotlin `if` is an expression: its value joins the arms.
+        let is_expr = n.kind() == "if_expression";
+        let mut value: Taints = Vec::new();
         let pre = st.clone();
         let mut branches = Vec::new();
+        if self.ctx.language == Language::Kotlin && n.child_by_field_name("consequence").is_none() {
+            // Kotlin names no branch field: the children after the condition
+            // are the then and the else branch.
+            let cond = n.child_by_field_name("condition");
+            let arms: Vec<Node<'a>> = children(n)
+                .into_iter()
+                .filter(|c| Some(*c) != cond && !c.kind().contains("comment"))
+                .collect();
+            for a in &arms {
+                let mut s = pre.clone();
+                let t = self.visit(*a, &mut s);
+                merge(&mut value, &t, &self.cap);
+                branches.push(s);
+            }
+            if arms.len() < 2 {
+                branches.push(pre);
+            }
+            let mut it = branches.into_iter();
+            let first = it.next().unwrap_or_default();
+            *st = it.fold(first, |a, b| join(a, b, &self.cap));
+            return value;
+        }
         // PHP names the then-branch `body`.
         if let Some(c) = n
             .child_by_field_name("consequence")
             .or_else(|| n.child_by_field_name("body"))
         {
             let mut s = pre.clone();
-            self.visit(c, &mut s);
+            let t = self.visit(c, &mut s);
+            if is_expr {
+                merge(&mut value, &t, &self.cap);
+            }
             branches.push(s);
         }
         let mut cur = n.walk();
@@ -987,7 +1251,10 @@ impl<'r, 'a> Analyzer<'r, 'a> {
             .is_some_and(|a| !matches!(a.kind(), "elif_clause" | "else_if_clause" | "elsif"));
         for a in alts {
             let mut s = pre.clone();
-            self.visit(a, &mut s);
+            let t = self.visit(a, &mut s);
+            if is_expr {
+                merge(&mut value, &t, &self.cap);
+            }
             branches.push(s);
         }
         if !has_else {
@@ -996,9 +1263,8 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         let mut it = branches.into_iter();
         let first = it.next().unwrap_or_default();
         *st = it.fold(first, |a, b| join(a, b, &self.cap));
-        Vec::new()
+        value
     }
-
     fn visit_assign(&mut self, n: Node<'a>, l: Node<'a>, r: Node<'a>, st: &mut State) -> Taints {
         let line = line_of(n);
         let op =
@@ -1024,7 +1290,12 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         };
         let rights = if matches!(
             r.kind(),
-            "tuple" | "list" | "expression_list" | "array" | "right_assignment_list"
+            "tuple"
+                | "list"
+                | "expression_list"
+                | "array"
+                | "right_assignment_list"
+                | "tuple_expression"
         ) {
             children(r)
         } else {
@@ -1078,6 +1349,36 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         (own && !rest.contains('.')).then(|| rest.to_owned())
     }
 
+    /// The summary of the functions in other files that a call can reach
+    /// (Req 18.9): the union of the summaries of all targets of that name and
+    /// arity. Steps inside the other file are dropped from returned sources.
+    fn ext_summary(&self, c: &Call<'a>) -> Option<Summary> {
+        let cross = self.cross?;
+        let path = c.path.as_deref()?;
+        let raw = self.ctx.raw_target(path);
+        let arity = c.args.len() + c.kwargs.len();
+        let mut out: Option<Summary> = None;
+        for (file, name) in cross.linker.targets(cross.importer, raw.as_deref(), path) {
+            let Some(s) = cross.exports.get(file).and_then(|m| m.get(&(name, arity))) else {
+                continue;
+            };
+            let mut s = s.clone();
+            for t in &mut s.source_return {
+                t.steps.clear();
+            }
+            match &mut out {
+                None => out = Some(s),
+                Some(o) => {
+                    o.to_return.extend(s.to_return);
+                    o.to_sink.extend(s.to_sink);
+                    merge(&mut o.source_return, &s.source_return, &self.cap);
+                }
+            }
+        }
+        out.filter(|s| {
+            !s.to_return.is_empty() || !s.to_sink.is_empty() || !s.source_return.is_empty()
+        })
+    }
     fn visit_call(&mut self, n: Node<'a>, c: Call<'a>, st: &mut State) -> Taints {
         let line = line_of(n);
         let ctx = self.ctx;
@@ -1127,11 +1428,14 @@ impl<'r, 'a> Analyzer<'r, 'a> {
         if is_source {
             result = self.fresh(n);
         } else {
-            let summary = self.local_callee(&c).and_then(|name| {
-                self.sums
-                    .get(&(name, c.args.len() + c.kwargs.len()))
-                    .cloned()
-            });
+            let summary = self
+                .local_callee(&c)
+                .and_then(|name| {
+                    self.sums
+                        .get(&(name, c.args.len() + c.kwargs.len()))
+                        .cloned()
+                })
+                .or_else(|| self.ext_summary(&c));
             match summary {
                 Some(sum) => {
                     let param_t = |i: usize| -> Taints {
@@ -1226,4 +1530,51 @@ impl<'r, 'a> Analyzer<'r, 'a> {
             }
         }
     }
+}
+
+/// Marks the locations and sources of `sums` as belonging to file `idx`.
+pub(crate) fn stamp(sums: &mut Sums, idx: u32) {
+    for s in sums.values_mut() {
+        s.to_sink = std::mem::take(&mut s.to_sink)
+            .into_iter()
+            .map(|(i, mut l)| {
+                if l.file == LOCAL {
+                    l.file = idx;
+                }
+                (i, l)
+            })
+            .collect();
+        for t in &mut s.source_return {
+            if t.src_file == LOCAL {
+                t.src_file = idx;
+            }
+        }
+    }
+}
+
+/// Adds `from` to `into` (union of parameter indices and sinks). Returns
+/// whether `into` changed. The merge only grows, so repeating it ends
+/// (Req 18.9).
+pub(crate) fn merge_sums(into: &mut Sums, from: &Sums) -> bool {
+    let cap = Cell::new(false);
+    let mut changed = false;
+    for (k, s) in from {
+        match into.get_mut(k) {
+            None => {
+                into.insert(k.clone(), s.clone());
+                changed = true;
+            }
+            Some(e) => {
+                let before = (e.to_return.len(), e.to_sink.len(), e.source_return.len());
+                if e.params.is_empty() {
+                    e.params = s.params.clone();
+                }
+                e.to_return.extend(s.to_return.iter().copied());
+                e.to_sink.extend(s.to_sink.iter().copied());
+                merge(&mut e.source_return, &s.source_return, &cap);
+                changed |= before != (e.to_return.len(), e.to_sink.len(), e.source_return.len());
+            }
+        }
+    }
+    changed
 }

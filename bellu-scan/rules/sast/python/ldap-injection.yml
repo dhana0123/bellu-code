@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
 taint:
+  frameworks: [django, fastapi, flask]
   sources:
     - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
     - {"call": "request.get_json"}

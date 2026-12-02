@@ -1,6 +1,6 @@
 ---
 title: IaC engine
-description: Misconfigurations in Dockerfiles, Kubernetes manifests, Helm charts, Kustomize overlays, Terraform, Terraform plans and CloudFormation.
+description: Misconfigurations in Dockerfiles, Kubernetes manifests, Helm charts, Kustomize overlays, Terraform, Terraform plans, CloudFormation, CI pipelines, docker-compose, Ansible, ARM and Bicep, Pulumi, Serverless, OpenAPI, gRPC, Crossplane and Knative.
 ---
 The `iac` engine parses infrastructure files into a common document and evaluates Rego policies against it.
 
@@ -18,6 +18,16 @@ bellu-scan . --engines iac
 
 | CloudFormation | `*.yaml`, `*.yml`, `*.json` templates | A top-level `Resources` map. Intrinsic functions (`Ref`, `Fn::Sub`, `Fn::Join`, `Fn::If`, `Fn::FindInMap` and others) are resolved. A value that cannot be resolved, such as `Fn::GetAtt` or a parameter without a default, stays unknown. The `iac.cfn.` rules read `AWS::Service::Resource` types and the template's property names. |
 | Terraform plan | `*.tfplan.json`, or a `.json` file with `terraform_version`, `format_version` and a planned state | The output of `terraform show -json`. Planned resource values get the same shape as HCL resources, so the Terraform rules apply unchanged. Values marked as known only after apply are unknown. Resources that are only deleted and data sources are skipped. |
+| docker-compose | `docker-compose*.yml`, `compose.y*ml`, or any YAML file with a `services` map whose entries have `image` or `build` | The file as written, plus `compose_env` (every environment variable, from the map or the `KEY=value` list form) and `compose_ports` (host address, published and target port, protocol; short and long syntax). A port with a `$` variable is not listed. |
+| Ansible | A playbook (a list of plays with `hosts` and `tasks`, `roles` or `handlers`), or a YAML list in a `tasks/` or `handlers/` directory | `ansible_tasks` lists every task of `tasks`, `pre_tasks`, `post_tasks`, `handlers` and of `block`, `rescue` and `always`, with the module name (`ansible.builtin.` removed), its arguments and the `cmd` of a shell or command task. Roles are not followed. |
+| ARM | JSON with a `$schema` that names `deploymentTemplate`, or `contentVersion` and `resources` | `arm_resources` lists every resource, child resources and the resources of nested templates, with the full type. A `[expression]` value is unknown, so no finding depends on it. |
+| Bicep | `*.bicep` | Compiled to ARM by the `bicep` command, see [Bicep](#bicep). |
+| Pulumi | `Pulumi.yaml` (a project file) and stack files such as `Pulumi.dev.yaml` | `pulumi_resources` for the resources of a Pulumi YAML program, and `pulumi_config` for the configuration of a project or stack file. Programs written in a general purpose language are not read. |
+| Serverless Framework | `serverless.yml` with `service` and `provider` | Read as written. |
+| OpenAPI | `*.yaml`, `*.yml`, `*.json` with `openapi: 3.x` or `swagger: "2.0"` | Read as written. `$ref` targets in other files are not followed. |
+| gRPC | `*.proto` | An own parser for messages, enums, services, `rpc` methods, imports and options. Syntax it does not know is skipped, not an error. |
+| Crossplane | A Kubernetes document whose `apiVersion` group ends in `crossplane.io` or `upbound.io` | Also read as a Kubernetes document. `crossplane_resources` lists managed resources and the `base` of each resource in a Composition (also in pipeline mode). |
+| Knative | A Kubernetes document whose `apiVersion` group ends in `knative.dev` | Also read as a Kubernetes document. `knative_containers` lists the containers of a Service, Configuration or Revision. |
 | Helm chart | A directory with `Chart.yaml` | Rendered to Kubernetes manifests, then checked with the Kubernetes rules. See [Helm and Kustomize](#helm-and-kustomize). |
 | Kustomize | A directory with `kustomization.yaml`, `kustomization.yml` or `Kustomization` | The overlay is built and the output is checked with the Kubernetes rules. |
 `*.tf.json` files are not read. Binary files are skipped.
@@ -49,15 +59,48 @@ Anything else is not guessed. The value becomes unknown, and no finding is repor
 | Warning | Meaning |
 | ------- | ------- |
 | `iac_render_limited` | Part of a chart or overlay could not be evaluated or was skipped, and its values are unknown. |
-| `iac_render_error` | Rendering failed or took longer than 30 seconds. The message names the chart or overlay path and the error. The scan continues. |
+| `iac_render_error` | Rendering failed or took longer than 30 seconds. The message names the chart, overlay or Bicep file and the error. The scan continues. |
+| `iac_tool_missing` | A `.bicep` file was found and `bicep` is not on `PATH`, so the file was not scanned. |
 
+## Bicep
+A `.bicep` file is compiled to an ARM template with `bicep build --stdout`, and the template is checked with the `iac.arm.` rules. The compiler is an external tool and is treated like Helm:
+- It runs only when `bicep` is found in an absolute `PATH` entry, directly (no shell), in its own process group, with a cleared environment, a private `HOME`, a proxy that refuses connections and `--no-restore`, so no module is fetched.
+- It is killed after 30 seconds.
+- Without the binary, the file is not scanned and the warning `iac_tool_missing` names the file. A compile error or a timeout gives `iac_render_error` with the file and the error. The scan continues.
+A compiled template has no link to the Bicep source, so a finding points at line 1 of the `.bicep` file and names the resource in its message. `*.bicepparam` files are not read.
+Values that Bicep leaves as ARM expressions (parameters, `concat`, `reference`) are unknown, and a rule gives no finding for an unknown value.
 ## What it reports
 
 Findings of kind `misconfiguration` (or `posture`), each with the policy's description, a resolution, and the line range of the offending element.
 
+## Compliance mapping
+
+A Rego rule lists the controls it checks in `compliance`. Each entry is `<framework>:<control-id>`, and every finding of the rule carries the entries as tags. The frameworks are `CIS`, `NIST-800-53`, `PCI-DSS` and `SOC2`.
+
+```text
+"tags": ["CIS:K8S-5.2.1", "NIST-800-53:AC-6", "PCI-DSS:7.2", "SOC2:CC6.3"]
+```
+
+The built-in mapping covers 632 of the 693 `iac` rules (91 percent). NIST 800-53 uses Rev. 5 control IDs, PCI-DSS uses v4.0 requirement numbers and SOC2 uses the 2017 trust services criteria. The mapping is by topic (network exposure, encryption at rest and in transit, logging, backup, authentication, privilege, patching), so a control is the requirement a rule's topic falls under and not a full audit of that requirement. CIS controls are given for single rules from CIS AWS Foundations 1.4 (`CIS:AWS-3.1`), CIS Docker 1.6 (`CIS:DOCKER-4.1`) and CIS Kubernetes 1.8 (`CIS:K8S-5.2.1`). Rules about labels, probes, resource requests and style are not mapped.
+
+`--compliance <framework>` prints a table after the normal output. The value is `cis`, `nist-800-53`, `pci-dss` or `soc2`.
+
+```sh
+bellu-scan . --engines iac --compliance pci-dss
+```
+
+```text
+Compliance: PCI-DSS
+CONTROL   PASS   FAIL
+1.3          9      2
+2.2         60      4
+```
+
+There is one row for each control that a selected rule of the framework maps to. `FAIL` is the number of those rules with at least one reported finding, `PASS` is the number without one. A rule counts once for a control, however many findings it has. Findings that are suppressed, ignored or in the baseline do not count. With `--output <file>` the table follows the report in the file. With `--stream` and no `--output`, it goes to standard error, because standard output carries only finding lines. A value that is not one of the four frameworks runs no engine and exits with code 2.
+
 ## Rule catalogue
 
-The built-in pack has 615 `iac` rules.
+The built-in pack has 693 `iac` rules.
 
 | Format | Rules | Rule ID prefix |
 | ------ | ----- | -------------- |
@@ -65,7 +108,17 @@ The built-in pack has 615 `iac` rules.
 | CloudFormation | 85 | `iac.cfn.` |
 | Kubernetes | 108 | `iac.k8s.` |
 | Dockerfile | 28 | `iac.docker.` |
+| CI pipelines | 20 | `iac.ci.` |
+| docker-compose | 9 | `iac.compose.` |
+| Ansible | 7 | `iac.ansible.` |
+| ARM and Bicep | 9 | `iac.arm.` |
+| Pulumi | 5 | `iac.pulumi.` |
+| Serverless Framework | 6 | `iac.sls.` |
+| OpenAPI | 6 | `iac.openapi.` |
+| gRPC | 5 | `iac.grpc.` |
+| Crossplane | 5 | `iac.crossplane.` |
+| Knative | 6 | `iac.knative.` |
 
-Examples: `iac.docker.base-image-latest-tag`, `iac.docker.curl-pipe-shell`, `iac.k8s.privileged-container`.
+Examples: `iac.docker.base-image-latest-tag`, `iac.docker.curl-pipe-shell`, `iac.k8s.privileged-container`, `iac.compose.docker-socket-mount`, `iac.arm.nsg-open-admin-port`.
 
-List the rules with `bellu-scan meta rules`. The generated catalogue by provider: [AWS](/docs/bellu-scan/rules/iac-aws), [Azure](/docs/bellu-scan/rules/iac-azure), [GCP](/docs/bellu-scan/rules/iac-gcp), [CloudFormation](/docs/bellu-scan/rules/iac-cfn), [Kubernetes](/docs/bellu-scan/rules/iac-k8s) and [Docker](/docs/bellu-scan/rules/iac-docker), lists each rule with severity, description and resolution. To write a policy, see [Writing custom rules](/docs/bellu-scan/rule-authoring#rego-rule).
+List the rules with `bellu-scan meta rules`. The generated catalogue by provider: [AWS](/docs/bellu-scan/rules/iac-aws), [Azure](/docs/bellu-scan/rules/iac-azure), [GCP](/docs/bellu-scan/rules/iac-gcp), [CloudFormation](/docs/bellu-scan/rules/iac-cfn), [Kubernetes](/docs/bellu-scan/rules/iac-k8s), [Docker](/docs/bellu-scan/rules/iac-docker), [CI](/docs/bellu-scan/rules/iac-ci), [docker-compose](/docs/bellu-scan/rules/iac-compose), [Ansible](/docs/bellu-scan/rules/iac-ansible), [ARM](/docs/bellu-scan/rules/iac-arm), [Pulumi](/docs/bellu-scan/rules/iac-pulumi), [Serverless](/docs/bellu-scan/rules/iac-sls), [OpenAPI](/docs/bellu-scan/rules/iac-openapi), [gRPC](/docs/bellu-scan/rules/iac-grpc), [Crossplane](/docs/bellu-scan/rules/iac-crossplane) and [Knative](/docs/bellu-scan/rules/iac-knative), lists each rule with severity, description and resolution. To write a policy, see [Writing custom rules](/docs/bellu-scan/rule-authoring#rego-rule).

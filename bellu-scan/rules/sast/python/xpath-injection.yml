@@ -1,0 +1,34 @@
+id: code.python.xpath-injection
+title: "XPath injection from request data"
+languages: [python]
+message: "Request data flows into an XPath expression"
+severity: high
+cwe: [CWE-643]
+owasp: ["A03:2021"]
+tags: [xpath-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Pass untrusted values as XPath variables or escape them for the XPath string context before they are added to an expression."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"method": "xpath", "arg": 0}
+    - {"call": "/(^|\\.)etree\\.(XPath|XPathEvaluator)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(escape_xpath|xpath_escape|quote_xpath)$/"}
+    - {"call": "(int|float)"}
+examples:
+  positive:
+    - "def h(request):\n    tree.xpath(\"//user[@name='\" + request.args[\"n\"] + \"']\")\n"
+    - "def h(request):\n    q = f\"//u[@id='{request.form['id']}']\"\n    root.xpath(q)\n"
+    - "def h(request):\n    expr = etree.XPath(\"//a[@k='%s']\" % request.GET[\"k\"])\n"
+  negative:
+    - "def h(request):\n    tree.xpath(\"//user[@name='admin']\")\n"
+    - "def h(request):\n    tree.xpath(\"//user[@name=$n]\", n=request.args[\"n\"])\n"
+    - "def h(request):\n    tree.xpath(\"//u[@n='\" + escape_xpath(request.args[\"n\"]) + \"']\")\n"
+    - "def h(request):\n    n = request.args[\"n\"]\n    return n\n"

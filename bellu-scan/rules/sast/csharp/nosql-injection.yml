@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
 taint:
+  frameworks: [aspnet]
   sources:
     - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
     - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}

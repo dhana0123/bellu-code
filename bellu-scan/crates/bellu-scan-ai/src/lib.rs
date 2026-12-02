@@ -45,8 +45,8 @@ use bellu_scan_finding::{
 };
 use bellu_scan_rules::{Rule, SastRule};
 use bellu_scan_sast::{
-    DeadlineGuard, FileCtx, Language, ParseError, PatternRule, Prefilter, TaintHit, TaintRule,
-    budget_warning, parse, parse_error_warning, rule_languages,
+    DeadlineGuard, FileCtx, Language, MetaCond, ParseError, PatternRule, Prefilter, TaintHit,
+    TaintRule, budget_warning, parse, parse_error_warning, rule_languages,
 };
 use bellu_scan_walker::{FileInput, FileMeta};
 
@@ -235,7 +235,9 @@ struct Compiled {
 
 fn compile_rule(rule: &SastRule) -> Result<Option<Compiled>, String> {
     let body = match (&rule.pattern, &rule.taint) {
-        (Some(p), _) => Body::Pattern(PatternRule::compile(p)?),
+        (Some(p), _) => Body::Pattern(
+            PatternRule::compile(p)?.with_conditions(p, MetaCond::from_rule_all(rule))?,
+        ),
         (None, Some(t)) => Body::Taint {
             rule: TaintRule::compile(t)?,
             filter: sink_filter(&rule.id),
@@ -572,6 +574,7 @@ fn emit_code(
                     .unwrap_or_default(),
                 trace,
                 context: None,
+                fix: None,
             }),
         },
     );

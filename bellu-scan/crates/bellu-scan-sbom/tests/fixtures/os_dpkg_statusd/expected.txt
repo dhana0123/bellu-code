@@ -1,0 +1,2 @@
+main var/lib/dpkg/status.d/base-files
+pkg base-files 12.4+deb12u5 unknown -

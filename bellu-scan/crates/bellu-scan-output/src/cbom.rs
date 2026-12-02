@@ -21,8 +21,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use bellu_scan_finding::{
-    ALGORITHM_TAG_PREFIX, CryptoAsset, CryptoAssetKind, CryptoFormat, Finding, KEY_BITS_TAG_PREFIX,
-    Report, algorithm_info, merge_crypto_assets, sha256_hex,
+    ALGORITHM_TAG_PREFIX, Cnsa2Status, CryptoAsset, CryptoAssetKind, CryptoFormat, Finding,
+    KEY_BITS_TAG_PREFIX, PARAMETER_SET_TAG_PREFIX, Report, algorithm_info, cnsa2_status,
+    merge_crypto_assets, nist_quantum_level, sha256_hex,
 };
 use serde_json::{Map, Value, json};
 
@@ -38,6 +39,8 @@ type Occurrences = BTreeSet<(String, u32)>;
 /// One algorithm component.
 struct Alg {
     name: String,
+    /// Algorithm name without the size or parameter set (`ML-KEM`).
+    base: String,
     oid: Option<String>,
     primitive: &'static str,
     parameter_set: Option<String>,
@@ -51,11 +54,13 @@ fn short_hash(key: &str) -> String {
     sha256_hex(key.as_bytes())[..16].to_owned()
 }
 
-/// The component name of a key algorithm: `RSA-2048`, `EC-P-256`, `Ed25519`.
+/// The component name of a key algorithm: `RSA-2048`, `EC-P-256`, `Ed25519`,
+/// `ML-KEM-1024`.
 fn key_name(a: &CryptoAsset) -> String {
-    match (a.key_bits, a.curve.as_deref()) {
-        (Some(b), _) => format!("{}-{b}", a.algorithm),
-        (None, Some(c)) => format!("{}-{c}", a.algorithm),
+    match (a.key_bits, a.curve.as_deref(), a.parameter_set.as_deref()) {
+        (Some(b), _, _) => format!("{}-{b}", a.algorithm),
+        (None, Some(c), _) => format!("{}-{c}", a.algorithm),
+        (None, None, Some(p)) => format!("{}-{p}", a.algorithm),
         _ => a.algorithm.clone(),
     }
 }
@@ -83,12 +88,16 @@ fn key_alg(a: &CryptoAsset) -> Alg {
     let info = algorithm_info(&a.algorithm);
     Alg {
         name: key_name(a),
+        base: a.algorithm.clone(),
         oid: a
             .oid
             .clone()
             .or_else(|| info.and_then(|i| i.oid.map(str::to_owned))),
         primitive: info.map_or("unknown", |i| i.primitive),
-        parameter_set: a.key_bits.map(|b| b.to_string()),
+        parameter_set: a
+            .key_bits
+            .map(|b| b.to_string())
+            .or_else(|| a.parameter_set.clone()),
         curve: a.curve.clone(),
         functions: info.map_or(&[], |i| i.functions),
         quantum: a.quantum_vulnerable,
@@ -103,14 +112,23 @@ fn key_alg(a: &CryptoAsset) -> Alg {
 fn signature_alg(a: &CryptoAsset) -> Option<Alg> {
     let oid = a.signature_oid.clone()?;
     let name = a.signature_algorithm.clone().unwrap_or_else(|| oid.clone());
+    // `ML-DSA-65`, `SLH-DSA-SHA2-128s`: base algorithm and parameter set.
+    let pq = ["ML-DSA", "SLH-DSA"].iter().find_map(|b| {
+        name.strip_prefix(b)
+            .and_then(|r| r.strip_prefix('-'))
+            .map(|p| (*b, p.to_owned()))
+    });
     Some(Alg {
-        // Every signature algorithm the writer can name is an RSA, DSA, ECDSA
-        // or EdDSA scheme; an unnamed one is not claimed to be either way.
-        quantum: a.signature_algorithm.is_some(),
+        // Every other signature algorithm the writer can name is an RSA,
+        // DSA, ECDSA or EdDSA scheme; an unnamed one is not claimed either way.
+        quantum: a.signature_algorithm.is_some() && pq.is_none(),
+        base: pq
+            .as_ref()
+            .map_or_else(|| name.clone(), |(b, _)| (*b).to_owned()),
+        parameter_set: pq.map(|(_, p)| p),
         name,
         oid: Some(oid),
         primitive: "signature",
-        parameter_set: None,
         curve: None,
         functions: &["sign", "verify"],
         occurrences: a
@@ -135,12 +153,21 @@ fn finding_alg(f: &Finding) -> Option<Alg> {
         .iter()
         .find_map(|t| t.strip_prefix(KEY_BITS_TAG_PREFIX))
         .and_then(|b| b.parse::<u32>().ok());
+    let param = f
+        .tags()
+        .iter()
+        .find_map(|t| t.strip_prefix(PARAMETER_SET_TAG_PREFIX))
+        .map(str::to_owned)
+        .or_else(|| bits.map(|b| b.to_string()));
     let info = algorithm_info(name);
     Some(Alg {
-        name: bits.map_or_else(|| name.to_owned(), |b| format!("{name}-{b}")),
+        name: param
+            .as_ref()
+            .map_or_else(|| name.to_owned(), |p| format!("{name}-{p}")),
+        base: name.to_owned(),
         oid: info.and_then(|i| i.oid.map(str::to_owned)),
         primitive: info.map_or("unknown", |i| i.primitive),
-        parameter_set: bits.map(|b| b.to_string()),
+        parameter_set: param,
         curve: None,
         functions: info.map_or(&[], |i| i.functions),
         quantum: info.is_none_or(|i| i.quantum_vulnerable),
@@ -152,6 +179,15 @@ fn occurrences_json(occ: &Occurrences) -> Value {
     json!({ "occurrences": occ.iter()
         .map(|(file, line)| json!({ "location": file, "line": line }))
         .collect::<Vec<_>>() })
+}
+
+/// CNSA 2.0 status of a component. A quantum-vulnerable algorithm is
+/// `replace` even when the table does not know its name (a signature OID).
+fn status(a: &Alg) -> Option<Cnsa2Status> {
+    if a.quantum {
+        return Some(Cnsa2Status::Replace);
+    }
+    cnsa2_status(&a.base, a.parameter_set.as_deref())
 }
 
 fn algorithm_component(a: &Alg) -> Value {
@@ -166,10 +202,15 @@ fn algorithm_component(a: &Alg) -> Value {
     if !a.functions.is_empty() {
         props.insert("cryptoFunctions".into(), json!(a.functions));
     }
-    if a.quantum {
-        // NIST quantum security level 0: no security against a quantum
-        // computer (CycloneDX 1.6 `nistQuantumSecurityLevel`).
-        props.insert("nistQuantumSecurityLevel".into(), json!(0));
+    // CycloneDX 1.6 `nistQuantumSecurityLevel`: 0 means no security against a
+    // quantum computer, 1 to 5 are the NIST categories of FIPS 203 to 205.
+    let level = if a.quantum {
+        Some(0)
+    } else {
+        nist_quantum_level(&a.base, a.parameter_set.as_deref())
+    };
+    if let Some(l) = level {
+        props.insert("nistQuantumSecurityLevel".into(), json!(l));
     }
     let mut crypto = Map::new();
     crypto.insert("assetType".into(), json!("algorithm"));
@@ -182,11 +223,18 @@ fn algorithm_component(a: &Alg) -> Value {
     c.insert("bom-ref".into(), json!(alg_ref(&a.name, a.oid.as_deref())));
     c.insert("name".into(), json!(a.name));
     c.insert("cryptoProperties".into(), Value::Object(crypto));
+    let mut properties = Vec::new();
     if a.quantum {
-        c.insert(
-            "properties".into(),
-            json!([{ "name": "bellu-scan:quantum-vulnerable", "value": "true" }]),
-        );
+        properties.push(json!({ "name": "bellu-scan:quantum-vulnerable", "value": "true" }));
+    }
+    if algorithm_info(&a.base).is_some_and(|i| i.post_quantum) {
+        properties.push(json!({ "name": "bellu-scan:post-quantum", "value": "true" }));
+    }
+    if let Some(st) = status(a) {
+        properties.push(json!({ "name": "bellu-scan:cnsa-2.0", "value": st.as_str() }));
+    }
+    if !properties.is_empty() {
+        c.insert("properties".into(), Value::Array(properties));
     }
     if !a.occurrences.is_empty() {
         c.insert("evidence".into(), occurrences_json(&a.occurrences));
@@ -353,6 +401,19 @@ pub fn document(report: &Report, timestamp_secs: Option<i64>) -> Value {
         report.target,
         Value::Array(components.clone())
     );
+    let count = |f: &dyn Fn(&Alg) -> bool| algs.values().filter(|a| f(a)).count();
+    let summary = [
+        ("algorithms", count(&|_| true)),
+        ("quantum-vulnerable-algorithms", count(&|a| a.quantum)),
+        (
+            "post-quantum-algorithms",
+            count(&|a| algorithm_info(&a.base).is_some_and(|i| i.post_quantum)),
+        ),
+        (
+            "cnsa-2.0-approved-algorithms",
+            count(&|a| status(a) == Some(Cnsa2Status::Approved)),
+        ),
+    ];
     let mut metadata = Map::new();
     if let Some(t) = timestamp_secs {
         metadata.insert("timestamp".into(), json!(timestamp(t)));
@@ -364,6 +425,15 @@ pub fn document(report: &Report, timestamp_secs: Option<i64>) -> Value {
             "name": report.tool.name,
             "version": report.tool.version,
         }] }),
+    );
+    metadata.insert(
+        "properties".into(),
+        Value::Array(
+            summary
+                .iter()
+                .map(|(k, n)| json!({ "name": format!("bellu-scan:cbom:{k}"), "value": n.to_string() }))
+                .collect(),
+        ),
     );
     metadata.insert(
         "component".into(),

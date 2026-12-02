@@ -288,6 +288,7 @@ fn check(case: &Case) -> Result<(), TestCaseError> {
             include_dirs: case.includes.iter().map(|&i| INCLUDES[i].into()).collect(),
             ignore_globs: case.globs.iter().map(|&g| GLOBS[g].into()).collect(),
             select: None,
+            root_filesystem: false,
         };
         let out = walk_sorted(tmp.path(), &opts).unwrap();
         let (got, codes) = observed(&out);

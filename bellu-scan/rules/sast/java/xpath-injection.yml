@@ -1,0 +1,30 @@
+id: code.java.xpath-injection
+title: "XPath injection from request data"
+languages: [java]
+message: "Request data flows into an XPath expression"
+severity: high
+cwe: [CWE-643]
+owasp: ["A03:2021"]
+tags: [xpath-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Pass untrusted values as XPath variables or escape them for the XPath string context before they are added to an expression."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "(xpath|xPath|xp)", "method": "(evaluate|compile|evaluateExpression)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(escapeXPath|encodeForXPath|XPathEscape)$/"}
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf|Long\\.valueOf)$/"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String q = \"//user[@name='\" + request.getParameter(\"n\") + \"']\";\n    xpath.evaluate(q, doc, XPathConstants.NODESET);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    XPathExpression e = xPath.compile(\"//a[@id='\" + request.getParameter(\"id\") + \"']\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String n = request.getParameter(\"n\");\n    xp.evaluate(String.format(\"//u[@n='%s']\", n), doc);\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    xpath.evaluate(\"//user[@name='admin']\", doc);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    xpath.evaluate(\"//u[@n='\" + escapeXPath(request.getParameter(\"n\")) + \"']\", doc);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String n = request.getParameter(\"n\");\n    response.getWriter().print(1);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    int id = Integer.parseInt(request.getParameter(\"id\"));\n    xpath.evaluate(\"//u[@id='\" + id + \"']\", doc);\n  }\n}\n"

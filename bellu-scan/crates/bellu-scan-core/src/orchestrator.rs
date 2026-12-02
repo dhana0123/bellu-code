@@ -150,9 +150,11 @@ pub struct Orchestrator {
     stream: Option<Arc<StreamSink>>,
     capture_baseline: bool,
     no_walk: bool,
+    root_filesystem: bool,
     git: Option<GitMode>,
     incremental: bool,
     vex: Option<Arc<dyn VexSource>>,
+    extra_findings: Vec<Finding>,
 }
 /// Receives each Finding as an Engine produces it (`--stream`, Req 1.16).
 pub type StreamSink = dyn Fn(&Finding) + Send + Sync;
@@ -261,13 +263,17 @@ impl FileScan<'_> {
             }
             let keep = self.reported.contains(&engine.selection_name());
             let key_digest = || digest.get_or_init(|| sha256_hex(&file.content)).as_str();
-            let key = self.cache.as_ref().map(|_| FileKey {
-                file_digest: key_digest(),
-                engine: engine.name(),
-                engine_version: engine.version(),
-                rule_pack_version: self.rule_pack_version,
-                rules_hash: self.rules_hash,
-            });
+            let key = self
+                .cache
+                .as_ref()
+                .filter(|_| engine.cacheable())
+                .map(|_| FileKey {
+                    file_digest: key_digest(),
+                    engine: engine.name(),
+                    engine_version: engine.version(),
+                    rule_pack_version: self.rule_pack_version,
+                    rules_hash: self.rules_hash,
+                });
             if let (Some(cache), Some(key)) = (&self.cache, &key)
                 && unchanged != Some(false)
                 && let Some(cached) = cache.get(&file.meta.path, key)
@@ -415,6 +421,7 @@ fn walk_options(
         ignore_globs,
         include_globs: settings.include.clone(),
         select: None,
+        root_filesystem: false,
     }
 }
 
@@ -461,10 +468,21 @@ impl Orchestrator {
             stream: None,
             capture_baseline: false,
             no_walk: false,
+            root_filesystem: false,
             git: None,
             incremental: false,
             vex: None,
+            extra_findings: Vec::new(),
         }
+    }
+    /// Findings made by the caller from something outside the walked files
+    /// (the base-image update finding of an image, task 21.48). They go
+    /// through the same suppression, severity, baseline, VEX and exit code
+    /// rules as Engine findings.
+    #[must_use]
+    pub fn extra_findings(mut self, findings: Vec<Finding>) -> Self {
+        self.extra_findings = findings;
+        self
     }
     /// Applies a VEX document to the vulnerability Findings left after the
     /// Ignore_File (`--vex`, Req 16.2, 16.3).
@@ -507,6 +525,16 @@ impl Orchestrator {
     #[must_use]
     pub fn no_walk(mut self) -> Self {
         self.no_walk = true;
+        self
+    }
+    /// The Target is an unpacked image or a root file system: the walk reads
+    /// no ignore files from it, walks `node_modules`-like directories and does
+    /// not leave the Target's file system, and inline suppression comments in it
+    /// are ignored (Req 27.1, 27.9, 27.11). See
+    /// [`bellu_scan_walker::WalkOptions::root_filesystem`].
+    #[must_use]
+    pub fn root_filesystem(mut self) -> Self {
+        self.root_filesystem = true;
         self
     }
     /// Fills [`ScanOutcome::baseline`] (Req 6.9).
@@ -590,6 +618,12 @@ impl Orchestrator {
             ctx.artifacts.add(a);
         }
 
+        for f in &self.extra_findings {
+            if let Some(s) = streamer.as_ref() {
+                s.emit(f);
+            }
+            collected.findings.push(f.clone());
+        }
         // Phase 3: finish in dependency order.
         let mut internal_errors = Vec::new();
         let statuses = self.finish(
@@ -648,6 +682,7 @@ impl Orchestrator {
         let shared = Mutex::new(Collected::default());
         let mut opts = walk_options(&req.settings, req.threads, req.ignore_file.as_ref());
         opts.select = selection;
+        opts.root_filesystem = self.root_filesystem;
         bellu_scan_walker::walk(&req.target, &opts, |ev| match ev {
             WalkEvent::File(file) => {
                 let mut local = Collected::default();
@@ -768,7 +803,13 @@ impl Orchestrator {
             mut inline,
             ..
         } = collected;
-        complete_inline_index(&mut inline, &findings, ctx);
+        if self.root_filesystem {
+            // Comments inside an image or root file system are data of the
+            // scanned system, not the user's choice: they suppress nothing.
+            inline.clear();
+        } else {
+            complete_inline_index(&mut inline, &findings, ctx);
+        }
 
         // Normalization happened per Finding; now dedupe, suppress, filter.
         let outcome = apply_suppressions(

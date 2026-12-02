@@ -322,3 +322,26 @@ fn rule_without_inputs_never_runs_on_terraform() {
     let sink = scan_file(&ctx, &file("Dockerfile", "FROM alpine:3.19\n"));
     assert_eq!(ids(&sink), vec!["iac.cfg.any"]);
 }
+#[test]
+fn finding_carries_the_compliance_tags_of_its_rule() {
+    let root = tmp("compliance");
+    let text = "apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  containers:\n    - name: a\n      image: x:1\n      securityContext:\n        privileged: true\n";
+    let sink = scan_file(&context(builtin(), &root, None), &file("p.yaml", text));
+    let f = find(&sink, "iac.k8s.privileged-container");
+    let tags: Vec<&str> = f.tags().iter().map(String::as_str).collect();
+    assert!(tags.contains(&"CIS:K8S-5.2.1"), "{tags:?}");
+    assert!(tags.contains(&"NIST-800-53:AC-6"), "{tags:?}");
+    assert!(tags.contains(&"PCI-DSS:7.2"), "{tags:?}");
+    assert!(tags.contains(&"SOC2:CC6.3"), "{tags:?}");
+}
+#[test]
+fn rule_without_compliance_metadata_gets_no_tags() {
+    let root = tmp("compliance-none");
+    let rule = format!(
+        "{META}package bellu.iac.k8s.t\nimport rego.v1\ndeny contains res if {{\n\tinput.kind == \"Pod\"\n\tres := {{\"msg\": \"pod\", \"path\": []}}\n}}\n"
+    );
+    let pack = user_rules(&[("t.rego", &rule)]);
+    let text = "apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  containers:\n    - name: a\n      image: x:1\n";
+    let sink = scan_file(&context(pack, &root, None), &file("p.yaml", text));
+    assert!(find(&sink, "iac.k8s.t").tags().is_empty());
+}

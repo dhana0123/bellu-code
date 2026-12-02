@@ -23,6 +23,10 @@
     "secrets": {
       "min_precision": 1.0,
       "min_recall": 1.0
+    },
+    "vuln": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
     }
   },
   "tolerance_points": 2.0

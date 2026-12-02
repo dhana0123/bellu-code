@@ -2,7 +2,7 @@
 //! signature, short RSA key and the public-key inventory (Req 29.6 to 29.11).
 use crate::material::{
     Asset, AssetKind, KeyAlg, MIN_CURVE_FIELD_BITS, Parsed, curve_info, date_string,
-    datetime_string, days_from_civil, parse_material,
+    datetime_string, days_from_civil, parse_material, pq_of,
 };
 use bellu_scan_core::{Artifact, ScanContext, Sink};
 use bellu_scan_finding::{
@@ -14,6 +14,10 @@ pub const RULE_WEAK_SIGNATURE: &str = "crypto.x509.weak-signature";
 pub const RULE_SMALL_KEY: &str = "crypto.x509.rsa-small-key";
 pub const RULE_INVENTORY: &str = "crypto.x509.inventory";
 pub const RULE_WEAK_CURVE: &str = "crypto.x509.weak-curve";
+/// Info Finding for a post-quantum key or certificate (FIPS 203, 204, 205).
+pub const RULE_PQ_INVENTORY: &str = "crypto.x509.pq-inventory";
+/// Info Finding for a post-quantum algorithm named in source code.
+pub const RULE_SOURCE_PQ_INVENTORY: &str = "crypto.source.pq-inventory";
 /// Warning code for a certificate or key file that cannot be parsed.
 pub const WARN_PARSE_FAILED: &str = "crypto_parse_failed";
 /// Environment variable that replaces the clock, for tests: Unix seconds,
@@ -72,7 +76,8 @@ pub fn run_clock() -> Result<i64, String> {
         .and_then(|d| i64::try_from(d.as_secs()).ok())
         .unwrap_or(0))
 }
-/// Metadata of the five `crypto.x509.*` checks, which have no rule file, for
+/// Metadata of the `crypto.x509.*` and `crypto.source.pq-inventory` checks,
+/// which have no rule file, for
 /// `RulePack::register_checks` so `--rules` and `--exclude-rules` accept them.
 pub fn builtin_checks() -> Vec<bellu_scan_rules::RuleMeta> {
     let meta = |id: &str, title: &str, severity: Severity, cwe: &str| bellu_scan_rules::RuleMeta {
@@ -89,6 +94,16 @@ pub fn builtin_checks() -> Vec<bellu_scan_rules::RuleMeta> {
         resolution: None,
         engine: EngineName::Crypto,
         kind: bellu_scan_finding::Kind::Code,
+    };
+    let pq_meta = |id: &str, title: &str| {
+        let mut m = meta(id, title, Severity::Info, "CWE-327");
+        m.cwe.clear();
+        m.tags = vec![
+            "crypto".to_owned(),
+            "pq-ready".to_owned(),
+            "pqc-inventory".to_owned(),
+        ];
+        m
     };
     vec![
         meta(
@@ -121,6 +136,8 @@ pub fn builtin_checks() -> Vec<bellu_scan_rules::RuleMeta> {
             Severity::Info,
             "CWE-327",
         ),
+        pq_meta(RULE_PQ_INVENTORY, "Post-quantum algorithm in use"),
+        pq_meta(RULE_SOURCE_PQ_INVENTORY, "Post-quantum algorithm in source"),
     ]
 }
 /// Reads, parses and checks one candidate file.
@@ -164,6 +181,7 @@ fn crypto_asset(rel: &RelPath, a: &Asset) -> CryptoAsset {
         oid: a.oid.clone(),
         key_bits: a.bits,
         curve: a.curve.map(str::to_owned),
+        parameter_set: a.oid.as_deref().and_then(pq_of).map(|(_, p)| p.to_owned()),
         signature_algorithm: a.signature.as_ref().and_then(|(_, n)| n.map(str::to_owned)),
         signature_oid: a.signature.as_ref().map(|(o, _)| o.clone()),
         not_after: a.not_after.map(datetime_string),
@@ -186,7 +204,11 @@ fn what(a: &Asset) -> String {
     match (a.bits, a.curve) {
         (Some(b), _) => s.push_str(&format!(" {b} bits")),
         (None, Some(c)) => s.push_str(&format!(" {c}")),
-        _ => {}
+        _ => {
+            if let Some((_, p)) = a.oid.as_deref().and_then(pq_of) {
+                s.push_str(&format!(" {p}"));
+            }
+        }
     }
     s
 }
@@ -207,9 +229,15 @@ fn push(
     let Ok(lines) = LineRange::new(a.line, a.line) else {
         return;
     };
-    let mut tags = vec![cwe.to_owned(), "crypto".to_owned()];
+    let mut tags = vec!["crypto".to_owned()];
+    if !cwe.is_empty() {
+        tags.push(cwe.to_owned());
+    }
     if pqc {
         tags.push("pqc-inventory".to_owned());
+    }
+    if rule == RULE_PQ_INVENTORY {
+        tags.push("pq-ready".to_owned());
     }
     tags.sort();
     tags.dedup();
@@ -231,6 +259,7 @@ fn push(
             cwe: cwe.to_owned(),
             trace: Vec::new(),
             context: None,
+            fix: None,
         }),
     };
     if let Ok(f) = Finding::new(f) {
@@ -353,12 +382,41 @@ fn findings_for(
             RULE_INVENTORY,
             "Quantum-vulnerable public-key algorithm in use",
             format!(
-                "{} is a public-key algorithm that a quantum computer can break. Listed for cryptographic inventory.",
+                "{} is a public-key algorithm that a quantum computer can break. Listed for cryptographic inventory. {}.",
+                a.alg.name(),
+                bellu_scan_finding::cnsa2_guidance(a.alg.name()).unwrap_or("It is not in CNSA 2.0")
+            ),
+            Severity::Info,
+            desc.clone(),
+            "CWE-327",
+            true,
+        );
+    }
+    if ctx.check_enabled(RULE_PQ_INVENTORY)
+        && a.alg.is_post_quantum()
+        && let Some((_, param)) = a.oid.as_deref().and_then(pq_of)
+    {
+        let status = bellu_scan_finding::cnsa2_status(a.alg.name(), Some(param));
+        let cnsa = match status {
+            Some(bellu_scan_finding::Cnsa2Status::Approved) => {
+                "The parameter set is named by CNSA 2.0."
+            }
+            _ => "CNSA 2.0 names ML-KEM-1024 and ML-DSA-87 only.",
+        };
+        push(
+            sink,
+            rel,
+            idx,
+            a,
+            RULE_PQ_INVENTORY,
+            "Post-quantum algorithm in use",
+            format!(
+                "{}-{param} is a NIST post-quantum algorithm. Listed for cryptographic inventory. {cnsa}",
                 a.alg.name()
             ),
             Severity::Info,
             desc,
-            "CWE-327",
+            "",
             true,
         );
     }

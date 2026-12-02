@@ -1,8 +1,9 @@
 //! Metavariable conditions: a numeric comparison or a regex on the text a
 //! metavariable is bound to (design: SAST_Engine; Req 29.2 `$BITS < 2048`).
 //!
-//! The Bellu YAML rule format has no key for conditions yet, so Rust callers
-//! (the crypto Engine) attach them to a [`crate::PatternRule`]. A binding that
+//! Rule files state them in the `conditions` key ([`MetaCond::from_rule`]);
+//! Rust callers (the crypto Engine) can also attach them to a
+//! [`crate::PatternRule`]. A binding that
 //! is missing, or text that is not a number for a numeric condition, never
 //! satisfies the condition (an unresolved value gives no finding).
 use regex::Regex;
@@ -44,6 +45,34 @@ impl MetaCond {
             op,
             value,
         }
+    }
+
+    /// The condition a rule file states in its `conditions` key.
+    pub fn from_rule(c: &bellu_scan_rules::Condition) -> Self {
+        use bellu_scan_rules::{CompareOp, Condition};
+        match c {
+            Condition::MetavariableRegex(r) => MetaCond::Regex {
+                var: r.var.as_str().to_owned(),
+                regex: r.regex.compile(),
+            },
+            Condition::Metavariable(n) => MetaCond::Number {
+                var: n.var.as_str().to_owned(),
+                op: match n.op {
+                    CompareOp::Lt => CmpOp::Lt,
+                    CompareOp::Le => CmpOp::Le,
+                    CompareOp::Gt => CmpOp::Gt,
+                    CompareOp::Ge => CmpOp::Ge,
+                    CompareOp::Eq => CmpOp::Eq,
+                    CompareOp::Ne => CmpOp::Ne,
+                },
+                value: n.value,
+            },
+        }
+    }
+
+    /// All conditions of a rule, in file order.
+    pub fn from_rule_all(rule: &bellu_scan_rules::SastRule) -> Vec<Self> {
+        rule.conditions.iter().map(MetaCond::from_rule).collect()
     }
 
     pub fn var(&self) -> &str {

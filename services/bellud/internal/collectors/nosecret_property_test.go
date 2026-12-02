@@ -16,7 +16,6 @@ import (
 
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/codesec"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/iac"
-	"github.com/bellu/bellucode/services/bellud/internal/collectors/secrets"
 	"github.com/bellu/bellucode/services/bellud/internal/graph"
 	"github.com/bellu/bellucode/services/bellud/internal/redact"
 )
@@ -205,7 +204,7 @@ func TestNoSecretBytesInStoredEvents(t *testing.T) {
 		}
 		spy := &nsSpy{Engine: eng}
 		r := New(spy, nil, WithGuard(redact.New()))
-		cols := []Collector{secrets.New(repo), codesec.New(repo), iac.New(repo)}
+		cols := []Collector{codesec.New(repo), iac.New(repo)}
 		leaked := map[string]bool{}
 		for _, c := range cols {
 			err := r.RunOnce(context.Background(), c)

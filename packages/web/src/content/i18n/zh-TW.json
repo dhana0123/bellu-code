@@ -72,5 +72,6 @@
   "share.match_other": "符合項目",
   "share.result_one": "結果",
   "share.result_other": "結果",
-  "share.debug_key": "金鑰"
+  "share.debug_key": "金鑰",
+  "i18n.untranslatedContent": "此頁面尚未翻譯。目前顯示英文版本。"
 }

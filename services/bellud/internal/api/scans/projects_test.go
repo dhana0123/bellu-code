@@ -12,10 +12,11 @@ type fakeProjects struct {
 	err   error
 	got   string
 	force bool
+	opts  belluscan.SubmitOptions
 }
 
-func (f *fakeProjects) Submit(_ context.Context, dir string, force bool) (belluscan.Submission, error) {
-	f.got, f.force = dir, force
+func (f *fakeProjects) SubmitWith(_ context.Context, dir string, o belluscan.SubmitOptions) (belluscan.Submission, error) {
+	f.got, f.force, f.opts = dir, o.Force, o
 	return f.res, f.err
 }
 
@@ -34,6 +35,7 @@ func TestProjectEndpoint(t *testing.T) {
 		{"bad json", `nope`, belluscan.Submission{}, nil, 400, ""},
 		{"invalid dir", `{"directory":"rel"}`, belluscan.Submission{}, &belluscan.InvalidDirectoryError{Msg: "directory must be an absolute path"}, 400, ""},
 		{"unavailable", `{"directory":"/p"}`, belluscan.Submission{}, belluscan.ErrUnavailable, 409, ""},
+		{"invalid option", `{"directory":"/p","mode":"nope"}`, belluscan.Submission{}, &belluscan.InvalidOptionError{Field: "mode", Msg: "must be one of full, incremental, diff, staged"}, 400, ""},
 		{"queue full", `{"directory":"/p"}`, belluscan.Submission{}, belluscan.ErrQueueFull, 409, ""},
 	}
 	for _, c := range cases {
@@ -63,5 +65,17 @@ func TestProjectEndpointFlagOffAndNotWired(t *testing.T) {
 	code, out := do(newHandlerWith(t, true, nil), "POST", "/projects", `{"directory":"/p"}`)
 	if code != 409 || out["code"] != "scanner_unavailable" {
 		t.Fatalf("not wired = %d %v", code, out)
+	}
+}
+
+func TestProjectEndpointPassesScanOptions(t *testing.T) {
+	f := &fakeProjects{res: belluscan.Submission{ScanID: "ps_1", Root: "/p"}}
+	body := `{"directory":"/p","mode":"diff","ref":"origin/main","baseline":"/b/base.json"}`
+	if code, out := do(newHandlerWith(t, true, f), "POST", "/projects", body); code != 202 {
+		t.Fatalf("status %d: %v", code, out)
+	}
+	want := belluscan.SubmitOptions{Mode: "diff", Ref: "origin/main", Baseline: "/b/base.json"}
+	if f.opts != want {
+		t.Fatalf("options %+v, want %+v", f.opts, want)
 	}
 }

@@ -109,9 +109,20 @@ export const Schedule = Schema.Struct({
   enabled: Schema.Boolean,
 }).annotate({ identifier: "Scans.Schedule" })
 export interface Schedule extends Schema.Schema.Type<typeof Schedule> {}
+export const ScanMode = Schema.Literals(["full", "incremental", "diff", "staged"]).annotate({
+  identifier: "Scans.ScanMode",
+})
 export const ProjectScanInput = Schema.Struct({
   directory: Schema.String.annotate({ description: "Absolute path of the project directory." }),
   force: optional(Schema.Boolean).annotate({ description: "Scan even when the content is unchanged. Default false." }),
+  mode: optional(ScanMode).annotate({
+    description:
+      "full (default), incremental (reuses the file cache, same findings as full), diff (files changed since ref) or staged (git staged files). Diff, staged and baseline scans cover part of the project: they never resolve findings they do not list and are never skipped as unchanged.",
+  }),
+  ref: optional(Schema.String).annotate({ description: "Git ref to compare with. Required when mode is diff." }),
+  baseline: optional(Schema.String).annotate({
+    description: "Absolute path of a baseline file. Findings listed in it are left out of the scan.",
+  }),
 }).annotate({ identifier: "Scans.ProjectScanInput" })
 export interface ProjectScanInput extends Schema.Schema.Type<typeof ProjectScanInput> {}
 export const ProjectScanAccepted = Schema.Struct({
@@ -150,6 +161,10 @@ export const ProjectRoot = Schema.Struct({
   rulePackVersion: optional(Schema.String),
   dataSource: optional(Schema.String),
   unresolvedPurls: optional(Schema.Int),
+  mode: optional(ScanMode).annotate({ description: "Mode of the latest scan." }),
+  partial: optional(Schema.Boolean).annotate({
+    description: "True when the counts cover only part of the project (diff, staged or baseline scan).",
+  }),
   engines: Schema.Array(EngineStatus),
   severity: Schema.Record(Schema.String, Schema.Int),
   warnings: Schema.Array(Schema.String),

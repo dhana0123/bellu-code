@@ -1,0 +1,2 @@
+main home/.cpan/build/X/META.json
+warn 1

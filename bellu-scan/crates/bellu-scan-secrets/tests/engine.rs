@@ -570,3 +570,9 @@ fn path_only_rule_reports_the_file_without_content() {
     assert_eq!(count(&scan(&ctx, &file("a/testdata/id_rsa", "x"))), 0);
     assert_eq!(count(&scan(&ctx, &file("a/readme.md", "x"))), 0);
 }
+
+#[test]
+fn weak_credentials_stay_quiet_on_template_placeholders_in_yaml() {
+    let (sink, _) = builtin_scan("weak-credentials-config.yml");
+    assert_eq!(found(&sink), Vec::<(String, u32)>::new());
+}

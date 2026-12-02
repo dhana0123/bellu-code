@@ -4,11 +4,17 @@ Original rule text written from the platform documentation of GitHub Actions,
 GitLab CI, Azure Pipelines, CircleCI and Bitbucket Pipelines. Run from any
 directory: python3 crates/bellu-scan-iac/gen/ci.py
 """
+import json
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import compliance
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "rules", "iac", "ci")
 os.makedirs(D, exist_ok=True)
 ALL='github-actions, gitlab-ci, azure-pipelines, circleci, bitbucket-pipelines'
 def rule(slug, rid, pkg, sev, title, desc, res, inputs, body, fail, passing, kind='misconfiguration'):
+    comp = compliance.controls(rid)
+    comp_line = f"#   compliance: [{', '.join(json.dumps(c) for c in comp)}]\n" if comp else ''
     head=f'''# METADATA
 # title: "{title}"
 # custom:
@@ -20,7 +26,7 @@ def rule(slug, rid, pkg, sev, title, desc, res, inputs, body, fail, passing, kin
 #   source: bellu-code-team
 #   kind: {kind}
 #   inputs: [{inputs}]
-package bellu.iac.{pkg}
+{comp_line}package bellu.iac.{pkg}
 import rego.v1
 '''
     open(f'{D}/{slug}.rego','w').write(head+body.lstrip('\n'))

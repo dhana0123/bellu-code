@@ -34507,6 +34507,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "mode": {
+            "$ref": "#/components/schemas/Scans.ScanMode"
+          },
+          "partial": {
+            "type": "boolean"
+          },
           "engines": {
             "type": "array",
             "items": {
@@ -34570,6 +34576,15 @@
           },
           "force": {
             "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Scans.ScanMode"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "string"
           }
         },
         "required": ["directory"],
@@ -34621,6 +34636,10 @@
       "Scans.RootStatus": {
         "type": "string",
         "enum": ["never", "queued", "running", "succeeded", "failed"]
+      },
+      "Scans.ScanMode": {
+        "type": "string",
+        "enum": ["full", "incremental", "diff", "staged"]
       },
       "Scans.Scanner": {
         "type": "object",

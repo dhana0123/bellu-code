@@ -374,3 +374,41 @@ mod unix {
         );
     }
 }
+#[test]
+fn root_filesystem_mode_reads_no_ignore_files_and_walks_vendor_directories() {
+    let t = TempDir::new("rootfs");
+    t.write(".gitignore", b"secret.env\n");
+    t.write("secret.env", b"x");
+    t.write(".ignore", b"other.env\n");
+    t.write("other.env", b"x");
+    t.write("app/node_modules/m/index.js", b"x");
+    t.write("app/build/out.js", b"x");
+    t.write(".git/config", b"x");
+    // The default walk honors the ignore files and skips the noise directories.
+    let out = run(&t, &WalkOptions::default());
+    assert!(
+        !paths(&out).contains(&"secret.env")
+            && !paths(&out).contains(&"app/node_modules/m/index.js")
+    );
+    let opts = WalkOptions {
+        root_filesystem: true,
+        ..WalkOptions::default()
+    };
+    let out = run(&t, &opts);
+    let got = paths(&out);
+    for want in [
+        "secret.env",
+        "other.env",
+        "app/node_modules/m/index.js",
+        "app/build/out.js",
+    ] {
+        assert!(got.contains(&want), "{want} missing from {got:?}");
+    }
+    assert!(!got.iter().any(|p| p.starts_with(".git/")), "{got:?}");
+    let nm = out
+        .files
+        .iter()
+        .find(|f| f.meta.path.as_str() == "app/node_modules/m/index.js")
+        .unwrap();
+    assert!(nm.meta.vendored);
+}

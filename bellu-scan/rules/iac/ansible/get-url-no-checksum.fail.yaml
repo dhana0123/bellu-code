@@ -1,0 +1,6 @@
+- hosts: all
+  tasks:
+    - name: fetch the archive
+      ansible.builtin.get_url:
+        url: https://example.org/a.tgz
+        dest: /tmp/a.tgz

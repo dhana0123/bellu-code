@@ -1,0 +1,48 @@
+---
+title: "bellu-scan の概要"
+description: "bellu-scan は Bellu Code のローカルセキュリティスキャナーです。シークレット、脆弱な依存関係、インフラの設定ミス、コードの弱点、暗号の問題、AI のリスクを検出します。"
+---
+bellu-scan は Rust で書かれた単一のコマンドラインプログラムです。マシン上のディレクトリをスキャンし、結果をテーブル、JSON、SARIF、CycloneDX で出力します。サーバーは不要で、脆弱性データベースのローカルコピーも保持しません。
+
+```bash
+bellu-scan . --format table
+```
+
+## スキャン対象
+
+既定で 7 つのエンジンが動作します。各エンジンには専用のページがあります。
+
+| エンジン | 検出内容 | ページ |
+| ------ | ----- | ---- |
+| `secrets` | ハードコードされた認証情報、秘密鍵、個人データの種類 | [Secrets](/docs/ja/bellu-scan/engines/secrets) |
+| `sbom` | ロックファイルやマニフェストが宣言しているパッケージ | [SBOM](/docs/ja/bellu-scan/engines/sbom) |
+| `vuln` | それらのパッケージにある既知の脆弱性 | [Vulnerabilities](/docs/ja/bellu-scan/engines/vuln) |
+| `iac` | Dockerfile、Kubernetes マニフェスト、Terraform の設定ミス | [IaC](/docs/ja/bellu-scan/engines/iac) |
+| `code` | Go、Java、JavaScript、TypeScript、Python、PHP、Ruby、C#、Kotlin、Rust、C、C++ におけるインジェクション、パストラバーサル、SSRF などの弱点 | [Code](/docs/ja/bellu-scan/engines/code) |
+| `crypto` | 弱いハッシュ、暗号、鍵長、および証明書の問題 | [Crypto](/docs/ja/bellu-scan/engines/crypto) |
+| `ai` | AI SDK とモデルの一覧、安全でないエージェントや MCP の設定、危険なプロンプト構築 | [AI](/docs/ja/bellu-scan/engines/ai) |
+
+[ルールカタログ](/docs/ja/bellu-scan/rules)に組み込みルールがすべて載っています。ルールファイルを持たず、コード内で動作するチェックもいくつかあります。
+
+## 仕組み
+
+1. ウォーカーが対象配下のファイルを列挙します。`.gitignore`、`.ignore`、[無視ファイル](/docs/ja/bellu-scan/configuration#ignore-file)に従い、`node_modules`、`vendor`、`target`、`dist`、`build`、`.git` などのディレクトリはスキップします。
+2. 各エンジンは自分が理解できるファイルを読み、検出結果を報告します。対象内のものが実行されることはありません。
+3. bellu-scan は重複を除き、[抑制](/docs/ja/bellu-scan/configuration#suppress-a-finding)を適用し、重大度で絞り込み、結果を並べ替えます。
+4. ライターがレポートを出力し、プロセスは[文書化された終了コード](/docs/ja/bellu-scan/exit-codes)で終了します。
+
+検出結果にシークレットの値が含まれることはありません。シークレットの証拠には、先頭 4 文字までと `****` だけが表示されます。
+
+## 実行場所
+
+- コマンドライン、pre-commit フック、または CI。
+- Bellu Code の中。プロジェクトを開くと `bellud` サービスがサンドボックス内で bellu-scan を実行し、結果を Scanners ページに表示します。[オープン時のスキャンと Scanners ページ](/docs/ja/bellu-scan/bellud-integration)を参照してください。
+
+## 次に読むページ
+
+- [インストールとクイックスタート](/docs/ja/bellu-scan/install)
+- [CLI リファレンス](/docs/ja/bellu-scan/cli)
+- [設定、無視ファイル、抑制](/docs/ja/bellu-scan/configuration)
+- [カスタムルールの書き方](/docs/ja/bellu-scan/rule-authoring)
+- [プライバシーとネットワーク](/docs/ja/bellu-scan/privacy-network)
+- [ロードマップ](/docs/ja/bellu-scan/roadmap) と [クリーンルーム声明](/docs/ja/bellu-scan/clean-room)

@@ -13,13 +13,18 @@ pub mod cvss;
 mod cvss4;
 mod cvss4_table;
 pub mod engine;
+pub mod fix;
 pub mod group;
 #[cfg(feature = "https")]
 pub mod https;
+pub mod os;
 pub mod osv;
 pub mod purl;
 pub mod range;
+pub mod reach;
 pub mod record;
+#[cfg(feature = "https")]
+pub mod registry;
 pub mod severity;
 pub mod transport;
 pub mod version;
@@ -32,12 +37,15 @@ mod range_tests;
 
 pub use client::{ApiKey, ClientConfig, Lookup, Resolved, Source, VulnClient};
 pub use engine::{ENGINE_VERSION, RULE_ID, VulnEngine, osv_ecosystem};
+pub use fix::{FixSuggestion, render_fix_suggestions, suggest_fixes};
 pub use group::{Group, group_records};
 #[cfg(feature = "https")]
 pub use https::HttpsTransport;
+pub use os::{OsRelease, OsReleaseError, os_ecosystem};
 pub use osv::Advisory;
 pub use purl::query_purl;
 pub use range::{MatchError, MatchResult, MatchWarning, PackageRef, match_advisory};
+pub use reach::Analyzer as ReachabilityAnalyzer;
 pub use record::Record;
 pub use severity::{Assessment, assess};
 pub use transport::{HttpRequest, HttpResponse, Method, Transport, TransportError};

@@ -32,9 +32,10 @@ func belluScanBinary(configured, dataDir string) func() (string, error) {
 
 // attachBelluScan registers the bellu-scan adapters and starts the project
 // scan service behind POST /api/experimental/scans/projects. The retired Kinds
-// (code, ai_inventory) are on by default when a bellu-scan binary resolves
-// (Req 38.3); the others register only when scanners.belluscan.<kind> is true
-// (Req 38.1) and replace their Legacy_Adapter. With no Kind on, nothing starts
+// (config.BelluScanRetiredKinds) are on by default when a bellu-scan binary
+// resolves (Req 38.3); the others register only when scanners.belluscan.<kind>
+// is true (Req 38.1) and replace their Legacy_Adapter. Git roots get a git
+// history secrets scan, as the retired secretscan adapter did. With no Kind on, nothing starts
 // and the route answers 409 scanner_unavailable. Safe to call once, after the
 // legacy adapters are registered.
 func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lookup func(string) (string, bool)) {
@@ -61,6 +62,8 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 		RunDir: filepath.Join(w.dataDir, "run"),
 		Kinds:  kinds,
 		Logger: slog.Default(),
+		// The retired secretscan adapter scanned git history by default.
+		GitHistory: true,
 	}
 	if cc, cerr := config.LoadCVE(lookup); cerr == nil {
 		opts.BSKGURL = cc.BSKGURL
@@ -82,6 +85,14 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 		logger.Println("warning: bellu-scan unavailable:", err)
 		return
 	}
+	// A removed root loses its scan cache; its stored findings stay (Req 34.8).
+	w.roots.Subscribe(func(ev belluscan.Event) {
+		if ev.Kind == belluscan.EventRemoved {
+			if err := co.Forget(ev.Root.Path); err != nil {
+				logger.Println("warning: remove bellu-scan cache:", err)
+			}
+		}
+	})
 	pr, err := belluscan.NewProjects(w.ctx, belluscan.ProjectsOptions{
 		Roots: w.roots, Coord: co, Jobs: w.mgr, Concurrency: settings.ProjectConcurrency,
 	})

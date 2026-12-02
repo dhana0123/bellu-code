@@ -105,6 +105,7 @@ API Gateway method has no authorization. Anyone can call the method.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/apigw-method-no-auth.rego`
 
 Resolution: Set AuthorizationType to IAM, COGNITO_USER_POOLS or CUSTOM.
@@ -119,6 +120,7 @@ API Gateway stage has no access logging. Requests cannot be audited.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/apigw-stage-no-access-logs.rego`
 
 Resolution: Add AccessLogSetting with a destination.
@@ -133,6 +135,7 @@ API Gateway stage has no X-Ray tracing. Without tracing, request paths are hard 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/apigw-stage-no-tracing.rego`
 
 Resolution: Set TracingEnabled to true.
@@ -147,6 +150,7 @@ Athena workgroup does not encrypt query results. Result files are stored unencry
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/athena-results-unencrypted.rego`
 
 Resolution: Set EncryptionConfiguration under ResultConfiguration.
@@ -161,6 +165,7 @@ CloudFront distribution serves viewers over plain HTTP. Viewers can fetch conten
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudfront-allows-http.rego`
 
 Resolution: Set ViewerProtocolPolicy to redirect-to-https or https-only.
@@ -175,6 +180,7 @@ CloudFront distribution has no access logging. Requests cannot be audited.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudfront-no-logging.rego`
 
 Resolution: Add a Logging block.
@@ -189,6 +195,7 @@ CloudFront distribution has no web ACL. Requests are not filtered by a WAF.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudfront-no-waf.rego`
 
 Resolution: Set WebACLId.
@@ -203,6 +210,7 @@ CloudFront distribution allows old TLS versions. TLS 1.0 and 1.1 are deprecated.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudfront-old-tls.rego`
 
 Resolution: Set MinimumProtocolVersion to TLSv1.2_2021 or newer.
@@ -217,6 +225,7 @@ CloudTrail logs are not encrypted with a KMS key. Log files are encrypted with S
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.7`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudtrail-no-kms.rego`
 
 Resolution: Set KMSKeyId.
@@ -231,6 +240,7 @@ CloudTrail log file validation is off. Tampering with delivered logs cannot be d
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.2`, `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudtrail-no-log-validation.rego`
 
 Resolution: Set EnableLogFileValidation to true.
@@ -245,6 +255,7 @@ CloudTrail trail is not logging. A stopped trail records no API activity.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudtrail-not-logging.rego`
 
 Resolution: Set IsLogging to true.
@@ -259,6 +270,7 @@ CloudTrail trail does not cover all regions. Activity in other regions is not re
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/cloudtrail-single-region.rego`
 
 Resolution: Set IsMultiRegionTrail to true.
@@ -273,6 +285,7 @@ DocumentDB cluster is not encrypted. Unencrypted storage exposes data in snapsho
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/docdb-unencrypted.rego`
 
 Resolution: Set StorageEncrypted to true.
@@ -287,6 +300,7 @@ DynamoDB table does not use server-side encryption with KMS. The default AWS own
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/dynamodb-no-cmk.rego`
 
 Resolution: Set SSESpecification.SSEEnabled to true with a KMS key.
@@ -301,6 +315,7 @@ DynamoDB table has no point-in-time recovery. Accidental writes and deletes cann
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/dynamodb-no-pitr.rego`
 
 Resolution: Enable PointInTimeRecoverySpecification.
@@ -315,6 +330,7 @@ EBS volume does not use a customer managed key. The default key gives no key pol
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/ebs-volume-no-cmk.rego`
 
 Resolution: Set KmsKeyId to a customer managed key.
@@ -329,6 +345,7 @@ EBS volume is not encrypted. Unencrypted volumes expose data from snapshots and 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.2.1`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/ebs-volume-unencrypted.rego`
 
 Resolution: Set Encrypted to true.
@@ -343,6 +360,7 @@ EC2 instance allows IMDSv1. IMDSv1 requests can be forged through server-side re
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/ec2-imds-v1-allowed.rego`
 
 Resolution: Set MetadataOptions.HttpTokens to required.
@@ -357,6 +375,7 @@ EC2 instance block device is not encrypted. Unencrypted block devices expose dat
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/ec2-root-device-unencrypted.rego`
 
 Resolution: Set Ebs.Encrypted to true on each block device mapping.
@@ -385,6 +404,7 @@ ECR repository does not scan images on push. Known vulnerabilities in pushed ima
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/ecr-no-scan-on-push.rego`
 
 Resolution: Set ImageScanningConfiguration.ScanOnPush to true.
@@ -399,6 +419,7 @@ ECS container runs in privileged mode. A privileged container has host-level acc
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/cloudformation/ecs-privileged-container.rego`
 
 Resolution: Set Privileged to false.
@@ -413,6 +434,7 @@ EFS file system is not encrypted. Unencrypted file systems expose data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.4.1`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/efs-unencrypted.rego`
 
 Resolution: Set Encrypted to true.
@@ -427,6 +449,7 @@ EKS cluster does not encrypt Kubernetes secrets. Secrets are stored in etcd with
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/eks-no-secrets-encryption.rego`
 
 Resolution: Add EncryptionConfig with a KMS key.
@@ -441,6 +464,7 @@ EKS API endpoint is public. The control plane is reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/eks-public-endpoint.rego`
 
 Resolution: Set ResourcesVpcConfig.EndpointPublicAccess to false or restrict PublicAccessCidrs.
@@ -455,6 +479,7 @@ ElastiCache replication group is not encrypted at rest. Unencrypted cache data i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/elasticache-no-at-rest-encryption.rego`
 
 Resolution: Set AtRestEncryptionEnabled to true.
@@ -469,6 +494,7 @@ ElastiCache replication group has no in-transit encryption. Traffic to the cache
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/cloudformation/elasticache-no-transit-encryption.rego`
 
 Resolution: Set TransitEncryptionEnabled to true.
@@ -483,6 +509,7 @@ Load balancer listener uses an outdated TLS policy. Old policies allow TLS 1.0 a
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/cloudformation/elbv2-listener-old-tls-policy.rego`
 
 Resolution: Use a TLS 1.2 or TLS 1.3 policy.
@@ -497,6 +524,7 @@ Load balancer listener uses plain HTTP. Traffic is sent without encryption.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/cloudformation/elbv2-listener-plain-http.rego`
 
 Resolution: Use HTTPS, or redirect HTTP to HTTPS.
@@ -511,6 +539,7 @@ IAM policy allows every action. A policy that allows every action grants full co
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/cloudformation/iam-policy-allows-all-actions.rego`
 
 Resolution: Grant only the actions the principal needs.
@@ -525,6 +554,7 @@ IAM policy allows actions on every resource. A statement with Resource * applies
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/cloudformation/iam-policy-allows-all-resources.rego`
 
 Resolution: List the resource ARNs the actions need.
@@ -539,6 +569,7 @@ IAM role trust policy allows a wildcard principal. A trust policy with Principal
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/cloudformation/iam-role-trust-wildcard-principal.rego`
 
 Resolution: Name the accounts or services that may assume the role.
@@ -553,6 +584,7 @@ Kinesis stream is not encrypted. Records are stored without server-side encrypti
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/kinesis-stream-unencrypted.rego`
 
 Resolution: Add StreamEncryption with EncryptionType KMS.
@@ -567,6 +599,7 @@ KMS key rotation is not enabled. A long-lived key increases exposure after a com
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.8`, `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:A1.2`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/kms-key-rotation-off.rego`
 
 Resolution: Set EnableKeyRotation to true.
@@ -581,6 +614,7 @@ Lambda function has no active tracing. Without tracing, request paths are hard t
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/lambda-no-tracing.rego`
 
 Resolution: Set TracingConfig.Mode to Active.
@@ -595,6 +629,7 @@ Lambda permission allows any principal. Any account or caller can invoke the fun
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/cloudformation/lambda-permission-any-principal.rego`
 
 Resolution: Name the service or account that may invoke it.
@@ -609,6 +644,7 @@ Launch template block device is not encrypted. Unencrypted block devices expose 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/launch-template-device-unencrypted.rego`
 
 Resolution: Set Ebs.Encrypted to true.
@@ -623,6 +659,7 @@ Launch template allows IMDSv1. IMDSv1 requests can be forged through server-side
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/launch-template-imds-v1-allowed.rego`
 
 Resolution: Set MetadataOptions.HttpTokens to required.
@@ -637,6 +674,7 @@ CloudWatch log group is not encrypted with KMS. Log data is stored without a cus
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:10.2`, `PCI-DSS:3.5`, `SOC2:CC6.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/log-group-no-kms.rego`
 
 Resolution: Set KmsKeyId.
@@ -651,6 +689,7 @@ CloudWatch log group has no retention period. Logs are kept forever, which raise
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/log-group-no-retention.rego`
 
 Resolution: Set RetentionInDays.
@@ -665,6 +704,7 @@ MSK cluster allows plaintext client traffic. Clients can send data to brokers wi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/cloudformation/msk-plaintext-client-traffic.rego`
 
 Resolution: Set EncryptionInfo.EncryptionInTransit.ClientBroker to TLS.
@@ -679,6 +719,7 @@ Network ACL entry allows ingress from any address. An allow entry for 0.0.0.0/0 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.1`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/nacl-entry-allows-any-ingress.rego`
 
 Resolution: Restrict CidrBlock to known ranges.
@@ -693,6 +734,7 @@ Neptune cluster is not encrypted. Unencrypted storage exposes data in snapshots 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/neptune-unencrypted.rego`
 
 Resolution: Set StorageEncrypted to true.
@@ -707,6 +749,7 @@ RDS cluster has no deletion protection. The cluster can be deleted by one API ca
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-cluster-no-deletion-protection.rego`
 
 Resolution: Set DeletionProtection to true.
@@ -721,6 +764,7 @@ RDS cluster does not use IAM database authentication. Password-only authenticati
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-cluster-no-iam-auth.rego`
 
 Resolution: Set EnableIAMDatabaseAuthentication to true.
@@ -735,6 +779,7 @@ RDS cluster keeps backups for fewer than 7 days. Short retention limits point-in
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-cluster-short-backups.rego`
 
 Resolution: Set BackupRetentionPeriod to 7 or more.
@@ -749,6 +794,7 @@ RDS cluster storage is not encrypted. Unencrypted storage exposes data in snapsh
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-cluster-unencrypted.rego`
 
 Resolution: Set StorageEncrypted to true.
@@ -763,6 +809,7 @@ RDS instance disables automatic minor version upgrades. Security patches are not
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-instance-minor-upgrades-off.rego`
 
 Resolution: Set AutoMinorVersionUpgrade to true.
@@ -777,6 +824,7 @@ RDS instance has no deletion protection. The database can be deleted by one API 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-instance-no-deletion-protection.rego`
 
 Resolution: Set DeletionProtection to true.
@@ -791,6 +839,7 @@ RDS instance does not use IAM database authentication. Password-only authenticat
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-instance-no-iam-auth.rego`
 
 Resolution: Set EnableIAMDatabaseAuthentication to true.
@@ -805,6 +854,7 @@ RDS instance is publicly accessible. A public database endpoint is reachable fro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-instance-public.rego`
 
 Resolution: Set PubliclyAccessible to false.
@@ -819,6 +869,7 @@ RDS instance keeps backups for fewer than 7 days. Short retention limits point-i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-instance-short-backups.rego`
 
 Resolution: Set BackupRetentionPeriod to 7 or more.
@@ -833,6 +884,7 @@ RDS instance is not Multi-AZ. A single zone outage takes the database down.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-instance-single-az.rego`
 
 Resolution: Set MultiAZ to true.
@@ -847,6 +899,7 @@ RDS instance storage is not encrypted. Unencrypted storage exposes data in snaps
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.3.1`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/rds-instance-unencrypted.rego`
 
 Resolution: Set StorageEncrypted to true.
@@ -861,6 +914,7 @@ Redshift cluster has no audit logging. Connection and query activity is not reco
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/redshift-no-audit-logging.rego`
 
 Resolution: Add LoggingProperties with a bucket name.
@@ -875,6 +929,7 @@ Redshift cluster is publicly accessible. A public endpoint is reachable from the
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/redshift-public.rego`
 
 Resolution: Set PubliclyAccessible to false.
@@ -889,6 +944,7 @@ Redshift cluster is not encrypted. Unencrypted storage exposes warehouse data.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/redshift-unencrypted.rego`
 
 Resolution: Set Encrypted to true.
@@ -903,6 +959,7 @@ S3 public access block does not set BlockPublicAcls. Without this setting public
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-block-public-acls-off.rego`
 
 Resolution: Set PublicAccessBlockConfiguration.BlockPublicAcls to true.
@@ -917,6 +974,7 @@ S3 public access block does not set BlockPublicPolicy. Without this setting publ
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-block-public-policy-off.rego`
 
 Resolution: Set PublicAccessBlockConfiguration.BlockPublicPolicy to true.
@@ -931,6 +989,7 @@ S3 bucket encryption does not use a KMS key. SSE-S3 keys give no per-key access 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-encryption-not-kms.rego`
 
 Resolution: Use SSEAlgorithm aws:kms with a customer managed key.
@@ -945,6 +1004,7 @@ S3 public access block does not set IgnorePublicAcls. Without this setting publi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-ignore-public-acls-off.rego`
 
 Resolution: Set PublicAccessBlockConfiguration.IgnorePublicAcls to true.
@@ -959,6 +1019,7 @@ S3 bucket has no access logging. Without access logs, requests to the bucket can
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.6`, `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-no-access-logging.rego`
 
 Resolution: Add a LoggingConfiguration with a destination bucket.
@@ -973,6 +1034,7 @@ S3 bucket has no default encryption. Objects written without an encryption heade
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-no-default-encryption.rego`
 
 Resolution: Add a BucketEncryption property.
@@ -987,6 +1049,7 @@ S3 bucket policy allows a wildcard principal. A wildcard principal lets any AWS 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-policy-wildcard-principal.rego`
 
 Resolution: Name the accounts or roles that need access.
@@ -1001,6 +1064,7 @@ S3 bucket has a public canned ACL. A public ACL exposes bucket objects to the in
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-public-access-control.rego`
 
 Resolution: Set AccessControl to Private and grant access through policies.
@@ -1015,6 +1079,7 @@ S3 public access block does not set RestrictPublicBuckets. Without this setting 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-restrict-public-buckets-off.rego`
 
 Resolution: Set PublicAccessBlockConfiguration.RestrictPublicBuckets to true.
@@ -1029,6 +1094,7 @@ S3 bucket versioning is not enabled. Without versioning, overwritten or deleted 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/cloudformation/s3-versioning-off.rego`
 
 Resolution: Set VersioningConfiguration.Status to Enabled.
@@ -1043,6 +1109,7 @@ SageMaker notebook has direct internet access. Internet access bypasses VPC cont
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sagemaker-notebook-direct-internet.rego`
 
 Resolution: Set DirectInternetAccess to Disabled.
@@ -1057,6 +1124,7 @@ SageMaker notebook volume is not encrypted with KMS. The attached volume uses th
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/sagemaker-notebook-no-kms.rego`
 
 Resolution: Set KmsKeyId.
@@ -1071,6 +1139,7 @@ SageMaker notebook grants root access. Users can change the notebook host.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/cloudformation/sagemaker-notebook-root-access.rego`
 
 Resolution: Set RootAccess to Disabled.
@@ -1085,6 +1154,7 @@ Search domain does not enforce HTTPS. Clients can connect without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/cloudformation/search-domain-http-allowed.rego`
 
 Resolution: Set DomainEndpointOptions.EnforceHTTPS to true.
@@ -1099,6 +1169,7 @@ Search domain has no node-to-node encryption. Cluster traffic can be read on the
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/search-domain-no-node-encryption.rego`
 
 Resolution: Set NodeToNodeEncryptionOptions.Enabled to true.
@@ -1113,6 +1184,7 @@ Search domain is not encrypted at rest. Index data is stored unencrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/search-domain-no-rest-encryption.rego`
 
 Resolution: Set EncryptionAtRestOptions.Enabled to true.
@@ -1127,6 +1199,7 @@ Secrets Manager secret does not use a customer managed key. The default key give
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/secret-no-kms.rego`
 
 Resolution: Set KmsKeyId.
@@ -1141,6 +1214,7 @@ Security group allows egress to any address. Unrestricted egress makes data exfi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-egress-open.rego`
 
 Resolution: Restrict egress CidrIp to the destinations the workload needs.
@@ -1155,6 +1229,7 @@ Security group egress rule allows any address. Unrestricted egress makes data ex
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-egress-rule-open.rego`
 
 Resolution: Restrict CidrIp to the needed destinations.
@@ -1169,6 +1244,7 @@ Security group allows ingress from any IPv4 address. Open ingress exposes the at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.2`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-ingress-open-ipv4.rego`
 
 Resolution: Restrict CidrIp to known ranges.
@@ -1183,6 +1259,7 @@ Security group allows ingress from any IPv6 address. Open ingress exposes the at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.3`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-ingress-open-ipv6.rego`
 
 Resolution: Restrict CidrIpv6 to known ranges.
@@ -1197,6 +1274,7 @@ Security group ingress rule allows any IPv4 address. Open ingress exposes the at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.2`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-ingress-rule-open-ipv4.rego`
 
 Resolution: Restrict CidrIp to known ranges.
@@ -1211,6 +1289,7 @@ Security group ingress rule allows any IPv6 address. Open ingress exposes the at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.3`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-ingress-rule-open-ipv6.rego`
 
 Resolution: Restrict CidrIpv6 to known ranges.
@@ -1225,6 +1304,7 @@ RDP port is open to the internet. Exposing RDP to every address invites brute fo
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.2`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-rdp-open-to-internet.rego`
 
 Resolution: Limit port 3389 to a bastion or VPN range.
@@ -1239,6 +1319,7 @@ SSH port is open to the internet. Exposing SSH to every address invites brute fo
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.2`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/sg-ssh-open-to-internet.rego`
 
 Resolution: Limit port 22 to a bastion or VPN range.
@@ -1253,6 +1334,7 @@ SNS topic is not encrypted with KMS. Messages are stored without a customer mana
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/sns-topic-unencrypted.rego`
 
 Resolution: Set KmsMasterKeyId.
@@ -1267,6 +1349,7 @@ SQS queue is not encrypted. Messages are stored without server-side encryption.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/cloudformation/sqs-queue-unencrypted.rego`
 
 Resolution: Set SqsManagedSseEnabled or KmsMasterKeyId.
@@ -1281,6 +1364,7 @@ Subnet assigns public IP addresses on launch. Instances launched here are reacha
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/cloudformation/subnet-public-ip-on-launch.rego`
 
 Resolution: Set MapPublicIpOnLaunch to false.

@@ -361,3 +361,48 @@ mod props {
         }
     }
 }
+
+#[test]
+fn fix_examples_are_checked_and_a_rule_with_fix_needs_one() {
+    let fixed = "fix: \"os.popen($C)\"\n";
+    let ex = |from: &str, to: &str| {
+        format!(
+            "examples:\n  positive: ['os.system(x)']\n  negative: ['os.getcwd()']\n  fixed:\n    - {{from: {from:?}, to: {to:?}}}\n"
+        )
+    };
+    // The fix gives the expected text.
+    let d = Dir::new();
+    d.write(
+        "a.yml",
+        &format!("{SAST_BIND}{fixed}{}", ex("os.system(x)", "os.popen(x)")),
+    );
+    let r = run(&d);
+    assert_eq!(r.exit_code(), EXIT_OK, "{}", r.render(true));
+    assert_eq!(r.totals().passed, 3);
+    // A different expected text fails and names the fix example.
+    let d = Dir::new();
+    d.write(
+        "a.yml",
+        &format!("{SAST_BIND}{fixed}{}", ex("os.system(x)", "os.popen(y)")),
+    );
+    let r = run(&d);
+    assert_eq!(r.exit_code(), EXIT_FAILED);
+    assert!(
+        r.render(true).contains("fix example 1"),
+        "{}",
+        r.render(true)
+    );
+    // A rule with `fix` and no fix example is invalid.
+    let d = Dir::new();
+    d.write("a.yml", &format!("{SAST_BIND}{fixed}examples:\n  positive: ['os.system(x)']\n  negative: ['os.getcwd()']\n"));
+    let r = run(&d);
+    assert_eq!(r.exit_code(), EXIT_FAILED);
+    // Fix examples without a `fix` on the rule are invalid.
+    let d = Dir::new();
+    d.write(
+        "a.yml",
+        &format!("{SAST_BIND}{}", ex("os.system(x)", "os.popen(x)")),
+    );
+    assert_eq!(run(&d).exit_code(), EXIT_FAILED);
+}
+const SAST_BIND: &str = "id: code.py.fx\nlanguages: [python]\nmessage: m\nseverity: high\nauthor: t\nsource: bellu-code-team\npattern:\n  call: { callee: 'os.system', args: { positional: ['$C'] } }\n";

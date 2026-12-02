@@ -2527,7 +2527,13 @@ export function make(options: ClientOptions) {
             {
               method: "POST",
               path: `/api/experimental/scans/projects`,
-              body: { directory: input["directory"], force: input["force"] },
+              body: {
+                directory: input["directory"],
+                force: input["force"],
+                mode: input["mode"],
+                ref: input["ref"],
+                baseline: input["baseline"],
+              },
               successStatus: 202,
               declaredStatuses: [400, 401, 404, 409, 500],
               empty: false,

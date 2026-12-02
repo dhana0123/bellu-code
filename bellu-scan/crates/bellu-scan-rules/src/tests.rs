@@ -326,6 +326,57 @@ fn unsupported_language_names_rule_and_language() {
     assert_eq!(e.key.as_deref(), Some("languages[1]"));
 }
 
+const GENERIC: &str = "id: code.generic.curl-sh
+languages: [generic]
+message: remote script piped into a shell
+severity: medium
+author: t
+source: bellu-code-team
+files: ['*.sh']
+generic:
+  regex: 'curl[^|]*[|]\\s*sh'
+examples:
+  positive: ['curl x | sh']
+  negative: ['curl x']
+";
+
+#[test]
+fn generic_rule_needs_file_globs_and_names_the_rule() {
+    assert!(matches!(parse(GENERIC), Ok(Rule::Sast(r)) if r.is_generic()));
+    let e = one_err(&GENERIC.replace("files: ['*.sh']\n", ""));
+    assert_eq!(e.kind, RuleErrorKind::MissingField);
+    assert_eq!(e.rule_id.as_deref(), Some("code.generic.curl-sh"));
+    assert_eq!(e.key.as_deref(), Some("files"));
+    assert!(e.message.contains("code.generic.curl-sh"), "{}", e.message);
+    let e = one_err(&GENERIC.replace("files: ['*.sh']", "files: []"));
+    assert_eq!(e.key.as_deref(), Some("files"));
+}
+
+#[test]
+fn generic_rule_shape_is_checked() {
+    let e = one_err(&GENERIC.replace("[generic]", "[generic, python]"));
+    assert_eq!(e.key.as_deref(), Some("languages"));
+    let e = one_err(&GENERIC.replace("generic:\n  regex: 'curl[^|]*[|]\\s*sh'\n", ""));
+    assert_eq!(e.key.as_deref(), Some("generic"));
+    let e = one_err(&GENERIC.replace("files: ['*.sh']", "files: ['[']"));
+    assert_eq!(e.kind, RuleErrorKind::InvalidValue);
+    let e = one_err(&PATTERN.replace("pattern:", "files: ['*.py']\npattern:"));
+    assert_eq!(e.key.as_deref(), Some("files"));
+}
+
+#[test]
+fn generic_rule_round_trips_and_globs_match_at_any_depth() {
+    let rule = parse(GENERIC).unwrap();
+    let yaml = rule.to_canonical_yaml().unwrap();
+    let again = parse(&yaml).unwrap_or_else(|e| panic!("{e:?}\n{yaml}"));
+    assert_eq!(rule, again);
+    let Rule::Sast(r) = rule else {
+        panic!("not a SAST rule")
+    };
+    let set = r.file_globs().unwrap();
+    assert!(set.is_match("run.sh") && set.is_match("a/b/run.sh") && !set.is_match("run.py"));
+}
+
 #[test]
 fn pattern_structure_and_metavariable_consistency() {
     // Metavariable in the message bound only inside `not`.
@@ -410,8 +461,10 @@ examples: { positive: [x], negative: [y] }
     assert_eq!(one_err(&arg).kind, RuleErrorKind::InvalidPattern);
     let empty = base.replace("sinks: [ { call: eval, arg: 0 } ]", "sinks: []");
     assert_eq!(one_err(&empty).kind, RuleErrorKind::InvalidPattern);
-    let same = base.replace("to: receiver", "to: arg");
+    let same = base.replace("from: arg, to: receiver", "from: receiver, to: receiver");
     assert_eq!(one_err(&same).kind, RuleErrorKind::InvalidPattern);
+    // `arg` to `arg` is allowed: C out-parameters such as `strcpy(dst, src)`.
+    assert!(parse(&base.replace("to: receiver", "to: arg")).is_ok());
 }
 
 #[test]
@@ -847,4 +900,209 @@ fn allowlist_commits_are_hex_ids_in_lower_case() {
         );
         assert_eq!(one_err(&t).kind, RuleErrorKind::InvalidValue, "{bad}");
     }
+}
+
+// ---- Framework_Models (task 21.25, Req 18.11, 18.12) ----
+
+const MODEL: &str = "\
+framework: demo
+languages: [python]
+author: tester
+source: bellu-code-team
+sources:
+  - match: { attribute: \"req.data\" }
+sinks:
+  - cwe: [CWE-79]
+    match: { call: \"emit\", arg: 0 }
+sanitizers:
+  - cwe: [CWE-79]
+    match: { call: \"clean\" }
+";
+
+fn taint_rule(id: &str, cwe: &str, frameworks: &str) -> String {
+    format!(
+        "id: {id}\nlanguages: [python]\nmessage: m\nseverity: high\ncwe: [{cwe}]\nowasp: [A03:2021]\nauthor: tester\nsource: bellu-code-team\ntaint:\n  frameworks: [{frameworks}]\n  sources: [ {{ call: \"input\" }} ]\n  sinks: [ {{ call: \"eval\" }} ]\nexamples:\n  positive: ['x']\n  negative: ['y']\n"
+    )
+}
+
+fn load_user(files: &[(&str, &str)]) -> Result<RulePack, RuleErrors> {
+    let dir = TempDir::new();
+    for (rel, text) in files {
+        dir.write(rel, text);
+    }
+    RulePack::load(&LoadOptions {
+        skip_builtin: true,
+        user_dir: Some(dir.0.clone()),
+        ..LoadOptions::default()
+    })
+}
+
+#[test]
+fn framework_model_loads_and_expands_by_class() {
+    let pack = load_user(&[
+        ("frameworks/demo.yml", MODEL),
+        (
+            "a/xss.yml",
+            &taint_rule("code.python.t-xss", "CWE-79", "demo"),
+        ),
+        (
+            "a/sqli.yml",
+            &taint_rule("code.python.t-sqli", "CWE-89", "demo"),
+        ),
+    ])
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(pack.frameworks().len(), 1);
+    assert_eq!(
+        pack.framework("demo").unwrap().model.languages,
+        [Language::Python]
+    );
+    let get = |id: &str| match &pack.get(id).unwrap().rule {
+        Rule::Sast(r) => pack.expand(r),
+        _ => panic!(),
+    };
+    let sizes = |r: &SastRule| {
+        let t = r.taint.as_ref().unwrap();
+        (t.sources.len(), t.sinks.len(), t.sanitizers.len())
+    };
+    // Unscoped source for both; sink and sanitizer only for CWE-79.
+    assert_eq!(sizes(&get("code.python.t-xss")), (2, 2, 1));
+    assert_eq!(sizes(&get("code.python.t-sqli")), (2, 1, 0));
+}
+
+#[test]
+fn framework_model_detected_by_key_outside_a_frameworks_folder() {
+    let pack = load_user(&[("models/demo.yml", MODEL)]).unwrap_or_else(|e| panic!("{e}"));
+    assert!(pack.framework("demo").is_some());
+    assert!(pack.rules().is_empty());
+}
+
+#[test]
+fn invalid_framework_models_name_file_key_and_line() {
+    let cases: &[(&str, String, &str, Option<&str>)] = &[
+        (
+            "unknown key",
+            MODEL.replace("sources:", "source_list:"),
+            "unknown key",
+            Some("source_list"),
+        ),
+        (
+            "sink without a class",
+            MODEL.replace(
+                "  - cwe: [CWE-79]\n    match: { call: \"emit\", arg: 0 }",
+                "  - match: { call: \"emit\", arg: 0 }",
+            ),
+            "invalid value",
+            Some("sinks"),
+        ),
+        (
+            "no entries",
+            "framework: demo\nlanguages: [python]\nauthor: t\nsource: bellu-code-team\n".to_owned(),
+            "missing field",
+            Some("sources"),
+        ),
+        (
+            "bad matcher",
+            MODEL.replace(
+                "attribute: \"req.data\"",
+                "attribute: \"req.data\", call: \"x\"",
+            ),
+            "invalid pattern",
+            None,
+        ),
+        (
+            "no provenance",
+            MODEL.replace("source: bellu-code-team\n", ""),
+            "missing provenance",
+            Some("source"),
+        ),
+        (
+            "bad language",
+            MODEL.replace("[python]", "[cobol]"),
+            "unsupported language",
+            None,
+        ),
+        (
+            "bad name",
+            MODEL.replace("framework: demo", "framework: Demo"),
+            "invalid value",
+            Some("framework"),
+        ),
+        ("not YAML", "framework: [".to_owned(), "invalid YAML", None),
+    ];
+    for (what, text, kind, key) in cases {
+        let errs = load_user(&[("frameworks/demo.yml", text)]).unwrap_err();
+        let e = &errs.0[0];
+        assert!(e.path.ends_with("frameworks/demo.yml"), "{what}: {e}");
+        assert_eq!(e.kind.as_str(), *kind, "{what}: {e}");
+        if let Some(k) = key {
+            assert_eq!(e.key.as_deref(), Some(*k), "{what}: {e}");
+        }
+        assert!(e.line.is_some(), "{what}: {e}");
+    }
+}
+
+#[test]
+fn rules_must_name_defined_matching_frameworks() {
+    // Unknown framework.
+    let errs = load_user(&[("a.yml", &taint_rule("code.python.t", "CWE-79", "nope"))]).unwrap_err();
+    assert_eq!(errs.0[0].key.as_deref(), Some("taint.frameworks"));
+    assert!(errs.0[0].message.contains("nope"), "{}", errs.0[0]);
+    // Model has no language in common with the rule.
+    let ruby = MODEL.replace("[python]", "[ruby]");
+    let errs = load_user(&[
+        ("frameworks/demo.yml", &ruby),
+        ("a.yml", &taint_rule("code.python.t", "CWE-79", "demo")),
+    ])
+    .unwrap_err();
+    assert!(errs.0[0].message.contains("language"), "{}", errs.0[0]);
+    // Only `code.` rules read models.
+    let errs = load_user(&[
+        ("frameworks/demo.yml", MODEL),
+        ("a.yml", &taint_rule("crypto.python.t", "CWE-79", "demo")),
+    ])
+    .unwrap_err();
+    assert!(errs.0[0].message.contains("code."), "{}", errs.0[0]);
+    // Bad name or a repeated name is a schema error.
+    for bad in ["Demo", "demo, demo"] {
+        assert!(load_user(&[("a.yml", &taint_rule("code.python.t", "CWE-79", bad))]).is_err());
+    }
+}
+
+#[test]
+fn duplicate_framework_names_are_errors() {
+    let errs = load_user(&[("frameworks/a.yml", MODEL), ("frameworks/b.yml", MODEL)]).unwrap_err();
+    assert_eq!(errs.len(), 1, "{errs}");
+    assert_eq!(errs.0[0].kind, RuleErrorKind::DuplicateId);
+    assert!(errs.0[0].message.contains("a.yml"), "{}", errs.0[0]);
+}
+
+#[test]
+fn builtin_pack_has_the_seven_framework_models() {
+    let pack = RulePack::builtin().unwrap_or_else(|e| panic!("{e}"));
+    let names: Vec<&str> = pack
+        .frameworks()
+        .iter()
+        .map(|f| f.model.framework.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "aspnet", "django", "express", "fastapi", "flask", "rails", "spring"
+        ]
+    );
+}
+
+#[test]
+fn conditions_parse_and_round_trip() {
+    let text = PATTERN.replace(
+        "examples:",
+        "conditions:\n  - metavariable_regex: { var: \"$ARG\", regex: \"^a\" }\n  - metavariable: { var: \"$ARG\", op: \">=\", value: 1.5 }\nexamples:",
+    );
+    let rule = parse_yaml_rule(&text, Path::new("c.yml"), CheckOptions::default())
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    let Rule::Sast(r) = &rule else { panic!() };
+    assert_eq!(r.conditions.len(), 2);
+    let canon = rule.to_canonical_yaml().unwrap();
+    let again = parse_yaml_rule(&canon, Path::new("c.yml"), CheckOptions::default()).unwrap();
+    assert_eq!(again, rule);
 }

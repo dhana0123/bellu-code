@@ -116,7 +116,11 @@ impl SourceRules {
             };
             let check = check_for(&rule.id).map_err(err)?;
             let pattern = PatternRule::compile(p)
-                .and_then(|r| r.with_conditions(p, check.conds.clone()))
+                .and_then(|r| {
+                    let mut conds = MetaCond::from_rule_all(rule);
+                    conds.extend(check.conds.iter().cloned());
+                    r.with_conditions(p, conds)
+                })
                 .map_err(|e| {
                     PrepareError::new(format!(
                         "rule `{}` ({}): {e}",
@@ -349,8 +353,9 @@ fn emit(
     if rule.check.inventory {
         let algo = inventory_algorithm(&hit.call).map_or("public-key", |a| a.name);
         let size = key_size_in(&hit.call);
+        let guidance = bellu_scan_finding::cnsa2_guidance(algo).unwrap_or("It is not in CNSA 2.0");
         description = format!(
-            "{algo} is used here. It is a public-key algorithm that a quantum computer can break. Listed for cryptographic inventory."
+            "{algo} is used here. It is a public-key algorithm that a quantum computer can break. Listed for cryptographic inventory. {guidance}."
         );
         evidence = match size {
             Some(n) => format!("{algo}, {n} bits: {evidence}"),
@@ -394,6 +399,7 @@ fn emit(
                 .unwrap_or_default(),
             trace: Vec::new(),
             context: None,
+            fix: None,
         }),
     };
     if let Ok(f) = Finding::new(finding) {

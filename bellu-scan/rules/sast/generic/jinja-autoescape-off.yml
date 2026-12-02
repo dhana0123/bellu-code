@@ -1,0 +1,23 @@
+id: code.generic.jinja-autoescape-off
+title: "Jinja autoescape turned off"
+languages: [generic]
+message: "A Jinja or Django template block turns automatic escaping off, so every variable in it is printed raw"
+severity: medium
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss, template]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Keep autoescape on and mark only trusted, sanitized fragments as safe."
+files: ["*.j2", "*.jinja", "*.jinja2", "**/templates/**/*.html"]
+generic:
+  regex: "\\{%-?\\s*autoescape\\s+(false|off)\\b"
+examples:
+  positive:
+    - "{% autoescape false %}\n"
+    - "{%- autoescape off -%}\n"
+    - "<div>{% autoescape false %}{{ body }}{% endautoescape %}</div>\n"
+  negative:
+    - "{% autoescape true %}\n"
+    - "{% autoescape on %}\n"
+    - "{# autoescape false is unsafe #}\n"

@@ -12,7 +12,7 @@
           "recall": 1.0,
           "true_found": 3
         },
-        "seconds": 3.615,
+        "seconds": 4.632,
         "unlabelled": []
       },
       "engine": "secrets",
@@ -21,11 +21,23 @@
       ],
       "references": [
         {
-          "reason": "not installed",
-          "status": "not_run",
+          "found_only_by_ours": [],
+          "found_only_by_reference": [],
+          "reference_unlabelled": [],
+          "score": {
+            "found": 3,
+            "labels": 3,
+            "matched": 3,
+            "precision": 1.0,
+            "recall": 1.0,
+            "true_found": 3
+          },
+          "seconds": 0.082,
+          "status": "ran",
           "tool": "gitleaks"
         }
       ],
+      "single_tool_findings": [],
       "status": "ran"
     },
     {
@@ -39,7 +51,7 @@
           "recall": 1.0,
           "true_found": 7
         },
-        "seconds": 2.869,
+        "seconds": 3.472,
         "unlabelled": []
       },
       "engine": "sbom",
@@ -48,34 +60,86 @@
       ],
       "references": [
         {
-          "reason": "not installed",
-          "status": "not_run",
+          "found_only_by_ours": [],
+          "found_only_by_reference": [],
+          "reference_unlabelled": [
+            "bench-app@0.1.0",
+            "bench-app@1.0.0"
+          ],
+          "score": {
+            "found": 9,
+            "labels": 7,
+            "matched": 7,
+            "precision": 0.7778,
+            "recall": 1.0,
+            "true_found": 7
+          },
+          "seconds": 1.377,
+          "status": "ran",
           "tool": "syft"
         }
       ],
+      "single_tool_findings": [],
       "status": "ran"
     },
     {
+      "bellu_scan": {
+        "missed": [],
+        "score": {
+          "found": 7,
+          "labels": 7,
+          "matched": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "true_found": 7
+        },
+        "seconds": 7.013,
+        "unlabelled": []
+      },
       "engine": "vuln",
-      "status": "no_corpus"
+      "projects": [
+        "basic",
+        "patched"
+      ],
+      "references": [
+        {
+          "reason": "patched: exit code 1: [0001] ERROR \u001b[31mfailed to load vulnerability db: database does not exist\u001b[0m",
+          "status": "not_run",
+          "tool": "grype"
+        },
+        {
+          "found_only_by_ours": [],
+          "found_only_by_reference": [],
+          "reference_unlabelled": [],
+          "score": {
+            "found": 7,
+            "labels": 7,
+            "matched": 7,
+            "precision": 1.0,
+            "recall": 1.0,
+            "true_found": 7
+          },
+          "seconds": 0.189,
+          "status": "ran",
+          "tool": "osv-scanner"
+        }
+      ],
+      "single_tool_findings": [],
+      "status": "ran"
     },
     {
       "bellu_scan": {
-        "missed": [
-          "s3-public-acl basic/main.tf:3"
-        ],
+        "missed": [],
         "score": {
-          "found": 11,
-          "labels": 13,
-          "matched": 12,
-          "precision": 0.9091,
-          "recall": 0.9231,
-          "true_found": 10
+          "found": 12,
+          "labels": 14,
+          "matched": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "true_found": 12
         },
-        "seconds": 5.283,
-        "unlabelled": [
-          "basic/pod.yaml:3"
-        ]
+        "seconds": 4.627,
+        "unlabelled": []
       },
       "engine": "iac",
       "projects": [
@@ -83,11 +147,29 @@
       ],
       "references": [
         {
-          "reason": "not installed",
-          "status": "not_run",
+          "found_only_by_ours": [
+            "add-remote-url basic/Dockerfile:3",
+            "curl-pipe-shell basic/Dockerfile:4",
+            "privileged basic/pod.yaml:11"
+          ],
+          "found_only_by_reference": [],
+          "reference_unlabelled": [
+            "basic/main.tf:6"
+          ],
+          "score": {
+            "found": 11,
+            "labels": 14,
+            "matched": 11,
+            "precision": 0.9091,
+            "recall": 0.7857,
+            "true_found": 10
+          },
+          "seconds": 1.855,
+          "status": "ran",
           "tool": "trivy"
         }
       ],
+      "single_tool_findings": [],
       "status": "ran"
     },
     {
@@ -101,7 +183,7 @@
           "recall": 1.0,
           "true_found": 3
         },
-        "seconds": 2.791,
+        "seconds": 4.718,
         "unlabelled": []
       },
       "engine": "code",
@@ -115,6 +197,7 @@
           "tool": "semgrep"
         }
       ],
+      "single_tool_findings": [],
       "status": "ran"
     },
     {
@@ -128,7 +211,7 @@
           "recall": 1.0,
           "true_found": 2
         },
-        "seconds": 2.96,
+        "seconds": 3.473,
         "unlabelled": []
       },
       "engine": "crypto",
@@ -142,6 +225,7 @@
           "tool": "semgrep"
         }
       ],
+      "single_tool_findings": [],
       "status": "ran"
     },
     {
@@ -155,7 +239,7 @@
           "recall": 1.0,
           "true_found": 3
         },
-        "seconds": 2.666,
+        "seconds": 3.607,
         "unlabelled": []
       },
       "engine": "ai",
@@ -168,34 +252,824 @@
           "status": "no_reference_tool"
         }
       ],
+      "single_tool_findings": [],
       "status": "ran"
     }
   ],
+  "sbom_comparison": {
+    "repos_requested": 12,
+    "status": "ran",
+    "tools": [
+      {
+        "failures": [
+          "semgrep: exit code -1: "
+        ],
+        "mean_agreement_percent": 76.636,
+        "mean_agreement_percent_normalized": 76.655,
+        "meets_minimum_10_repos": true,
+        "repos": [
+          {
+            "agreement_percent": 94.8,
+            "agreement_percent_normalized": 94.8,
+            "bellu_scan_packages": 430,
+            "bellu_scan_seconds": 4.457,
+            "common": 423,
+            "only_bellu_scan": [
+              "anchore/go-make@v0.9.6",
+              "anchore/workflows@v0.8.0",
+              "github.com/docker/distribution@v2.8.3+incompatible",
+              "github.com/google/martian@v2.1.0+incompatible",
+              "github.com/gorilla/mux@v1.8.1",
+              "github/codeql-action@v4.39.4",
+              "left-pad@1.3.0"
+            ],
+            "only_reference": [
+              "$/.github/actions/bootstrap@UNKNOWN",
+              "actions/cache/restore@v6.1.0",
+              "actions/cache/save@v6.1.0",
+              "anchore/go-make/.github/actions/setup@v0.9.6",
+              "anchore/workflows/.github/workflows/check-gate.yaml@v0.8.0",
+              "anchore/workflows/.github/workflows/check-version-available.yaml@v0.8.0",
+              "anchore/workflows/.github/workflows/codeql.yaml@v0.8.0",
+              "anchore/workflows/.github/workflows/release-install-script.yaml@v0.8.0",
+              "busybox@1.31.1",
+              "example.com/httpclient@UNKNOWN",
+              "example.com/httpserver@UNKNOWN",
+              "example.com/xnet-html@UNKNOWN",
+              "example.com/xnet-http2server@UNKNOWN",
+              "github.com/anchore/grype@UNKNOWN",
+              "github.com/anchore/grype/.make@UNKNOWN",
+              "github/codeql-action/upload-sarif@v4.39.4"
+            ],
+            "reference_packages": 439,
+            "reference_seconds": 32.635,
+            "repo": "grype"
+          },
+          {
+            "agreement_percent": 48.9,
+            "agreement_percent_normalized": 48.9,
+            "bellu_scan_packages": 1125,
+            "bellu_scan_seconds": 13.297,
+            "common": 850,
+            "only_bellu_scan": [
+              "@bcoe/v8-coverage@0.2.3",
+              "DotNetNuke.Core@9.9.1",
+              "ILRepack.FullAuto@1.6.0",
+              "JSONStream@^1.3.5",
+              "Microsoft.AspNetCore.Mvc.Razor@2.2.0",
+              "Microsoft.ChakraCore@1.11.24",
+              "Microsoft.NET.Test.Sdk@17.8.0",
+              "Microsoft.Web.LibraryManager.Build@2.1.175",
+              "Nuget.CommandLine@6.3.1",
+              "PINRemoteImage@3.0.3",
+              "StyleCop.Analyzers@1.1.118",
+              "StyleCop.Analyzers@1.2.0-beta.435",
+              "System.Diagnostics.DiagnosticSource@6.0.0",
+              "System.Runtime.CompilerServices.Unsafe@6.0.0",
+              "Umbraco.Cms@11.3.0",
+              "abbrev@~1.1.1",
+              "aeternity/enacl@2f50ba6289f2f2d9fef05d22a396c0bab4f64149",
+              "anchore/go-make@v0.9.6",
+              "anchore/workflows@v0.8.0",
+              "ansicolors@~0.3.2",
+              "ansistyles@~0.1.3",
+              "aproba@^2.0.0",
+              "archy@~1.0.0",
+              "astroid@2.5.2",
+              "async@^3.2.3"
+            ],
+            "only_reference": [
+              "./.github/actions/bootstrap@UNKNOWN",
+              "@4lolo/resize-observer-polyfill@1.5.2",
+              "@algolia/autocomplete-preset-algolia@1.17.9",
+              "@std/bytes@1.0.2",
+              "@std/encoding@1.0.5",
+              "Akismet Anti-spam: Spam Protection@5.3",
+              "All-in-One WP Migration@7.78",
+              "Ghostty@1.3.1",
+              "LPeg@1.0.2-1",
+              "MyApp@1.0.0",
+              "PINCache/Arc-exception-safe@3.0.3",
+              "PINCache/Core@3.0.3",
+              "PINRemoteImage/Core@3.0.3",
+              "PINRemoteImage/PINCache@3.0.3",
+              "PINRemoteImage/iOS@3.0.3",
+              "ShellCheck@0.8.0",
+              "Slack@4.50.128",
+              "TestLibrary@1.0.0",
+              "Texture/AssetsLibrary@3.1.0",
+              "Texture/Core@3.1.0",
+              "Texture/MapKit@3.1.0",
+              "Texture/PINRemoteImage@3.1.0",
+              "Texture/Photos@3.1.0",
+              "Texture/Video@3.1.0",
+              "TextureSwiftSupport/Components@3.13.0"
+            ],
+            "reference_packages": 1464,
+            "reference_seconds": 17.448,
+            "repo": "syft"
+          },
+          {
+            "agreement_percent": 84.5,
+            "agreement_percent_normalized": 84.5,
+            "bellu_scan_packages": 578,
+            "bellu_scan_seconds": 5.277,
+            "common": 547,
+            "only_bellu_scan": [
+              "Microsoft.CodeDom.Providers.DotNetCompilerPlatform@1.0.0",
+              "Microsoft.Net.Compilers@1.0.0",
+              "Newtonsoft.Json@12.0.1",
+              "babel@^6.23.0",
+              "codecov/codecov-action@v7.1.1",
+              "com.fasterxml.jackson.core:jackson-core@2.14.0",
+              "ffi@1.17.4",
+              "github.com/Microsoft/hcsshim@v0.15.0-rc.4",
+              "github.com/apple/swift-nio-http2@1.19.1",
+              "github.com/containerd/cgroups/v3@v3.1.3",
+              "github.com/moby/sys/sequential@v0.7.0",
+              "github.com/pytorch/executorch@0.6.0",
+              "github.com/shoenig/test@v0.6.4",
+              "github/codeql-action@v4.38.2",
+              "golangci/golangci-lint-action@v9.3.0",
+              "google-protobuf@4.36.2",
+              "google/osv-scanner-action@main",
+              "google/osv-scanner-action@nightly",
+              "human-signals@^5.0.0",
+              "junit:junit@4.12",
+              "ms@^2.1.3",
+              "org.apache.commons:commons-compress@1.21",
+              "org.apache.hadoop:hadoop-client@3.4.0",
+              "org.apache.logging.log4j:log4j-web@2.14.1",
+              "org.apache.maven.wagon:wagon-http@3.0.0"
+            ],
+            "only_reference": [
+              "./actions/internal/format-action@UNKNOWN",
+              "./actions/internal/lint-action@UNKNOWN",
+              "./actions/internal/test-action@UNKNOWN",
+              "@chat-template/auth@UNKNOWN",
+              "aws-java-sdk-core@1.11.327",
+              "aws-java-sdk-kms@1.11.327",
+              "aws-java-sdk-s3@1.11.327",
+              "commons-codec@1.10",
+              "commons-compress@1.21",
+              "commons-lang3@3.12.0",
+              "commons-logging@1.1.3",
+              "example.com/test@UNKNOWN",
+              "excluded@1.0.0",
+              "executorch@0.6.0",
+              "ffi@1.17.4-x86_64-linux-gnu",
+              "fuzzyset@0.2.4",
+              "fzf@0.29.0-1ubuntu0.1",
+              "github.com/google/osv-scanner/v2@UNKNOWN",
+              "github.com/ossf-tests/osv-e2e@UNKNOWN",
+              "github/codeql-action/analyze@v4.38.2",
+              "github/codeql-action/autobuild@v4.38.2",
+              "github/codeql-action/init@v4.38.2",
+              "github/codeql-action/upload-sarif@v4.38.2",
+              "glob-project@1.0.0",
+              "google-protobuf@4.36.2-x86_64-linux-gnu"
+            ],
+            "reference_packages": 616,
+            "reference_seconds": 48.96,
+            "repo": "osv-scanner"
+          },
+          {
+            "agreement_percent": 45.2,
+            "agreement_percent_normalized": 45.2,
+            "bellu_scan_packages": 447,
+            "bellu_scan_seconds": 5.13,
+            "common": 295,
+            "only_bellu_scan": [
+              "@fake-registry/a@2.3.4",
+              "@fake-registry/a@^1.2.3",
+              "@fake-registry/a@^2.3.4",
+              "@fake-registry/b@2.0.0",
+              "@fake-registry/b@^1.0.1",
+              "@fake-registry/c@1.1.1",
+              "@fake-registry/d@2.2.2",
+              "@isaacs/cliui@^8.0.2",
+              "@scoped/pkg.name@1.0.0",
+              "@workspace/ugh@*",
+              "a@4.0.0",
+              "acorn@^2.1.0",
+              "adding@^1.0.0",
+              "ajv@5.5.2",
+              "babel-core@^5.6.15",
+              "babelify@^5.0.4",
+              "babelify@^6.1.2",
+              "bar@^1.0.0",
+              "beautifulsoup4@",
+              "beautifulsoup4@4.12.3",
+              "black@22.3.0",
+              "browserify@^10.2.4",
+              "browserify@^9.0.3",
+              "browserify-derequire@^0.9.4",
+              "ch.qos.reload4j:reload4j@"
+            ],
+            "only_reference": [
+              "@babel/highlight@7.0.0",
+              "@parcel/watcher@2.5.1",
+              "HelloWorldApp@1.0.0",
+              "HelloWorldApp@1.0.0.0",
+              "abc@1.0.1",
+              "abc@1.2.3",
+              "apache@28",
+              "apacheds-kerberos-codec@2.0.0-M15",
+              "basic@1",
+              "bcpkix-jdk15on@1.70",
+              "binary_with_module_replacement@UNKNOWN",
+              "binary_with_modules@UNKNOWN",
+              "commons-beanutils@1.9.4",
+              "commons-beanutils@20020520",
+              "commons-collections@3.2.2",
+              "commons-httpclient@3.0",
+              "dario.cat/mergo@v1.0.1",
+              "dave@4.0.0",
+              "ddd@1.2.3",
+              "def@UNKNOWN",
+              "diff-match-patch@1.1",
+              "dplyr@1.1.4",
+              "e@1.0.0",
+              "example-lib@UNKNOWN",
+              "example_app@UNKNOWN"
+            ],
+            "reference_packages": 500,
+            "reference_seconds": 15.894,
+            "repo": "osv-scalibr"
+          },
+          {
+            "agreement_percent": 64.0,
+            "agreement_percent_normalized": 64.0,
+            "bellu_scan_packages": 1215,
+            "bellu_scan_seconds": 11.322,
+            "common": 915,
+            "only_bellu_scan": [
+              "@babel/cli@^7.14.5",
+              "@babel/core@^7.14.6",
+              "@types/bun@1.2.13",
+              "@types/bun@1.2.14",
+              "@types/node@22.15.18",
+              "@types/node@22.15.21",
+              "Apache Tomcat@9.0.65",
+              "Libuv@1.9.1",
+              "Microsoft.AspNet.WebApi@5.2.2",
+              "Microsoft.NETCore.App@1.1.2",
+              "Microsoft.NETCore.Platforms@1.1.0",
+              "NETStandard.Library@1.6.0",
+              "Newtonsoft.Json@6.0.4",
+              "Newtonsoft.Json@9.0.1",
+              "Spring Framework@2.5.6.SEC03",
+              "System.Collections.Immutable@1.3.0",
+              "System.Net.Http@4.1.0",
+              "_libgcc_mutex@",
+              "ansi-colors@3.2.3",
+              "appdirs@1.4.3",
+              "aspy.yaml@1.2.0",
+              "attrs@19.1.0",
+              "autoflake@1.2",
+              "black@18.6b4",
+              "bun-types@1.2.13"
+            ],
+            "only_reference": [
+              "  example-nested   @   3.3.3  ",
+              " root-pom-with-spaces @ 1.0.0",
+              "./.github/actions/setup-go@UNKNOWN",
+              "./.github/actions/trivy-triage@UNKNOWN",
+              "./.github/workflows/reusable-release.yaml@UNKNOWN",
+              "@types/uuid@9.0.7",
+              "ExampleApp1@1.0.0",
+              "Nimble@9.2.1",
+              "Quick@7.0.0",
+              "ReactiveSwift@7.1.1",
+              "aggregation@1.0.0",
+              "app@0.1.0",
+              "async@1.25.0",
+              "async@UNKNOWN",
+              "babel@2.16.0",
+              "backrefs@6.2",
+              "base@4.0.0",
+              "c@0.0.0-use.local",
+              "certifi@2024.8.30",
+              "child@1.0.0",
+              "child@1.0.0-SNAPSHOT",
+              "child@1.2.3",
+              "child@2.0.0",
+              "child@3.0.0",
+              "child@UNKNOWN"
+            ],
+            "reference_packages": 1130,
+            "reference_seconds": 97.256,
+            "repo": "trivy"
+          },
+          {
+            "agreement_percent": 98.6,
+            "agreement_percent_normalized": 98.6,
+            "bellu_scan_packages": 213,
+            "bellu_scan_seconds": 8.678,
+            "common": 213,
+            "only_bellu_scan": [],
+            "only_reference": [
+              "$/.github/workflows/integration-tests.yaml@UNKNOWN",
+              "$/.github/workflows/reusable-release.yaml@UNKNOWN",
+              "github.com/aquasecurity/trivy-checks@UNKNOWN"
+            ],
+            "reference_packages": 216,
+            "reference_seconds": 18.901,
+            "repo": "trivy-checks"
+          },
+          {
+            "agreement_percent": 98.9,
+            "agreement_percent_normalized": 98.9,
+            "bellu_scan_packages": 87,
+            "bellu_scan_seconds": 7.429,
+            "common": 87,
+            "only_bellu_scan": [],
+            "only_reference": [
+              "github.com/zricethezav/gitleaks/v8@UNKNOWN"
+            ],
+            "reference_packages": 88,
+            "reference_seconds": 5.719,
+            "repo": "gitleaks"
+          },
+          {
+            "agreement_percent": 96.2,
+            "agreement_percent_normalized": 96.2,
+            "bellu_scan_packages": 389,
+            "bellu_scan_seconds": 9.433,
+            "common": 384,
+            "only_bellu_scan": [
+              "actions/cache@v6",
+              "github.com/lestrrat-go/dsig-secp256k1@v1.0.0",
+              "github.com/mdelapenya/tlscert@v0.2.0",
+              "github/codeql-action@v4",
+              "go.mongodb.org/mongo-driver/v2@v2.3.0"
+            ],
+            "only_reference": [
+              "./@UNKNOWN",
+              "actions/cache/restore@v6",
+              "actions/cache/save@v6",
+              "github.com/trufflesecurity/trufflehog/v3@UNKNOWN",
+              "github.com/trufflesecurity/waas-client-library-go@v1.0.9",
+              "github/codeql-action/analyze@v4",
+              "github/codeql-action/init@v4",
+              "helloworld@0.2",
+              "kktest@0:0.0.0-1.fc38",
+              "sample1@1.0.0.0"
+            ],
+            "reference_packages": 394,
+            "reference_seconds": 62.538,
+            "repo": "trufflehog"
+          },
+          {
+            "agreement_percent": 41.7,
+            "agreement_percent_normalized": 41.9,
+            "bellu_scan_packages": 517,
+            "bellu_scan_seconds": 15.402,
+            "common": 220,
+            "only_bellu_scan": [
+              "AWSSDK.S3@3.7.101.28",
+              "DSInternals.Common@4.7.0",
+              "EnumStringValues@4.0.0",
+              "Newtonsoft.Json@13.0.1",
+              "SendGrid@9.28.1",
+              "TinyMCE@6.3.0",
+              "actions/checkout@master",
+              "actions/setup-node@v1",
+              "aiodns@<4.0.0,>=3.0.0",
+              "aiohttp@<3.15.0,>=3.8.0",
+              "aiomultiprocess@<0.10.0,>=0.9.0",
+              "aioresponses@0.7.9",
+              "anchore/sbom-action@v0.11.0",
+              "app.terraform.io/panw-bridgecrew/s3-bucket1/aws@0.0.2",
+              "argcomplete@<4.0.0,>=3.0.0",
+              "bandit@1.8.6",
+              "bitbucket.org/hashicorp/terraform-consul-aws@",
+              "boolean.py@5.0",
+              "boto3-stubs-lite@1.43.74",
+              "botocore-stubs@1.43.14",
+              "bridgecrewio/gha-reusable-workflows@main",
+              "cachetools@>=5.2.0,<6.0.0",
+              "cfgv@3.4.0",
+              "charset-normalizer@<4.0.0,>=3.1.0",
+              "ckv-tests/terraform-aws-s3-bucket-private@"
+            ],
+            "only_reference": [
+              "./.github/workflows/security-shared.yml@UNKNOWN",
+              "anchore/sbom-action/download-syft@v0.11.0",
+              "boolean-py@5.0",
+              "bridgecrewio/gha-reusable-workflows/.github/workflows/mypy.yaml@main",
+              "bridgecrewio/gha-reusable-workflows/.github/workflows/pre-commit.yaml@main",
+              "bridgecrewio/gha-reusable-workflows/.github/workflows/publish-image.yaml@main",
+              "github/codeql-action/analyze@v2",
+              "github/codeql-action/autobuild@v2",
+              "github/codeql-action/init@v2",
+              "gitpython@3.1.41",
+              "slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v1.1.0"
+            ],
+            "reference_packages": 231,
+            "reference_seconds": 10.996,
+            "repo": "checkov"
+          },
+          {
+            "agreement_percent": 87.1,
+            "agreement_percent_normalized": 87.1,
+            "bellu_scan_packages": 498,
+            "bellu_scan_seconds": 16.555,
+            "common": 447,
+            "only_bellu_scan": [
+              "boto3@",
+              "express@^4.22.1",
+              "github.com/bytecodealliance/wasmtime-go/v39@v39.0.1",
+              "github.com/fortytw2/leaktest@v1.3.0",
+              "github.com/go-task/slim-sprig/v3@v3.0.0",
+              "github/codeql-action@4c3e5362829f0b0bb62ff5f6c938d7f95574c306",
+              "jinja2@>=2.10.1",
+              "registry.terraform.io/aliyun/alicloud@1.160.0",
+              "registry.terraform.io/cloudposse/efs/aws@0.31.1",
+              "registry.terraform.io/cloudposse/elasticache-redis/aws@0.40.1",
+              "registry.terraform.io/cloudposse/mq-broker/aws@0.14.0",
+              "registry.terraform.io/cloudposse/msk-apache-kafka-cluster/aws@0.7.2",
+              "registry.terraform.io/hashicorp/aws@3.52.0",
+              "registry.terraform.io/hashicorp/aws@4.2.0",
+              "registry.terraform.io/hashicorp/aws@<= 3.49.0",
+              "registry.terraform.io/hashicorp/aws@<= 3.52.0",
+              "registry.terraform.io/hashicorp/aws@~> 3.0",
+              "registry.terraform.io/hashicorp/aws@~> 3.55.0",
+              "registry.terraform.io/hashicorp/aws@~> 4.0",
+              "registry.terraform.io/hashicorp/aws@~> 5.0",
+              "registry.terraform.io/petoju/mysql@~> 3.0",
+              "registry.terraform.io/rodrigodelmonte/kinesis-stream/aws@v2.0.3",
+              "registry.terraform.io/terraform-aws-modules/acm/aws@~> v2.0",
+              "registry.terraform.io/terraform-aws-modules/alb/aws@~> 6.0",
+              "registry.terraform.io/terraform-aws-modules/autoscaling/aws@1.0.4"
+            ],
+            "only_reference": [
+              "./.kics-github-action@UNKNOWN",
+              "ST4@4.3",
+              "ST4@4.3.4",
+              "antlr-runtime@3.5.2",
+              "antlr-runtime@3.5.3",
+              "antlr4@4.13.1",
+              "antlr4@4.9.2",
+              "antlr4-runtime@4.13.1",
+              "antlr4-runtime@4.9.2",
+              "github.com/Checkmarx/e2e-report@UNKNOWN",
+              "github.com/Checkmarx/kics/v2@UNKNOWN",
+              "github/codeql-action/upload-sarif@4c3e5362829f0b0bb62ff5f6c938d7f95574c306",
+              "javax.json@1.0.4",
+              "org.abego.treelayout.core@1.0.3",
+              "server-mock@1.0.0"
+            ],
+            "reference_packages": 462,
+            "reference_seconds": 44.946,
+            "repo": "kics"
+          },
+          {
+            "agreement_percent": 83.1,
+            "agreement_percent_normalized": 83.1,
+            "bellu_scan_packages": 1689,
+            "bellu_scan_seconds": 14.254,
+            "common": 1577,
+            "only_bellu_scan": [
+              "@0/engine@workspace:*",
+              "@0/enterprise@workspace:*",
+              "@astrojs/markdown-remark@^7.3.10",
+              "@astrojs/starlight@^0.43.2",
+              "@base-ui/react@^1.9.0",
+              "@dnd-kit/core@^6.3.1",
+              "@dnd-kit/sortable@^10.0.0",
+              "@dnd-kit/utilities@^3.2.2",
+              "@fontsource-variable/geist-mono@^5.3.0",
+              "@fontsource-variable/inter@^5.3.0",
+              "@modelcontextprotocol/sdk@^1.32.2",
+              "@paper-design/shaders-react@^0.0.82",
+              "@tailwindcss/vite@^4.3.5",
+              "@tanstack/react-query@^5.108.4",
+              "@types/express@^5.0.0",
+              "@types/node@^22.0.0",
+              "@types/node@^25.5.0",
+              "@types/pdfkit@^0.17.7",
+              "@types/react@^19.3.3",
+              "@types/react-dom@^19.3.0",
+              "@vitejs/plugin-react@^6.3.0",
+              "angr@>=9.2",
+              "anthropic@>=0.69",
+              "bullmq@^5.8.0",
+              "capa@"
+            ],
+            "only_reference": [
+              "./.github/actions/setup-ci@UNKNOWN",
+              "0verse@0.0.1",
+              "angr@9.2.213",
+              "angr@9.2.223",
+              "angr-data@0.1.0.post1",
+              "annotated-types@0.7.0",
+              "anthropic@0.116.0",
+              "antlr4-python3-runtime@4.13.2",
+              "anyio@4.14.2",
+              "api@1.0.0",
+              "app@1.0",
+              "app@1.0.0",
+              "archinfo@9.2.213",
+              "archinfo@9.2.223",
+              "arpy@1.1.1",
+              "arrow@1.4.0",
+              "asciimatics@1.15.0",
+              "ast-serialize@0.6.0",
+              "attrs@26.1.0",
+              "bcrypt@5.0.0",
+              "bench/guestbook@UNKNOWN",
+              "bitarray@3.9.0",
+              "bitstring@4.4.0",
+              "cachetools@7.1.4",
+              "capa@0.1"
+            ],
+            "reference_packages": 1786,
+            "reference_seconds": 7.436,
+            "repo": "0security"
+          }
+        ],
+        "repos_compared": 11,
+        "status": "ran",
+        "tool": "syft"
+      },
+      {
+        "failures": [
+          "syft: exit code 1: To avoid this, populate the local Maven cache before scanning (e.g. run `mvn dependency:resolve`, or `mvn install` for a multi-module project, and cache ~/.m2 in CI).",
+          "osv-scanner: exit code 1: To avoid this, populate the local Maven cache before scanning (e.g. run `mvn dependency:resolve`, or `mvn install` for a multi-module project, and cache ~/.m2 in CI).",
+          "osv-scalibr: exit code -1: ",
+          "trivy: exit code 1: To avoid this, populate the local Maven cache before scanning (e.g. run `mvn dependency:resolve`, or `mvn install` for a multi-module project, and cache ~/.m2 in CI).",
+          "semgrep: exit code 1: To avoid this, populate the local Maven cache before scanning (e.g. run `mvn dependency:resolve`, or `mvn install` for a multi-module project, and cache ~/.m2 in CI).",
+          "0security: exit code 1: To avoid this, populate the local Maven cache before scanning (e.g. run `mvn dependency:resolve`, or `mvn install` for a multi-module project, and cache ~/.m2 in CI)."
+        ],
+        "mean_agreement_percent": 75.633,
+        "mean_agreement_percent_normalized": 75.633,
+        "meets_minimum_10_repos": false,
+        "repos": [
+          {
+            "agreement_percent": 83.5,
+            "agreement_percent_normalized": 83.5,
+            "bellu_scan_packages": 430,
+            "bellu_scan_seconds": 4.457,
+            "common": 359,
+            "only_bellu_scan": [
+              "actions/cache@v6.1.0",
+              "actions/checkout@v7.0.1",
+              "actions/download-artifact@v8.0.2",
+              "actions/setup-python@v7.1.0",
+              "actions/upload-artifact@v7.0.2",
+              "anchore/go-make@v0.9.6",
+              "anchore/sbom-action@v0.24.3",
+              "anchore/workflows@v0.8.0",
+              "cloud.google.com/go/logging@v1.19.0",
+              "cloud.google.com/go/longrunning@v1.2.0",
+              "cloud.google.com/go/trace@v1.16.0",
+              "docker/login-action@v4.8.0",
+              "github.com/AdaLogics/go-fuzz-headers@v0.0.0-20240806141605-e8a1dd7889d6",
+              "github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/cloudmock@v0.57.0",
+              "github.com/anmitsu/go-shlex@v0.0.0-20200514113438-38f4b401e2be",
+              "github.com/armon/go-socks5@v0.0.0-20160902184237-e75332964ef5",
+              "github.com/atotto/clipboard@v0.1.4",
+              "github.com/bradleyjkemp/cupaloy/v2@v2.8.0",
+              "github.com/davecgh/go-spew@v1.1.2-0.20180830191138-d8f796af33cc",
+              "github.com/djherbis/times@v1.6.0",
+              "github.com/dlclark/regexp2@v1.11.0",
+              "github.com/docker/distribution@v2.8.3+incompatible",
+              "github.com/elazarl/goproxy@v1.7.2",
+              "github.com/elliotwutingfeng/asciiset@v0.0.0-20260129054604-cfde2086bc57",
+              "github.com/envoyproxy/go-control-plane@v0.14.0"
+            ],
+            "only_reference": [],
+            "reference_packages": 359,
+            "reference_seconds": 4.778,
+            "repo": "grype"
+          },
+          {
+            "agreement_percent": 80.3,
+            "agreement_percent_normalized": 80.3,
+            "bellu_scan_packages": 213,
+            "bellu_scan_seconds": 8.678,
+            "common": 171,
+            "only_bellu_scan": [
+              "actions/checkout@v7.0.1",
+              "actions/setup-go@v7.0.0",
+              "docker/login-action@v4.8.0",
+              "github.com/AdaLogics/go-fuzz-headers@v0.0.0-20240806141605-e8a1dd7889d6",
+              "github.com/anmitsu/go-shlex@v0.0.0-20200514113438-38f4b401e2be",
+              "github.com/arbovm/levenshtein@v0.0.0-20160628152529-48b4e1c0c4d0",
+              "github.com/armon/go-socks5@v0.0.0-20160902184237-e75332964ef5",
+              "github.com/chzyer/logex@v1.2.1",
+              "github.com/chzyer/test@v1.0.0",
+              "github.com/creack/pty@v1.1.24",
+              "github.com/dgryski/go-farm@v0.0.0-20240924180020-3414d57e47da",
+              "github.com/dgryski/trifles@v0.0.0-20230903005119-f50d829f2e54",
+              "github.com/elazarl/goproxy@v1.7.2",
+              "github.com/fortytw2/leaktest@v1.3.0",
+              "github.com/foxcpp/go-mockdns@v1.2.0",
+              "github.com/frankban/quicktest@v1.14.6",
+              "github.com/gliderlabs/ssh@v0.3.8",
+              "github.com/go-git/go-git-fixtures/v4@v4.3.2-0.20231010084843-55a94097c399",
+              "github.com/go-quicktest/qt@v1.102.0",
+              "github.com/golang/protobuf@v1.5.4",
+              "github.com/gookit/assert@v0.1.1",
+              "github.com/hinshun/vt10x@v0.0.0-20220301184237-5011da428d02",
+              "github.com/huandu/go-assert@v1.1.6",
+              "github.com/kr/pretty@v0.3.1",
+              "github.com/kr/text@v0.2.0"
+            ],
+            "only_reference": [],
+            "reference_packages": 171,
+            "reference_seconds": 5.898,
+            "repo": "trivy-checks"
+          },
+          {
+            "agreement_percent": 82.8,
+            "agreement_percent_normalized": 82.8,
+            "bellu_scan_packages": 87,
+            "bellu_scan_seconds": 7.429,
+            "common": 72,
+            "only_bellu_scan": [
+              "actions/checkout@v7.0.1",
+              "actions/setup-go@v7.0.0",
+              "docker/build-push-action@v7.4.0",
+              "docker/login-action@v4.6.0",
+              "docker/metadata-action@v6.2.0",
+              "docker/setup-buildx-action@v4.4.1",
+              "docker/setup-qemu-action@v4.4.0",
+              "github.com/frankban/quicktest@v1.14.6",
+              "github.com/kr/pretty@v0.3.1",
+              "github.com/kr/text@v0.2.0",
+              "github.com/rogpeppe/go-internal@v1.9.0",
+              "github.com/stretchr/objx@v0.5.2",
+              "github.com/xyproto/randomstring@v1.0.5",
+              "gitleaks/gitleaks-action@v3",
+              "gopkg.in/check.v1@v1.0.0-20190902080502-41f04d3bba15"
+            ],
+            "only_reference": [],
+            "reference_packages": 72,
+            "reference_seconds": 3.229,
+            "repo": "gitleaks"
+          },
+          {
+            "agreement_percent": 79.9,
+            "agreement_percent_normalized": 79.9,
+            "bellu_scan_packages": 389,
+            "bellu_scan_seconds": 9.433,
+            "common": 311,
+            "only_bellu_scan": [
+              "actions/cache@v6",
+              "actions/checkout@v7",
+              "actions/github-script@v9",
+              "actions/setup-go@v7",
+              "aws-actions/configure-aws-credentials@v6",
+              "buildpulse/buildpulse-action@v3",
+              "cloud.google.com/go/logging@v1.20.0",
+              "cloud.google.com/go/longrunning@v1.3.0",
+              "cloud.google.com/go/trace@v1.11.6",
+              "docker/login-action@v4",
+              "docker/setup-qemu-action@v4",
+              "github.com/AdaLogics/go-fuzz-headers@v0.0.0-20240806141605-e8a1dd7889d6",
+              "github.com/Azure/azure-sdk-for-go/sdk/azcore@v1.11.1",
+              "github.com/Azure/azure-sdk-for-go/sdk/azidentity@v1.6.0",
+              "github.com/Azure/azure-sdk-for-go/sdk/internal@v1.8.0",
+              "github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azkeys@v1.0.1",
+              "github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/internal@v1.0.0",
+              "github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/cloudmock@v0.53.0",
+              "github.com/alecthomas/assert/v2@v2.7.0",
+              "github.com/alecthomas/repr@v0.4.0",
+              "github.com/anmitsu/go-shlex@v0.0.0-20200514113438-38f4b401e2be",
+              "github.com/armon/go-socks5@v0.0.0-20160902184237-e75332964ef5",
+              "github.com/aymanbagabas/go-udiff@v0.2.0",
+              "github.com/charmbracelet/x/exp/golden@v0.0.0-20240806155701-69247e0abc2a",
+              "github.com/chengxilo/virtualterm@v1.0.4"
+            ],
+            "only_reference": [],
+            "reference_packages": 311,
+            "reference_seconds": 8.049,
+            "repo": "trufflehog"
+          },
+          {
+            "agreement_percent": 61.1,
+            "agreement_percent_normalized": 61.1,
+            "bellu_scan_packages": 517,
+            "bellu_scan_seconds": 15.402,
+            "common": 316,
+            "only_bellu_scan": [
+              "AWSSDK.S3@3.7.101.28",
+              "DSInternals.Common@4.7.0",
+              "EnricoMi/publish-unit-test-result-action@v2",
+              "EnumStringValues@4.0.0",
+              "Newtonsoft.Json@13.0.1",
+              "SendGrid@9.28.1",
+              "TinyMCE@6.3.0",
+              "actions/checkout@12345678",
+              "actions/checkout@master",
+              "actions/checkout@v2",
+              "actions/checkout@v3",
+              "actions/checkout@v3.0.2",
+              "actions/configure-pages@v3",
+              "actions/deploy-pages@v2",
+              "actions/download-artifact@v3.0.0",
+              "actions/github-script@v6",
+              "actions/jekyll-build-pages@v1",
+              "actions/setup-go@v3.2.0",
+              "actions/setup-node@v1",
+              "actions/setup-node@v3",
+              "actions/setup-node@v4",
+              "actions/setup-python@v3",
+              "actions/setup-python@v4",
+              "actions/upload-artifact@v3.0.0",
+              "actions/upload-pages-artifact@v2"
+            ],
+            "only_reference": [],
+            "reference_packages": 316,
+            "reference_seconds": 1.958,
+            "repo": "checkov"
+          },
+          {
+            "agreement_percent": 66.2,
+            "agreement_percent_normalized": 66.2,
+            "bellu_scan_packages": 498,
+            "bellu_scan_seconds": 16.555,
+            "common": 335,
+            "only_bellu_scan": [
+              "SonarSource/sonarqube-scan-action@v8.2.1",
+              "actions/cache@v4.2.3",
+              "actions/checkout@v6.0.2",
+              "actions/create-github-app-token@v3.3.0",
+              "actions/download-artifact@v8.0.1",
+              "actions/setup-go@v5.6.0",
+              "actions/setup-go@v6.3.0",
+              "actions/setup-node@v6.3.0",
+              "actions/setup-python@v5.6.0",
+              "actions/setup-python@v6.2.0",
+              "actions/upload-artifact@v4.6.2",
+              "al-cheb/configure-pagefile-action@v1.4",
+              "boto3@",
+              "checkmarx/harden-runner-action@v2.20.0",
+              "cloud.google.com/go/logging@v1.19.0",
+              "cloud.google.com/go/longrunning@v1.2.0",
+              "cloud.google.com/go/trace@v1.16.0",
+              "express@^4.22.1",
+              "github.com/AdaLogics/go-fuzz-headers@v0.0.0-20230811130428-ced1acdcaa24",
+              "github.com/DATA-DOG/go-sqlmock@v1.5.2",
+              "github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/cloudmock@v0.57.0",
+              "github.com/andreyvit/diff@v0.0.0-20170406064948-c7f18ee00883",
+              "github.com/arbovm/levenshtein@v0.0.0-20160628152529-48b4e1c0c4d0",
+              "github.com/bytecodealliance/wasmtime-go/v39@v39.0.1",
+              "github.com/cenkalti/backoff/v5@v5.0.3"
+            ],
+            "only_reference": [
+              "attrs@21.4.0",
+              "certifi@2024.07.04",
+              "charset-normalizer@2.0.12",
+              "idna@3.7",
+              "jsonschema@4.4.0",
+              "pyrsistent@0.18.1",
+              "requests@2.32.0",
+              "urllib3@1.26.19"
+            ],
+            "reference_packages": 343,
+            "reference_seconds": 10.47,
+            "repo": "kics"
+          }
+        ],
+        "repos_compared": 6,
+        "status": "ran",
+        "tool": "trivy"
+      }
+    ]
+  },
   "schema": "bellu-scan-bench-1",
   "tools": {
     "checkov": {
       "status": "not_available"
     },
     "gitleaks": {
-      "status": "not_available"
+      "status": "available",
+      "version": "gitleaks version version is set by build process"
     },
     "grype": {
-      "status": "not_available"
+      "status": "available",
+      "version": "grype 0.122.1"
     },
     "kics": {
       "status": "not_available"
     },
     "osv-scanner": {
-      "status": "not_available"
+      "status": "available",
+      "version": "osv-scanner version: 2.7.1"
     },
     "semgrep": {
       "status": "not_available"
     },
     "syft": {
-      "status": "not_available"
+      "status": "available",
+      "version": "syft 1.57.2"
     },
     "trivy": {
-      "status": "not_available"
+      "status": "available",
+      "version": "Version: 0.76.2"
     },
     "trufflehog": {
       "status": "not_available"

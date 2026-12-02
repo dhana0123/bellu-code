@@ -3,7 +3,10 @@
 //!
 //! Exit codes: 0 success, 1 findings at or above `--fail-on`, 2 usage,
 //! configuration or input error, 3 internal error (Req 6.1).
+mod apply_fixes;
 mod cli;
+mod image_source;
+mod licenses;
 mod meta;
 mod scan;
 
@@ -28,8 +31,8 @@ pub struct Env {
 }
 
 impl Env {
-    /// The real process environment: `HOME`, `NO_COLOR`, `BELLU_SCAN_*` and
-    /// whether standard output is a terminal.
+    /// The real process environment: `HOME`, `NO_COLOR`, `BELLU_SCAN_*`,
+    /// `DOCKER_CONFIG`, `DOCKER_HOST` and whether standard output is a terminal.
     pub fn process() -> Self {
         Env {
             home: std::env::var_os("HOME")
@@ -38,7 +41,9 @@ impl Env {
             no_color: std::env::var_os("NO_COLOR"),
             stdout_is_terminal: std::io::stdout().is_terminal(),
             vars: std::env::vars()
-                .filter(|(k, _)| k.starts_with("BELLU_SCAN_"))
+                .filter(|(k, _)| {
+                    k.starts_with("BELLU_SCAN_") || k == "DOCKER_CONFIG" || k == "DOCKER_HOST"
+                })
                 .collect(),
         }
     }
@@ -54,6 +59,17 @@ impl Env {
         }
     }
 
+    /// An environment with these variables set and nothing else.
+    #[cfg(test)]
+    pub fn with_vars(vars: &[(&str, &str)]) -> Self {
+        Env {
+            vars: vars
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+            ..Env::empty()
+        }
+    }
     pub fn var(&self, key: &str) -> Option<String> {
         self.vars
             .iter()
@@ -102,7 +118,10 @@ fn run(args: &[String], env: &Env, out: &mut dyn Write, err: &mut dyn Write) -> 
             command: RulesCommand::Test { dir, verbose },
         }) => rules_test(&dir, verbose, out, err),
         Some(Command::Meta { command }) => meta_cmd(command, out, err),
-        None if cli.scan.target.is_none() && cli.scan.sbom.is_none() => {
+        None if cli.scan.target.is_none()
+            && cli.scan.sbom.is_none()
+            && cli.scan.image.is_none() =>
+        {
             let _ = write!(err, "{}", Cli::command().render_usage());
             let _ = writeln!(err, "\nerror: missing <target> directory; try --help");
             2
@@ -172,5 +191,7 @@ fn main() -> ExitCode {
     ExitCode::from(u8::try_from(code).unwrap_or(3))
 }
 
+#[cfg(all(test, unix))]
+mod image_tests;
 #[cfg(test)]
 mod tests;

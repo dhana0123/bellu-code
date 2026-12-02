@@ -8,6 +8,31 @@ export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const
 /** A root is busy while its scan waits or runs. "Scan now" is disabled and a progress indicator shows (Req 34.3). */
 export const isBusy = (root: Root) => root.status === "queued" || root.status === "running"
 
+/** Scan modes of a project scan. Diff, staged and baseline scans cover part of the project. */
+export const SCAN_MODES = ["full", "incremental", "diff", "staged"] as const
+export type ScanMode = (typeof SCAN_MODES)[number]
+export type ScanChoice = { mode: ScanMode; ref: string; baseline: string }
+export const defaultChoice: ScanChoice = { mode: "full", ref: "", baseline: "" }
+
+/** A diff scan needs a ref. Everything else can start. */
+export const choiceValid = (choice: ScanChoice) => choice.mode !== "diff" || choice.ref.trim() !== ""
+
+/** The request body of "Scan now". Always forced. Only the options that apply are sent. */
+export function scanBody(path: string, choice: ScanChoice) {
+  const ref = choice.ref.trim()
+  const baseline = choice.baseline.trim()
+  return {
+    directory: path,
+    force: true,
+    ...(choice.mode === "full" ? {} : { mode: choice.mode }),
+    ...(choice.mode === "diff" && ref !== "" ? { ref } : {}),
+    ...(baseline !== "" ? { baseline } : {}),
+  }
+}
+
+/** The latest scan listed only part of the project: findings outside it were neither closed nor reported. */
+export const isPartial = (root: Root) => root.partial === true
+
 /** "Scan now" needs bellu-scan and an idle root (Req 34.3, 34.6). */
 export const canScan = (root: Root, available: boolean) => available && !isBusy(root)
 
@@ -66,7 +91,7 @@ export const selectPolling = (state: RootsState) => state.type === "ready" && st
 // Lifecycle of the user's actions: scan now, add a root, remove a root. One runs at a time. A rejection shows its
 // message inline.
 export type RootAction =
-  | { name: "scan"; path: string }
+  | { name: "scan"; path: string; choice?: ScanChoice }
   | { name: "add"; path: string }
   | { name: "remove"; path: string }
 

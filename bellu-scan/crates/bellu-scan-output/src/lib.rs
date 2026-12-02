@@ -13,6 +13,7 @@
 //! * [`Format::Cyclonedx`]: CycloneDX 1.6 JSON; see [`cyclonedx`].
 //! * [`Format::CyclonedxXml`]: CycloneDX 1.6 XML; see [`cyclonedx_xml`].
 //! * [`Format::Cbom`]: CycloneDX 1.6 cryptographic bill of materials; see [`cbom`].
+//! * `--template <file>`: user template over the Report; see [`template`].
 //! * [`Format::SpdxJson`], [`Format::SpdxTv`]: SPDX 2.3; see [`spdx`].
 pub mod cbom;
 pub mod cyclonedx;
@@ -23,6 +24,7 @@ mod format;
 pub mod sarif;
 pub mod spdx;
 pub mod table;
+pub mod template;
 
 use bellu_scan_finding::Report;
 

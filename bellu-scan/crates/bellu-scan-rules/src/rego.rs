@@ -54,11 +54,19 @@ pub struct RegoMeta {
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "values::string_set"
+        deserialize_with = "compliance_set"
     )]
     pub compliance: Vec<String>,
 }
 
+fn compliance_set<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let v = values::string_set(d)?;
+    for tag in &v {
+        crate::compliance::check_control_tag(tag)
+            .map_err(|m| D::Error::custom(tagged(RuleErrorKind::InvalidValue, m)))?;
+    }
+    Ok(v)
+}
 fn default_kind() -> Kind {
     Kind::Misconfiguration
 }

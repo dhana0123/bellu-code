@@ -1,0 +1,50 @@
+# bellu-scan in GitHub Actions. Copy to .github/workflows/bellu-scan.yml.
+# Docs: bellu-scan/ci-templates (Docs_Site page) and Requirement 35.3.
+# Set RELEASE_URL to the place that serves the release files of bellu-scan,
+# and VERSION to the release you want. The job verifies the archive against
+# SHA256SUMS before it runs anything, writes a SARIF report, uploads it to code
+# scanning, and fails the job when a finding is at or above FAIL_ON.
+name: bellu-scan
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF report
+    env:
+      VERSION: "0.1.0"
+      RELEASE_URL: "https://example.com/bellu/bellu-scan/releases/download"
+      TARGET: x86_64-unknown-linux-gnu
+      FAIL_ON: high
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Install bellu-scan
+        run: |
+          set -eu
+          name="bellu-scan-${VERSION}-${TARGET}"
+          mkdir -p "$RUNNER_TEMP/bellu-scan"
+          cd "$RUNNER_TEMP/bellu-scan"
+          curl -fsSLO "${RELEASE_URL}/v${VERSION}/${name}.tar.gz"
+          curl -fsSLO "${RELEASE_URL}/v${VERSION}/SHA256SUMS"
+          sha256sum --check --ignore-missing SHA256SUMS
+          tar -xzf "${name}.tar.gz"
+          echo "$RUNNER_TEMP/bellu-scan/${name}" >> "$GITHUB_PATH"
+      - name: Scan
+        # Exit code 1 means findings at or above FAIL_ON. The report is written first,
+        # so the upload step below still has a file; `if: always()` runs it after exit 1.
+        run: bellu-scan . --format sarif --output bellu-scan.sarif --fail-on "$FAIL_ON"
+      - name: Upload SARIF
+        if: always() && hashFiles('bellu-scan.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3 # pin to a commit SHA in your repository
+        with:
+          sarif_file: bellu-scan.sarif
+          category: bellu-scan

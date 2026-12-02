@@ -208,7 +208,10 @@ fn unparseable_inputs_error() {
 
 #[test]
 fn ecosystem_lookup_ignores_case_and_release_suffix() {
-    assert_eq!(Scheme::for_ecosystem("Debian:11"), None);
+    assert_eq!(Scheme::for_ecosystem("Debian:11"), Some(Scheme::Deb));
+    assert_eq!(Scheme::for_ecosystem("Rocky Linux:9"), Some(Scheme::Rpm));
+    assert_eq!(Scheme::for_ecosystem("alpine:v3.19"), Some(Scheme::Apk));
+    assert_eq!(Scheme::for_ecosystem("Arch Linux"), None);
     assert_eq!(Scheme::for_ecosystem("PyPI"), Some(Scheme::Pep440));
     assert_eq!(Scheme::for_ecosystem("npm:foo"), Some(Scheme::Semver));
     assert_eq!(Scheme::for_ecosystem("crates.io"), Some(Scheme::Semver));
@@ -373,4 +376,147 @@ fn pub_orders_build_metadata_hex_ignores_it() {
     assert_eq!(Scheme::for_ecosystem("Pub"), Some(Scheme::Pub));
     assert_eq!(Scheme::for_ecosystem("Hex"), Some(Scheme::Semver));
     same(Scheme::Semver, &["1.0.0", "1.0.0+1", "1.0.0+build"]);
+}
+
+#[test]
+fn debian_ordering() {
+    ascending(
+        Scheme::Deb,
+        &[
+            "1.0~~", "1.0~beta", "1.0~rc1", "1.0", "1.0-1", "1.0-1.1", "1.0-2", "1.0a", "1.0+dfsg",
+            "1.0.1", "1.1", "1.10", "2:0.1",
+        ],
+    );
+    // A missing epoch is 0 and a missing revision is `0`.
+    same(Scheme::Deb, &["1.0", "0:1.0", "1.0-0", "1.00", "0:1.0-0"]);
+    ascending(Scheme::Deb, &["9:1", "10:0.1"]);
+    ascending(
+        Scheme::Deb,
+        &["3.0.11-1~deb12u1", "3.0.11-1~deb12u2", "3.0.11-1"],
+    );
+    // Colons are allowed after the epoch; the revision is after the last hyphen.
+    same(Scheme::Deb, &["1:2:3-4-5", "1:2:3-4-5"]);
+    ascending(Scheme::Deb, &["1:2-4-5", "1:2-4-6"]);
+}
+
+#[test]
+fn rpm_ordering() {
+    ascending(
+        Scheme::Rpm,
+        &[
+            "1.0~rc1", "1.0", "1.0^git1", "1.0^git2", "1.0a", "1.0.1", "1.10", "1:0.1",
+        ],
+    );
+    ascending(
+        Scheme::Rpm,
+        &["2.0-1.el9", "2.0-1.el9_2", "2.0-2.el9", "2.0-10.el9"],
+    );
+    // Separators are dropped, leading zeros do not count, a missing epoch is 0.
+    same(Scheme::Rpm, &["1.0", "1_0", "1..0", "0:1.0", "01.0"]);
+    // Unlike grype, `1.0` is below `1.0.0` (as `rpm` itself orders them), so equality
+    // stays transitive.
+    ascending(Scheme::Rpm, &["1.0", "1.0.0"]);
+    // Numbers beat letters, and a longer letter run beats its prefix.
+    ascending(Scheme::Rpm, &["1.a", "1.b", "1.ba", "1.1"]);
+}
+
+#[test]
+fn apk_ordering() {
+    ascending(
+        Scheme::Apk,
+        &[
+            "1.0_alpha",
+            "1.0_alpha2",
+            "1.0_beta1",
+            "1.0_pre",
+            "1.0_rc1",
+            "1.0",
+            "1.0-r1",
+            "1.0-r2",
+            "1.0_p1",
+            "1.0a",
+            "1.0a_p1",
+            "1.0.1",
+            "1.01",
+            "1.1",
+            "2",
+        ],
+    );
+    same(
+        Scheme::Apk,
+        &["1.0", "1", "1.00", "v1.0", "1.0-r0", "1.0-r", "1.0~abc123"],
+    );
+    same(Scheme::Apk, &["1-r1", "1-r01"]);
+    // `1.01` is the fraction 0.01: below `1.1`, equal to `1.010`.
+    ascending(Scheme::Apk, &["1.01", "1.02", "1.1"]);
+    same(Scheme::Apk, &["1.01", "1.010"]);
+    ascending(Scheme::Apk, &["0.9.8", "0.9.8a", "0.9.8b", "0.9.9"]);
+}
+
+#[test]
+fn os_versions_reject_garbage() {
+    for (s, bad) in [
+        (Scheme::Deb, ""),
+        (Scheme::Deb, "a:1"),
+        (Scheme::Deb, "1.0-"),
+        (Scheme::Deb, "1.0 2"),
+        (Scheme::Deb, "1.0-é"),
+        (Scheme::Rpm, ""),
+        (Scheme::Rpm, "x:1.0"),
+        (Scheme::Rpm, "--"),
+        (Scheme::Rpm, "1 0"),
+        (Scheme::Apk, ""),
+        (Scheme::Apk, "abc"),
+        (Scheme::Apk, "1.0_foo"),
+        (Scheme::Apk, "1.0-x"),
+        (Scheme::Apk, "1..0"),
+        (Scheme::Apk, "1."),
+        (Scheme::Apk, "1.0~"),
+    ] {
+        assert!(s.parse(bad).is_err(), "{s:?} {bad:?}");
+    }
+}
+
+/// Req 15.14 for the OS schemes on a pool of awkward strings.
+#[test]
+fn os_comparers_are_total_orders_on_fixture_pool() {
+    let pool: [(Scheme, &[&str]); 3] = [
+        (
+            Scheme::Deb,
+            &[
+                "1", "1.0", "1.00", "0:1", "1~", "1~~", "1a", "1+", "1-0", "1-1", "1-1~", "1:0",
+                "2:1-1", "1.0.0", "10", "9", "a", "~", "1.0-1+b1",
+            ],
+        ),
+        (
+            Scheme::Rpm,
+            &[
+                "1", "1.0", "1.0.0", "01", "1~", "1^", "1^a", "1a", "1-1", "1-1.el9", "0:1", "1:0",
+                "a", "~", "1_0", "9", "10",
+            ],
+        ),
+        (
+            Scheme::Apk,
+            &[
+                "1", "1.0", "1.0.0", "1.01", "1.010", "1.1", "1a", "1_p", "1_rc", "1_rc1", "1-r1",
+                "1_p1-r2", "1.0.1", "0", "0.1", "10", "9",
+            ],
+        ),
+    ];
+    for (s, list) in pool {
+        for a in list {
+            assert_eq!(cmp(s, a, a), Ordering::Equal);
+            for b in list {
+                assert_eq!(cmp(s, a, b), cmp(s, b, a).reverse(), "{a} vs {b}");
+                let (pa, pb) = (s.parse(a).unwrap(), s.parse(b).unwrap());
+                // Equal under the order means equal as values.
+                assert_eq!(pa == pb, pa.cmp(&pb) == Ordering::Equal, "{a} vs {b}");
+                for c in list {
+                    if cmp(s, a, b) != Ordering::Greater && cmp(s, b, c) != Ordering::Greater {
+                        assert_ne!(cmp(s, a, c), Ordering::Greater, "{a} <= {b} <= {c}");
+                    }
+                }
+            }
+        }
+    }
 }

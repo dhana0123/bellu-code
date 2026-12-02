@@ -317,3 +317,37 @@ fn taint_rules_run_through_run_example() {
     );
     assert!(run_example(&r, "eval('x')\n").unwrap().is_empty());
 }
+
+#[test]
+fn attribute_pattern_sees_bare_decorator_and_annotation_names() {
+    let p = "attribute: \"csrf_exempt\"";
+    assert_eq!(
+        count(
+            "python",
+            p,
+            "@csrf_exempt\ndef v(r):\n    pass\n\ndef w(r):\n    pass\n"
+        ),
+        1
+    );
+    assert_eq!(
+        count("python", p, "@csrf_protect\ndef v(r):\n    pass\n"),
+        0
+    );
+    let a = "attribute: \"IgnoreAntiforgeryToken\"";
+    assert_eq!(
+        count(
+            "csharp",
+            a,
+            "class A {\n  [IgnoreAntiforgeryToken]\n  void F() {}\n}\n"
+        ),
+        1
+    );
+    assert_eq!(
+        count(
+            "java",
+            "attribute: \"Deprecated\"",
+            "class A {\n  @Deprecated\n  void f() {}\n}\n"
+        ),
+        1
+    );
+}

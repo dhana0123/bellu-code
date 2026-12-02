@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
 taint:
+  frameworks: [spring]
   sources:
     - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
   sinks:

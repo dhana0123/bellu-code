@@ -50,6 +50,7 @@ pub(crate) fn code_finding(file: &str, line: u32, snippet: &str) -> Finding {
             cwe: "CWE-327".into(),
             trace: vec![],
             context: None,
+            fix: None,
         }),
     })
     .unwrap()

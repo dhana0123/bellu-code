@@ -1,0 +1,23 @@
+id: code.javascript.mass-assignment
+title: "Mass assignment from request data"
+languages: [javascript, typescript]
+message: "The whole request payload is assigned to a model, so a client can set fields it should not control"
+severity: high
+cwe: [CWE-915]
+owasp: ["A01:2021"]
+tags: [mass-assignment]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Copy an explicit list of fields from the request, or use the framework's allow-list feature."
+pattern: {"any": [{"receiver_call": {"receiver": "/^[A-Z]\\w*$/", "method": "(create|insertMany|update|updateOne|updateMany|findOneAndUpdate|findByIdAndUpdate|build|bulkCreate|upsert)", "args": {"positional": ["req.body"]}}}, {"receiver_call": {"receiver": "/^[A-Z]\\w*$/", "method": "(update|updateOne|updateMany|findOneAndUpdate|findByIdAndUpdate)", "args": {"positional": ["...", "req.body"]}}}, {"call": {"callee": "Object.assign", "args": {"positional": ["...", "req.body"]}}}, {"call": {"callee": "/^[A-Z]\\w*$/", "args": {"positional": ["req.body"]}}}]}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  User.create(req.body);\n});\n"
+    - "app.get('/x', (req, res) => {\n  User.findByIdAndUpdate(req.params.id, req.body);\n});\n"
+    - "app.get('/x', (req, res) => {\n  Object.assign(user, req.body);\n  await user.save();\n});\n"
+    - "app.get('/x', (req, res) => {\n  const u = new User(req.body);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  User.create({ name: req.body.name, email: req.body.email });\n});\n"
+    - "app.get('/x', (req, res) => {\n  const { name } = req.body;\n  User.create({ name });\n});\n"
+    - "app.get('/x', (req, res) => {\n  Object.assign(user, pick(req.body, ['name']));\n});\n"
+    - "app.get('/x', (req, res) => {\n  log.create(req.body.msg);\n});\n"

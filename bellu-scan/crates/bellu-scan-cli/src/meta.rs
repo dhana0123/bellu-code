@@ -68,6 +68,8 @@ pub fn rules_json(pack: &RulePack) -> Value {
                 "tags": m.tags,
                 "languages": m.languages.iter().map(|l| l.as_str()).collect::<Vec<_>>(),
                 "resolution": m.resolution,
+                // A code rule with a `fix` or `fix_regex`: its findings carry a suggested edit.
+                "autofix": matches!(&r.rule, bellu_scan_rules::Rule::Sast(s) if s.fix.is_some() || s.fix_regex.is_some()),
                 "source": m.source,
                 "author": m.author,
                 "path": r.path.to_string_lossy().replace('\\', "/"),

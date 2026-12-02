@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [kubernetes]
+#   compliance: ["NIST-800-53:AC-4", "NIST-800-53:CM-6", "NIST-800-53:CM-7", "NIST-800-53:SC-7", "PCI-DSS:1.3", "PCI-DSS:1.4", "PCI-DSS:2.2", "SOC2:CC6.6", "SOC2:CC7.1"]
 package bellu.iac.k8s.networkpolicy_open_cidr
 import rego.v1
 

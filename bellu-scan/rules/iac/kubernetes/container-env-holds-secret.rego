@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [kubernetes]
+#   compliance: ["CIS:K8S-5.4.1", "NIST-800-53:IA-2", "NIST-800-53:IA-5", "PCI-DSS:8.3", "SOC2:CC6.1"]
 package bellu.iac.k8s.container_env_holds_secret
 import rego.v1
 

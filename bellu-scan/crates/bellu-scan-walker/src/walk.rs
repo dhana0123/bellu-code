@@ -54,9 +54,10 @@ where
         .follow_links(false)
         .hidden(false)
         .parents(false)
-        .ignore(true)
-        .git_ignore(true)
-        .git_exclude(true)
+        .ignore(!opts.root_filesystem)
+        .git_ignore(!opts.root_filesystem)
+        .git_exclude(!opts.root_filesystem)
+        .same_file_system(opts.root_filesystem)
         .git_global(false)
         .require_git(false);
     builder.build_parallel().run(|| {
@@ -223,7 +224,12 @@ impl<F: Fn(WalkEvent) + Sync> Ctx<'_, F> {
 
     fn visit_dir(&self, entry: &DirEntry, rel: &RelPath) -> WalkState {
         let name = entry.file_name().to_str().unwrap_or_default();
-        if NOISE_DIRS.contains(&name) && !self.include.includes(name, rel.as_str()) {
+        let noise = if self.opts.root_filesystem {
+            name == ".git"
+        } else {
+            NOISE_DIRS.contains(&name)
+        };
+        if noise && !self.include.includes(name, rel.as_str()) {
             return WalkState::Skip;
         }
         if self.globs.matches_dir(rel.as_str()) {

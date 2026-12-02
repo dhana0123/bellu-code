@@ -1,3 +1,4 @@
+use super::prefill::{crc32, stored_zip};
 use super::*;
 
 fn labels() -> Vec<Label> {
@@ -103,4 +104,120 @@ fn parses_ours_gitleaks_syft_trivy_semgrep() {
 #[test]
 fn invalid_json_is_an_error() {
     assert!(parse_gitleaks("not json").is_err());
+}
+#[test]
+fn vuln_keys_match_on_overlapping_ids_and_ignore_a_leading_v() {
+    let label = parse_expected(
+        r#"{"labels":[{"class":"vuln","name":"golang.org/x/text","version":"v0.3.7","ids":["GHSA-1","CVE-1"]}]}"#,
+        "p",
+    )
+    .unwrap();
+    let cve_only = Key::vuln("golang.org/x/text", "0.3.7", &["CVE-1"]);
+    let other = Key::vuln("golang.org/x/text", "0.3.7", &["CVE-2"]);
+    let s = score(&label, &[cve_only, other.clone()].into());
+    assert_eq!((s.matched, s.true_found, s.found), (1, 1, 2));
+    assert_eq!(s.extra, vec![other]);
+}
+#[test]
+fn parses_vuln_reports_of_ours_grype_and_osv_scanner() {
+    let ours = r#"{"findings":[{"details":{"advisory_id":"GHSA-1","aliases":["CVE-1"],
+      "purl":"pkg:golang/golang.org/x/text@v0.3.7","installed_version":"v0.3.7"}},
+      {"details":{"advisory_id":"X","purl":"pkg:npm/%40s/n@1","installed_version":"1","aliases":[]}}]}"#;
+    let k = parse_ours(ours, "vuln").unwrap();
+    assert!(k.contains(&Key::vuln(
+        "golang.org/x/text",
+        "v0.3.7",
+        &["CVE-1", "GHSA-1"]
+    )));
+    assert!(k.contains(&Key::vuln("@s/n", "1", &["X"])));
+    let grype = r#"{"matches":[{"vulnerability":{"id":"GHSA-1"},
+      "relatedVulnerabilities":[{"id":"CVE-1"}],"artifact":{"name":"n","version":"1"}}]}"#;
+    assert_eq!(
+        parse_grype(grype).unwrap(),
+        [Key::vuln("n", "1", &["CVE-1", "GHSA-1"])].into()
+    );
+    let osv = r#"{"results":[{"packages":[{"package":{"name":"n","version":"1"},
+      "vulnerabilities":[{"id":"GHSA-1","aliases":["CVE-1"]},{"id":"CVE-1","aliases":["GHSA-1"]}],
+      "groups":[{"ids":["GHSA-1","CVE-1"]}]}]}]}"#;
+    assert_eq!(
+        parse_osv_scanner(osv).unwrap(),
+        [Key::vuln("n", "1", &["CVE-1", "GHSA-1"])].into()
+    );
+}
+#[test]
+fn single_tool_lists_only_findings_no_other_tool_matches() {
+    let by_tool = vec![
+        (
+            "a".to_owned(),
+            [
+                Key::vuln("n", "1", &["GHSA-1"]),
+                Key::vuln("n", "1", &["GHSA-2"]),
+            ]
+            .into(),
+        ),
+        (
+            "b".to_owned(),
+            [Key::vuln("n", "1", &["GHSA-1", "CVE-1"])].into(),
+        ),
+    ];
+    let one = single_tool(&by_tool);
+    assert_eq!(one.len(), 1);
+    assert_eq!(one[0].0, "a");
+    assert_eq!(one[0].1.to_string(), "n@1 GHSA-2");
+}
+#[test]
+fn agreement_is_common_over_union_and_normalization_removes_spelling_noise() {
+    let a: BTreeSet<Key> = [Key::pkg("Flask", "2.3.2"), Key::pkg("x", "1")].into();
+    let b: BTreeSet<Key> = [Key::pkg("flask", "2.3.2"), Key::pkg("y", "1")].into();
+    let exact = agreement(&a, &b);
+    assert_eq!((exact.common, exact.percent), (0, 0.0));
+    let na = a.iter().map(normalize_pkg).collect();
+    let nb = b.iter().map(normalize_pkg).collect();
+    let norm = agreement(&na, &nb);
+    assert_eq!((norm.common, norm.percent), (1, 33.3));
+    assert_eq!(norm.only_a, vec!["x@1"]);
+    assert_eq!(agreement(&BTreeSet::new(), &BTreeSet::new()).percent, 100.0);
+}
+#[test]
+fn parses_trivy_packages() {
+    let t = r#"{"Results":[{"Packages":[{"Name":"n","Version":"1"},{"Name":"nov"}]}]}"#;
+    assert_eq!(
+        parse_trivy_packages(t).unwrap(),
+        [Key::pkg("n", "1")].into()
+    );
+}
+#[test]
+fn stored_zip_has_the_checksum_and_directory_of_its_entries() {
+    assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+    let z = stored_zip(&[
+        ("a.json".into(), b"{}".to_vec()),
+        ("b.json".into(), b"[]".to_vec()),
+    ]);
+    assert_eq!(&z[..4], b"PK\x03\x04");
+    let end = z.len() - 22;
+    assert_eq!(&z[end..end + 4], b"PK\x05\x06");
+    assert_eq!(u16::from_le_bytes([z[end + 10], z[end + 11]]), 2);
+}
+#[test]
+fn the_vuln_corpus_labels_and_advisories_agree() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bench");
+    let entries = prefill::load_entries(&root.join("advisories")).unwrap();
+    for project in ["basic", "patched"] {
+        let text =
+            std::fs::read_to_string(root.join(format!("fixtures/vuln/{project}/expected.json")))
+                .unwrap();
+        for l in parse_expected(&text, project).unwrap() {
+            let Key::Vuln { name, version, ids } = &l.accepts[0] else {
+                panic!("not a vuln label: {}", l.describe());
+            };
+            let has = entries.iter().any(|(purl, adv)| {
+                purl.contains(name.as_str())
+                    && purl.ends_with(&format!("@{version}"))
+                    && adv
+                        .iter()
+                        .any(|a| ids.iter().any(|i| a["id"].as_str() == Some(i)))
+            });
+            assert!(has, "no advisory for {}", l.describe());
+        }
+    }
 }

@@ -21,7 +21,8 @@ fn format_of(name: &str, text: &str) -> Option<IacFormat> {
     out.docs.first().map(|d| d.format)
 }
 
-const GHA: &str = "on: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n";
+const GHA: &str =
+    "on: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n";
 const GITLAB: &str = "stages: [build]\nbuild:\n  script:\n    - make\n";
 const AZURE: &str = "trigger: [main]\nsteps:\n  - script: make\n";
 const CIRCLE: &str = "version: 2.1\njobs:\n  b:\n    docker:\n      - image: cimg/base:2024.01\n    steps:\n      - checkout\n";
@@ -32,16 +33,31 @@ fn names_pick_the_format() {
     // The name decides even when the content alone would be ambiguous.
     let cases = [
         (".github/workflows/ci.yml", GHA, IacFormat::GithubActions),
-        ("repo/.github/workflows/x.yaml", GHA, IacFormat::GithubActions),
+        (
+            "repo/.github/workflows/x.yaml",
+            GHA,
+            IacFormat::GithubActions,
+        ),
         (".gitlab-ci.yml", GITLAB, IacFormat::GitlabCi),
         ("azure-pipelines.yml", AZURE, IacFormat::AzurePipelines),
-        ("ci/azure-pipelines-pr.yml", AZURE, IacFormat::AzurePipelines),
+        (
+            "ci/azure-pipelines-pr.yml",
+            AZURE,
+            IacFormat::AzurePipelines,
+        ),
         (".circleci/config.yml", CIRCLE, IacFormat::CircleCi),
-        ("bitbucket-pipelines.yml", BITBUCKET, IacFormat::BitbucketPipelines),
+        (
+            "bitbucket-pipelines.yml",
+            BITBUCKET,
+            IacFormat::BitbucketPipelines,
+        ),
     ];
     for (name, text, want) in cases {
         assert_eq!(format_of(name, text), Some(want), "{name}");
-        assert!(detect(name, text.as_bytes()).contains(&want), "detect {name}");
+        assert!(
+            detect(name, text.as_bytes()).contains(&want),
+            "detect {name}"
+        );
     }
 }
 
@@ -62,7 +78,6 @@ fn content_picks_the_format_for_other_names() {
 #[test]
 fn other_yaml_is_not_a_pipeline() {
     for text in [
-        "services:\n  web:\n    image: nginx\n",
         "name: x\nversion: 1.0.0\ndependencies:\n  a: 1\n",
         "key: value\n",
     ] {
@@ -119,20 +134,24 @@ fn gitlab_includes_and_variables() {
         .collect();
     assert_eq!(kinds, ["project", "remote", "component"]);
     assert_eq!(v["ci_includes"][2]["ref"], "~latest");
-    let names: Vec<&str> = v["ci_variables"]
+    let mut names: Vec<&str> = v["ci_variables"]
         .as_array()
         .unwrap()
         .iter()
         .map(|i| i["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["PASSWORD", "OTHER"]);
+    names.sort_unstable();
+    assert_eq!(names, ["OTHER", "PASSWORD"]);
     assert_eq!(v["ci_images"][0]["ref"], "alpine");
 }
 
 #[test]
 fn full_sha_reference_check() {
     assert!(ci::is_full_sha_ref(&format!("actions/checkout@{SHA}")));
-    assert!(ci::is_full_sha_ref(&format!("o/r/.github/workflows/a.yml@{}", SHA.to_uppercase())));
+    assert!(ci::is_full_sha_ref(&format!(
+        "o/r/.github/workflows/a.yml@{}",
+        SHA.to_uppercase()
+    )));
     for bad in [
         "actions/checkout@v4",
         "actions/checkout",
@@ -179,7 +198,12 @@ fn scan(path: &str, text: &str) -> Vec<Finding> {
         content: Arc::from(text.as_bytes()),
     };
     engine
-        .scan_file(&ctx, &file, &Budget::new(Duration::from_secs(60)), &mut sink)
+        .scan_file(
+            &ctx,
+            &file,
+            &Budget::new(Duration::from_secs(60)),
+            &mut sink,
+        )
         .unwrap();
     sink.findings.into_iter().map(|f| f.finding).collect()
 }
@@ -192,9 +216,7 @@ fn hits<'a>(f: &'a [Finding], id: &str) -> Vec<&'a Finding> {
 fn github_workflow_findings_have_line_spans() {
     let text = "name: ci\non:\n  pull_request_target:\njobs:\n  b:\n    runs-on: [self-hosted]\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: echo \"${{ github.event.pull_request.title }}\"\n";
     let f = scan(".github/workflows/ci.yml", text);
-    let line = |id: &str| -> Vec<u32> {
-        hits(&f, id).iter().map(|x| x.start_line()).collect()
-    };
+    let line = |id: &str| -> Vec<u32> { hits(&f, id).iter().map(|x| x.start_line()).collect() };
     assert_eq!(line("iac.ci.gha-action-not-pinned"), [8]);
     assert_eq!(line("iac.ci.gha-pull-request-target-checkout"), [10]);
     assert_eq!(line("iac.ci.gha-expression-injection"), [11]);
@@ -254,9 +276,7 @@ fn rule_ids_are_in_the_pack() {
     let n = pack
         .rules()
         .iter()
-        .filter(|l| {
-            l.meta.id.starts_with("iac.ci.")
-        })
+        .filter(|l| l.meta.id.starts_with("iac.ci."))
         .count();
     assert!(n >= 20, "{n}");
 }

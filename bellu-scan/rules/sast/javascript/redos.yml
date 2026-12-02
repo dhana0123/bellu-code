@@ -1,0 +1,30 @@
+id: code.javascript.redos
+title: "Regular expression built from request data"
+languages: [javascript, typescript]
+message: "Request data is used as a regular expression, which allows catastrophic backtracking"
+severity: medium
+cwe: [CWE-1333]
+owasp: ["A04:2021"]
+tags: [redos]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted text before it becomes part of a pattern, or match it with a linear-time engine and a length limit."
+taint:
+  frameworks: [express]
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "RegExp"}
+  sanitizers:
+    - {"call": "/(^|\\.)(escapeRegExp|escapeRegex|escapeStringRegexp|_\\.escapeRegExp)$/"}
+    - {"call": "(Number|parseInt|parseFloat)"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  const re = new RegExp(req.query.q);\n  re.test(s);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const re = new RegExp('^' + req.body.pattern + '$', 'i');\n});\n"
+    - "app.get('/x', (req, res) => {\n  const p = req.params.p;\n  const re = RegExp(`(${p})+`);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  const re = new RegExp('^[a-z]+$');\n});\n"
+    - "app.get('/x', (req, res) => {\n  const re = new RegExp(escapeRegExp(req.query.q));\n});\n"
+    - "app.get('/x', (req, res) => {\n  const re = new RegExp(`^${_.escapeRegExp(req.query.q)}$`);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const n = req.query.q;\n  res.send(n);\n});\n"

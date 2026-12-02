@@ -1,0 +1,48 @@
+---
+title: "bellu-scan 總覽"
+description: "bellu-scan 是 Bellu Code 的本機安全掃描器。它可以找出密鑰、有漏洞的相依套件、基礎設施設定錯誤、程式碼弱點、加密問題與 AI 風險。"
+---
+bellu-scan 是以 Rust 撰寫的單一命令列程式。它會掃描你電腦上的目錄，並以表格、JSON、SARIF 或 CycloneDX 輸出結果。它不需要伺服器，也不會在本機保存漏洞資料庫的副本。
+
+```bash
+bellu-scan . --format table
+```
+
+## 掃描內容
+
+預設會執行七個引擎。每個引擎都有自己的頁面。
+
+| 引擎 | 找出的內容 | 頁面 |
+| ------ | ----- | ---- |
+| `secrets` | 寫死的憑證、私密金鑰與個人資料類別 | [Secrets](/docs/zh-tw/bellu-scan/engines/secrets) |
+| `sbom` | 鎖定檔與清單檔宣告的套件 | [SBOM](/docs/zh-tw/bellu-scan/engines/sbom) |
+| `vuln` | 這些套件中的已知漏洞 | [Vulnerabilities](/docs/zh-tw/bellu-scan/engines/vuln) |
+| `iac` | Dockerfile、Kubernetes 清單與 Terraform 中的設定錯誤 | [IaC](/docs/zh-tw/bellu-scan/engines/iac) |
+| `code` | Go、Java、JavaScript、TypeScript、Python、PHP、Ruby、C#、Kotlin、Rust、C 與 C++ 中的注入、路徑遍歷、SSRF 及類似弱點 | [Code](/docs/zh-tw/bellu-scan/engines/code) |
+| `crypto` | 弱雜湊、弱加密演算法與金鑰長度，以及憑證問題 | [Crypto](/docs/zh-tw/bellu-scan/engines/crypto) |
+| `ai` | AI SDK 與模型清單、不安全的代理與 MCP 設定、有風險的提示詞組成 | [AI](/docs/zh-tw/bellu-scan/engines/ai) |
+
+[規則目錄](/docs/zh-tw/bellu-scan/rules)列出每一條內建規則。另有少數檢查在程式碼中執行，沒有規則檔。
+
+## 運作方式
+
+1. 走訪器會列出目標下的檔案。它遵循 `.gitignore`、`.ignore` 與[忽略檔](/docs/zh-tw/bellu-scan/configuration#ignore-file)，並略過 `node_modules`、`vendor`、`target`、`dist`、`build` 與 `.git` 等目錄。
+2. 每個引擎會讀取它能理解的檔案並回報發現。目標中的任何內容都不會被執行。
+3. bellu-scan 會移除重複項目、套用[抑制規則](/docs/zh-tw/bellu-scan/configuration#suppress-a-finding)、依嚴重程度篩選並排序結果。
+4. 寫入器會輸出報告，程序則以[有文件說明的結束碼](/docs/zh-tw/bellu-scan/exit-codes)結束。
+
+發現結果絕不包含密鑰的值。密鑰的證據最多顯示前四個字元，後面接 `****`。
+
+## 執行位置
+
+- 在命令列、pre-commit 掛鉤或 CI 中。
+- 在 Bellu Code 內部。開啟專案時，`bellud` 服務會在沙箱中執行 bellu-scan，並在 Scanners 頁面顯示結果。請參閱[開啟時掃描與 Scanners 頁面](/docs/zh-tw/bellu-scan/bellud-integration)。
+
+## 接下來
+
+- [安裝與快速開始](/docs/zh-tw/bellu-scan/install)
+- [CLI 參考](/docs/zh-tw/bellu-scan/cli)
+- [設定、忽略檔與抑制](/docs/zh-tw/bellu-scan/configuration)
+- [撰寫自訂規則](/docs/zh-tw/bellu-scan/rule-authoring)
+- [隱私與網路](/docs/zh-tw/bellu-scan/privacy-network)
+- [路線圖](/docs/zh-tw/bellu-scan/roadmap) 與 [潔淨室聲明](/docs/zh-tw/bellu-scan/clean-room)

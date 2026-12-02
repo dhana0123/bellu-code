@@ -134,6 +134,7 @@ fn scan(path: &str, digest: &str, v: &Versions) -> FileResult {
                     cwe: "CWE-327".into(),
                     trace: vec![],
                     context: None,
+                    fix: None,
                 }),
             })
             .unwrap()

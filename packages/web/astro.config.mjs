@@ -7,7 +7,7 @@ import theme from "toolbeam-docs-theme"
 import config from "./config.mjs"
 import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark"
 import rehypeAutolinkHeadings from "rehype-autolink-headings"
-import { copyFileSync } from "fs"
+import { copyFileSync, existsSync } from "fs"
 import { execFileSync } from "child_process"
 import { setFlagsFromString } from "v8"
 
@@ -297,9 +297,11 @@ export default defineConfig({
             "bellu-scan/overview",
             "bellu-scan/install",
             "bellu-scan/pre-commit",
+            "bellu-scan/ci",
             "bellu-scan/cli",
             "bellu-scan/configuration",
             "bellu-scan/output-formats",
+            "bellu-scan/images",
             "bellu-scan/exit-codes",
             "bellu-scan/vulnerability-data",
             "bellu-scan/privacy-network",
@@ -315,11 +317,16 @@ export default defineConfig({
                 "bellu-scan/engines/code",
                 "bellu-scan/engines/crypto",
                 "bellu-scan/engines/ai",
+                "bellu-scan/engines/license",
               ],
             },
             { label: "Rule catalogue", items: [{ autogenerate: { directory: "bellu-scan/rules" } }] },
             "bellu-scan/clean-room",
             "bellu-scan/roadmap",
+            // One frozen copy of the section for each release (Req 41.21); see script/bellu-scan-docs-versions.mjs.
+            ...(existsSync(new URL("./src/content/docs/bellu-scan-versions", import.meta.url))
+              ? [{ label: "Versions", collapsed: true, items: [{ autogenerate: { directory: "bellu-scan-versions" } }] }]
+              : []),
           ],
         },
         {
@@ -353,6 +360,7 @@ export default defineConfig({
         Head: "./src/components/Head.astro",
         Header: "./src/components/Header.astro",
         Footer: "./src/components/Footer.astro",
+        FallbackContentNotice: "./src/components/FallbackContentNotice.astro",
         LanguageSelect: "./src/components/LanguageSelect.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
       },

@@ -8,8 +8,9 @@
 use std::cmp::Ordering;
 use std::fmt;
 
+use crate::os::same_ecosystem;
 use crate::osv::{Advisory, Affected, Range};
-use crate::version::{Scheme, Version, base_ecosystem, normalize_name};
+use crate::version::{Scheme, Version, normalize_name};
 
 /// The installed package.
 #[derive(Clone, Copy, Debug)]
@@ -135,12 +136,11 @@ pub fn match_advisory(
     if advisory.withdrawn.is_some() {
         return Ok(out);
     }
-    let want_eco = base_ecosystem(pkg.ecosystem).to_ascii_lowercase();
     let want_name = normalize_name(pkg.ecosystem, pkg.name);
     let mut fixed: Option<(Version, String)> = None;
     for entry in &advisory.affected {
         let Some(p) = &entry.package else { continue };
-        if base_ecosystem(&p.ecosystem).to_ascii_lowercase() != want_eco
+        if !same_ecosystem(pkg.ecosystem, &p.ecosystem)
             || normalize_name(&p.ecosystem, &p.name) != want_name
         {
             continue;

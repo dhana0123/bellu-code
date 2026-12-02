@@ -1,0 +1,309 @@
+{
+ "entries": [
+  {
+   "purl": "pkg:npm/left-pad@1.3.0",
+   "advisories": []
+  },
+  {
+   "purl": "pkg:npm/lodash@4.17.15",
+   "advisories": [
+    {
+     "id": "GHSA-p6mc-m468-83gw",
+     "aliases": [
+      "CVE-2020-8203"
+     ],
+     "summary": "Prototype pollution in lodash zipObjectDeep",
+     "details": "Prototype pollution in lodash zipObjectDeep (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "npm",
+        "name": "lodash"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "4.17.19"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "GHSA-35jh-r3h4-6jhm",
+     "aliases": [
+      "CVE-2021-23337"
+     ],
+     "summary": "Command injection in lodash template",
+     "details": "Command injection in lodash template (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "npm",
+        "name": "lodash"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "4.17.21"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "purl": "pkg:npm/minimist@1.2.5",
+   "advisories": [
+    {
+     "id": "GHSA-xvch-5gv4-984h",
+     "aliases": [
+      "CVE-2021-44906"
+     ],
+     "summary": "Prototype pollution in minimist",
+     "details": "Prototype pollution in minimist (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "npm",
+        "name": "minimist"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "1.2.6"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "purl": "pkg:pypi/requests@2.25.1",
+   "advisories": [
+    {
+     "id": "GHSA-j8r2-6x86-q33q",
+     "aliases": [
+      "CVE-2023-32681"
+     ],
+     "summary": "Proxy-Authorization header leak in requests",
+     "details": "Proxy-Authorization header leak in requests (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "PyPI",
+        "name": "requests"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "2.31.0"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "purl": "pkg:pypi/pyyaml@5.3.1",
+   "advisories": [
+    {
+     "id": "GHSA-8q59-q68h-6hv4",
+     "aliases": [
+      "CVE-2020-14343"
+     ],
+     "summary": "Arbitrary code execution in PyYAML full_load",
+     "details": "Arbitrary code execution in PyYAML full_load (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "PyPI",
+        "name": "pyyaml"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "5.4"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "purl": "pkg:pypi/flask@2.3.2",
+   "advisories": []
+  },
+  {
+   "purl": "pkg:golang/github.com/google/uuid@v1.6.0",
+   "advisories": []
+  },
+  {
+   "purl": "pkg:golang/golang.org/x/text@v0.3.7",
+   "advisories": [
+    {
+     "id": "GHSA-69ch-w2m2-3vjp",
+     "aliases": [
+      "CVE-2022-32149"
+     ],
+     "summary": "Denial of service in golang.org/x/text language parsing",
+     "details": "Denial of service in golang.org/x/text language parsing (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "Go",
+        "name": "golang.org/x/text"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "0.3.8"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "purl": "pkg:cargo/itoa@1.0.11",
+   "advisories": []
+  },
+  {
+   "purl": "pkg:cargo/smallvec@1.6.0",
+   "advisories": [
+    {
+     "id": "RUSTSEC-2021-0003",
+     "aliases": [
+      "CVE-2021-25900"
+     ],
+     "summary": "Buffer overflow in smallvec insert_many",
+     "details": "Buffer overflow in smallvec insert_many (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "crates.io",
+        "name": "smallvec"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "1.6.1"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -139,7 +139,13 @@ fn scan_json_reports_the_finding_and_runs_the_iac_engine() {
 #[test]
 fn code_checks_can_be_selected_and_unknown_ids_are_still_rejected() {
     let p = project_with_key("checks");
-    for id in ["crypto.x509.weak-signature", "ai.inventory"] {
+    for id in [
+        "crypto.x509.weak-signature",
+        "ai.inventory",
+        "license.denied",
+        "license.not-allowed",
+        "license.text",
+    ] {
         let (code, _, err) = exec(&["--no-cache", "--exclude-rules", id, &p.path("")]);
         assert_eq!(code, 0, "{id}: {err}");
         let (code, _, err) = exec(&["--no-cache", "--rules", id, &p.path("")]);
@@ -685,6 +691,23 @@ fn git_history_reports_a_removed_secret_with_its_commit() {
     assert_eq!(d["author"], "T");
     assert!(!out.contains("AKIAUJGBIHHF64QKOJDG"));
 }
+#[test]
+fn verify_secrets_offline_marks_unknown_and_omits_the_field_without_the_flag() {
+    let p = project_with_key("verify-offline");
+    let dir = p.path("");
+    let args = scan_args(&["--verify-secrets", "--offline", "--format", "json"], &dir);
+    let (code, out, err) = exec(&args);
+    assert_eq!(code, 1, "{out}{err}");
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let found = report["findings"].as_array().unwrap();
+    assert!(!found.is_empty(), "{out}");
+    for f in found.iter().filter(|f| f["kind"] == "secret") {
+        assert_eq!(f["details"]["verification"], "unknown", "{f}");
+    }
+    assert!(out.contains("verification_offline"), "{out}");
+    let (_, out, _) = exec(&scan_args(&["--offline", "--format", "json"], &dir));
+    assert!(!out.contains("\"verification\""), "{out}");
+}
 fn diff_repo(name: &str) -> Scratch {
     let p = Scratch::new(name);
     fs::write(p.0.join("old.env"), "key = AKIAUJGBIHHF64QKOJDG\n").unwrap();
@@ -799,4 +822,425 @@ fn pre_commit_hook_entries_block_a_staged_secret_and_pass_a_clean_commit() {
         assert_eq!(code, 1, "{id}: {out}{err}");
         assert!(out.contains("leak.env"), "{out}");
     }
+}
+const PRIVILEGED_POD: &str = "apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  containers:\n    - name: a\n      image: x:1\n      securityContext:\n        privileged: true\n";
+fn project_with_pod(name: &str) -> Scratch {
+    let s = Scratch::new(name);
+    fs::write(s.0.join("pod.yaml"), PRIVILEGED_POD).unwrap();
+    s
+}
+const IAC_ARGS: [&str; 4] = ["--no-cache", "--engines", "iac", "--format"];
+#[test]
+fn compliance_prints_pass_and_fail_per_control_after_the_output() {
+    let p = project_with_pod("compliance-table");
+    let target = p.path("");
+    let mut args = IAC_ARGS.to_vec();
+    args.extend(["json", "--compliance", "cis", &target]);
+    let (_, out, err) = exec(&args);
+    let (report, table) = out.split_once("\nCompliance: CIS\n").expect(&out);
+    assert!(report.contains("\"CIS:K8S-5.2.1\""), "{err}");
+    let row = table
+        .lines()
+        .find(|l| l.starts_with("K8S-5.2.1"))
+        .expect(table);
+    let cols: Vec<&str> = row.split_whitespace().collect();
+    assert_eq!(cols, ["K8S-5.2.1", "0", "1"], "{table}");
+    assert!(table.starts_with("CONTROL"), "{table}");
+}
+#[test]
+fn compliance_table_goes_to_the_output_file_after_the_report() {
+    let p = project_with_pod("compliance-file");
+    let dest = Scratch::new("compliance-file-dest");
+    let file = dest.path("out.json");
+    let target = p.path("");
+    let mut args = IAC_ARGS.to_vec();
+    args.extend([
+        "json",
+        "--compliance",
+        "pci-dss",
+        "--output",
+        &file,
+        &target,
+    ]);
+    let (_, out, _) = exec(&args);
+    assert!(out.is_empty(), "{out}");
+    let text = fs::read_to_string(&file).unwrap();
+    assert!(text.trim_start().starts_with('{'), "{text}");
+    assert!(text.contains("\nCompliance: PCI-DSS\n"), "{text}");
+}
+#[test]
+fn unknown_compliance_framework_exits_2_runs_no_engine_and_lists_values() {
+    let p = project_with_pod("compliance-bad");
+    let target = p.path("");
+    let mut args = IAC_ARGS.to_vec();
+    args.extend(["json", "--compliance", "hipaa", &target]);
+    let (code, out, err) = exec(&args);
+    assert_eq!(code, 2, "{err}");
+    assert!(out.is_empty(), "{out}");
+    assert!(err.contains("hipaa"), "{err}");
+    assert!(err.contains("cis, nist-800-53, pci-dss, soc2"), "{err}");
+}
+
+#[test]
+fn template_renders_findings_and_keeps_the_exit_code() {
+    let p = project_with_key("template-ok");
+    let t = Scratch::new("template-ok-dest");
+    let tpl = t.path("t.tpl");
+    fs::write(
+        &tpl,
+        "{% for f in findings %}{{ f.severity }} {{ f.rule_id }} {{ f.file }}\n{% endfor %}n={{ findings | length }}\n",
+    )
+    .unwrap();
+    let (code, out, err) = exec(&scan_args(&["--template", &tpl], &p.path("")));
+    assert_eq!(code, 1, "{err}");
+    assert!(out.contains("src/app.env"), "{out}");
+    assert!(out.contains("n=1"), "{out}");
+    // `--output` takes the rendered text.
+    let dest = t.path("out.txt");
+    let (code, out, _) = exec(&scan_args(&["--template", &tpl, "-o", &dest], &p.path("")));
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(fs::read_to_string(&dest).unwrap().contains("n=1"));
+}
+
+#[test]
+fn bad_template_exits_2_naming_the_file_and_the_error() {
+    let p = project_with_key("template-bad");
+    let t = Scratch::new("template-bad-dest");
+    // Missing file and syntax error fail before any Engine runs.
+    let missing = t.path("missing.tpl");
+    let (code, out, err) = exec(&scan_args(&["--template", &missing], &p.path("")));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains(&missing), "{err}");
+    let syntax = t.path("syntax.tpl");
+    fs::write(&syntax, "{% for x in %}").unwrap();
+    let (code, out, err) = exec(&scan_args(&["--template", &syntax], &p.path("")));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains(&syntax) && err.contains("line 1"), "{err}");
+    // A render-time failure writes nothing, also exits 2.
+    let undef = t.path("undef.tpl");
+    fs::write(&undef, "ok {{ no_such_variable }}").unwrap();
+    let dest = t.path("out.txt");
+    let (code, out, err) = exec(&scan_args(
+        &["--template", &undef, "-o", &dest],
+        &p.path(""),
+    ));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(
+        err.contains(&undef) && err.contains("no_such_variable"),
+        "{err}"
+    );
+    assert!(!std::path::Path::new(&dest).exists());
+}
+
+#[test]
+fn template_with_explicit_format_is_a_usage_error() {
+    let p = project_with_key("template-format");
+    let t = Scratch::new("template-format-dest");
+    let tpl = t.path("t.tpl");
+    fs::write(&tpl, "x").unwrap();
+    let (code, out, _) = exec(&scan_args(
+        &["--template", &tpl, "--format", "json"],
+        &p.path(""),
+    ));
+    assert_eq!((code, out.as_str()), (2, ""));
+}
+#[test]
+fn fix_suggestions_follow_the_table_or_go_to_stderr_for_other_formats() {
+    let p = project_with_key("fix-suggestions");
+    let (code, out, err) = exec(&scan_args(&["--fix-suggestions"], &p.path("")));
+    assert_eq!(code, 1, "{err}");
+    assert!(
+        out.ends_with("Fix suggestions: no vulnerable packages.\n"),
+        "{out}"
+    );
+    let (_, out, err) = exec(&scan_args(
+        &["--fix-suggestions", "--format", "json"],
+        &p.path(""),
+    ));
+    assert!(
+        serde_json::from_str::<serde_json::Value>(&out).is_ok(),
+        "{out}"
+    );
+    assert!(
+        err.contains("Fix suggestions: no vulnerable packages."),
+        "{err}"
+    );
+}
+#[test]
+fn reachability_flag_is_accepted() {
+    let p = project_with_key("reachability");
+    let (code, _, err) = exec(&scan_args(&["--reachability"], &p.path("")));
+    assert_eq!(code, 1, "{err}");
+}
+
+const REQ_SHA256: &str = "af00b4c0a5034a34cb85a5e9c73fe3ea636cd65677e96a6311144af0cbc5e96f";
+const REQ_SHA1: &str = "1e4793db133000232bf5e844a73eb4e1b4ea06a2";
+
+fn hash_files_run(name: &str, format: &str) -> (i32, String, String) {
+    let s = Scratch::new(name);
+    fs::write(s.0.join("requirements.txt"), "foo==1.0\n").unwrap();
+    fs::create_dir_all(s.0.join("sub")).unwrap();
+    fs::write(s.0.join("sub/requirements.txt"), "other==2.0\n").unwrap();
+    exec(&[
+        "--engines",
+        "sbom",
+        "--offline",
+        "--no-cache",
+        "--hash-files",
+        "--format",
+        format,
+        &s.path(""),
+    ])
+}
+
+#[test]
+fn hash_files_adds_file_components_to_cyclonedx() {
+    let (code, out, err) = hash_files_run("hash-cdx", "cyclonedx");
+    assert_eq!(code, 0, "{out}{err}");
+    let doc: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let files: Vec<&serde_json::Value> = doc["components"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["type"] == "file")
+        .collect();
+    assert_eq!(files.len(), 2, "{out}");
+    assert_eq!(files[0]["name"], "requirements.txt");
+    assert_eq!(files[0]["hashes"][0]["alg"], "SHA-256");
+    assert_eq!(files[0]["hashes"][0]["content"], REQ_SHA256);
+    assert_eq!(files[1]["name"], "sub/requirements.txt");
+    // The packages are still listed once each.
+    let libs = doc["components"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["type"] == "library")
+        .count();
+    assert_eq!(libs, 2, "{out}");
+}
+
+#[test]
+fn hash_files_adds_file_entries_to_spdx_json() {
+    let (code, out, err) = hash_files_run("hash-spdx", "spdx-json");
+    assert_eq!(code, 0, "{out}{err}");
+    let doc: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let files = doc["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2, "{out}");
+    assert_eq!(files[0]["fileName"], "./requirements.txt");
+    let sums: Vec<(&str, &str)> = files[0]["checksums"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            (
+                c["algorithm"].as_str().unwrap(),
+                c["checksumValue"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(sums, [("SHA1", REQ_SHA1), ("SHA256", REQ_SHA256)]);
+    let contains = doc["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["relationshipType"] == "CONTAINS")
+        .count();
+    assert_eq!(contains, 2, "{out}");
+}
+
+#[test]
+fn without_hash_files_the_documents_have_no_file_entries() {
+    let s = Scratch::new("hash-off");
+    fs::write(s.0.join("requirements.txt"), "foo==1.0\n").unwrap();
+    for format in ["cyclonedx", "spdx-json"] {
+        let (code, out, err) = exec(&[
+            "--engines",
+            "sbom",
+            "--offline",
+            "--no-cache",
+            "--format",
+            format,
+            &s.path(""),
+        ]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            !out.contains("\"type\": \"file\"") && !out.contains("\"files\""),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn hash_files_needs_a_supported_format_and_a_target() {
+    let s = Scratch::new("hash-usage");
+    fs::write(s.0.join("bom.json"), SBOM_DOC).unwrap();
+    for args in [
+        vec!["--hash-files", "--format", "json"],
+        vec!["--hash-files", "--format", "cyclonedx-xml"],
+        vec!["--hash-files"],
+        vec!["--hash-files", "--format", "cyclonedx", "--stream"],
+    ] {
+        let dir = s.path("");
+        let (code, out, err) = exec(&[&args[..], &[dir.as_str()]].concat());
+        assert_eq!(code, 2, "{args:?}: {out}{err}");
+        assert!(err.contains("--hash-files"), "{err}");
+        assert!(out.is_empty(), "{out}");
+    }
+    let bom = s.path("bom.json");
+    let (code, out, err) = exec(&[
+        "--hash-files",
+        "--format",
+        "cyclonedx",
+        "--sbom",
+        &bom,
+        "--offline",
+    ]);
+    assert_eq!(code, 2, "{out}{err}");
+    assert!(err.contains("--hash-files") && out.is_empty(), "{err}");
+}
+
+const FLAG_OFF: &str = "def h(request):\n    SESSION_COOKIE_SECURE = False\n";
+fn code_args<'a>(extra: &[&'a str], target: &'a str) -> Vec<&'a str> {
+    let mut v = vec!["--no-cache", "--engines", "code", "--fail-on", "critical"];
+    v.extend_from_slice(extra);
+    v.push(target);
+    v
+}
+#[test]
+fn apply_fixes_is_off_by_default_and_the_finding_carries_the_fix() {
+    let s = Scratch::new("fix-off");
+    fs::write(s.0.join("settings.py"), FLAG_OFF).unwrap();
+    let (code, out, err) = exec(&code_args(&["--format", "json"], &s.path("")));
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        fs::read_to_string(s.0.join("settings.py")).unwrap(),
+        FLAG_OFF
+    );
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let f = &v["findings"][0]["details"]["fix"];
+    assert_eq!(f["replacement"], "= True");
+    assert_eq!(f["source_sha256"].as_str().unwrap().len(), 64);
+}
+#[test]
+fn apply_fixes_rewrites_the_file_and_lists_it() {
+    let s = Scratch::new("fix-on");
+    fs::write(s.0.join("settings.py"), FLAG_OFF).unwrap();
+    let (code, out, err) = exec(&code_args(&["--apply-fixes"], &s.path("")));
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        fs::read_to_string(s.0.join("settings.py")).unwrap(),
+        "def h(request):\n    SESSION_COOKIE_SECURE = True\n"
+    );
+    assert!(out.contains("Applied 1 fix(es) in 1 file(s)."), "{out}");
+    assert!(out.contains("modified settings.py (1)"), "{out}");
+    // The next scan finds nothing to fix.
+    let (_, out, _) = exec(&code_args(
+        &["--apply-fixes", "--format", "json"],
+        &s.path(""),
+    ));
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(v["findings"].as_array().unwrap().is_empty(), "{out}");
+}
+#[test]
+fn apply_fixes_machine_formats_keep_stdout_valid_and_list_files_on_stderr() {
+    let s = Scratch::new("fix-json");
+    fs::write(s.0.join("settings.py"), FLAG_OFF).unwrap();
+    let (_, out, err) = exec(&code_args(
+        &["--apply-fixes", "--format", "json"],
+        &s.path(""),
+    ));
+    assert!(
+        serde_json::from_str::<serde_json::Value>(&out).is_ok(),
+        "{out}"
+    );
+    assert!(err.contains("modified settings.py (1)"), "{err}");
+}
+#[test]
+fn apply_fixes_without_a_target_directory_is_a_usage_error() {
+    let s = Scratch::new("fix-sbom");
+    fs::write(
+        s.0.join("doc.json"),
+        r#"{"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":[]}"#,
+    )
+    .unwrap();
+    let (code, _, err) = exec(&["--apply-fixes", "--sbom", &s.path("doc.json")]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("--apply-fixes"), "{err}");
+}
+const OVERLAP_SRC: &str = "x = outer(inner(1))\n";
+/// A user rule that rewrites a call to `to`.
+fn call_fix_rule(name: &str, callee: &str, to: &str) -> String {
+    format!(
+        "id: code.python.test-overlap-{name}\nlanguages: [python]\nmessage: call\nseverity: low\nauthor: t\nsource: bellu-code-team\npattern: {{\"call\": {{\"callee\": \"{callee}\"}}}}\nfix: \"{to}\"\nexamples:\n  positive: [\"x = {callee}(1)\\n\"]\n  negative: [\"x = 1\\n\"]\n  fixed:\n    - {{from: \"x = {callee}(1)\\n\", to: \"x = {to}\\n\"}}\n"
+    )
+}
+#[test]
+fn overlapping_fixes_apply_neither_and_warn_with_file_and_both_rules() {
+    let s = Scratch::new("fix-overlap");
+    fs::write(s.0.join("app.py"), OVERLAP_SRC).unwrap();
+    let rules = Scratch::new("fix-overlap-rules");
+    fs::write(
+        rules.0.join("one.yml"),
+        call_fix_rule("one", "outer", "outer(2)"),
+    )
+    .unwrap();
+    fs::write(
+        rules.0.join("two.yml"),
+        call_fix_rule("two", "inner", "inner(3)"),
+    )
+    .unwrap();
+    let (code, out, err) = exec(&code_args(
+        &[
+            "--apply-fixes",
+            "--format",
+            "json",
+            "--rules-dir",
+            &rules.path(""),
+        ],
+        &s.path(""),
+    ));
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(fs::read_to_string(s.0.join("app.py")).unwrap(), OVERLAP_SRC);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let w = v["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["code"] == "fix_overlap")
+        .unwrap_or_else(|| panic!("{out}"));
+    let m = w["message"].as_str().unwrap();
+    assert!(
+        m.contains("app.py") && m.contains("test-overlap-one") && m.contains("test-overlap-two"),
+        "{m}"
+    );
+    // One of them alone is applied.
+    let (_, _, err) = exec(&code_args(
+        &[
+            "--apply-fixes",
+            "--rules-dir",
+            &rules.path(""),
+            "--rules",
+            "code.python.test-overlap-two",
+        ],
+        &s.path(""),
+    ));
+    assert!(err.is_empty(), "{err}");
+    assert_eq!(
+        fs::read_to_string(s.0.join("app.py")).unwrap(),
+        "x = outer(inner(3))\n"
+    );
+}
+#[cfg(unix)]
+#[test]
+fn apply_fixes_does_not_write_through_a_symbolic_link() {
+    let s = Scratch::new("fix-link");
+    let outside = Scratch::new("fix-link-outside");
+    fs::write(outside.0.join("real.py"), FLAG_OFF).unwrap();
+    std::os::unix::fs::symlink(outside.0.join("real.py"), s.0.join("settings.py")).unwrap();
+    let (code, _, err) = exec(&code_args(&["--apply-fixes"], &s.path("")));
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        fs::read_to_string(outside.0.join("real.py")).unwrap(),
+        FLAG_OFF
+    );
 }

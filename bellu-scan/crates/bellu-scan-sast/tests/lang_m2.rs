@@ -273,3 +273,316 @@ fn csharp_taint_follows_declarations_and_members() {
         1
     );
 }
+// ---- Kotlin, Rust, C and C++ (task 21.24) ----
+#[test]
+fn kotlin_call_shapes() {
+    let l = Language::Kotlin;
+    assert_eq!(path(l, "fun m() { f(a) }", 0), "f");
+    assert_eq!(path(l, "fun m() { a.b.c(x) }", 0), "a.b.c");
+    assert_eq!(path(l, "fun m() { this.h(a) }", 0), "this.h");
+    assert_eq!(path(l, "fun m() { obj?.bar(a) }", 0), "obj.bar");
+    assert_eq!(path(l, "fun m() { obj!!.baz(a) }", 0), "obj.baz");
+    assert_eq!(
+        path(l, "fun m() { Runtime.getRuntime().exec(a) }", 0),
+        "Runtime.getRuntime.exec"
+    );
+    assert_eq!(
+        path(l, "fun m() { ProcessBuilder(\"ls\", a).start() }", 0),
+        "ProcessBuilder.start"
+    );
+    // A named argument is a keyword, a trailing lambda is the last argument.
+    let c = &calls(l, "fun m() { f(1, name = b) }")[0];
+    assert_eq!((c.1, c.2.clone()), (1, vec!["name".into()]));
+    assert_eq!(calls(l, "fun m() { a.let { x } }")[0].1, 1);
+}
+#[test]
+fn kotlin_imports_and_literals() {
+    let t = imports(
+        Language::Kotlin,
+        "import java.io.File as F\nimport foo.bar.Baz\nimport a.b.*\n",
+    );
+    assert_eq!(t.get("F").map(String::as_str), Some("java.io.File"));
+    assert_eq!(t.get("Baz").map(String::as_str), Some("foo.bar.Baz"));
+    assert_eq!(t.len(), 2);
+    let lits = literals(
+        Language::Kotlin,
+        "fun m() { val a = \"x\"; val b = \"\"\"y\"\"\"; val c = \"z${v}\"; val d = \"w$v\" }",
+    );
+    assert_eq!(lits, ["x", "y"]);
+}
+#[test]
+fn rust_call_shapes() {
+    let l = Language::Rust;
+    assert_eq!(path(l, "fn m() { f(a); }", 0), "f");
+    assert_eq!(
+        path(l, "fn m() { std::fs::read_to_string(a); }", 0),
+        "std.fs.read_to_string"
+    );
+    assert_eq!(path(l, "fn m() { foo::<T>(1); }", 0), "foo");
+    assert_eq!(path(l, "fn m() { obj.bar(a).baz(); }", 0), "obj.bar.baz");
+    assert_eq!(path(l, "fn m() { self.h(a); }", 0), "self.h");
+    assert_eq!(
+        path(l, "fn m() { Command::new(\"sh\").arg(a); }", 0),
+        "Command.new.arg"
+    );
+    // A macro is a call: its name is the callee, its tokens are arguments.
+    let c = &calls(l, "fn m() { format!(\"x{}\", a); }")[0];
+    assert_eq!((c.0.as_deref(), c.1), (Some("format!"), 2));
+    assert_eq!(
+        path(l, "fn m() { std::println!(\"x\"); }", 0),
+        "std.println!"
+    );
+}
+#[test]
+fn rust_imports_and_literals() {
+    let t = imports(
+        Language::Rust,
+        "use std::process::Command as Cmd;\nuse std::{fs, io::Read};\nuse a::b::C;\nuse x::*;\n",
+    );
+    assert_eq!(
+        t.get("Cmd").map(String::as_str),
+        Some("std.process.Command")
+    );
+    assert_eq!(t.get("fs").map(String::as_str), Some("std.fs"));
+    assert_eq!(t.get("Read").map(String::as_str), Some("std.io.Read"));
+    assert_eq!(t.get("C").map(String::as_str), Some("a.b.C"));
+    assert_eq!(t.len(), 4);
+    let lits = literals(
+        Language::Rust,
+        "fn m() { let a = \"x\"; let b = r\"y\"; let c = r#\"z\"#; }",
+    );
+    assert_eq!(lits, ["x", "y", "z"]);
+}
+#[test]
+fn c_call_shapes() {
+    let l = Language::C;
+    assert_eq!(path(l, "void m() { system(a); }", 0), "system");
+    assert_eq!(path(l, "void m() { obj->f.g(a); }", 0), "obj.f.g");
+    assert_eq!(calls(l, "void m() { (*fp)(a); }")[0].0, None);
+    assert_eq!(calls(l, "void m() { sprintf(buf, \"x\", a); }")[0].1, 3);
+    let lits = literals(l, "void m() { char *a = \"x\"; char *b = L\"y\"; }");
+    assert_eq!(lits, ["x", "y"]);
+    assert!(imports(l, "#include <stdio.h>\n").is_empty());
+}
+#[test]
+fn cpp_call_shapes_and_imports() {
+    let l = Language::Cpp;
+    assert_eq!(path(l, "void m() { std::system(a); }", 0), "std.system");
+    assert_eq!(path(l, "void m() { ptr->bar(a); }", 0), "ptr.bar");
+    assert_eq!(path(l, "void m() { this->n(a); }", 0), "this.n");
+    assert_eq!(path(l, "void m() { new Foo(a); }", 0), "Foo");
+    assert_eq!(path(l, "void m() { Foo<int>::bar(a); }", 0), "Foo.bar");
+    assert_eq!(
+        path(l, "void m() { std::make_unique<Foo>(a); }", 0),
+        "std.make_unique"
+    );
+    let t = imports(
+        l,
+        "using Alias = std::string;\nusing std::system;\nnamespace fs = std::filesystem;\nusing namespace std;\n",
+    );
+    assert_eq!(t.get("Alias").map(String::as_str), Some("std.string"));
+    assert_eq!(t.get("system").map(String::as_str), Some("std.system"));
+    assert_eq!(t.get("fs").map(String::as_str), Some("std.filesystem"));
+    assert_eq!(t.len(), 3);
+    assert_eq!(
+        literals(l, "void m() { auto a = R\"(raw)\"; auto b = \"x\"; }"),
+        ["raw", "x"]
+    );
+}
+#[test]
+fn kotlin_taint_follows_templates_and_branches() {
+    let l = Language::Kotlin;
+    let wrap = |b: &str| format!("fun m() {{ {b} }}");
+    assert_eq!(
+        hits(l, &wrap("val a = src(); val b = a + \"x\"; sink(b)")),
+        1
+    );
+    assert_eq!(hits(l, &wrap("val a = src(); sink(\"x$a\")")), 1);
+    assert_eq!(hits(l, &wrap("val a = src(); sink(\"x${a}\")")), 1);
+    assert_eq!(hits(l, &wrap("val a = src(); sink(clean(a))")), 0);
+    assert_eq!(hits(l, &wrap("var a = src(); a = \"x\"; sink(a)")), 0);
+    assert_eq!(
+        hits(
+            l,
+            &wrap("var a = src(); if (c) { a = \"x\" } else { a = \"y\" }; sink(a)")
+        ),
+        0
+    );
+    assert_eq!(
+        hits(l, &wrap("var a = src(); if (c) { a = \"x\" }; sink(a)")),
+        1
+    );
+    assert_eq!(
+        hits(l, &wrap("val a = if (c) src() else \"y\"; sink(a)")),
+        1
+    );
+    assert_eq!(hits(l, &wrap("for (i in src()) { sink(i) }")), 1);
+    assert_eq!(hits(l, &wrap("val o = X(); o.p = src(); sink(o.p)")), 1);
+    assert_eq!(hits(l, &wrap("val a = src(); val f = { sink(a) }")), 1);
+    assert_eq!(
+        hits(l, "fun g() { h(src()) }\nfun h(p: String) { sink(p) }\n"),
+        1
+    );
+    assert_eq!(
+        hits(l, "fun id(p: String) = p\nfun g() { sink(id(src())) }\n"),
+        1
+    );
+}
+#[test]
+fn rust_taint_follows_blocks_macros_and_closures() {
+    let l = Language::Rust;
+    let wrap = |b: &str| format!("fn m() {{ {b} }}");
+    assert_eq!(
+        hits(
+            l,
+            &wrap("let a = src(); let b = format!(\"x{}\", a); sink(b);")
+        ),
+        1
+    );
+    assert_eq!(
+        hits(
+            l,
+            &wrap("let a = src(); let b = format!(\"x{a}\"); sink(b);")
+        ),
+        1
+    );
+    assert_eq!(hits(l, &wrap("let a = src(); sink(clean(a));")), 0);
+    assert_eq!(hits(l, &wrap("let mut a = src(); a = \"x\"; sink(a);")), 0);
+    assert_eq!(
+        hits(
+            l,
+            &wrap("let mut a = src(); if c { a = \"x\"; } else { a = \"y\"; } sink(a);")
+        ),
+        0
+    );
+    assert_eq!(
+        hits(l, &wrap("let mut a = src(); if c { a = \"x\"; } sink(a);")),
+        1
+    );
+    assert_eq!(
+        hits(l, &wrap("let a = if c { src() } else { \"y\" }; sink(a);")),
+        1
+    );
+    assert_eq!(hits(l, &wrap("for i in src() { sink(i); }")), 1);
+    assert_eq!(hits(l, &wrap("if let Some(x) = src() { sink(x); }")), 1);
+    assert_eq!(hits(l, &wrap("let a = src(); let f = |x| sink(a); ")), 1);
+    assert_eq!(
+        hits(l, &wrap("let mut s = String::new(); s += src(); sink(s);")),
+        1
+    );
+    assert_eq!(hits(l, &wrap("let (x, y) = (src(), \"k\"); sink(y);")), 0);
+    // The last expression of a function body is its value.
+    assert_eq!(
+        hits(
+            l,
+            "fn id(p: String) -> String { p }\nfn g() { sink(id(src())); }\n"
+        ),
+        1
+    );
+    assert_eq!(
+        hits(
+            l,
+            "impl K { fn g(&self) { self.h(src()); } fn h(&self, p: String) { sink(p); } }"
+        ),
+        1
+    );
+}
+#[test]
+fn c_taint_follows_declarators_and_pointers() {
+    let l = Language::C;
+    let wrap = |b: &str| format!("void m() {{ {b} }}");
+    assert_eq!(hits(l, &wrap("char *a = src(); char *b = a; sink(b);")), 1);
+    assert_eq!(hits(l, &wrap("char *a = src(), *k = \"x\"; sink(k);")), 0);
+    assert_eq!(hits(l, &wrap("char *a = src(); sink(clean(a));")), 0);
+    assert_eq!(hits(l, &wrap("char *a = src(); a = \"x\"; sink(a);")), 0);
+    assert_eq!(
+        hits(
+            l,
+            &wrap("char *a = src(); if (c) { a = \"x\"; } else { a = \"y\"; } sink(a);")
+        ),
+        0
+    );
+    assert_eq!(
+        hits(l, &wrap("char *a = src(); if (c) { a = \"x\"; } sink(a);")),
+        1
+    );
+    assert_eq!(hits(l, &wrap("struct S s; s.f = src(); sink(s.f);")), 1);
+    assert_eq!(hits(l, &wrap("struct S *s; s->f = src(); sink(s->f);")), 1);
+    assert_eq!(
+        hits(l, &wrap("char *arr[2]; arr[0] = src(); sink(arr[0]);")),
+        1
+    );
+    assert_eq!(
+        hits(
+            l,
+            &wrap("char *a = src(); char *q = \"\"; q += 1; sink(a);")
+        ),
+        1
+    );
+    assert_eq!(hits(l, &wrap("char *a = src(); while (a) { sink(a); }")), 1);
+    assert_eq!(
+        hits(l, "void g() { h(src()); }\nvoid h(char *p) { sink(p); }\n"),
+        1
+    );
+    assert_eq!(
+        hits(
+            l,
+            "char *id(char *p) { return p; }\nvoid g() { sink(id(src())); }\n"
+        ),
+        1
+    );
+}
+#[test]
+fn cpp_taint_follows_methods_and_range_loops() {
+    let l = Language::Cpp;
+    let wrap = |b: &str| format!("void m() {{ {b} }}");
+    assert_eq!(
+        hits(
+            l,
+            &wrap("std::string a = src(); std::string b = a + \"x\"; sink(b);")
+        ),
+        1
+    );
+    assert_eq!(
+        hits(l, &wrap("std::string a = src(); a = \"x\"; sink(a);")),
+        0
+    );
+    assert_eq!(
+        hits(l, &wrap("std::string a = src(); a += \"z\"; sink(a);")),
+        1
+    );
+    assert_eq!(hits(l, &wrap("for (auto &i : src()) { sink(i); }")), 1);
+    assert_eq!(
+        hits(
+            l,
+            &wrap("std::string a = src(); auto f = [&]() { sink(a); };")
+        ),
+        1
+    );
+    assert_eq!(
+        hits(l, &wrap("auto s = std::make_unique<Foo>(src()); sink(s);")),
+        1
+    );
+    assert_eq!(
+        hits(
+            l,
+            "class K { public: void g() { this->h(src()); } void h(std::string p) { sink(p); } };"
+        ),
+        1
+    );
+    // `Type name(args);` constructs an object: a call of `Type` that declares `name`.
+    assert_eq!(hits(l, &wrap("std::string a = src(); sink g(a);")), 1);
+    assert_eq!(
+        hits(l, &wrap("std::string a = src(); sink g(a + \"x\");")),
+        1
+    );
+    assert_eq!(hits(l, &wrap("std::string a(src(1)); sink(a);")), 1);
+    assert_eq!(hits(l, &wrap("std::string a = \"x\"; sink g(a);")), 0);
+    assert_eq!(
+        hits(
+            l,
+            "void K::g() { h(src()); }\nvoid K::h(std::string p) { sink(p); }\n"
+        ),
+        1
+    );
+}

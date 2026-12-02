@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [github-actions, gitlab-ci, azure-pipelines, circleci, bitbucket-pipelines]
+#   compliance: ["NIST-800-53:CM-2", "NIST-800-53:SI-2", "PCI-DSS:6.3", "SOC2:CC7.1"]
 package bellu.iac.ci.image_floating_tag
 import rego.v1
 kinds := {"image", "service", "container", "machine", "docker"}

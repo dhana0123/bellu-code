@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [gitlab-ci]
+#   compliance: ["NIST-800-53:CM-2", "NIST-800-53:SI-2", "PCI-DSS:6.3", "SOC2:CC7.1"]
 package bellu.iac.ci.gitlab_include_unpinned
 import rego.v1
 branches := {"main", "master", "HEAD", "develop", "dev", "trunk", "latest", "stable"}

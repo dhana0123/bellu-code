@@ -1,0 +1,2 @@
+main snap/hello/7/meta/snap.yaml
+pkg hello 2.1 unknown -

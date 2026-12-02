@@ -49,6 +49,7 @@ fn finding(file: &str, line: u32, rule: &str, sev: Severity, engine: EngineName)
         cwe: "CWE-1".into(),
         trace: vec![],
         context: None,
+        fix: None,
     });
     Finding::new(NewFinding {
         rule_id: rule.into(),
@@ -655,6 +656,47 @@ fn stream_emits_findings_at_or_above_threshold_and_not_in_baseline() {
     assert_eq!(*seen.lock().unwrap(), vec!["a.txt".to_owned()]);
 }
 
+#[test]
+fn extra_findings_take_the_same_path_as_engine_findings() {
+    use bellu_scan_core::image::base::{base_from_config, base_update_finding};
+    let d = Dir::new();
+    d.write("a.txt", "nothing\n");
+    let cfg = serde_json::json!({"config": {"Labels": {"org.opencontainers.image.base.name": "debian:12-slim"}}});
+    let f = base_update_finding(&base_from_config(&cfg).unwrap(), "13-slim").unwrap();
+    let run_with =
+        |severity: Severity, fail_on: Option<Severity>, baseline: Option<Vec<String>>| {
+            let mut req = request(&d.0, &[EngineName::Vuln]);
+            req.settings.severity = severity;
+            req.fail_on = fail_on;
+            let mut o = Orchestrator::new(vec![]).extra_findings(vec![f.clone()]);
+            if let Some(b) = baseline {
+                o = o.baseline(bellu_scan_finding::Baseline::from_ids(b));
+            }
+            o.run(req).unwrap()
+        };
+    let out = run_with(Severity::Info, None, None);
+    assert_eq!(out.report.findings.len(), 1);
+    assert_eq!(out.report.findings[0].rule_id(), "vuln.base-image-update");
+    assert_eq!(out.exit, ExitCode::Success);
+    // `--fail-on info` counts it; a higher severity filter drops it; a baseline omits it.
+    assert_eq!(
+        run_with(Severity::Info, Some(Severity::Info), None).exit,
+        ExitCode::FindingsAtThreshold
+    );
+    assert!(
+        run_with(Severity::Low, None, None)
+            .report
+            .findings
+            .is_empty()
+    );
+    let id = f.stable_id().to_owned();
+    assert!(
+        run_with(Severity::Info, None, Some(vec![id]))
+            .report
+            .findings
+            .is_empty()
+    );
+}
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(16))]
     // Feature: bellu-scan, Property 55: Baseline filtering and write

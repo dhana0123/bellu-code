@@ -1,0 +1,25 @@
+id: code.generic.shell-eval-variable
+title: "Shell eval of a variable"
+languages: [generic]
+message: "The shell evaluates the text of a variable, so its content runs as a command"
+severity: high
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not use eval. Build the command as an array or use a case statement over allowed values."
+files: ["*.sh", "*.bash", "*.zsh", "*.ksh"]
+generic:
+  regex: '\beval\s+["'']?\$[{A-Za-z_]'
+  not_regex: '^\s*#'
+examples:
+  positive:
+    - "eval $CMD\n"
+    - "  eval \"$USER_INPUT\"\n"
+    - "if [ -n \"$x\" ]; then eval $x; fi\n"
+  negative:
+    - "eval \"$(ssh-agent -s)\"\n"
+    - "# eval $CMD\n"
+    - "echo evaluate $x\n"
+    - "evalfile=1\n"

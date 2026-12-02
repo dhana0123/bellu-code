@@ -57,13 +57,51 @@ fn extensions_select_language() {
         ("a.gemspec", Language::Ruby),
         ("a.ru", Language::Ruby),
         ("a.cs", Language::CSharp),
+        ("a.kt", Language::Kotlin),
+        ("a.kts", Language::Kotlin),
+        ("a.rs", Language::Rust),
+        ("a.c", Language::C),
+        ("a.h", Language::C),
+        ("a.cc", Language::Cpp),
+        ("a.cpp", Language::Cpp),
+        ("a.cxx", Language::Cpp),
+        ("a.hpp", Language::Cpp),
+        ("a.hh", Language::Cpp),
+        ("a.swift", Language::Swift),
+        ("a.scala", Language::Scala),
+        ("a.sc", Language::Scala),
+        ("a.groovy", Language::Groovy),
+        ("build.gradle", Language::Groovy),
+        ("a.sh", Language::Bash),
+        ("a.bash", Language::Bash),
+        ("a.sol", Language::Solidity),
+        ("a.cls", Language::Apex),
+        ("a.trigger", Language::Apex),
     ];
     for (p, l) in cases {
         assert_eq!(Language::from_path(Path::new(p)), Some(l), "{p}");
     }
-    assert_eq!(Language::from_path(Path::new("a.kt")), None);
+    assert_eq!(Language::from_path(Path::new("a.erb")), None);
     assert_eq!(Language::from_path(Path::new("Makefile")), None);
-    assert_eq!(Language::from_rule_name("kotlin"), None);
+    assert_eq!(
+        Language::from_rule_name("swift"),
+        Some(&[Language::Swift][..])
+    );
+    assert_eq!(
+        Language::from_rule_name("shell"),
+        Some(&[Language::Bash][..])
+    );
+    assert_eq!(Language::from_rule_name("erb"), None);
+    assert_eq!(
+        Language::from_rule_name("kotlin"),
+        Some(&[Language::Kotlin][..])
+    );
+    assert_eq!(
+        Language::from_rule_name("rust"),
+        Some(&[Language::Rust][..])
+    );
+    assert_eq!(Language::from_rule_name("c"), Some(&[Language::C][..]));
+    assert_eq!(Language::from_rule_name("cpp"), Some(&[Language::Cpp][..]));
     assert_eq!(Language::from_rule_name("php"), Some(&[Language::Php][..]));
     assert_eq!(
         Language::from_rule_name("ruby"),
@@ -88,6 +126,22 @@ fn every_language_parses_clean_code() {
         (Language::Php, "<?php\nfunction m($a) { f($a, 1); }\n"),
         (Language::Ruby, "def m(a)\n  f(a, k: 1)\nend\n"),
         (Language::CSharp, "class A { void M() { F(1); } }"),
+        (Language::Kotlin, "fun m(a: String) { f(a, k = 1) }\n"),
+        (Language::Rust, "fn m(a: &str) { f(a, 1); }\n"),
+        (Language::C, "void m(char *a) { f(a, 1); }\n"),
+        (Language::Cpp, "void m(std::string a) { f(a, 1); }\n"),
+        (Language::Swift, "func m(a: String) { f(a, to: 1) }\n"),
+        (Language::Scala, "object A { def m(a: String) = f(a, 1) }\n"),
+        (Language::Groovy, "def m(String a) { f(a, 1) }\n"),
+        (Language::Bash, "m() { f \"$1\" 1; }\n"),
+        (
+            Language::Solidity,
+            "contract C { function m(uint a) public { f(a, 1); } }\n",
+        ),
+        (
+            Language::Apex,
+            "public class A { void m(String a) { f(a, 1); } }\n",
+        ),
     ];
     for (l, s) in cases {
         let f = parse(l, s.as_bytes()).unwrap();
@@ -102,6 +156,10 @@ fn syntax_error_keeps_parsed_parts_and_skips_error_nodes() {
         (Language::JavaScript, "run(a);\nlet = = ;\nrun(b);\n"),
         (Language::Go, "package p\nfunc f() { g(1) }\nfunc ( {{\n"),
         (Language::Java, "class A { void m() { g(1); } void ( }"),
+        (Language::Kotlin, "fun a() { g(1) }\nfun ( {{\n"),
+        (Language::Rust, "fn a() { g(1); }\nfn ( {{\n"),
+        (Language::C, "void a() { g(1); }\nvoid ( {{\n"),
+        (Language::Cpp, "void a() { g(1); }\nvoid ( {{\n"),
     ];
     for (l, s) in cases {
         let f = parse(l, s.as_bytes()).unwrap();

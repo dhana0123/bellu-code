@@ -1,0 +1,35 @@
+id: code.cpp.sql-injection
+title: "SQL injection from external input"
+languages: [cpp]
+message: "External input flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)(cin|stdin)$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"call": "/(^|\\.)(sqlite3_exec|sqlite3_prepare|sqlite3_prepare_v2|sqlite3_prepare_v3|sqlite3_prepare16|sqlite3_prepare16_v2|mysql_query|mysql_real_query|mysql_send_query|PQexec|PQsendQuery|PQexecParams|PQsendQueryParams|SQLExecDirect|SQLExecDirectA|SQLPrepare|SQLPrepareA)$/", "arg": 1}
+    - {"call": "/(^|\\.)(PQprepare)$/", "arg": 2}
+    - {"method": "(executeQuery|executeUpdate|execute|prepareStatement|exec|exec0|exec1|exec_params|query)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+    - {"call": "/(^|\\.)(mysql_real_escape_string|mysql_escape_string|PQescapeLiteral|PQescapeStringConn)$/"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  std::string id = argv[1];\n  std::string q = \"SELECT * FROM users WHERE id = \" + id;\n  stmt->executeQuery(q);\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string name = std::getenv(\"NAME\");\n  txn.exec(\"SELECT * FROM t WHERE n = '\" + name + \"'\");\n}\n"
+    - "void f(int argc, char **argv) {\n  char q[200];\n  sprintf(q, \"SELECT * FROM t WHERE k = %s\", argv[1]);\n  sqlite3_exec(db, q, 0, 0, 0);\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  auto ps = con->prepareStatement(\"SELECT * FROM t WHERE id = ?\");\n  ps->setString(1, argv[1]);\n}\n"
+    - "void f(int argc, char **argv) {\n  int id = std::stoi(argv[1]);\n  txn.exec(\"SELECT * FROM t WHERE id = \" + std::to_string(id));\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string id = argv[1];\n  id = \"7\";\n  stmt->executeQuery(\"SELECT * FROM users WHERE id = \" + id);\n}\n"
+    - "void f(int argc, char **argv) {\n  txn.exec(\"SELECT 1\");\n}\n"

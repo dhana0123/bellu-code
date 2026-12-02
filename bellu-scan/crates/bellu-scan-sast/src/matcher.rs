@@ -29,6 +29,7 @@ use crate::cond::MetaCond;
 use crate::lang::Language;
 use crate::parse::ParsedFile;
 use crate::prefilter::Required;
+use crate::taint::subscript_base;
 
 // ---- per-file context ----
 
@@ -38,6 +39,8 @@ pub struct FileCtx<'a> {
     pub language: Language,
     pub(crate) adapter: &'static dyn LangAdapter,
     aliases: AliasTable,
+    /// Python relative imports, for cross-file resolution only.
+    relative: AliasTable,
     pub(crate) calls: Vec<Call<'a>>,
     members: Vec<(Node<'a>, String)>,
     pub(crate) functions: Vec<Node<'a>>,
@@ -54,6 +57,9 @@ const MEMBER_KINDS: &[&str] = &[
     "field_access",
     "scoped_identifier",
     "member_access_expression",
+    "field_expression",
+    "navigation_expression",
+    "qualified_identifier",
 ];
 const STRING_KINDS: &[&str] = &[
     "string",
@@ -63,6 +69,13 @@ const STRING_KINDS: &[&str] = &[
     "string_literal",
     "encapsed_string",
     "verbatim_string_literal",
+    "multiline_string_literal",
+    "concatenated_string",
+    // Swift, Bash and Groovy.
+    "line_string_literal",
+    "multi_line_string_literal",
+    "raw_string",
+    "character_literal",
 ];
 const NUMBER_KINDS: &[&str] = &[
     "number",
@@ -79,6 +92,7 @@ const NUMBER_KINDS: &[&str] = &[
     "hex_floating_point_literal",
     "integer_literal",
     "real_literal",
+    "number_literal",
 ];
 const OTHER_LITERAL_KINDS: &[&str] = &[
     "true",
@@ -90,6 +104,7 @@ const OTHER_LITERAL_KINDS: &[&str] = &[
     "undefined",
     "boolean",
     "boolean_literal",
+    "nullptr",
 ];
 
 /// Kinds a standalone `$X` does not bind: statements, blocks, lists of
@@ -131,6 +146,11 @@ impl<'a> FileCtx<'a> {
             language: file.language,
             adapter,
             aliases: adapter.imports(file.root(), src),
+            relative: if file.language == Language::Python {
+                crate::adapter::python_relative_imports(file.root(), src)
+            } else {
+                AliasTable::new()
+            },
             calls: Vec::new(),
             members: Vec::new(),
             functions: Vec::new(),
@@ -151,6 +171,14 @@ impl<'a> FileCtx<'a> {
                 && let Some(p) = path_of(n, src)
             {
                 ctx.members.push((n, p));
+            }
+            // A bare decorator or annotation name (`@csrf_exempt`,
+            // `[IgnoreAntiforgeryToken]`, `@Deprecated`) is a name use that no
+            // call or member node covers, so `attribute` patterns see it too.
+            if let Some(name) = annotation_name(n)
+                && let Some(p) = path_of(name, src)
+            {
+                ctx.members.push((name, p));
             }
             if adapter.function_scope(n) {
                 ctx.functions.push(n);
@@ -182,6 +210,24 @@ impl<'a> FileCtx<'a> {
         n.utf8_text(self.src).unwrap_or("")
     }
 
+    /// `path` with its first segment replaced through the import table, as
+    /// recorded (module paths keep `/`). `None` when the first segment is not
+    /// an import. Used to resolve calls into other files.
+    pub(crate) fn raw_target(&self, path: &str) -> Option<String> {
+        let (first, rest) = match path.split_once('.') {
+            Some((f, r)) => (f, Some(r)),
+            None => (path, None),
+        };
+        let target = self
+            .aliases
+            .get(first)
+            .or_else(|| self.relative.get(first))?;
+        Some(match rest {
+            Some(r) => format!("{target}.{r}"),
+            None => target.clone(),
+        })
+    }
+
     /// The names a dotted path can be known by: resolved through the alias
     /// table, then as written.
     pub(crate) fn candidates(&self, path: &str) -> Vec<String> {
@@ -192,17 +238,36 @@ impl<'a> FileCtx<'a> {
         let mut out = Vec::new();
         if let Some(target) = self.aliases.get(first) {
             let target = target.strip_suffix(".default").unwrap_or(target);
-            let target = target.replace('/', ".");
-            out.push(match rest {
-                Some(r) => format!("{target}.{r}"),
-                None => target,
-            });
+            let join = |t: &str| match rest {
+                Some(r) => format!("{t}.{r}"),
+                None => t.to_owned(),
+            };
+            out.push(join(&target.replace('/', ".")));
+            // Go rules name a package by its last path segment (`http.Get`),
+            // which is what an unrenamed import gives, so a renamed import
+            // (`h "net/http"`) must resolve to that spelling as well.
+            if self.language == Language::Go
+                && let Some((_, last)) = target.rsplit_once('/')
+            {
+                out.push(join(last));
+            }
         }
         if !out.iter().any(|c| c == path) {
             out.push(path.to_owned());
         }
         out
     }
+}
+
+/// The name node of a Python decorator, a Java annotation or a C# attribute
+/// that is a plain identifier.
+fn annotation_name(n: Node) -> Option<Node> {
+    let name = match n.kind() {
+        "decorator" => n.named_child(0)?,
+        "marker_annotation" | "annotation" | "attribute" => n.child_by_field_name("name")?,
+        _ => return None,
+    };
+    (name.kind() == "identifier").then_some(name)
 }
 
 /// Dotted text of a name chain (`a.b.c`), `None` for anything computed.
@@ -221,15 +286,35 @@ pub(crate) fn path_of(n: Node, src: &[u8]) -> Option<String> {
             | "instance_variable"
             | "constant"
             | "name"
+            | "self"
+            | "namespace_identifier"
+            | "simple_identifier"
+            | "self_expression"
     ) {
         return n.utf8_text(src).ok().map(str::to_owned);
+    }
+    if k == "navigation_expression" && n.child_by_field_name("target").is_some() {
+        // Swift: `target` and a `navigation_suffix` that holds the member.
+        let o = path_of(n.child_by_field_name("target")?, src)?;
+        let s = n.child_by_field_name("suffix")?;
+        let m = s.child_by_field_name("suffix").unwrap_or(s);
+        return Some(format!("{o}.{}", m.utf8_text(src).ok()?));
+    }
+    if k == "navigation_expression" {
+        return kotlin_path(n, src);
     }
     let (obj, name) = match k {
         "member_expression" => ("object", "property"),
         "attribute" => ("object", "attribute"),
         "selector_expression" => ("operand", "field"),
         "field_access" => ("object", "field"),
+        // Rust names the prefix `path`, Java `scope`.
+        "scoped_identifier" if n.child_by_field_name("scope").is_none() => ("path", "name"),
         "scoped_identifier" => ("scope", "name"),
+        "qualified_identifier" => ("scope", "name"),
+        // Rust names the object `value`, C and C++ `argument`.
+        "field_expression" if n.child_by_field_name("value").is_some() => ("value", "field"),
+        "field_expression" => ("argument", "field"),
         // PHP names the object `object`, C# names it `expression`.
         "member_access_expression" if n.child_by_field_name("object").is_some() => {
             ("object", "name")
@@ -242,6 +327,31 @@ pub(crate) fn path_of(n: Node, src: &[u8]) -> Option<String> {
     Some(format!("{o}.{m}"))
 }
 
+/// Path of a Kotlin `a.b` or `a?.b`: the grammar gives the object and the
+/// member as two unnamed-field children.
+fn kotlin_path(n: Node, src: &[u8]) -> Option<String> {
+    if n.named_child_count() != 2 {
+        return None;
+    }
+    let obj = n.named_child(0)?;
+    let member = n.named_child(1)?;
+    if member.kind() != "identifier" {
+        return None;
+    }
+    let mut obj = obj;
+    // `a!!.b` and `a?.b`: the postfix is not part of the name.
+    while obj.kind() == "unary_expression" && obj.utf8_text(src).is_ok_and(|t| t.ends_with("!!")) {
+        obj = obj
+            .child_by_field_name("argument")
+            .or_else(|| obj.named_child(0))?;
+    }
+    let o = if obj.kind() == "this_expression" {
+        "this".to_owned()
+    } else {
+        path_of(obj, src)?
+    };
+    Some(format!("{o}.{}", member.utf8_text(src).ok()?))
+}
 /// Go wraps single targets and values in an `expression_list`.
 pub(crate) fn unwrap_single(n: Node) -> Node {
     if matches!(n.kind(), "expression_list" | "pattern_list") && n.named_child_count() == 1 {
@@ -264,7 +374,10 @@ pub(crate) fn method_name<'a>(c: &Call<'a>, src: &'a [u8]) -> Option<&'a str> {
 }
 
 fn first_identifier(n: Node) -> Option<Node> {
-    if matches!(n.kind(), "identifier" | "variable_name") {
+    if matches!(
+        n.kind(),
+        "identifier" | "variable_name" | "simple_identifier"
+    ) {
         return Some(n);
     }
     let mut cur = n.walk();
@@ -273,10 +386,24 @@ fn first_identifier(n: Node) -> Option<Node> {
 
 /// The identifier nodes that name the parameters of a function node.
 pub(crate) fn param_names<'a>(f: Node<'a>) -> Vec<Node<'a>> {
-    let Some(params) = f
-        .child_by_field_name("parameters")
-        .or_else(|| f.child_by_field_name("parameter"))
-    else {
+    // Swift and Solidity list each parameter as a direct child.
+    let mut cur0 = f.walk();
+    let direct: Vec<Node<'a>> = f
+        .named_children(&mut cur0)
+        .filter(|c| c.kind() == "parameter")
+        .collect();
+    if !direct.is_empty() {
+        return direct
+            .into_iter()
+            .filter_map(|p| {
+                let mut c = p.walk();
+                p.children_by_field_name("name", &mut c)
+                    .filter(|n| matches!(n.kind(), "identifier" | "simple_identifier"))
+                    .last()
+            })
+            .collect();
+    }
+    let Some(params) = parameter_list(f) else {
         return Vec::new();
     };
     if params.kind() == "identifier" {
@@ -304,7 +431,10 @@ pub(crate) fn param_names<'a>(f: Node<'a>) -> Vec<Node<'a>> {
             names.extend(first_identifier(p));
         }
         out.extend(names.into_iter().filter_map(|n| {
-            if matches!(n.kind(), "identifier" | "variable_name") {
+            if matches!(
+                n.kind(),
+                "identifier" | "variable_name" | "simple_identifier"
+            ) {
                 Some(n)
             } else {
                 first_identifier(n)
@@ -314,6 +444,43 @@ pub(crate) fn param_names<'a>(f: Node<'a>) -> Vec<Node<'a>> {
     out
 }
 
+/// The parameter list of a function node. C and C++ keep it on the function
+/// declarator, Kotlin has no field name for it.
+fn parameter_list(f: Node) -> Option<Node> {
+    if let Some(p) = f
+        .child_by_field_name("parameters")
+        .or_else(|| f.child_by_field_name("parameter"))
+    {
+        return Some(p);
+    }
+    if let Some(mut d) = f.child_by_field_name("declarator") {
+        // `int *f(int a)` wraps the function declarator in a pointer.
+        while matches!(
+            d.kind(),
+            "pointer_declarator" | "reference_declarator" | "parenthesized_declarator"
+        ) {
+            d = d
+                .child_by_field_name("declarator")
+                .or_else(|| d.named_child(0))?;
+        }
+        return d.child_by_field_name("parameters");
+    }
+    let mut cur = f.walk();
+    f.named_children(&mut cur)
+        .find(|c| c.kind() == "function_value_parameters")
+}
+/// The body of a function node: the block or the expression it evaluates.
+pub(crate) fn function_body(f: Node) -> Option<Node> {
+    if let Some(b) = f.child_by_field_name("body") {
+        return Some(b);
+    }
+    // Kotlin: `function_body` wraps a block or `= expression`.
+    let mut cur = f.walk();
+    let wrapper = f
+        .named_children(&mut cur)
+        .find(|c| c.kind() == "function_body")?;
+    wrapper.named_child(0)
+}
 fn is_bytes_literal(text: &str) -> bool {
     let prefix: String = text
         .chars()
@@ -929,7 +1096,10 @@ fn eval_assign(ctx: &FileCtx, target: Option<&Name>, value: Option<&Matcher>) ->
         let tb: Vec<Bindings> = match target {
             None => vec![Bindings::new()],
             Some(t) => {
-                let Some(p) = path_of(*l, ctx.src) else {
+                // `buf[i] = x` assigns to `buf`.
+                let Some(p) = path_of(*l, ctx.src)
+                    .or_else(|| subscript_base(*l).and_then(|b| path_of(b, ctx.src)))
+                else {
                     continue;
                 };
                 t.matches_any(&ctx.candidates(&p))

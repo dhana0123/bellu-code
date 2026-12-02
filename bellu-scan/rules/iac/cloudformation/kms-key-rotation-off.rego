@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [cloudformation]
+#   compliance: ["CIS:AWS-3.8", "NIST-800-53:CP-10", "NIST-800-53:CP-9", "NIST-800-53:IA-2", "NIST-800-53:IA-5", "PCI-DSS:8.3", "SOC2:A1.2", "SOC2:CC6.1"]
 package bellu.iac.cfn.kms_key_rotation_off
 import rego.v1
 

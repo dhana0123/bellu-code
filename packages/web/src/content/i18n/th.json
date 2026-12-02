@@ -72,5 +72,6 @@
   "share.match_other": "รายการที่ตรงกัน",
   "share.result_one": "ผลลัพธ์",
   "share.result_other": "ผลลัพธ์",
-  "share.debug_key": "คีย์"
+  "share.debug_key": "คีย์",
+  "i18n.untranslatedContent": "หน้านี้ยังไม่ได้แปล กำลังแสดงเวอร์ชันภาษาอังกฤษ"
 }

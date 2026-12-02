@@ -7,6 +7,7 @@ Run `python3 gen/generate.py` from the crate directory to rewrite
 """
 import json
 import os
+import compliance
 
 RULES = os.path.normpath(os.path.join(os.path.dirname(__file__), "../../../rules/iac"))
 AUTHOR = "bellu-scan-maintainers"
@@ -24,6 +25,8 @@ def header(rid, title, sev, desc, res, inputs, kind="misconfiguration"):
     assert sev in SEVS, (rid, sev)
     assert rid not in SEEN_IDS, rid
     SEEN_IDS.add(rid)
+    comp = compliance.controls(rid)
+    comp_line = f"#   compliance: [{', '.join(q(c) for c in comp)}]\n" if comp else ""
     pkg = "bellu." + ".".join(seg.replace("-", "_") for seg in rid.split("."))
     return (
         "# METADATA\n"
@@ -37,6 +40,7 @@ def header(rid, title, sev, desc, res, inputs, kind="misconfiguration"):
         f"#   source: {SOURCE}\n"
         f"#   kind: {kind}\n"
         f"#   inputs: [{', '.join(inputs)}]\n"
+        + comp_line +
         f"package {pkg}\n"
         "import rego.v1\n"
     )

@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [kubernetes]
+#   compliance: ["NIST-800-53:AC-6", "NIST-800-53:AU-12", "NIST-800-53:AU-2", "NIST-800-53:CM-7", "PCI-DSS:10.2", "PCI-DSS:2.2", "PCI-DSS:7.2", "SOC2:CC6.1", "SOC2:CC6.3", "SOC2:CC7.2"]
 package bellu.iac.k8s.container_adds_sys_ptrace
 import rego.v1
 

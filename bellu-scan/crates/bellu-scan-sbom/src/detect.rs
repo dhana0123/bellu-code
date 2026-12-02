@@ -52,6 +52,50 @@ pub enum Format {
     HfRefs,
     /// A Go or Rust executable (build information).
     Binary,
+    /// LuaRocks `*.rockspec`.
+    Rockspec,
+    LuarocksLock,
+    Cpanfile,
+    CpanSnapshot,
+    /// `META.json` or `META.yml` of a distribution under a `.cpan` directory.
+    PerlMeta,
+    /// opam `*.opam` and `*.opam.locked`.
+    Opam,
+    /// `.opam-switch/packages/<name>.<version>/opam`.
+    OpamInstalled,
+    JuliaManifest,
+    JuliaProject,
+    ZigZon,
+    /// Nimble `*.nimble`.
+    Nimble,
+    NimbleLock,
+    /// `.nimble` file of a package installed under `pkgs/` or `pkgs2/`.
+    NimInstalled,
+    ProjectClj,
+    DepsEdn,
+    /// `var/lib/dpkg/status` and `status.d/*`.
+    Dpkg,
+    /// `lib/apk/db/installed`.
+    Apk,
+    RpmSqlite,
+    /// Berkeley DB `Packages`.
+    RpmBdb,
+    /// NDB `Packages.db`.
+    RpmNdb,
+    /// `var/lib/pacman/local/<pkg>/desc`.
+    Pacman,
+    /// `var/db/pkg/<category>/<pkg>/PF`.
+    Portage,
+    /// `nix/var/nix/db/db.sqlite`.
+    NixDb,
+    /// `Cellar/<name>/<version>/INSTALL_RECEIPT.json`.
+    Brew,
+    /// `meta/snap.yaml`.
+    Snap,
+    /// `flatpak/app/.../export/share/metainfo/*.metainfo.xml`.
+    Flatpak,
+    /// Windows Package Manager `installed.db`.
+    WingetDb,
 }
 
 impl Format {
@@ -65,6 +109,11 @@ impl Format {
                 | Format::ModelGguf
                 | Format::ModelSafetensors
                 | Format::ModelOnnx
+                | Format::RpmSqlite
+                | Format::RpmBdb
+                | Format::RpmNdb
+                | Format::NixDb
+                | Format::WingetDb
         )
     }
 }
@@ -78,6 +127,9 @@ impl Format {
 pub fn detect(path: &str, binary: bool) -> Option<Format> {
     if path.split('/').any(|s| s == "node_modules") {
         return None;
+    }
+    if let Some((f, _)) = crate::os::detect(path) {
+        return Some(f);
     }
     let base = base_of(path);
     let lower = base.to_ascii_lowercase();
@@ -116,6 +168,17 @@ pub fn detect(path: &str, binary: bool) -> Option<Format> {
         "vcpkg.json" => Some(Format::Vcpkg),
         ".terraform.lock.hcl" => Some(Format::TerraformLock),
         "action.yml" | "action.yaml" => Some(Format::GithubActions),
+        "luarocks.lock" => Some(Format::LuarocksLock),
+        "cpanfile" => Some(Format::Cpanfile),
+        "cpanfile.snapshot" => Some(Format::CpanSnapshot),
+        "META.json" | "META.yml" if path.split('/').any(|s| s == ".cpan") => Some(Format::PerlMeta),
+        "opam" if path.contains(".opam-switch/packages/") => Some(Format::OpamInstalled),
+        "Manifest.toml" | "JuliaManifest.toml" => Some(Format::JuliaManifest),
+        "Project.toml" | "JuliaProject.toml" => Some(Format::JuliaProject),
+        "build.zig.zon" => Some(Format::ZigZon),
+        "nimble.lock" => Some(Format::NimbleLock),
+        "project.clj" => Some(Format::ProjectClj),
+        "deps.edn" => Some(Format::DepsEdn),
         "METADATA" if parent.ends_with(".dist-info") => Some(Format::PyMetadata),
         "PKG-INFO" if parent.ends_with(".egg-info") => Some(Format::PyMetadata),
         _ => None,
@@ -132,6 +195,22 @@ pub fn detect(path: &str, binary: bool) -> Option<Format> {
     }
     if lower.ends_with(".json") && parent == "conda-meta" {
         return Some(Format::CondaMeta);
+    }
+    if lower.starts_with("manifest-v") && lower.ends_with(".toml") {
+        return Some(Format::JuliaManifest);
+    }
+    if lower.ends_with(".rockspec") {
+        return Some(Format::Rockspec);
+    }
+    if lower.ends_with(".opam") || lower.ends_with(".opam.locked") {
+        return Some(Format::Opam);
+    }
+    if lower.ends_with(".nimble") {
+        return Some(if in_dir("pkgs") || in_dir("pkgs2") {
+            Format::NimInstalled
+        } else {
+            Format::Nimble
+        });
     }
     if lower.ends_with(".tf") && !in_dir(".terraform") {
         return Some(Format::Terraform);
@@ -234,5 +313,36 @@ mod tests {
             Some(Format::CondaMeta)
         );
         assert_eq!(detect("venv/lib/x.py", false), None);
+    }
+
+    #[test]
+    fn long_tail_ecosystems() {
+        let d = |p: &str| detect(p, false);
+        assert_eq!(d("a/x-1.0-1.rockspec"), Some(Format::Rockspec));
+        assert_eq!(d("luarocks.lock"), Some(Format::LuarocksLock));
+        assert_eq!(d("cpanfile"), Some(Format::Cpanfile));
+        assert_eq!(d("cpanfile.snapshot"), Some(Format::CpanSnapshot));
+        assert_eq!(d("META.yml"), Some(Format::HfRefs));
+        assert_eq!(d("home/.cpanm/work/x/META.json"), None);
+        assert_eq!(d("home/.cpan/build/X-1/META.yml"), Some(Format::PerlMeta));
+        assert_eq!(d("x.opam"), Some(Format::Opam));
+        assert_eq!(d("x.opam.locked"), Some(Format::Opam));
+        assert_eq!(
+            d("sw/.opam-switch/packages/dune.3.0/opam"),
+            Some(Format::OpamInstalled)
+        );
+        assert_eq!(d("opam"), None);
+        assert_eq!(d("Manifest.toml"), Some(Format::JuliaManifest));
+        assert_eq!(d("Manifest-v1.10.toml"), Some(Format::JuliaManifest));
+        assert_eq!(d("Project.toml"), Some(Format::JuliaProject));
+        assert_eq!(d("build.zig.zon"), Some(Format::ZigZon));
+        assert_eq!(d("app.nimble"), Some(Format::Nimble));
+        assert_eq!(
+            d("h/.nimble/pkgs2/a-1.0-ab/a.nimble"),
+            Some(Format::NimInstalled)
+        );
+        assert_eq!(d("nimble.lock"), Some(Format::NimbleLock));
+        assert_eq!(d("project.clj"), Some(Format::ProjectClj));
+        assert_eq!(d("deps.edn"), Some(Format::DepsEdn));
     }
 }

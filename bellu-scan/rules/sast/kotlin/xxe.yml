@@ -1,0 +1,35 @@
+id: code.kotlin.xxe
+title: "XML external entity processing of request data"
+languages: [kotlin]
+message: "Request data is parsed as XML by a parser that may resolve entities"
+severity: high
+cwe: [CWE-611]
+owasp: ["A05:2021"]
+tags: [xxe]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Disable DTDs and external entity resolution in the XML parser, or use a parser that does so by default."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(builder|db|documentBuilder|saxParser|parser|reader|xmlReader|saxBuilder)\\.(parse|build)$/", "arg": 0}
+    - {"method": "(unmarshal|createXMLStreamReader|createXMLEventReader)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val xml = request.getParameter(\"xml\")\n    builder.parse(InputSource(StringReader(xml)))\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val body = request.getInputStream()\n    unmarshaller.unmarshal(body)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    saxParser.parse(request.getInputStream(), handler)\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    builder.parse(InputSource(StringReader(\"<a/>\")))\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    builder.parse(File(\"/etc/app.xml\"))\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var xml = request.getParameter(\"xml\")\n    xml = \"<a/>\"\n    builder.parse(InputSource(StringReader(xml)))\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val xml = request.getParameter(\"xml\")\n    println(xml.length)\n  }\n}\n"

@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Use a parameterized query and pass untrusted values as parameters."
 taint:
+  frameworks: [rails]
   sources:
     - {"attribute": "(params|cookies|ARGV)"}
     - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}

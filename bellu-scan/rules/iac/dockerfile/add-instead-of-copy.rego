@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [dockerfile]
+#   compliance: ["CIS:DOCKER-4.9", "NIST-800-53:CM-2", "NIST-800-53:SI-2", "PCI-DSS:6.3", "SOC2:CC7.1"]
 package bellu.iac.docker.add_instead_of_copy
 import rego.v1
 

@@ -72,5 +72,6 @@
   "share.match_other": "совпадений",
   "share.result_one": "результат",
   "share.result_other": "результатов",
-  "share.debug_key": "Ключ"
+  "share.debug_key": "Ключ",
+  "i18n.untranslatedContent": "Эта страница ещё не переведена. Показана английская версия."
 }

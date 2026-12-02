@@ -560,6 +560,8 @@ export type ScansProjectScanSkipped = { skipped: true }
 
 export type ScansRootStatus = "never" | "queued" | "running" | "succeeded" | "failed"
 
+export type ScansScanMode = "full" | "incremental" | "diff" | "staged"
+
 export type ScansEngineStatus = {
   name: string
   status: "ran" | "skipped" | "failed"
@@ -1541,6 +1543,8 @@ export type ScansProjectRoot = {
   rulePackVersion?: string
   dataSource?: string
   unresolvedPurls?: number
+  mode?: ScansScanMode
+  partial?: boolean
   engines: Array<ScansEngineStatus>
   severity: { [x: string]: number }
   warnings: Array<string>
@@ -5991,7 +5995,13 @@ export type ExperimentalScansScheduleInput = {
 
 export type ExperimentalScansScheduleOutput = ScansSchedule
 
-export type ExperimentalScansProjectInput = { readonly directory: string; readonly force?: boolean | undefined }
+export type ExperimentalScansProjectInput = {
+  readonly directory: string
+  readonly force?: boolean | undefined
+  readonly mode?: ("full" | "incremental" | "diff" | "staged") | undefined
+  readonly ref?: string | undefined
+  readonly baseline?: string | undefined
+}
 
 export type ExperimentalScansProjectOutput = ScansProjectScanResult
 

@@ -68,7 +68,7 @@ pub struct SecretsRule {
     pub resolution: Option<String>,
     #[serde(default, skip_serializing_if = "is_default")]
     pub allowlist: Allowlist,
-    /// Live verification target [S]; parsed and checked only.
+    /// Live verification target [S]; used with `--verify-secrets`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verify: Option<Verify>,
     #[serde(default, skip_serializing_if = "is_default")]

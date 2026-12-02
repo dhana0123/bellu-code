@@ -146,6 +146,7 @@ Container registry admin user is enabled. A shared admin credential cannot be tr
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/azure/acr-admin-enabled.rego`
 
 Resolution: Set admin_enabled = false.
@@ -160,6 +161,7 @@ Container registry allows anonymous pull. Anyone can download images.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/azure/acr-anonymous-pull.rego`
 
 Resolution: Set anonymous_pull_enabled = false.
@@ -174,6 +176,7 @@ Container registry is reachable from the public network. The registry accepts tr
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/acr-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -188,6 +191,7 @@ AKS allows local accounts. Local admin credentials bypass Azure AD.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/azure/aks-local-accounts.rego`
 
 Resolution: Set local_account_disabled = true.
@@ -202,6 +206,7 @@ AKS API server has no authorized IP ranges. Any address can reach the API server
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/aks-no-authorized-ranges.rego`
 
 Resolution: Set api_server_access_profile.authorized_ip_ranges.
@@ -216,6 +221,7 @@ AKS has no Azure Policy add-on. Admission policies cannot be enforced.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/aks-no-azure-policy.rego`
 
 Resolution: Set azure_policy_enabled = true.
@@ -230,6 +236,7 @@ AKS has no monitoring agent. Cluster health and logs are not collected.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/aks-no-monitoring.rego`
 
 Resolution: Add oms_agent.
@@ -244,6 +251,7 @@ AKS has no network policy. Pods can talk to every other pod.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/aks-no-network-policy.rego`
 
 Resolution: Set network_profile.network_policy.
@@ -258,6 +266,7 @@ AKS Kubernetes RBAC is off. Every user has full cluster access.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/azure/aks-no-rbac.rego`
 
 Resolution: Set role_based_access_control_enabled = true.
@@ -272,6 +281,7 @@ AKS API server is public. The API server is reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/aks-public-api.rego`
 
 Resolution: Set private_cluster_enabled = true.
@@ -286,6 +296,7 @@ API allows plain HTTP. Calls can be made without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/apim-api-http.rego`
 
 Resolution: Use only the https protocol.
@@ -300,6 +311,7 @@ Application Gateway allows TLS older than 1.2. Old protocol versions have known 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/appgw-old-tls.rego`
 
 Resolution: Set ssl_policy.min_protocol_version = TLSv1_2.
@@ -314,6 +326,7 @@ Application Gateway has no active WAF. Requests are not filtered.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/appgw-waf-disabled.rego`
 
 Resolution: Set waf_configuration.enabled = true.
@@ -328,6 +341,7 @@ Application Insights stores client IP addresses. Client IPs are personal data.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/appinsights-ip-masking-off.rego`
 
 Resolution: Set disable_ip_masking = false.
@@ -342,6 +356,7 @@ Automation variable is not encrypted. The value is stored in plain text.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/automation-variable-not-encrypted.rego`
 
 Resolution: Set encrypted = true.
@@ -356,6 +371,7 @@ Batch account is reachable from the public network. The account accepts traffic 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/batch-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -370,6 +386,7 @@ CDN endpoint allows plain HTTP. Content can be fetched without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/cdn-http-allowed.rego`
 
 Resolution: Set is_http_allowed = false.
@@ -384,6 +401,7 @@ Cognitive account network rules allow by default. Traffic from any network is ac
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/cognitive-network-default-allow.rego`
 
 Resolution: Set network_acls.default_action = Deny.
@@ -398,6 +416,7 @@ Cognitive account is reachable from the public network. The endpoint accepts tra
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/cognitive-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -412,6 +431,7 @@ Container app allows insecure ingress. Requests can be sent without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-13`, `NIST-800-53:SC-7`, `NIST-800-53:SC-8`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:4.2`, `SOC2:CC6.6`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/container-app-insecure-ingress.rego`
 
 Resolution: Set ingress.allow_insecure_connections = false.
@@ -426,6 +446,7 @@ Container group has a public IP. The containers are reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/container-group-public-ip.rego`
 
 Resolution: Set ip_address_type = Private.
@@ -440,6 +461,7 @@ Cosmos DB allows key authentication. Account keys are long-lived shared secrets.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/cosmosdb-key-auth.rego`
 
 Resolution: Set local_authentication_disabled = true.
@@ -454,6 +476,7 @@ Cosmos DB has no customer managed key. Data uses a platform key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/cosmosdb-no-cmk.rego`
 
 Resolution: Set key_vault_key_id.
@@ -482,6 +505,7 @@ Cosmos DB is reachable from the public network. The account accepts traffic from
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/cosmosdb-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -496,6 +520,7 @@ Databricks workspace has no customer managed key. Notebook data uses a platform 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/databricks-no-cmk.rego`
 
 Resolution: Set customer_managed_key_enabled = true.
@@ -510,6 +535,7 @@ Databricks workspace is reachable from the public network. The workspace accepts
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/databricks-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -524,6 +550,7 @@ Data Factory is reachable from the public network. The factory accepts traffic f
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/datafactory-public-network.rego`
 
 Resolution: Set public_network_enabled = false.
@@ -538,6 +565,7 @@ Data Lake Store encryption is disabled. Data at rest is not encrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/datalake-store-unencrypted.rego`
 
 Resolution: Set encryption_state = Enabled.
@@ -552,6 +580,7 @@ Managed disk encryption settings are disabled. Data on the disk is not encrypted
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:2.2`, `PCI-DSS:3.5`, `SOC2:CC6.1`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/disk-encryption-disabled.rego`
 
 Resolution: Set encryption_settings.enabled = true.
@@ -566,6 +595,7 @@ Managed disk has no disk encryption set. The disk uses a platform key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/disk-no-encryption-set.rego`
 
 Resolution: Set disk_encryption_set_id.
@@ -580,6 +610,7 @@ Managed disk allows access from all networks. The disk can be exported over the 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/disk-public-access.rego`
 
 Resolution: Set network_access_policy = DenyAll or AllowPrivate.
@@ -594,6 +625,7 @@ Event Grid is reachable from the public network. The endpoint accepts traffic fr
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/eventgrid-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -608,6 +640,7 @@ Event Hubs is reachable from the public network. The namespace accepts traffic f
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/eventhub-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -622,6 +655,7 @@ Flow log retention is disabled. Logs are kept forever or deleted without policy.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/flow-log-retention-disabled.rego`
 
 Resolution: Set retention_policy.enabled = true.
@@ -636,6 +670,7 @@ Flow logs are kept under 90 days. Short retention limits investigations.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/flow-log-short-retention.rego`
 
 Resolution: Set retention_policy.days to 90 or more.
@@ -650,6 +685,7 @@ Front Door WAF only detects. Attacks are logged but not blocked.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/frontdoor-waf-detection-only.rego`
 
 Resolution: Set mode = Prevention.
@@ -664,6 +700,7 @@ Front Door WAF policy is disabled. Requests are not filtered.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/frontdoor-waf-disabled.rego`
 
 Resolution: Set enabled = true.
@@ -678,6 +715,7 @@ Key Vault key has no expiry date. Keys without expiry are never rotated.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/keyvault-key-no-expiry.rego`
 
 Resolution: Set expiration_date.
@@ -692,6 +730,7 @@ Key Vault network rules allow by default. Traffic from any network is accepted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/keyvault-network-default-allow.rego`
 
 Resolution: Set network_acls.default_action = Deny.
@@ -706,6 +745,7 @@ Key Vault has no network rules. Traffic from any network is accepted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/keyvault-no-network-acls.rego`
 
 Resolution: Add network_acls.
@@ -720,6 +760,7 @@ Key Vault has no purge protection. Deleted keys and secrets can be purged.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/keyvault-no-purge-protection.rego`
 
 Resolution: Set purge_protection_enabled = true.
@@ -734,6 +775,7 @@ Key Vault secret has no content type. A content type tells consumers how to use 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/keyvault-secret-no-content-type.rego`
 
 Resolution: Set content_type.
@@ -748,6 +790,7 @@ Key Vault secret has no expiry date. Secrets without expiry are never rotated.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/keyvault-secret-no-expiry.rego`
 
 Resolution: Set expiration_date.
@@ -762,6 +805,7 @@ Kusto cluster disk encryption is off. Data at rest is not encrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/kusto-no-disk-encryption.rego`
 
 Resolution: Set disk_encryption_enabled = true.
@@ -776,6 +820,7 @@ Kusto cluster has no double encryption. Data is encrypted once.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/kusto-no-double-encryption.rego`
 
 Resolution: Set double_encryption_enabled = true.
@@ -790,6 +835,7 @@ Log Analytics keeps logs under 90 days. Short retention limits investigations.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/loganalytics-short-retention.rego`
 
 Resolution: Set retention_in_days to 90 or more.
@@ -804,6 +850,7 @@ MariaDB server is reachable from the public network. The server accepts traffic 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mariadb-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -818,6 +865,7 @@ MariaDB server does not enforce SSL. Connections can be made without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mariadb-ssl-not-enforced.rego`
 
 Resolution: Set ssl_enforcement_enabled = true.
@@ -832,6 +880,7 @@ ML workspace is reachable from the public network. The workspace accepts traffic
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/ml-workspace-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -846,6 +895,7 @@ Activity log profile retention is disabled. Logs are kept forever or deleted wit
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/monitor-log-profile-retention-off.rego`
 
 Resolution: Set retention_policy.enabled = true.
@@ -860,6 +910,7 @@ Activity log profile keeps logs under a year. Short retention limits investigati
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/monitor-log-profile-short-retention.rego`
 
 Resolution: Set retention_policy.days to 365 or more.
@@ -874,6 +925,7 @@ SQL threat detection does not email admins. Alerts may go unnoticed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-alert-no-admin-email.rego`
 
 Resolution: Set email_account_admins = true.
@@ -888,6 +940,7 @@ SQL threat detection is disabled. Anomalous activity is not reported.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-alert-policy-disabled.rego`
 
 Resolution: Set state = Enabled.
@@ -902,6 +955,7 @@ SQL threat detection keeps logs under 90 days. Short retention limits investigat
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-alert-short-retention.rego`
 
 Resolution: Set retention_days to 90 or more.
@@ -916,6 +970,7 @@ SQL audit logs are kept under 90 days. Short retention limits investigations.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-audit-short-retention.rego`
 
 Resolution: Set retention_in_days to 90 or more.
@@ -930,6 +985,7 @@ SQL database transparent encryption is off. Data files are stored unencrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-database-tde-off.rego`
 
 Resolution: Set transparent_data_encryption_enabled = true.
@@ -944,6 +1000,7 @@ SQL server firewall rule allows all addresses. The server is reachable from the 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-firewall-open.rego`
 
 Resolution: Restrict the start and end addresses to known ranges.
@@ -958,6 +1015,7 @@ SQL managed instance allows TLS older than 1.2. Old protocol versions have known
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-managed-instance-old-tls.rego`
 
 Resolution: Set minimum_tls_version = 1.2.
@@ -972,6 +1030,7 @@ SQL managed instance has a public endpoint. The instance is reachable from the i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-managed-instance-public-endpoint.rego`
 
 Resolution: Set public_data_endpoint_enabled = false.
@@ -986,6 +1045,7 @@ SQL server has no Azure AD administrator. Password-only administration is harder
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-no-ad-admin.rego`
 
 Resolution: Add azuread_administrator.
@@ -1000,6 +1060,7 @@ SQL server allows TLS older than 1.2. Old protocol versions have known weaknesse
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-old-tls.rego`
 
 Resolution: Set minimum_tls_version = 1.2.
@@ -1014,6 +1075,7 @@ SQL server is reachable from the public network. The server accepts traffic from
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mssql-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -1028,6 +1090,7 @@ MySQL firewall rule allows all addresses. The server is reachable from the whole
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mysql-firewall-open.rego`
 
 Resolution: Restrict the start and end addresses to known ranges.
@@ -1042,6 +1105,7 @@ MySQL server has no geo-redundant backup. A regional outage can lose backups.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mysql-no-geo-backup.rego`
 
 Resolution: Set geo_redundant_backup_enabled = true.
@@ -1056,6 +1120,7 @@ MySQL server has no infrastructure encryption. Data is encrypted once instead of
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mysql-no-infrastructure-encryption.rego`
 
 Resolution: Set infrastructure_encryption_enabled = true.
@@ -1070,6 +1135,7 @@ MySQL server allows TLS older than 1.2. Old protocol versions have known weaknes
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mysql-old-tls.rego`
 
 Resolution: Set ssl_minimal_tls_version_enforced = TLS1_2.
@@ -1084,6 +1150,7 @@ MySQL server is reachable from the public network. The server accepts traffic fr
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mysql-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -1098,6 +1165,7 @@ MySQL server does not enforce SSL. Connections can be made without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/mysql-ssl-not-enforced.rego`
 
 Resolution: Set ssl_enforcement_enabled = true.
@@ -1112,6 +1180,7 @@ Network interface forwards IP traffic. The VM can route traffic between networks
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/nic-ip-forwarding.rego`
 
 Resolution: Set ip_forwarding_enabled = false.
@@ -1126,6 +1195,7 @@ NSG allows all ports from the internet. Every service on the subnet is exposed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/nsg-all-ports-open.rego`
 
 Resolution: Limit the source and the ports.
@@ -1140,6 +1210,7 @@ NSG allows RDP from the internet. The management port is exposed to attackers.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/nsg-rdp-open.rego`
 
 Resolution: Limit the source to trusted addresses.
@@ -1154,6 +1225,7 @@ NSG allows SSH from the internet. The management port is exposed to attackers.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/nsg-ssh-open.rego`
 
 Resolution: Limit the source to trusted addresses.
@@ -1182,6 +1254,7 @@ PostgreSQL firewall rule allows all addresses. The server is reachable from the 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-firewall-open.rego`
 
 Resolution: Restrict the start and end addresses to known ranges.
@@ -1196,6 +1269,7 @@ PostgreSQL log_checkpoints is off. Connection and checkpoint activity is not log
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-log-checkpoints-off.rego`
 
 Resolution: Set log_checkpoints to on.
@@ -1210,6 +1284,7 @@ PostgreSQL log_connections is off. Connection and checkpoint activity is not log
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-log-connections-off.rego`
 
 Resolution: Set log_connections to on.
@@ -1224,6 +1299,7 @@ PostgreSQL log_disconnections is off. Connection and checkpoint activity is not 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-log-disconnections-off.rego`
 
 Resolution: Set log_disconnections to on.
@@ -1238,6 +1314,7 @@ PostgreSQL server has no geo-redundant backup. A regional outage can lose backup
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-no-geo-backup.rego`
 
 Resolution: Set geo_redundant_backup_enabled = true.
@@ -1252,6 +1329,7 @@ PostgreSQL server has no infrastructure encryption. Data is encrypted once inste
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-no-infrastructure-encryption.rego`
 
 Resolution: Set infrastructure_encryption_enabled = true.
@@ -1266,6 +1344,7 @@ PostgreSQL server allows TLS older than 1.2. Old protocol versions have known we
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-old-tls.rego`
 
 Resolution: Set ssl_minimal_tls_version_enforced = TLS1_2.
@@ -1280,6 +1359,7 @@ PostgreSQL server is reachable from the public network. The server accepts traff
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -1294,6 +1374,7 @@ PostgreSQL server does not enforce SSL. Connections can be made without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/postgresql-ssl-not-enforced.rego`
 
 Resolution: Set ssl_enforcement_enabled = true.
@@ -1308,6 +1389,7 @@ Redis firewall rule allows all addresses. The server is reachable from the whole
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/redis-firewall-open.rego`
 
 Resolution: Restrict the start and end addresses to known ranges.
@@ -1322,6 +1404,7 @@ Redis authentication is disabled. Anyone who can connect can read data.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/redis-no-authentication.rego`
 
 Resolution: Remove enable_authentication = false.
@@ -1336,6 +1419,7 @@ Redis allows the non-TLS port. Traffic can be read on the network.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/redis-non-ssl-port.rego`
 
 Resolution: Set non_ssl_port_enabled = false.
@@ -1350,6 +1434,7 @@ Redis allows the non-TLS port (provider 3 attribute). Traffic can be read on the
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/redis-non-ssl-port-legacy.rego`
 
 Resolution: Set enable_non_ssl_port = false.
@@ -1364,6 +1449,7 @@ Redis allows TLS older than 1.2. Old protocol versions have known weaknesses.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/redis-old-tls.rego`
 
 Resolution: Set minimum_tls_version = 1.2.
@@ -1378,6 +1464,7 @@ Redis is reachable from the public network. The cache accepts traffic from the i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/redis-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -1392,6 +1479,7 @@ Custom role allows all actions. The role grants every permission in its scope.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/azure/role-definition-wildcard-action.rego`
 
 Resolution: List the actions the role needs.
@@ -1406,6 +1494,7 @@ Search service allows key authentication. API keys are long-lived shared secrets
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/search-key-auth.rego`
 
 Resolution: Set local_authentication_enabled = false.
@@ -1420,6 +1509,7 @@ Search service is reachable from the public network. The endpoint accepts traffi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/search-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -1434,6 +1524,7 @@ Defender plan uses the free tier. Threat protection is not active.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/securitycenter-free-tier.rego`
 
 Resolution: Set tier = Standard.
@@ -1448,6 +1539,7 @@ Security alerts do not reach subscription admins. Alerts may go unnoticed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/securitycenter-no-admin-alerts.rego`
 
 Resolution: Set alerts_to_admins = true.
@@ -1462,6 +1554,7 @@ Security contact gets no alert notifications. Alerts may go unnoticed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/securitycenter-no-alert-notifications.rego`
 
 Resolution: Set alert_notifications = true.
@@ -1476,6 +1569,7 @@ Defender agent auto provisioning is off. New VMs are not monitored.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/securitycenter-no-auto-provisioning.rego`
 
 Resolution: Set auto_provision = On.
@@ -1490,6 +1584,7 @@ Service Bus allows TLS older than 1.2. Old protocol versions have known weakness
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/servicebus-old-tls.rego`
 
 Resolution: Set minimum_tls_version = 1.2.
@@ -1504,6 +1599,7 @@ Service Bus is reachable from the public network. The namespace accepts traffic 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/servicebus-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -1518,6 +1614,7 @@ Storage container is public. Anyone can read the blobs.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-container-public.rego`
 
 Resolution: Set container_access_type = private.
@@ -1532,6 +1629,7 @@ Storage account allows cross-tenant replication. Data can be copied to other ten
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `PCI-DSS:7.2`, `SOC2:A1.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-cross-tenant-replication.rego`
 
 Resolution: Set cross_tenant_replication_enabled = false.
@@ -1546,6 +1644,7 @@ Storage account allows plain HTTP. Requests can be sent without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-https-not-enforced.rego`
 
 Resolution: Set https_traffic_only_enabled = true.
@@ -1560,6 +1659,7 @@ Storage account allows plain HTTP (provider 3 attribute). Requests can be sent w
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-https-not-enforced-legacy.rego`
 
 Resolution: Set enable_https_traffic_only = true.
@@ -1574,6 +1674,7 @@ Storage account network rules allow by default. Traffic from any network is acce
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-network-default-allow.rego`
 
 Resolution: Set network_rules.default_action = Deny.
@@ -1588,6 +1689,7 @@ Storage blob soft delete is off. Deleted blobs cannot be recovered.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-no-blob-soft-delete.rego`
 
 Resolution: Add blob_properties.delete_retention_policy.
@@ -1602,6 +1704,7 @@ Storage blob versioning is off. Overwritten blobs cannot be recovered.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-no-blob-versioning.rego`
 
 Resolution: Set blob_properties.versioning_enabled = true.
@@ -1616,6 +1719,7 @@ Storage account has no infrastructure encryption. Data is encrypted once instead
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-no-infrastructure-encryption.rego`
 
 Resolution: Set infrastructure_encryption_enabled = true.
@@ -1630,6 +1734,7 @@ Storage account allows TLS older than 1.2. Old protocol versions have known weak
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-old-tls.rego`
 
 Resolution: Set min_tls_version = TLS1_2.
@@ -1644,6 +1749,7 @@ Storage account allows public blob access. Containers can be made public.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-public-blobs-allowed.rego`
 
 Resolution: Set allow_nested_items_to_be_public = false.
@@ -1658,6 +1764,7 @@ Storage account is reachable from the public network. The account accepts traffi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-public-network.rego`
 
 Resolution: Set public_network_access_enabled = false.
@@ -1672,6 +1779,7 @@ Storage network rules allow by default. Traffic from any network is accepted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/storage-rules-default-allow.rego`
 
 Resolution: Set default_action = Deny.
@@ -1686,6 +1794,7 @@ Synapse firewall rule allows all addresses. The server is reachable from the who
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/azure/synapse-firewall-open.rego`
 
 Resolution: Restrict the start and end addresses to known ranges.
@@ -1700,6 +1809,7 @@ Synapse workspace has no managed virtual network. Outbound traffic is not restri
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/synapse-no-managed-vnet.rego`
 
 Resolution: Set managed_virtual_network_enabled = true.
@@ -1714,6 +1824,7 @@ VM custom data holds a credential. Custom data is readable from inside the VM an
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/vm-custom-data-secret.rego`
 
 Resolution: Use Key Vault references.
@@ -1728,6 +1839,7 @@ Linux VM allows password authentication. Passwords can be guessed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/vm-legacy-linux-password-auth.rego`
 
 Resolution: Set disable_password_authentication = true.
@@ -1742,6 +1854,7 @@ Linux VM allows password authentication. Passwords can be guessed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/vm-linux-password-auth.rego`
 
 Resolution: Set disable_password_authentication = true.
@@ -1756,6 +1869,7 @@ VM has no encryption at host. Temp disks and caches are not encrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/vm-no-host-encryption.rego`
 
 Resolution: Set encryption_at_host_enabled = true.
@@ -1770,6 +1884,7 @@ Linux scale set allows password authentication. Passwords can be guessed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/vmss-linux-password-auth.rego`
 
 Resolution: Set disable_password_authentication = true.
@@ -1784,6 +1899,7 @@ App allows plain FTP. Credentials and files travel unencrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-ftps-allowed.rego`
 
 Resolution: Set site_config.ftps_state = FtpsOnly or Disabled.
@@ -1798,6 +1914,7 @@ App is not HTTPS only. Requests can be sent without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-https-only-off.rego`
 
 Resolution: Set https_only = true.
@@ -1812,6 +1929,7 @@ App has no built-in authentication. Anyone can call the app.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-no-auth.rego`
 
 Resolution: Add auth_settings with enabled = true.
@@ -1826,6 +1944,7 @@ App does not require client certificates. Clients are not authenticated by certi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-no-client-cert.rego`
 
 Resolution: Set client_certificate_enabled = true.
@@ -1840,6 +1959,7 @@ App does not use HTTP/2. HTTP/2 improves performance and limits some attacks.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:2.2`, `PCI-DSS:4.2`, `SOC2:CC6.7`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-no-http2.rego`
 
 Resolution: Set site_config.http2_enabled = true.
@@ -1854,6 +1974,7 @@ App has no managed identity. The app must keep credentials to reach other servic
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-no-identity.rego`
 
 Resolution: Add an identity block.
@@ -1868,6 +1989,7 @@ App allows TLS older than 1.2. Old protocol versions have known weaknesses.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-old-tls.rego`
 
 Resolution: Set site_config.minimum_tls_version = 1.2.
@@ -1882,6 +2004,7 @@ App service allows TLS older than 1.2. Old protocol versions have known weakness
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `NIST-800-53:SI-2`, `PCI-DSS:4.2`, `PCI-DSS:6.3`, `SOC2:CC6.7`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-old-tls-legacy.rego`
 
 Resolution: Set site_config.min_tls_version = 1.2.
@@ -1896,6 +2019,7 @@ App has remote debugging enabled. A debugger port is exposed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/azure/webapp-remote-debugging.rego`
 
 Resolution: Set site_config.remote_debugging_enabled = false.

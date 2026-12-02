@@ -57,6 +57,7 @@ fn splits_on_slash(ty: &str) -> bool {
             | "docker"
             | "huggingface"
             | "generic"
+            | "portage"
     )
 }
 

@@ -5,7 +5,10 @@
 //   bun script/bellu-scan-docs.mjs coverage            every CLI flag, engine and rule has a page (Req 41.8, 41.12)
 //   bun script/bellu-scan-docs.mjs links               internal links and anchors of the bellu-scan pages
 //   bun script/bellu-scan-docs.mjs examples            run the code examples against the binary (Req 41.17)
-//   bun script/bellu-scan-docs.mjs all                 generate --check, coverage, links, examples
+//   bun script/bellu-scan-docs.mjs i18n                translated pages and the untranslated-page notice of every locale (Req 41.18, 41.19)
+//   bun script/bellu-scan-docs.mjs search              after `astro build`: bellu-scan pages are in the search index of every locale (Req 41.20)
+//   bun script/bellu-scan-docs.mjs notes [--remote]    Study_Notes have a Decisions section; with --remote, no new upstream major since the study (Req 43.10)
+//   bun script/bellu-scan-docs.mjs all                 generate --check, coverage, links, i18n, examples
 //
 // The binary is BELLU_SCAN_BIN, or `bellu-scan` on PATH. The generator reads `bellu-scan meta cli` and
 // `bellu-scan meta rules`. A code block that follows a `{/* not-runnable */}` line is skipped by `examples`.
@@ -13,11 +16,14 @@ import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { tmpdir } from "node:os"
+import { homedir, tmpdir } from "node:os"
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const docsRoot = join(web, "src/content/docs")
 const section = join(docsRoot, "bellu-scan")
+const i18nDir = join(web, "src/content/i18n")
+// The Cloudflare adapter writes the static site to dist/client.
+const dist = existsSync(join(web, "dist/client/docs")) ? join(web, "dist/client") : join(web, "dist")
 const rulesDir = join(section, "rules")
 const bin = process.env.BELLU_SCAN_BIN || "bellu-scan"
 const ENGINES = ["secrets", "sbom", "vuln", "iac", "code", "crypto", "ai"]
@@ -142,6 +148,7 @@ function ruleSection(rule) {
   lines.push(`- CWE: ${rule.cwe?.length ? rule.cwe.map(cweLink).join(", ") : "none"}`)
   lines.push(`- OWASP: ${rule.owasp?.length ? rule.owasp.map(cell).join(", ") : "none"}`)
   if (rule.tags?.length) lines.push(`- Tags: ${rule.tags.map(code).join(", ")}`)
+  if (rule.autofix) lines.push("- Autofix: yes, see [`--apply-fixes`](/docs/bellu-scan/engines/code#suggested-fixes)")
   lines.push(`- Source file: ${code(`bellu-scan/${rule.path}`)}`, "")
   lines.push(`Resolution: ${mdx(rule.resolution || "none given.")}`, "")
   return lines.join("\n")
@@ -314,18 +321,23 @@ function headingsOf(text) {
 
 function pageFor(urlPath) {
   const rel = urlPath.replace(/^\/docs\/?/, "").replace(/\/$/, "")
-  for (const c of [`${rel}.mdx`, `${rel}.md`, join(rel, "index.mdx"), join(rel, "index.md")]) {
-    const f = join(docsRoot, c)
-    if (rel && existsSync(f) && statSync(f).isFile()) return f
+  const found = (r) => {
+    for (const c of [`${r}.mdx`, `${r}.md`, join(r, "index.mdx"), join(r, "index.md")]) {
+      const f = join(docsRoot, c)
+      if (r && existsSync(f) && statSync(f).isFile()) return f
+    }
+    return undefined
   }
-  return undefined
+  // A locale page that is not translated is served from the English page (Req 41.19).
+  const loc = locales().find((l) => rel.startsWith(`${l}/`))
+  return found(rel) ?? (loc ? found(rel.slice(loc.length + 1)) : undefined)
 }
 
 function links() {
   const errors = []
   const cache = new Map()
   const read = (f) => cache.get(f) ?? (cache.set(f, readFileSync(f, "utf8")), cache.get(f))
-  for (const file of listFiles(section).filter((f) => f.endsWith(".mdx"))) {
+  for (const file of [...listFiles(section), ...translatedPages().map((t) => t.file)].filter((f) => f.endsWith(".mdx"))) {
     const text = stripCode(read(file))
     const own = relative(web, file)
     for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
@@ -348,6 +360,131 @@ function links() {
     }
   }
   report("links", errors)
+  return errors.length ? 1 : 0
+}
+
+// ---------------------------------------------------------------- i18n
+
+// The Docs_Site locales are the files in src/content/i18n other than en.json. Starlight serves an untranslated
+// page from the English page and shows `i18n.untranslatedContent` above it, so a locale that lacks the string would
+// show the notice in English or not at all.
+function locales() {
+  return readdirSync(i18nDir)
+    .filter((f) => f.endsWith(".json") && f !== "en.json")
+    .map((f) => f.slice(0, -5).toLowerCase())
+    .sort()
+}
+
+function localeFile(loc) {
+  return readdirSync(i18nDir).find((f) => f.toLowerCase() === `${loc}.json`)
+}
+
+// Every `<locale>/bellu-scan/**/*.mdx`, with the path of its English page.
+function translatedPages() {
+  return locales().flatMap((loc) =>
+    listFiles(join(docsRoot, loc, "bellu-scan"))
+      .filter((f) => f.endsWith(".mdx"))
+      .map((file) => ({ loc, file, english: join(section, relative(join(docsRoot, loc, "bellu-scan"), file)) })),
+  )
+}
+
+// The pages every locale must translate. Each other page falls back to English with the notice.
+const TRANSLATED_REQUIRED = ["overview.mdx"]
+
+function fences(text) {
+  return blocks(text).map((b) => `${b.lang}\n${b.body}`)
+}
+
+function i18n() {
+  const errors = []
+  const locs = locales()
+  const pages = translatedPages()
+  const noticeOf = new Map()
+  for (const loc of locs) {
+    const f = localeFile(loc)
+    const notice = JSON.parse(readFileSync(join(i18nDir, f), "utf8"))["i18n.untranslatedContent"]
+    if (typeof notice !== "string" || !notice.trim()) errors.push(`${f} has no i18n.untranslatedContent notice (Req 41.19)`)
+    else noticeOf.set(loc, notice)
+    if (!existsSync(join(docsRoot, loc))) errors.push(`locale ${loc} has no folder in src/content/docs`)
+    for (const req of TRANSLATED_REQUIRED) {
+      if (!existsSync(join(docsRoot, loc, "bellu-scan", req))) errors.push(`locale ${loc} has no translated bellu-scan/${req} (Req 41.18)`)
+    }
+  }
+  const en = JSON.parse(readFileSync(join(i18nDir, "en.json"), "utf8"))["i18n.untranslatedContent"]
+  const seen = new Map()
+  for (const [loc, notice] of noticeOf) {
+    if (notice === en) errors.push(`locale ${loc} has the English untranslated-page notice`)
+    if (seen.has(notice)) errors.push(`locales ${seen.get(notice)} and ${loc} have the same untranslated-page notice`)
+    seen.set(notice, loc)
+  }
+  for (const { loc, file, english } of pages) {
+    const own = relative(web, file)
+    if (!existsSync(english)) {
+      errors.push(`${own}: no English page ${relative(web, english)}`)
+      continue
+    }
+    const text = readFileSync(file, "utf8")
+    if (/\{\/\* generated:/.test(text) || text.includes("Generated by script/bellu-scan-docs.mjs")) {
+      errors.push(`${own}: generated pages are not translated; the English page is shown`)
+    }
+    const a = fences(readFileSync(english, "utf8"))
+    const b = fences(text)
+    if (a.join("\n\0") !== b.join("\n\0")) errors.push(`${own}: code blocks differ from the English page; translate prose only`)
+    for (const m of stripCode(text).matchAll(/\]\(([^)\s]+)\)/g)) {
+      const href = m[1]
+      if (href.startsWith("/docs/bellu-scan")) errors.push(`${own}: link ${href} leaves ${loc}; use /docs/${loc}/bellu-scan/...`)
+    }
+  }
+  const total = listFiles(section).filter((f) => f.endsWith(".mdx") && !f.startsWith(rulesDir)).length
+  const counts = locs.map((l) => `${l} ${pages.filter((p) => p.loc === l).length}`).join(", ")
+  console.log(`i18n: translated pages of ${total} hand-written pages: ${counts}; the others fall back to English with the notice`)
+  report("i18n", errors)
+  return errors.length ? 1 : 0
+}
+
+// ---------------------------------------------------------------- Search (needs `astro build`)
+
+function search() {
+  const errors = []
+  const root = join(dist, "docs")
+  if (!existsSync(root)) {
+    console.error("search: dist/docs is missing; run `astro build` first")
+    return 1
+  }
+  const notice = (loc) => JSON.parse(readFileSync(join(i18nDir, localeFile(loc)), "utf8"))["i18n.untranslatedContent"]
+  const html = listFiles(root).filter((f) => f.endsWith(".html"))
+  const bellu = html.filter((f) => /\/bellu-scan\//.test(f))
+  let checked = 0
+  for (const f of bellu) {
+    const text = readFileSync(f, "utf8")
+    const rel = relative(root, f)
+    checked++
+    if (!text.includes("data-pagefind-body")) errors.push(`${rel}: not in the search index (no data-pagefind-body)`)
+    if (text.includes("data-pagefind-ignore")) errors.push(`${rel}: has data-pagefind-ignore`)
+  }
+  for (const loc of ["root", ...locales()]) {
+    const prefix = loc === "root" ? "bellu-scan" : `${loc}/bellu-scan`
+    const pages = bellu.filter((f) => relative(root, f).startsWith(prefix + "/"))
+    if (!pages.length) errors.push(`locale ${loc} has no built bellu-scan page`)
+    if (loc === "root") continue
+    // A fallback page shows the notice; a translated page does not.
+    for (const f of pages) {
+      const rel = relative(root, f).slice(loc.length + "/bellu-scan/".length)
+      const translated = existsSync(join(docsRoot, loc, "bellu-scan", rel.replace(/\/index\.html$/, ".mdx")))
+      const has = readFileSync(f, "utf8").includes(notice(loc).replace(/&/g, "&amp;"))
+      if (!translated && !has) errors.push(`${relative(root, f)}: untranslated page without the notice (Req 41.19)`)
+      if (translated && has) errors.push(`${relative(root, f)}: translated page shows the untranslated notice`)
+    }
+  }
+  const entry = join(dist, "docs/pagefind/pagefind-entry.json")
+  if (!existsSync(entry)) errors.push("dist/docs/pagefind/pagefind-entry.json is missing; the build wrote no search index")
+  else {
+    const langs = Object.keys(JSON.parse(readFileSync(entry, "utf8")).languages ?? {})
+    // Pagefind keys are the page language tags (`de-de`, `zh-cn`); the locale folders use the short code.
+    for (const l of ["en", "de", "ja", "zh-cn"]) if (!langs.some((k) => k === l || k.startsWith(l + "-"))) errors.push(`search index has no language ${l}`)
+  }
+  console.log(`search: ${checked} bellu-scan pages checked`)
+  report("search", errors)
   return errors.length ? 1 : 0
 }
 
@@ -381,6 +518,10 @@ function examples() {
   mkdirSync(join(work, "team-rules"), { recursive: true })
   writeFileSync(join(work, "app.py"), "import subprocess\nsubprocess.run('ls')\n")
   writeFileSync(join(work, "requirements.txt"), "requests==2.31.0\n")
+  writeFileSync(
+    join(work, "vex.json"),
+    JSON.stringify({ "@context": "https://openvex.dev/ns/v0.2.0", "@id": "https://example.com/vex/1", author: "docs", timestamp: "2024-01-01T00:00:00Z", version: 1, statements: [] }),
+  )
   const env = { ...process.env, PATH: `${binDir}:${process.env.PATH}`, BELLU_SCAN_OFFLINE: "1", NO_COLOR: "1" }
   const files = listFiles(section).filter((f) => f.endsWith(".mdx") && !f.startsWith(rulesDir))
   const bash = []
@@ -421,6 +562,67 @@ function examples() {
   return errors.length ? 1 : 0
 }
 
+// ---------------------------------------------------------------- Study_Note refresh (Req 43.10)
+// The Reference_Corpus tools, the commit that was studied, and the major version of the tool at that commit.
+// A tool whose upstream latest release has a higher major than `major` may have changed a behavior that a Study_Note
+// records, so the check fails until the Study_Note is reviewed and `major` is raised here in the same change.
+// Tools that still version as 0.x are reported only: their minor releases are not majors.
+const CORPUS = [
+  { dir: "0security", repo: "0sec-labs/0security", commit: "1ac6039", major: 0 },
+  { dir: "syft", repo: "anchore/syft", commit: "83a542e", major: 1 },
+  { dir: "grype", repo: "anchore/grype", commit: "0dcf9a9", major: 0 },
+  { dir: "osv-scanner", repo: "google/osv-scanner", commit: "da227a2", major: 2 },
+  { dir: "osv-scalibr", repo: "google/osv-scalibr", commit: "98c9601", major: 0 },
+  { dir: "trivy", repo: "aquasecurity/trivy", commit: "e7c7720", major: 0 },
+  { dir: "trivy-checks", repo: "aquasecurity/trivy-checks", commit: "671ed08", major: 2 },
+  { dir: "gitleaks", repo: "gitleaks/gitleaks", commit: "5f6ec56", major: 8 },
+  { dir: "trufflehog", repo: "trufflesecurity/trufflehog", commit: "2325546", major: 3 },
+  { dir: "semgrep", repo: "semgrep/semgrep", commit: "c4dbe9e", major: 1 },
+  { dir: "checkov", repo: "bridgecrewio/checkov", commit: "a8ee1c4", major: 3 },
+  { dir: "kics", repo: "Checkmarx/kics", commit: "39fc33be", major: 2 },
+]
+const corpusRoot = process.env.BELLU_SCAN_REFERENCE || join(homedir(), "scanner-ref")
+function latestTag(repo) {
+  const r = spawnSync("git", ["ls-remote", "--tags", "--refs", `https://github.com/${repo}.git`], { encoding: "utf8", timeout: 60000 })
+  if (r.status !== 0) return null
+  const tags = r.stdout
+    .split("\n")
+    .map((l) => l.split("refs/tags/")[1])
+    .filter((t) => t && /^v?\d+\.\d+/.test(t))
+    .map((t) => ({ tag: t, v: t.replace(/^v/, "").split(/[.-]/).slice(0, 3).map((n) => parseInt(n, 10) || 0) }))
+    .sort((a, b) => a.v[0] - b.v[0] || a.v[1] - b.v[1] || a.v[2] - b.v[2])
+  return tags.length ? tags[tags.length - 1] : null
+}
+// Without `--remote` the check is offline: it verifies the Study_Notes and the recorded commits only.
+function notes(remote) {
+  const errors = []
+  const dir = join(corpusRoot, "notes")
+  if (!existsSync(dir)) {
+    console.log(`notes: skipped, ${dir} does not exist (set BELLU_SCAN_REFERENCE)`)
+    return 0
+  }
+  const readme = existsSync(join(corpusRoot, "README.md")) ? readFileSync(join(corpusRoot, "README.md"), "utf8") : ""
+  const files = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "decisions-log.md")
+  for (const f of files) {
+    if (!/^#{2,3} Decisions\b/m.test(readFileSync(join(dir, f), "utf8"))) errors.push(`notes/${f}: no "Decisions for bellu-scan" section (Req 43.4)`)
+  }
+  for (const t of CORPUS) {
+    if (readme && !readme.includes(`| ${t.dir} |`)) errors.push(`${t.dir}: not in ${corpusRoot}/README.md`)
+    else if (readme && !new RegExp(`\\| ${t.dir} \\|[^\\n]*\\| ${t.commit}[0-9a-f]* \\|`).test(readme))
+      errors.push(`${t.dir}: README commit differs from the studied commit ${t.commit}; review the Study_Notes and update CORPUS`)
+    if (!remote) continue
+    const latest = latestTag(t.repo)
+    if (!latest) {
+      console.log(`notes: ${t.dir}: could not read upstream tags`)
+      continue
+    }
+    if (latest.v[0] > t.major) errors.push(`${t.dir}: upstream is ${latest.tag}, major ${latest.v[0]} > studied ${t.major}; update the Study_Note and raise major in CORPUS (Req 43.10)`)
+    else if (t.major === 0 && latest.v[1] > 0) console.log(`notes: ${t.dir}: upstream ${latest.tag} (0.x, not a major)`)
+  }
+  console.log(`notes: ${files.length} Study_Notes, ${CORPUS.length} tools${remote ? ", upstream tags checked" : " (offline, use --remote for tags)"}`)
+  report("notes", errors)
+  return errors.length ? 1 : 0
+}
 // ---------------------------------------------------------------- Main
 
 const [cmd = "all", ...rest] = process.argv.slice(2)
@@ -429,8 +631,11 @@ const commands = {
   generate: () => generate(check),
   coverage,
   links,
+  i18n,
+  search,
+  notes: () => notes(rest.includes("--remote")),
   examples,
-  all: () => Math.max(generate(true), coverage(), links(), examples()),
+  all: () => Math.max(generate(true), coverage(), links(), i18n(), examples()),
 }
 if (!commands[cmd]) {
   console.error(`unknown command ${cmd}; use ${Object.keys(commands).join(", ")}`)

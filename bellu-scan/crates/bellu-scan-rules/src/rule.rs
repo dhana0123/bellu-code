@@ -34,6 +34,17 @@ pub struct Examples {
     pub positive: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub negative: Vec<String>,
+    /// SAST rules with a `fix`: source before and after applying the fixes
+    /// of the rule's matches (task 21.51).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fixed: Vec<FixedExample>,
+}
+/// One `fix` example: applying the rule's fixes to `from` gives `to`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixedExample {
+    pub from: String,
+    pub to: String,
 }
 
 /// One rule of any format.

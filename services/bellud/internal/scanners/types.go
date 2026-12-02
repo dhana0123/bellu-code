@@ -93,6 +93,15 @@ type Adapter interface {
 	Run(ctx context.Context, t Target, out Sink) error
 }
 
+// PartialRunner is implemented by adapters whose last run of a target may have
+// listed only part of what exists (a diff or baseline scan). After a successful
+// run with Partial true the Manager does not call ResolveMissing and records no
+// content digest, so findings outside the run stay open and the next full scan
+// is not skipped as unchanged.
+type PartialRunner interface {
+	Partial(t Target) bool
+}
+
 // Status is a scan job status.
 type Status string
 

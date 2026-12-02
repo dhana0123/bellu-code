@@ -176,7 +176,7 @@ fn unsupported_ecosystem_is_an_error_not_a_miss() {
     let a = adv(r#"{"id":"X-8"}"#);
     let e = match_advisory(
         &PackageRef {
-            ecosystem: "Debian:11",
+            ecosystem: "Arch Linux",
             name: "p",
             version: "1",
         },
@@ -285,5 +285,88 @@ fn maven_runtime_suffix_in_installed_version() {
     assert_eq!(
         run("Maven", "g:a", "12.10.1.jre11", &a),
         (true, Some("12.10.2".into()), 0)
+    );
+}
+
+fn os_adv(eco: &str, name: &str, events: &str) -> Advisory {
+    adv(&format!(
+        r#"{{"id":"DSA-1","affected":[{{"package":{{"ecosystem":"{eco}","name":"{name}"}},
+        "ranges":[{{"type":"ECOSYSTEM","events":{events}}}]}}]}}"#
+    ))
+}
+
+#[test]
+fn debian_range_uses_dpkg_order_and_reports_the_fix() {
+    let a = os_adv(
+        "Debian:12",
+        "openssl",
+        r#"[{"introduced":"0"},{"fixed":"3.0.11-1~deb12u2"}]"#,
+    );
+    assert_eq!(
+        run("Debian:12", "openssl", "3.0.11-1~deb12u1", &a),
+        (true, Some("3.0.11-1~deb12u2".into()), 0)
+    );
+    assert_eq!(
+        run("Debian:12", "openssl", "3.0.11-1~deb12u2", &a),
+        (false, None, 0)
+    );
+    // The `~` sorts below the bare revision, so the plain `-1` build is newer.
+    assert_eq!(
+        run("Debian:12", "openssl", "3.0.11-1", &a),
+        (false, None, 0)
+    );
+}
+
+#[test]
+fn os_advisories_of_another_release_do_not_match() {
+    let a = os_adv("Debian:11", "openssl", r#"[{"introduced":"0"}]"#);
+    assert_eq!(run("Debian:12", "openssl", "1.0", &a), (false, None, 0));
+    assert_eq!(run("Debian:11", "openssl", "1.0", &a), (true, None, 0));
+    // A package of unknown release (plain ecosystem) takes any release.
+    assert_eq!(run("Debian", "openssl", "1.0", &a), (true, None, 0));
+    let u = os_adv(
+        "Ubuntu:22.04:LTS",
+        "curl",
+        r#"[{"introduced":"0"},{"fixed":"7.81.0-1ubuntu1.15"}]"#,
+    );
+    assert_eq!(
+        run("Ubuntu:22.04", "curl", "7.81.0-1ubuntu1.14", &u),
+        (true, Some("7.81.0-1ubuntu1.15".into()), 0)
+    );
+    assert_eq!(run("Ubuntu:20.04", "curl", "1.0", &u), (false, None, 0));
+}
+
+#[test]
+fn alpine_and_rpm_ranges() {
+    let a = os_adv(
+        "Alpine:v3.19",
+        "busybox",
+        r#"[{"introduced":"0"},{"fixed":"1.36.1-r16"}]"#,
+    );
+    assert_eq!(
+        run("Alpine:v3.19", "busybox", "1.36.1-r15", &a),
+        (true, Some("1.36.1-r16".into()), 0)
+    );
+    assert_eq!(
+        run("Alpine:v3.19", "busybox", "1.36.1-r16", &a),
+        (false, None, 0)
+    );
+    assert_eq!(run("Alpine:v3.18", "busybox", "1.0", &a), (false, None, 0));
+    let r = os_adv(
+        "Red Hat:enterprise_linux:9::appstream",
+        "bash",
+        r#"[{"introduced":"0"},{"fixed":"5.1.8-6.el9_1"}]"#,
+    );
+    assert_eq!(
+        run("Red Hat:9", "bash", "5.1.8-4.el9", &r),
+        (true, Some("5.1.8-6.el9_1".into()), 0)
+    );
+    assert_eq!(
+        run("Red Hat:9", "bash", "5.1.8-6.el9_1", &r),
+        (false, None, 0)
+    );
+    assert_eq!(
+        run("Red Hat:8", "bash", "5.1.8-4.el9", &r),
+        (false, None, 0)
     );
 }

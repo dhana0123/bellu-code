@@ -1,0 +1,48 @@
+---
+title: "bellu-scan 概览"
+description: "bellu-scan 是 Bellu Code 的本地安全扫描器。它可以发现密钥、有漏洞的依赖、基础设施配置错误、代码弱点、加密问题和 AI 风险。"
+---
+bellu-scan 是一个用 Rust 编写的单一命令行程序。它扫描你机器上的目录，并以表格、JSON、SARIF 或 CycloneDX 输出结果。它不需要服务器，也不在本地保存漏洞数据库的副本。
+
+```bash
+bellu-scan . --format table
+```
+
+## 扫描内容
+
+默认运行七个引擎。每个引擎都有自己的页面。
+
+| 引擎 | 发现的内容 | 页面 |
+| ------ | ----- | ---- |
+| `secrets` | 硬编码的凭据、私钥和个人数据类别 | [Secrets](/docs/zh-cn/bellu-scan/engines/secrets) |
+| `sbom` | 锁文件和清单文件声明的软件包 | [SBOM](/docs/zh-cn/bellu-scan/engines/sbom) |
+| `vuln` | 这些软件包中的已知漏洞 | [Vulnerabilities](/docs/zh-cn/bellu-scan/engines/vuln) |
+| `iac` | Dockerfile、Kubernetes 清单和 Terraform 中的配置错误 | [IaC](/docs/zh-cn/bellu-scan/engines/iac) |
+| `code` | Go、Java、JavaScript、TypeScript、Python、PHP、Ruby、C#、Kotlin、Rust、C 和 C++ 中的注入、路径遍历、SSRF 及类似弱点 | [Code](/docs/zh-cn/bellu-scan/engines/code) |
+| `crypto` | 弱哈希、弱密码算法和密钥长度，以及证书问题 | [Crypto](/docs/zh-cn/bellu-scan/engines/crypto) |
+| `ai` | AI SDK 与模型清单、不安全的智能体和 MCP 配置、有风险的提示词构造 | [AI](/docs/zh-cn/bellu-scan/engines/ai) |
+
+[规则目录](/docs/zh-cn/bellu-scan/rules)列出了每一条内置规则。另有少数检查在代码中运行，没有规则文件。
+
+## 工作原理
+
+1. 遍历器列出目标下的文件。它遵循 `.gitignore`、`.ignore` 和[忽略文件](/docs/zh-cn/bellu-scan/configuration#ignore-file)，并跳过 `node_modules`、`vendor`、`target`、`dist`、`build` 和 `.git` 等目录。
+2. 每个引擎读取它能理解的文件并报告发现。目标中的任何内容都不会被执行。
+3. bellu-scan 去除重复项，应用[抑制规则](/docs/zh-cn/bellu-scan/configuration#suppress-a-finding)，按严重程度过滤并排序结果。
+4. 写入器输出报告，进程以[有文档说明的退出码](/docs/zh-cn/bellu-scan/exit-codes)结束。
+
+发现结果从不包含密钥的值。密钥的证据最多显示前四个字符，后面跟 `****`。
+
+## 运行位置
+
+- 在命令行、pre-commit 钩子或 CI 中。
+- 在 Bellu Code 内部。打开项目时，`bellud` 服务会在沙箱中运行 bellu-scan，并在 Scanners 页面显示结果。参见[打开时扫描与 Scanners 页面](/docs/zh-cn/bellu-scan/bellud-integration)。
+
+## 接下来
+
+- [安装与快速开始](/docs/zh-cn/bellu-scan/install)
+- [CLI 参考](/docs/zh-cn/bellu-scan/cli)
+- [配置、忽略文件与抑制](/docs/zh-cn/bellu-scan/configuration)
+- [编写自定义规则](/docs/zh-cn/bellu-scan/rule-authoring)
+- [隐私与网络](/docs/zh-cn/bellu-scan/privacy-network)
+- [路线图](/docs/zh-cn/bellu-scan/roadmap) 和 [洁净室声明](/docs/zh-cn/bellu-scan/clean-room)

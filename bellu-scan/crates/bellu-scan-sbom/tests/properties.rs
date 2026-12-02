@@ -38,6 +38,22 @@ fn package() -> impl Strategy<Value = (&'static str, String, String)> {
             v
         )),
         (seg, seg, ver).prop_map(|(o, m, v)| ("huggingface", format!("{o}/{m}"), v)),
+        // OS package databases (task 21.44): epochs, tildes and revisions in versions.
+        ("[a-z0-9][a-z0-9+.-]{1,8}", "[0-9]:[0-9][0-9a-z.+~-]{0,8}")
+            .prop_map(|(n, v)| ("deb", n, v)),
+        (seg, "[0-9]:[0-9][0-9a-z._~^-]{0,8}").prop_map(|(n, v)| ("rpm", n, v)),
+        (seg, "[0-9][0-9a-z._]{0,6}-r[0-9]").prop_map(|(n, v)| ("apk", n, v)),
+        (seg, ver).prop_map(|(n, v)| ("alpm", n, v)),
+        (seg, seg, "[0-9][0-9a-z._]{0,6}-r[0-9]").prop_map(|(c, n, v)| (
+            "portage",
+            format!("{c}/{n}"),
+            v
+        )),
+        (seg, ver).prop_map(|(n, v)| ("nix", n, v)),
+        (seg, ver).prop_map(|(n, v)| ("brew", n, v)),
+        (seg, ver).prop_map(|(n, v)| ("snap", n, v)),
+        (seg, ver).prop_map(|(n, v)| ("flatpak", n, v)),
+        (seg, ver).prop_map(|(n, v)| ("winget", n, v)),
         // Characters that need percent-escaping.
         ("[a-z]{1,4}", "[ @#?%a-z]{1,6}", ver).prop_map(|(a, b, v)| ("pypi", format!("{a}{b}"), v)),
     ]

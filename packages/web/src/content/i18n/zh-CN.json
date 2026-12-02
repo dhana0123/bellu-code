@@ -72,5 +72,6 @@
   "share.match_other": "匹配项",
   "share.result_one": "结果",
   "share.result_other": "结果",
-  "share.debug_key": "键"
+  "share.debug_key": "键",
+  "i18n.untranslatedContent": "此页面尚未翻译。正在显示英文版本。"
 }

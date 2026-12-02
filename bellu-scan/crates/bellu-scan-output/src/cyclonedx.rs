@@ -16,36 +16,6 @@ pub const SCHEMA_URI: &str = "http://cyclonedx.org/schema/bom-1.6.schema.json";
 /// `bom-ref` of the scanned Target (`metadata.component`).
 pub const ROOT_REF: &str = "bellu-scan:target";
 
-/// SPDX license ids common enough to write as `license.id`. The CycloneDX
-/// schema restricts `id` to the SPDX list, and bellu-scan carries no full
-/// list, so any other value is written as `license.name`.
-pub(crate) const COMMON_SPDX_IDS: &[&str] = &[
-    "0BSD",
-    "AGPL-3.0-only",
-    "AGPL-3.0-or-later",
-    "Apache-2.0",
-    "BSD-2-Clause",
-    "BSD-3-Clause",
-    "BSL-1.0",
-    "CC0-1.0",
-    "CC-BY-4.0",
-    "EPL-1.0",
-    "EPL-2.0",
-    "GPL-2.0-only",
-    "GPL-2.0-or-later",
-    "GPL-3.0-only",
-    "GPL-3.0-or-later",
-    "ISC",
-    "LGPL-2.1-only",
-    "LGPL-2.1-or-later",
-    "LGPL-3.0-only",
-    "LGPL-3.0-or-later",
-    "MIT",
-    "MPL-2.0",
-    "Unlicense",
-    "Zlib",
-];
-
 pub(crate) fn is_id_token(t: &str) -> bool {
     !t.is_empty()
         && t.chars()
@@ -69,7 +39,7 @@ pub(crate) fn is_compound_expression(s: &str) -> bool {
 
 /// License choice: a compound expression is written as one `expression`
 /// (several licenses are joined with `AND`); otherwise each value becomes a
-/// `license` with `id` when it is a known SPDX id and `name` when not.
+/// `license` with `id` when it is on the SPDX license list and `name` when not.
 pub(crate) fn licenses(values: &BTreeSet<String>) -> Vec<Value> {
     if values.iter().any(|v| is_compound_expression(v))
         && values
@@ -96,7 +66,7 @@ pub(crate) fn licenses(values: &BTreeSet<String>) -> Vec<Value> {
     values
         .iter()
         .map(|v| {
-            if COMMON_SPDX_IDS.contains(&v.as_str()) {
+            if bellu_scan_license::is_license_id(v) {
                 json!({ "license": { "id": v } })
             } else {
                 json!({ "license": { "name": v } })

@@ -1,0 +1,19 @@
+framework: flask
+languages: [python]
+author: bellu-scan-maintainers
+source: bellu-code-team
+sources:
+  - match: {"attribute": "/(^|\\.)request\\.(args|form|values|json|cookies|headers|data|files|stream|view_args|full_path|path|url)$/"}
+  - match: {"call": "/(^|\\.)request\\.(get_json|get_data)$/"}
+sinks:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)(Markup|make_response)$/", "arg": 0}
+  - cwe: [CWE-601]
+    match: {"call": "/(^|\\.)redirect$/", "arg": 0}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)send_file$/", "arg": 0}
+sanitizers:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)(escape|markupsafe\\.escape)$/"}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)(secure_filename|safe_join)$/"}

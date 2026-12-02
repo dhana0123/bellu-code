@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["CIS:AWS-2.1.1"]
 package bellu.iac.aws.s3_no_default_encryption
 import rego.v1
 

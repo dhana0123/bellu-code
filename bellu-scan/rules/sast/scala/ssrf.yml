@@ -1,0 +1,32 @@
+id: code.scala.ssrf
+title: "Server-side request forgery from request data"
+languages: [scala]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getPathInfo|getInputStream|getReader)"}
+    - {"call": "/^(params|multiParams|queryString|param)$/"}
+    - {"call": "/(^|\\.)StdIn\\.(readLine|readLine[A-Za-z]*)$/"}
+    - {"attribute": "/(^|\\.)request\\.(body|queryString|headers|cookies)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(URL|URI|HttpGet|HttpPost|HttpPut|HttpDelete)$/", "arg": 0}
+    - {"call": "/(^|\\.)(Source\\.fromURL|url|basicRequest\\.get|uri)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|java\\.lang\\.Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"call": "/^(BigInt|BigDecimal)$/"}
+examples:
+  positive:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val t = request.getParameter(\"url\")\n    val u = new URL(t)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val t = request.getParameter(\"host\")\n    Source.fromURL(\"http://\" + t + \"/api\")\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val t = request.getParameter(\"t\")\n    val g = new HttpGet(t)\n  }\n}\n"
+  negative:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val u = new URL(\"https://api.example.com/v1\")\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val n = Integer.parseInt(request.getParameter(\"n\"))\n    val u = new URL(\"https://api.example.com/items/\" + n)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    var t = request.getParameter(\"url\")\n    t = \"https://example.com\"\n    val u = new URL(t)\n  }\n}\n"

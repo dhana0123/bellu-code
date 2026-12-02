@@ -2,7 +2,8 @@
 //!
 //! * Source rules (`rules/crypto/`, [`source`]): weak hash, weak cipher, ECB,
 //!   short RSA keys, hard-coded IV or key, and a public-key inventory, run on
-//!   the SAST matcher and parse API. Findings are Kind `code` with tag `crypto`.
+//!   the SAST matcher and parse API. [`pq`] adds an inventory of post-quantum
+//!   algorithm names (ML-KEM, ML-DSA, SLH-DSA, XMSS, LMS). Findings are Kind `code` with tag `crypto`.
 //! * Certificates and keys ([`material`]): PEM and DER files are parsed in
 //!   `finish`, with one run-wide clock, so expiry never depends on the file
 //!   cache (Req 7.16).
@@ -11,6 +12,7 @@
 mod algorithms;
 mod checks;
 mod material;
+mod pq;
 mod source;
 pub use algorithms::{ALGORITHMS, Algorithm, Family, Weakness, fold_string, weak_transformation};
 use bellu_scan_core::{
@@ -19,8 +21,8 @@ use bellu_scan_core::{
 use bellu_scan_finding::{Engine as EngineName, RelPath, Warning};
 use bellu_scan_walker::{FileInput, FileMeta};
 pub use checks::{
-    RULE_EXPIRED, RULE_INVENTORY, RULE_SMALL_KEY, RULE_WEAK_CURVE, RULE_WEAK_SIGNATURE,
-    WARN_PARSE_FAILED, builtin_checks, now_override,
+    RULE_EXPIRED, RULE_INVENTORY, RULE_PQ_INVENTORY, RULE_SMALL_KEY, RULE_SOURCE_PQ_INVENTORY,
+    RULE_WEAK_CURVE, RULE_WEAK_SIGNATURE, WARN_PARSE_FAILED, builtin_checks, now_override,
 };
 pub use material::{
     Asset, AssetKind, CURVES, Curve, KeyAlg, MIN_CURVE_FIELD_BITS, Parsed, parse_material,
@@ -28,7 +30,7 @@ pub use material::{
 use source::SourceRules;
 use std::sync::{Mutex, OnceLock};
 /// Part of the file-cache key. Bump it when output for the same input changes.
-const VERSION: &str = "crypto-2";
+const VERSION: &str = "crypto-3";
 /// Candidate extensions for certificate and key files (case-insensitive).
 const MATERIAL_EXTENSIONS: &[&str] = &["pem", "crt", "cer", "der", "key", "pub"];
 /// Files larger than this are not read (design: 10 MiB cap).
@@ -110,6 +112,9 @@ impl Engine for CryptoEngine {
         let Some(language) = SourceRules::language_of(file.meta.path.as_str()) else {
             return Ok(());
         };
+        if ctx.check_enabled(RULE_SOURCE_PQ_INVENTORY) {
+            pq::scan(file, language.rule_name(), sink);
+        }
         rules.scan(ctx, file, language, engine_budget, sink)
     }
     fn finish(&self, ctx: &ScanContext, sink: &mut dyn Sink) -> Result<EngineOutcome, EngineError> {

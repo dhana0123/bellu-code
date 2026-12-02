@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.gnome.Calculator.desktop</id>
+  <name>Calculator</name>
+  <name xml:lang="de">Taschenrechner</name>
+  <releases>
+    <release version="45.0" date="2023-09-17"/>
+    <release version="44.0" date="2023-03-18"/>
+  </releases>
+</component>

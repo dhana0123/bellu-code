@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [kubernetes]
+#   compliance: ["NIST-800-53:AC-6", "NIST-800-53:CM-7", "NIST-800-53:SC-13", "NIST-800-53:SC-8", "PCI-DSS:2.2", "PCI-DSS:4.2", "PCI-DSS:7.2", "SOC2:CC6.1", "SOC2:CC6.3", "SOC2:CC6.7"]
 package bellu.iac.k8s.pod_unsafe_sysctls
 import rego.v1
 

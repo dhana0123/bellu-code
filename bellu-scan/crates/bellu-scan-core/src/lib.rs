@@ -6,8 +6,10 @@
 //! direction").
 
 mod args;
+mod compliance;
 mod engine;
 mod exit;
+pub mod image;
 mod orchestrator;
 mod plan;
 mod vex;
@@ -16,6 +18,7 @@ pub use args::{SELECTABLE_ENGINES, UsageError, parse_engines, parse_severity, pa
 /// The Engine names of the Finding_Format, as used by `--engines`.
 pub use bellu_scan_finding::Engine as EngineName;
 pub use bellu_scan_walker::GitMode;
+pub use compliance::{ControlRow, MappedRule, compliance_rows, render_compliance};
 pub use engine::{
     Artifact, ArtifactStore, Budget, BufferSink, Engine, EngineError, EngineOutcome, Interest,
     NetPolicy, PrepareError, RawFinding, ScanContext, Sink,

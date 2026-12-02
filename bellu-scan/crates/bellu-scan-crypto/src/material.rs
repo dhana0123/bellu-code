@@ -37,6 +37,9 @@ pub enum KeyAlg {
     X25519,
     X448,
     Dh,
+    MlKem,
+    MlDsa,
+    SlhDsa,
 }
 impl KeyAlg {
     pub fn name(self) -> &'static str {
@@ -49,7 +52,14 @@ impl KeyAlg {
             KeyAlg::X25519 => "X25519",
             KeyAlg::X448 => "X448",
             KeyAlg::Dh => "DH",
+            KeyAlg::MlKem => "ML-KEM",
+            KeyAlg::MlDsa => "ML-DSA",
+            KeyAlg::SlhDsa => "SLH-DSA",
         }
+    }
+    /// A NIST post-quantum algorithm (FIPS 203, 204, 205).
+    pub fn is_post_quantum(self) -> bool {
+        matches!(self, KeyAlg::MlKem | KeyAlg::MlDsa | KeyAlg::SlhDsa)
     }
 }
 /// How a certificate is signed, as far as the checks care.
@@ -180,6 +190,34 @@ fn key_alg_of(oid: &str) -> Option<KeyAlg> {
         "1.3.101.110" => KeyAlg::X25519,
         "1.3.101.111" => KeyAlg::X448,
         "1.2.840.113549.1.3.1" | "1.2.840.10046.2.1" => KeyAlg::Dh,
+        _ => return pq_of(oid).map(|(a, _)| a),
+    })
+}
+/// NIST post-quantum object identifiers (NIST CSOR registry, arcs
+/// 2.16.840.1.101.3.4.3 for signatures and .4.4 for KEMs; used by RFC 9881
+/// for ML-DSA, RFC 9909 for SLH-DSA, RFC 9935 for ML-KEM): the algorithm and
+/// its parameter set. The OID names the parameter set, so no other field is
+/// read for these keys.
+pub fn pq_of(oid: &str) -> Option<(KeyAlg, &'static str)> {
+    Some(match oid {
+        "2.16.840.1.101.3.4.4.1" => (KeyAlg::MlKem, "512"),
+        "2.16.840.1.101.3.4.4.2" => (KeyAlg::MlKem, "768"),
+        "2.16.840.1.101.3.4.4.3" => (KeyAlg::MlKem, "1024"),
+        "2.16.840.1.101.3.4.3.17" => (KeyAlg::MlDsa, "44"),
+        "2.16.840.1.101.3.4.3.18" => (KeyAlg::MlDsa, "65"),
+        "2.16.840.1.101.3.4.3.19" => (KeyAlg::MlDsa, "87"),
+        "2.16.840.1.101.3.4.3.20" => (KeyAlg::SlhDsa, "SHA2-128s"),
+        "2.16.840.1.101.3.4.3.21" => (KeyAlg::SlhDsa, "SHA2-128f"),
+        "2.16.840.1.101.3.4.3.22" => (KeyAlg::SlhDsa, "SHA2-192s"),
+        "2.16.840.1.101.3.4.3.23" => (KeyAlg::SlhDsa, "SHA2-192f"),
+        "2.16.840.1.101.3.4.3.24" => (KeyAlg::SlhDsa, "SHA2-256s"),
+        "2.16.840.1.101.3.4.3.25" => (KeyAlg::SlhDsa, "SHA2-256f"),
+        "2.16.840.1.101.3.4.3.26" => (KeyAlg::SlhDsa, "SHAKE-128s"),
+        "2.16.840.1.101.3.4.3.27" => (KeyAlg::SlhDsa, "SHAKE-128f"),
+        "2.16.840.1.101.3.4.3.28" => (KeyAlg::SlhDsa, "SHAKE-192s"),
+        "2.16.840.1.101.3.4.3.29" => (KeyAlg::SlhDsa, "SHAKE-192f"),
+        "2.16.840.1.101.3.4.3.30" => (KeyAlg::SlhDsa, "SHAKE-256s"),
+        "2.16.840.1.101.3.4.3.31" => (KeyAlg::SlhDsa, "SHAKE-256f"),
         _ => return None,
     })
 }
@@ -257,6 +295,27 @@ fn signature_name(oid: &str) -> Option<&'static str> {
         "1.2.840.10045.4.3.4" => "ecdsaWithSHA512",
         "1.3.101.112" => "Ed25519",
         "1.3.101.113" => "Ed448",
+        o => return pq_signature_name(o),
+    })
+}
+/// Signature names for the ML-DSA and SLH-DSA OIDs.
+fn pq_signature_name(oid: &str) -> Option<&'static str> {
+    Some(match oid {
+        "2.16.840.1.101.3.4.3.17" => "ML-DSA-44",
+        "2.16.840.1.101.3.4.3.18" => "ML-DSA-65",
+        "2.16.840.1.101.3.4.3.19" => "ML-DSA-87",
+        "2.16.840.1.101.3.4.3.20" => "SLH-DSA-SHA2-128s",
+        "2.16.840.1.101.3.4.3.21" => "SLH-DSA-SHA2-128f",
+        "2.16.840.1.101.3.4.3.22" => "SLH-DSA-SHA2-192s",
+        "2.16.840.1.101.3.4.3.23" => "SLH-DSA-SHA2-192f",
+        "2.16.840.1.101.3.4.3.24" => "SLH-DSA-SHA2-256s",
+        "2.16.840.1.101.3.4.3.25" => "SLH-DSA-SHA2-256f",
+        "2.16.840.1.101.3.4.3.26" => "SLH-DSA-SHAKE-128s",
+        "2.16.840.1.101.3.4.3.27" => "SLH-DSA-SHAKE-128f",
+        "2.16.840.1.101.3.4.3.28" => "SLH-DSA-SHAKE-192s",
+        "2.16.840.1.101.3.4.3.29" => "SLH-DSA-SHAKE-192f",
+        "2.16.840.1.101.3.4.3.30" => "SLH-DSA-SHAKE-256s",
+        "2.16.840.1.101.3.4.3.31" => "SLH-DSA-SHAKE-256f",
         _ => return None,
     })
 }

@@ -69,9 +69,12 @@ The `details` of a secret hold `redacted`. With `--git-history` they also hold `
 
 | Component | Content |
 | --------- | ------- |
-| Algorithm (`assetType` `algorithm`) | One per distinct name and OID, such as `RSA-2048`, `EC-P-256` or `sha256WithRSAEncryption`. It has the `primitive`, `cryptoFunctions`, parameter set or curve, the OID, and `nistQuantumSecurityLevel` `0` for a quantum-vulnerable algorithm. Algorithms used in source code come from the inventory findings. |
+| Algorithm (`assetType` `algorithm`) | One per distinct name and OID, such as `RSA-2048`, `EC-P-256` or `sha256WithRSAEncryption`. It has the `primitive`, `cryptoFunctions`, parameter set or curve, the OID, and `nistQuantumSecurityLevel` (`0` for a quantum-vulnerable algorithm, 1 to 5 for ML-KEM, ML-DSA and SLH-DSA parameter sets). Components have the properties `bellu-scan:quantum-vulnerable`, `bellu-scan:post-quantum` and `bellu-scan:cnsa-2.0` (`approved`, `not-approved` or `replace`) where they apply. Algorithms used in source code come from the inventory findings. |
 | Certificate (`certificate`) | `notValidAfter`, the signature algorithm and the subject public key, both by reference. |
 | Key (`related-crypto-material`) | A public or private key with its algorithm and size. A key in a certificate and in a `PUBLIC KEY` block is one component. A private key has no value. |
+
+`metadata.properties` holds the counts `bellu-scan:cbom:algorithms`, `quantum-vulnerable-algorithms`, `post-quantum-algorithms` and `cnsa-2.0-approved-algorithms`.
+
 
 Each component lists the files and lines where it was found. Subject, issuer and serial number are never written. The output is the same for the same input: components are sorted, each `bom-ref` is a hash, the `serialNumber` comes from the content, and `metadata.timestamp` is left out unless the `SOURCE_DATE_EPOCH` environment variable holds Unix seconds.
 
@@ -121,3 +124,12 @@ bellu-scan . --engines sbom --format cyclonedx-xml --output bom.xml
 bellu-scan . --engines sbom --format spdx-json --output sbom.spdx.json
 bellu-scan . --engines sbom --format spdx-tv --output sbom.spdx
 ```
+## Template
+`--template <file>` renders the findings through your own Jinja template instead of a built-in format. It cannot be combined with `--format`. The template sees `report` (the whole report, the same fields as `--format json`), `findings` (the same as `report.findings`) and `tool_version`. Besides the Jinja built-ins there are the filters `escape_xml`, `escape_html` and `end_with_period`. Output is not escaped unless you use a filter.
+{/* not-runnable */}
+```jinja
+{% for f in findings %}{{ f.severity }} {{ f.rule_id }} {{ f.file }}:{{ f.line }} {{ f.title | end_with_period }}
+{% endfor %}{{ findings | length }} finding(s)
+```
+`--output` and the exit code work as with any format. Secrets are already redacted in findings, so a template cannot print a raw secret. A variable or attribute that does not exist is an error, not an empty string. A template cannot include other files.
+A template file that is missing, is not UTF-8, has a syntax error or fails while rendering exits with code `2`, writes nothing, and prints the file path and the error, with the line number for syntax errors. A missing file and a syntax error are found before any engine runs. A rendering failure, such as an unknown variable, is found after the scan and before anything is written.

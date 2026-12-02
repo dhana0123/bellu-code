@@ -41,6 +41,8 @@ pub enum ExampleKind {
     Positive(usize),
     /// 1-based position in `examples.negative`.
     Negative(usize),
+    /// 1-based position in `examples.fixed`.
+    Fixed(usize),
     /// Rego fixture that must produce a result.
     FailFixture(PathBuf),
     /// Rego fixture that must produce none.
@@ -52,6 +54,7 @@ impl fmt::Display for ExampleKind {
         match self {
             ExampleKind::Positive(i) => write!(f, "positive example {i}"),
             ExampleKind::Negative(i) => write!(f, "negative example {i}"),
+            ExampleKind::Fixed(i) => write!(f, "fix example {i}"),
             ExampleKind::FailFixture(p) => write!(f, "failing fixture {}", p.display()),
             ExampleKind::PassFixture(p) => write!(f, "passing fixture {}", p.display()),
         }
@@ -185,7 +188,7 @@ impl Report {
 
 /// Runs the examples of every rule in the pack.
 pub fn run_pack(pack: &RulePack) -> Report {
-    let mut rules: Vec<RuleReport> = pack.rules().iter().map(run_rule).collect();
+    let mut rules: Vec<RuleReport> = pack.rules().iter().map(|r| run_rule(r, pack)).collect();
     rules.sort_by(|a, b| a.id.cmp(&b.id));
     Report { rules }
 }
@@ -206,8 +209,9 @@ pub fn test_dir(dir: &Path) -> Result<Report, RuleErrors> {
     Ok(run_pack(&pack))
 }
 
-/// Runs the examples of one rule.
-pub fn run_rule(loaded: &LoadedRule) -> RuleReport {
+/// Runs the examples of one rule. `pack` supplies the Framework_Models a
+/// taint rule lists.
+pub fn run_rule(loaded: &LoadedRule, pack: &RulePack) -> RuleReport {
     let mut report = RuleReport {
         id: loaded.meta.id.clone(),
         engine: loaded.meta.engine,
@@ -232,7 +236,8 @@ pub fn run_rule(loaded: &LoadedRule) -> RuleReport {
             if rule.examples.positive.is_empty() {
                 report.invalid.push(NO_POSITIVE.into());
             }
-            let run = |text: &str| bellu_scan_sast::run_example(rule, text);
+            let expanded = pack.expand(rule);
+            let run = |text: &str| bellu_scan_sast::run_example(&expanded, text);
             for (i, text) in rule.examples.positive.iter().enumerate() {
                 let outcome = match run(text) {
                     Ok(m) if !m.is_empty() => Outcome::Passed,
@@ -255,6 +260,29 @@ pub fn run_rule(loaded: &LoadedRule) -> RuleReport {
                     kind: ExampleKind::Negative(i + 1),
                     input: shorten(text),
                     outcome,
+                });
+            }
+            if expanded.fix.is_none()
+                && expanded.fix_regex.is_none()
+                && !rule.examples.fixed.is_empty()
+            {
+                report
+                    .invalid
+                    .push("`examples.fixed` needs a `fix` template on the rule".into());
+            }
+            // A rule with a `fix` shows what the fix does (task 21.51).
+            if (expanded.fix.is_some() || expanded.fix_regex.is_some())
+                && rule.examples.fixed.is_empty()
+            {
+                report
+                    .invalid
+                    .push("a rule with `fix` needs at least one `examples.fixed` entry".into());
+            }
+            for (i, ex) in rule.examples.fixed.iter().enumerate() {
+                report.results.push(ExampleResult {
+                    kind: ExampleKind::Fixed(i + 1),
+                    input: shorten(&ex.from),
+                    outcome: fixed_outcome(&expanded, &ex.from, &ex.to),
                 });
             }
         }
@@ -315,6 +343,40 @@ fn fixture_outcome(
     }
 }
 
+/// Applies the fixes of the rule's matches in `from` and compares the result
+/// with `to`. Overlapping fixes of one rule apply neither, as `--apply-fixes`
+/// does.
+fn fixed_outcome(rule: &bellu_scan_rules::SastRule, from: &str, to: &str) -> Outcome {
+    let matches = match bellu_scan_sast::run_example(rule, from) {
+        Ok(m) => m,
+        Err(e) => return sast_error(e),
+    };
+    let fixes: Vec<bellu_scan_sast::FixEditText> = matches
+        .iter()
+        .filter_map(|m| bellu_scan_sast::render_fix(rule, m))
+        .collect();
+    if fixes.is_empty() {
+        return Outcome::Failed("fix example: the rule gives no fix for `from`".into());
+    }
+    let edits: Vec<bellu_scan_finding::FixEdit<'_>> = fixes
+        .iter()
+        .map(|f| bellu_scan_finding::FixEdit {
+            rule_id: &rule.id,
+            start: f.start,
+            end: f.end,
+            replacement: &f.replacement,
+        })
+        .collect();
+    let applied = bellu_scan_finding::apply_edits(from, &edits);
+    if applied.text == to {
+        Outcome::Passed
+    } else {
+        Outcome::Failed(format!(
+            "fix gives {:?}, expected {to:?}",
+            shorten(&applied.text)
+        ))
+    }
+}
 /// Outcome when a SAST example could not be run.
 fn sast_error(e: bellu_scan_sast::ExampleError) -> Outcome {
     match e {

@@ -11,3 +11,12 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bellu-scan-core.workspace = true
+bellu-scan-finding.workspace = true
+bellu-scan-rules.workspace = true
+bellu-scan-walker.workspace = true
+
+[dev-dependencies]
+bellu-scan-config.workspace = true
+bellu-scan-sbom.workspace = true
+proptest = { workspace = true }

@@ -1,0 +1,51 @@
+---
+title: License checks
+description: Allow and deny lists for the licenses of the packages that the sbom engine finds.
+---
+The license check reads the packages that the [SBOM engine](/docs/bellu-scan/engines/sbom) found, maps each declared license to an SPDX identifier, and compares it with the lists `licenses.allow` and `licenses.deny`. It runs whenever the `sbom` engine is selected (`--engines sbom`), and its findings carry the engine `sbom`. With both lists empty it reports nothing.
+
+{/* not-runnable */}
+```yaml
+licenses:
+  allow: [MIT, Apache-2.0, BSD-3-Clause, ISC]
+  deny: [AGPL-3.0-only, GPL-3.0-only]
+```
+
+The keys are part of the [configuration file](/docs/bellu-scan/configuration#configuration-file).
+
+## What it reports
+
+| Rule ID | Severity | Meaning |
+| ------- | -------- | ------- |
+| `license.denied` | `high` | The license of a package is on `licenses.deny`. |
+| `license.not-allowed` | `medium` | `licenses.allow` is not empty and the license of a package is not on it. |
+| `license.text` | `info` | A license file (see below) matches an SPDX license text at 90 percent or more. |
+
+There is one finding for each package and file that declares it, with the tag `license`, the license in the evidence, and the package in the SBOM details. A package on both lists is denied. `--rules` and `--exclude-rules` accept both IDs, although they have no rule file.
+
+```bash
+bellu-scan . --engines sbom --offline
+```
+
+## How a license is matched
+
+1. **Normalization.** The declared text is mapped to an SPDX identifier. An exact identifier wins in any letter case. Otherwise the text is folded (case, punctuation, `licence`, a leading "The", a trailing "License") and looked up in a table of common names, such as `Apache Software License 2.0` or `GPLv2`, and in the SPDX table. A well-known license URL maps to its identifier. A GPL-family name with no version is not guessed.
+2. **Expressions.** The text may be an SPDX expression with `AND`, `OR`, `WITH` and `+`. Each operand is normalized on its own. Several licenses declared by one package apply together, as `AND`. Free text of more than 40 words is never split.
+3. **Unknown names.** A name that maps nowhere becomes `LicenseRef-<name>`. A package with no license information is `NOASSERTION`.
+4. **The lists.** `OR` is permitted when one alternative is permitted and denied only when every alternative is denied. `AND` is denied when one operand is denied and permitted only when every operand is. `NOASSERTION` and `LicenseRef-` values are matched by name, so you can put `NOASSERTION` on either list.
+
+Values in `licenses.allow` and `licenses.deny` must be an SPDX license identifier (any letter case; a deprecated `GPL-2.0` is read as `GPL-2.0-only`), a `LicenseRef-` identifier or `NOASSERTION`. An expression or an unknown name is an error: the run exits with code `2` before any engine starts, and the message names the value and, when it can be found, the file and line.
+
+## License files
+Files named `LICENSE`, `LICENCE`, `COPYING` or `UNLICENSE`, in any letter case, alone or with a suffix after `.`, `-` or `_` (`LICENSE.txt`, `LICENSE-MIT`, `COPYING.LESSER`), are compared with the text of 76 common SPDX licenses. Names ending in a source or data extension (`license_check.py`) are not read, nor are files over 1 MiB.
+
+Case, line breaks, copyright-notice lines and `<placeholder>` spans do not matter. The similarity is the share of three-word runs that the file and the license text have in common, as a Dice coefficient. The best match at 90 percent or more gives one `license.text` finding for the file, with the SPDX identifier and the similarity in the evidence. A text below 90 percent is not reported.
+
+- A file that holds two licenses is reported as the larger one.
+- Some licenses have the same text under two identifiers, for example `GPL-3.0-only` and `GPL-3.0-or-later`. The finding names the first and lists the others in its description.
+- A license outside the 76 is not found.
+- `licenses.allow` and `licenses.deny` do not apply to these findings; they cover package licenses only.
+
+## SBOM output
+
+The same normalization writes the `licenses` of the CycloneDX and SPDX outputs. See [output formats](/docs/bellu-scan/output-formats).

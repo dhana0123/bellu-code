@@ -6,7 +6,7 @@
 //! resolution, then Finding construction. `Finding::new` hashes the secret
 //! for the Stable_ID and redacts it (Requirement 9.1, 9.3), so the raw value
 //! never sits in a Finding.
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use aho_corasick::AhoCorasick;
@@ -17,15 +17,17 @@ use bellu_scan_core::{
 };
 use bellu_scan_finding::{
     DataClassificationDetails, Details, Engine as EngineName, Finding, FingerprintSource,
-    LineRange, NewFinding, SecretDetails, Severity, Warning,
+    LineRange, NewFinding, SecretDetails, Severity, Verification, Warning,
 };
 use bellu_scan_rules::Rule;
 use bellu_scan_walker::{FileInput, FileMeta};
 
+use crate::archive;
 use crate::dataclass::{self, Category};
 use crate::decode::{self, Kind};
 use crate::history::{self, Commit, WARN_HISTORY_INCOMPLETE};
 use crate::matcher::{Candidate, CompiledRule, PathRule, keyword_automaton};
+use crate::verify::{Verifier, VerifyTransport, WARN_VERIFICATION_OFFLINE};
 use crate::weak;
 
 /// Warning code when a rule runs longer than the regex budget on one file
@@ -35,7 +37,11 @@ pub const WARN_REGEX_TIMEOUT: &str = "regex_timeout";
 pub const WARN_PRIVATE_KEY_UNTERMINATED: &str = "private_key_unterminated";
 
 /// Part of the file-cache key. Bump it when output for the same input changes.
-const VERSION: &str = "secrets-3";
+const VERSION: &str = "secrets-4";
+
+/// Cache key part for a run that verifies (never cached anyway, see
+/// [`Engine::cacheable`]).
+const VERSION_VERIFY: &str = "secrets-4+verify";
 
 /// Warning code when a category has more hits in one file than are reported.
 pub const WARN_DATA_CLASSIFICATION_TRUNCATED: &str = "data_classification_truncated";
@@ -59,6 +65,10 @@ struct Prepared {
     /// Automaton pattern index to rule index.
     pattern_rule: Vec<usize>,
     regex_budget: Duration,
+    /// `--verify-secrets` is on: every secret Finding gets a `verification`.
+    verify_on: bool,
+    /// Absent when verification is on but cannot run (`--offline`).
+    verifier: Option<Verifier>,
 }
 
 /// Warning code when `--git-history` skips a file of a commit that is
@@ -72,6 +82,10 @@ pub struct SecretsEngine {
     /// `--git-history` (Requirement 9.5).
     git_history: bool,
     repo: OnceLock<history::Repo>,
+    /// `--verify-secrets` (Requirements 9.8 to 9.13).
+    verify_secrets: bool,
+    /// Replaces the HTTPS transport (tests, embedders).
+    transport: Mutex<Option<Box<dyn VerifyTransport>>>,
 }
 
 impl SecretsEngine {
@@ -85,6 +99,50 @@ impl SecretsEngine {
     pub fn with_git_history(mut self, on: bool) -> Self {
         self.git_history = on;
         self
+    }
+
+    /// Verifies each secret Finding with a live call to the host its rule
+    /// names (`--verify-secrets`). Findings of rules without a `verify` target
+    /// get `unknown`. A run with `--offline` makes no call and every
+    /// Finding gets `unknown`.
+    pub fn with_verify_secrets(mut self, on: bool) -> Self {
+        self.verify_secrets = on;
+        self
+    }
+
+    /// Uses `transport` instead of the HTTPS client for verification, and
+    /// turns verification on.
+    pub fn with_verify_transport(mut self, transport: Box<dyn VerifyTransport>) -> Self {
+        self.verify_secrets = true;
+        self.transport = Mutex::new(Some(transport));
+        self
+    }
+
+    fn build_verifier(&self, ctx: &ScanContext) -> Result<Option<Verifier>, PrepareError> {
+        if !self.verify_secrets || ctx.net.offline {
+            return Ok(None);
+        }
+        let injected = self.transport.lock().ok().and_then(|mut t| t.take());
+        let transport: Box<dyn VerifyTransport> = match injected {
+            Some(t) => t,
+            #[cfg(feature = "https")]
+            None => Box::new(crate::verify::https::HttpsVerifyTransport::new(
+                ctx.net.proxy_unix.clone(),
+            )),
+            #[cfg(not(feature = "https"))]
+            None => {
+                return Err(PrepareError::new(
+                    "--verify-secrets needs the `https` feature, which this build lacks",
+                ));
+            }
+        };
+        let hosts = ctx.rules.rules().iter().filter_map(|l| match &l.rule {
+            Rule::Secrets(r) if ctx.selected_rules.contains(&r.id) => {
+                r.verify.as_ref().map(|v| v.host.clone())
+            }
+            _ => None,
+        });
+        Ok(Some(Verifier::new(transport, hosts)))
     }
 }
 
@@ -113,11 +171,22 @@ impl Engine for SecretsEngine {
     }
 
     fn version(&self) -> &'static str {
-        VERSION
+        if self.verify_secrets {
+            VERSION_VERIFY
+        } else {
+            VERSION
+        }
+    }
+
+    fn cacheable(&self) -> bool {
+        // A live answer is neither a function of the file nor stable.
+        !self.verify_secrets
     }
 
     fn wants(&self, _meta: &FileMeta) -> Interest {
-        Interest::Text
+        // Binary files too: archives are opened and other binaries are read
+        // as printable strings (Requirement 8.14).
+        Interest::Binary
     }
 
     fn prepare(&self, ctx: &ScanContext) -> Result<(), PrepareError> {
@@ -176,6 +245,7 @@ impl Engine for SecretsEngine {
         } else {
             Some(keyword_automaton(&patterns).map_err(PrepareError::new)?)
         };
+        let verifier = self.build_verifier(ctx)?;
         // A second `prepare` keeps the first result.
         let _ = self.prepared.set(Prepared {
             rules,
@@ -184,6 +254,8 @@ impl Engine for SecretsEngine {
             automaton,
             pattern_rule,
             regex_budget: ctx.settings.limits.regex_budget,
+            verify_on: self.verify_secrets,
+            verifier,
         });
         if self.git_history {
             let repo = history::Repo::open(&ctx.target_root).map_err(PrepareError::new)?;
@@ -202,16 +274,99 @@ impl Engine for SecretsEngine {
         let Some(p) = self.prepared.get() else {
             return Err(EngineError::new("secrets engine used before prepare"));
         };
-        scan_content(p, file, budget, sink, Scope::FILE);
+        if let Some(kind) = archive::sniff(&file.content) {
+            scan_archive(p, kind, file, budget, sink);
+        } else if file.meta.binary {
+            scan_binary(p, file, &file.content, budget, sink);
+        } else {
+            scan_content(p, file, budget, sink, Scope::FILE);
+        }
         Ok(())
     }
 
     fn finish(&self, ctx: &ScanContext, sink: &mut dyn Sink) -> Result<EngineOutcome, EngineError> {
+        if self.verify_secrets && ctx.net.offline {
+            sink.warning(Warning::new(
+                WARN_VERIFICATION_OFFLINE,
+                "--verify-secrets makes no network call while offline; verification is `unknown` for every secret",
+            ));
+        }
         let (Some(p), Some(repo)) = (self.prepared.get(), self.repo.get()) else {
             return Ok(EngineOutcome::ran());
         };
         scan_history(p, repo, ctx, sink)?;
         Ok(EngineOutcome::ran())
+    }
+}
+
+/// Scope of text found inside an archive or a binary file: no line numbers
+/// of the source apply, and the whole-file extras are left out.
+const EMBEDDED: Scope = Scope {
+    first_line: 1,
+    path_rules: true,
+    extras: false,
+};
+
+/// Scans a binary file through its printable strings. Finding lines count
+/// string runs, not source lines.
+fn scan_binary(p: &Prepared, file: &FileInput, bytes: &[u8], budget: &Budget, sink: &mut dyn Sink) {
+    let strings = archive::printable_strings(bytes);
+    if strings.is_empty() {
+        return;
+    }
+    let input = FileInput {
+        meta: file.meta.clone(),
+        abs_path: file.abs_path.clone(),
+        content: strings.into_bytes().into(),
+    };
+    scan_content(p, &input, budget, sink, EMBEDDED);
+}
+
+/// Scans every entry of a zip, tar or gzip file, nested up to 3 levels
+/// (Requirement 8.14). Entries are named `outer.zip!/inner/path`. Limits
+/// and damaged archives produce warnings; nothing is written to disk.
+fn scan_archive(
+    p: &Prepared,
+    kind: archive::ArchiveKind,
+    file: &FileInput,
+    budget: &Budget,
+    sink: &mut dyn Sink,
+) {
+    let limits = archive::ArchiveLimits::default();
+    let mut state = archive::ArchiveState::default();
+    let top = file.meta.path.as_str();
+    let mut visit = |label: &str, bytes: &[u8]| {
+        let Ok(path) = bellu_scan_finding::RelPath::parse(label) else {
+            return;
+        };
+        let meta = FileMeta {
+            path,
+            size: bytes.len() as u64,
+            binary: bellu_scan_walker::is_binary(bytes),
+            minified: false,
+            vendored: file.meta.vendored,
+            generated: file.meta.generated,
+        };
+        let entry = FileInput {
+            meta,
+            abs_path: file.abs_path.clone(),
+            content: Vec::new().into(),
+        };
+        if entry.meta.binary {
+            scan_binary(p, &entry, bytes, budget, sink);
+        } else {
+            let entry = FileInput {
+                content: bytes.into(),
+                ..entry
+            };
+            scan_content(p, &entry, budget, sink, EMBEDDED);
+        }
+    };
+    archive::walk(kind, &file.content, top, 1, &limits, &mut state, &mut visit);
+    for n in state.notes {
+        let mut w = Warning::new(n.code, n.message);
+        w.file = Some(file.meta.path.clone());
+        sink.warning(w);
     }
 }
 
@@ -223,6 +378,11 @@ fn scan_content(
     sink: &mut dyn Sink,
     scope: Scope,
 ) {
+    let mut filled = FillUnknown {
+        inner: sink,
+        on: p.verify_on,
+    };
+    let sink: &mut dyn Sink = &mut filled;
     {
         let text = String::from_utf8_lossy(&file.content);
         let path = file.meta.path.as_str();
@@ -239,7 +399,7 @@ fn scan_content(
         let kept = scan_text(p, &text, path, budget, file, sink);
         for (idx, c) in &kept {
             let rule = &p.rules[*idx];
-            emit(rule, c, &text, &lines, file, sink);
+            emit(p, rule, c, &text, &lines, file, sink);
         }
         let top: Vec<(usize, String)> = kept
             .iter()
@@ -537,7 +697,7 @@ fn scan_decoded(
                 {
                     continue;
                 }
-                emit_decoded(&p.rules[*idx], value, &item.kinds, range, file, sink);
+                emit_decoded(p, &p.rules[*idx], value, &item.kinds, range, file, sink);
             }
         }
         if item.depth < decode::MAX_DEPTH {
@@ -562,6 +722,7 @@ fn scan_decoded(
 }
 
 fn emit_decoded(
+    p: &Prepared,
     rule: &CompiledRule,
     value: &str,
     kinds: &[Kind],
@@ -596,7 +757,8 @@ fn emit_decoded(
             ..Default::default()
         }),
     };
-    if let Ok(f) = Finding::new(finding) {
+    if let Ok(mut f) = Finding::new(finding) {
+        apply_verification(p, rule, value, &mut f);
         sink.finding(f.into());
     }
 }
@@ -664,6 +826,7 @@ fn resolve_overlaps(
 }
 
 fn emit(
+    p: &Prepared,
     rule: &CompiledRule,
     c: &Candidate,
     text: &str,
@@ -696,8 +859,43 @@ fn emit(
             ..Default::default()
         }),
     };
-    if let Ok(f) = Finding::new(finding) {
+    if let Ok(mut f) = Finding::new(finding) {
+        apply_verification(p, rule, value, &mut f);
         sink.finding(f.into());
+    }
+}
+
+/// Runs Live_Verification for a Finding of a rule that has a `verify` target
+/// (Requirements 9.8, 9.12, 9.13). Other secret Findings are filled in by
+/// [`FillUnknown`].
+fn apply_verification(p: &Prepared, rule: &CompiledRule, value: &str, f: &mut Finding) {
+    if let (Some(verifier), Some(spec)) = (&p.verifier, &rule.verify) {
+        f.set_verification(verifier.verify(&rule.id, value, spec));
+    }
+}
+
+/// With `--verify-secrets`, gives `unknown` to each secret Finding that no
+/// verification call covered (Requirement 9.9).
+struct FillUnknown<'a> {
+    inner: &'a mut dyn Sink,
+    on: bool,
+}
+
+impl Sink for FillUnknown<'_> {
+    fn finding(&mut self, mut f: RawFinding) {
+        if self.on && matches!(f.finding.details(), Details::Secret(d) if d.verification.is_none())
+        {
+            f.finding.set_verification(Verification::Unknown);
+        }
+        self.inner.finding(f);
+    }
+
+    fn warning(&mut self, w: Warning) {
+        self.inner.warning(w);
+    }
+
+    fn artifact(&mut self, a: Artifact) {
+        self.inner.artifact(a);
     }
 }
 

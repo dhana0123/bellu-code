@@ -1,0 +1,21 @@
+framework: rails
+languages: [ruby]
+author: bellu-scan-maintainers
+source: bellu-code-team
+sources:
+  - match: {"call": "/^request\\.(env|headers|referer|referrer|original_url)$/"}
+  - match: {"attribute": "(params|cookies)"}
+sinks:
+  - cwe: [CWE-601]
+    match: {"call": "redirect_to", "arg": 0}
+  - cwe: [CWE-22]
+    match: {"call": "(send_file|send_data)", "arg": 0}
+  - cwe: [CWE-89]
+    match: {"method": "(find_by_sql|exec_query|exec_update|exec_delete)", "arg": 0}
+sanitizers:
+  - cwe: [CWE-79]
+    match: {"call": "/^(h|sanitize|strip_tags|html_escape|ERB::Util\\.html_escape|ERB::Util\\.h)$/"}
+  - cwe: [CWE-89]
+    match: {"call": "/(^|\\.)(sanitize_sql|sanitize_sql_array|sanitize_sql_for_conditions|sanitize_sql_like|quote)$/"}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)File\\.basename$/"}

@@ -170,6 +170,7 @@ AMI snapshot is not encrypted. Instances launched from the image expose data at 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ami-ebs-unencrypted.rego`
 
 Resolution: Set encrypted = true on ebs_block_device.
@@ -184,6 +185,7 @@ API Gateway domain allows TLS 1.0. Old protocol versions have known weaknesses.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/apigw-domain-old-tls.rego`
 
 Resolution: Set security_policy = TLS_1_2.
@@ -198,6 +200,7 @@ API Gateway method has no authorization. Anyone can call the method.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/apigw-method-no-auth.rego`
 
 Resolution: Set authorization to AWS_IAM, COGNITO_USER_POOLS or CUSTOM.
@@ -212,6 +215,7 @@ API Gateway stage has no access logs. Requests cannot be audited.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/apigw-stage-no-access-logs.rego`
 
 Resolution: Add access_log_settings.
@@ -226,6 +230,7 @@ API Gateway stage has tracing off. Requests cannot be traced.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/apigw-stage-no-tracing.rego`
 
 Resolution: Set xray_tracing_enabled = true.
@@ -254,6 +259,7 @@ Athena workgroup results are not encrypted. Query results are written unencrypte
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/athena-workgroup-unencrypted.rego`
 
 Resolution: Add encryption_configuration to result_configuration.
@@ -268,6 +274,7 @@ CloudFront allows plain HTTP. Viewers can fetch content without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudfront-allows-http.rego`
 
 Resolution: Set viewer_protocol_policy to redirect-to-https or https-only.
@@ -282,6 +289,7 @@ CloudFront has no access logging. Requests cannot be audited.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudfront-no-access-logs.rego`
 
 Resolution: Add logging_config.
@@ -296,6 +304,7 @@ CloudFront has no web ACL. Requests are not filtered by a WAF.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudfront-no-waf.rego`
 
 Resolution: Set web_acl_id.
@@ -310,6 +319,7 @@ CloudFront allows TLS older than 1.2. Old protocol versions have known weaknesse
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudfront-old-tls.rego`
 
 Resolution: Set minimum_protocol_version to TLSv1.2_2021.
@@ -324,6 +334,7 @@ CloudTrail logs do not use a customer managed key. Logs use a service key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.7`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudtrail-no-cmk.rego`
 
 Resolution: Set kms_key_id.
@@ -352,6 +363,7 @@ CloudTrail log file validation is off. Tampered logs cannot be detected.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.2`, `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudtrail-no-log-validation.rego`
 
 Resolution: Set enable_log_file_validation = true.
@@ -366,6 +378,7 @@ CloudTrail does not cover all regions. Activity in other regions goes unrecorded
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudtrail-not-multi-region.rego`
 
 Resolution: Set is_multi_region_trail = true.
@@ -380,6 +393,7 @@ Log group does not use a customer managed key. Logs use a service key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:10.2`, `PCI-DSS:3.5`, `SOC2:CC6.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudwatch-log-group-no-cmk.rego`
 
 Resolution: Set kms_key_id.
@@ -394,6 +408,7 @@ Log group has no retention period. Logs are kept forever or removed ad hoc.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/cloudwatch-log-group-no-retention.rego`
 
 Resolution: Set retention_in_days.
@@ -408,6 +423,7 @@ CodeBuild artifacts are not encrypted. Build outputs are stored unencrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/codebuild-artifact-unencrypted.rego`
 
 Resolution: Set artifacts.encryption_disabled = false.
@@ -422,6 +438,7 @@ CodeBuild project has no customer managed key. Artifacts use a service key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/codebuild-no-cmk.rego`
 
 Resolution: Set encryption_key.
@@ -450,6 +467,7 @@ The default VPC is managed in code. The default VPC has permissive defaults and 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/default-vpc-used.rego`
 
 Resolution: Create dedicated VPCs.
@@ -464,6 +482,7 @@ DMS replication instance is public. A public instance can be reached from the in
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/dms-instance-public.rego`
 
 Resolution: Set publicly_accessible = false.
@@ -478,6 +497,7 @@ DocumentDB cluster exports no logs. Audit logs are not available.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/docdb-no-log-exports.rego`
 
 Resolution: Set enabled_cloudwatch_logs_exports.
@@ -492,6 +512,7 @@ DocumentDB cluster is not encrypted. Unencrypted storage exposes data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/docdb-unencrypted.rego`
 
 Resolution: Set storage_encrypted = true.
@@ -506,6 +527,7 @@ DynamoDB table has no point-in-time recovery. Accidental writes cannot be rolled
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/dynamodb-no-pitr.rego`
 
 Resolution: Enable point_in_time_recovery.
@@ -520,6 +542,7 @@ DynamoDB server-side encryption is disabled. The table does not use a customer m
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:2.2`, `PCI-DSS:3.5`, `SOC2:CC6.1`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/dynamodb-sse-disabled.rego`
 
 Resolution: Set server_side_encryption.enabled = true.
@@ -534,6 +557,7 @@ EBS volume does not use a customer managed key. A customer managed key gives con
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ebs-volume-no-cmk.rego`
 
 Resolution: Set kms_key_id.
@@ -548,6 +572,7 @@ EBS volume is not encrypted. Unencrypted volumes expose data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.2.1`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ebs-volume-unencrypted.rego`
 
 Resolution: Set encrypted = true.
@@ -562,6 +587,7 @@ EC2 extra EBS volume is not encrypted. Unencrypted volumes expose data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ec2-ebs-device-unencrypted.rego`
 
 Resolution: Set encrypted = true on each ebs_block_device.
@@ -576,6 +602,7 @@ EC2 instance allows IMDSv1. IMDSv1 is exposed to server-side request forgery.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ec2-imdsv1-allowed.rego`
 
 Resolution: Set metadata_options.http_tokens = required.
@@ -604,6 +631,7 @@ EC2 instance gets a public IP. A public address makes the instance reachable fro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ec2-public-ip.rego`
 
 Resolution: Set associate_public_ip_address = false.
@@ -618,6 +646,7 @@ EC2 root volume is not encrypted. Unencrypted root volumes expose data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ec2-root-volume-unencrypted.rego`
 
 Resolution: Set root_block_device.encrypted = true.
@@ -632,6 +661,7 @@ EC2 user data contains an AWS secret key. User data is readable from the instanc
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ec2-user-data-secret.rego`
 
 Resolution: Use an instance profile or Secrets Manager.
@@ -660,6 +690,7 @@ ECR repository does not use KMS encryption. Images use a service key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ecr-no-kms.rego`
 
 Resolution: Set encryption_configuration.encryption_type = KMS.
@@ -674,6 +705,7 @@ ECR repository does not scan on push. Vulnerable images go unnoticed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ecr-no-scan-on-push.rego`
 
 Resolution: Set scan_on_push = true.
@@ -688,6 +720,7 @@ ECS EFS volume has no in-transit encryption. NFS traffic can be read on the netw
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ecs-efs-no-transit-encryption.rego`
 
 Resolution: Set transit_encryption = ENABLED.
@@ -702,6 +735,7 @@ ECS task uses host networking. Containers share the host network stack.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ecs-host-network-mode.rego`
 
 Resolution: Use awsvpc or bridge mode.
@@ -716,6 +750,7 @@ ECS container runs privileged. A privileged container has host-level access.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ecs-privileged-container.rego`
 
 Resolution: Remove privileged from the container definition.
@@ -730,6 +765,7 @@ ECS service assigns public IPs. Tasks become reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ecs-service-public-ip.rego`
 
 Resolution: Set assign_public_ip = false.
@@ -744,6 +780,7 @@ EFS file system is not encrypted. Unencrypted storage exposes data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.4.1`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/efs-unencrypted.rego`
 
 Resolution: Set encrypted = true.
@@ -758,6 +795,7 @@ EKS control plane logging is off. API and audit activity is not recorded.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/eks-no-control-plane-logs.rego`
 
 Resolution: Set enabled_cluster_log_types.
@@ -772,6 +810,7 @@ EKS secrets are not encrypted with KMS. Secrets are stored base64 encoded only.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/eks-no-secrets-encryption.rego`
 
 Resolution: Add encryption_config for secrets.
@@ -786,6 +825,7 @@ EKS public endpoint is open to all addresses. Anyone can reach the API server.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/eks-public-access-open-cidr.rego`
 
 Resolution: Restrict public_access_cidrs.
@@ -800,6 +840,7 @@ EKS API endpoint is public. The API server is reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/eks-public-endpoint.rego`
 
 Resolution: Set endpoint_public_access = false.
@@ -814,6 +855,7 @@ ElastiCache group has no auth token. Clients can connect without a password.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/elasticache-no-auth-token.rego`
 
 Resolution: Set auth_token.
@@ -828,6 +870,7 @@ ElastiCache group has no encryption at rest. Unencrypted storage exposes data at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/elasticache-no-rest-encryption.rego`
 
 Resolution: Set at_rest_encryption_enabled = true.
@@ -842,6 +885,7 @@ ElastiCache group has no in-transit encryption. Cache traffic can be read on the
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/elasticache-no-transit-encryption.rego`
 
 Resolution: Set transit_encryption_enabled = true.
@@ -856,6 +900,7 @@ Classic load balancer listener uses HTTP. Traffic is not encrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/elb-listener-plain-http.rego`
 
 Resolution: Use an HTTPS or SSL listener.
@@ -870,6 +915,7 @@ Elasticsearch domain does not enforce HTTPS. Clients can connect without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/es-https-not-enforced.rego`
 
 Resolution: Set domain_endpoint_options.enforce_https = true.
@@ -884,6 +930,7 @@ Elasticsearch domain has no encryption at rest. Unencrypted storage exposes data
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/es-no-encryption-at-rest.rego`
 
 Resolution: Set encrypt_at_rest.enabled = true.
@@ -898,6 +945,7 @@ Elasticsearch domain has no node-to-node encryption. Cluster traffic can be read
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-13`, `NIST-800-53:SC-28`, `NIST-800-53:SC-8`, `PCI-DSS:3.5`, `PCI-DSS:4.2`, `SOC2:CC6.1`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/es-no-node-to-node-encryption.rego`
 
 Resolution: Set node_to_node_encryption.enabled = true.
@@ -912,6 +960,7 @@ Elasticsearch domain allows TLS older than 1.2. Old protocol versions have known
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/es-old-tls-policy.rego`
 
 Resolution: Set tls_security_policy = Policy-Min-TLS-1-2-2019-07.
@@ -926,6 +975,7 @@ VPC flow log does not capture all traffic. Accepted-only or rejected-only logs h
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.9`, `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/flow-log-not-all.rego`
 
 Resolution: Set traffic_type = ALL.
@@ -940,6 +990,7 @@ GuardDuty detector is disabled. Threat detection is off.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/guardduty-detector-disabled.rego`
 
 Resolution: Set enable = true.
@@ -954,6 +1005,7 @@ IAM group policy allows all actions. A policy that allows every action grants fu
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-group-policy-allow-all-actions.rego`
 
 Resolution: Grant only the actions the principal needs.
@@ -968,6 +1020,7 @@ Password policy allows passwords older than 90 days. Old passwords have had more
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-password-long-lifetime.rego`
 
 Resolution: Set max_password_age to 90 or less.
@@ -982,6 +1035,7 @@ Password policy minimum length is below 14. Short passwords are easier to guess.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-password-min-length.rego`
 
 Resolution: Set minimum_password_length to 14 or more.
@@ -996,6 +1050,7 @@ Password policy does not require lowercase letters. Simple passwords are easier 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-password-no-lowercase.rego`
 
 Resolution: Set require_lowercase_characters = true.
@@ -1010,6 +1065,7 @@ Password policy does not require numbers. Simple passwords are easier to guess.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-password-no-numbers.rego`
 
 Resolution: Set require_numbers = true.
@@ -1024,6 +1080,7 @@ Password policy does not require symbols. Simple passwords are easier to guess.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-password-no-symbols.rego`
 
 Resolution: Set require_symbols = true.
@@ -1038,6 +1095,7 @@ Password policy does not require uppercase letters. Simple passwords are easier 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-password-no-uppercase.rego`
 
 Resolution: Set require_uppercase_characters = true.
@@ -1052,6 +1110,7 @@ Password policy allows quick reuse. Reused passwords weaken rotation.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-password-reuse-allowed.rego`
 
 Resolution: Set password_reuse_prevention to 24.
@@ -1066,6 +1125,7 @@ IAM policy allows all actions. A policy that allows every action grants full con
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-policy-allow-all-actions.rego`
 
 Resolution: Grant only the actions the principal needs.
@@ -1080,6 +1140,7 @@ IAM role policy allows all actions. A policy that allows every action grants ful
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-role-policy-allow-all-actions.rego`
 
 Resolution: Grant only the actions the principal needs.
@@ -1094,6 +1155,7 @@ IAM role can be assumed by any principal. A wildcard principal lets any AWS acco
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-role-trust-wildcard-principal.rego`
 
 Resolution: Name the accounts or roles that need access.
@@ -1108,6 +1170,7 @@ IAM policy is attached directly to a user. User-level policies are hard to revie
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-user-inline-policy.rego`
 
 Resolution: Attach policies to groups or roles.
@@ -1122,6 +1185,7 @@ IAM user policy allows all actions. A policy that allows every action grants ful
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-user-policy-allow-all-actions.rego`
 
 Resolution: Grant only the actions the principal needs.
@@ -1136,6 +1200,7 @@ Managed policy is attached directly to a user. User-level policies are hard to r
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/iam-user-policy-attachment.rego`
 
 Resolution: Attach policies to groups or roles.
@@ -1150,6 +1215,7 @@ Kinesis stream is not encrypted with KMS. Records are stored without a key you c
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/kinesis-stream-unencrypted.rego`
 
 Resolution: Set encryption_type = KMS.
@@ -1164,6 +1230,7 @@ KMS key rotation is off. Long-lived key material raises the impact of a leak.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.8`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/kms-no-rotation.rego`
 
 Resolution: Set enable_key_rotation = true.
@@ -1178,6 +1245,7 @@ KMS key deletion window is short. A short window leaves little time to undo a mi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/kms-short-deletion-window.rego`
 
 Resolution: Set deletion_window_in_days to 14 or more.
@@ -1192,6 +1260,7 @@ Lambda tracing is off. Requests cannot be traced end to end.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/lambda-no-tracing.rego`
 
 Resolution: Set tracing_config.mode = Active.
@@ -1206,6 +1275,7 @@ Lambda permission allows any principal. Anyone can invoke the function.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/lambda-permission-any-principal.rego`
 
 Resolution: Name the calling service or account.
@@ -1220,6 +1290,7 @@ Lambda function URL has no authorization. Anyone on the internet can invoke the 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/lambda-url-no-auth.rego`
 
 Resolution: Set authorization_type = AWS_IAM.
@@ -1234,6 +1305,7 @@ Launch configuration assigns public IPs. Instances become reachable from the int
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/launch-config-public-ip.rego`
 
 Resolution: Set associate_public_ip_address = false.
@@ -1248,6 +1320,7 @@ Launch configuration root volume is not encrypted. Unencrypted volumes expose da
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/launch-config-root-unencrypted.rego`
 
 Resolution: Set root_block_device.encrypted = true.
@@ -1262,6 +1335,7 @@ Launch configuration user data contains an AWS secret key. User data is readable
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/launch-config-user-data-secret.rego`
 
 Resolution: Use an instance profile.
@@ -1276,6 +1350,7 @@ Launch template allows IMDSv1. IMDSv1 is exposed to server-side request forgery.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/launch-template-imdsv1-allowed.rego`
 
 Resolution: Set metadata_options.http_tokens = required.
@@ -1290,6 +1365,7 @@ Launch template volume is not encrypted. Unencrypted volumes expose data at rest
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/launch-template-volume-unencrypted.rego`
 
 Resolution: Set ebs.encrypted = true.
@@ -1304,6 +1380,7 @@ Load balancer is internet facing. The load balancer accepts traffic from the int
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/lb-internet-facing.rego`
 
 Resolution: Set internal = true unless the service must be public.
@@ -1332,6 +1409,7 @@ Load balancer listener uses an outdated TLS policy. Old protocol versions have k
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/lb-listener-old-tls-policy.rego`
 
 Resolution: Use a TLS 1.2 or newer policy.
@@ -1346,6 +1424,7 @@ Load balancer listener uses plain HTTP. Traffic is not encrypted and can be read
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/lb-listener-plain-http.rego`
 
 Resolution: Redirect HTTP to HTTPS or use an HTTPS listener.
@@ -1360,6 +1439,7 @@ Load balancer has no deletion protection. The load balancer can be deleted by on
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/lb-no-deletion-protection.rego`
 
 Resolution: Set enable_deletion_protection = true.
@@ -1374,6 +1454,7 @@ MQ broker is publicly accessible. A public broker can be reached from the intern
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/mq-broker-public.rego`
 
 Resolution: Set publicly_accessible = false.
@@ -1388,6 +1469,7 @@ MQ broker does not write general logs. Broker activity cannot be audited.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/mq-no-general-logs.rego`
 
 Resolution: Set logs.general = true.
@@ -1402,6 +1484,7 @@ MSK cluster does not use a customer managed key. Data at rest uses a service key
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/msk-no-cmk.rego`
 
 Resolution: Set encryption_at_rest_kms_key_arn.
@@ -1416,6 +1499,7 @@ MSK cluster allows plaintext client traffic. Messages can be read on the network
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/msk-plaintext-client-traffic.rego`
 
 Resolution: Set client_broker = TLS.
@@ -1430,6 +1514,7 @@ Network ACL rule allows ingress from any address. Open ACL rules expose subnets 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.1`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/nacl-rule-open-ingress.rego`
 
 Resolution: Restrict cidr_block.
@@ -1444,6 +1529,7 @@ Neptune cluster exports no logs. Audit logs are not available.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/neptune-no-log-exports.rego`
 
 Resolution: Set enable_cloudwatch_logs_exports.
@@ -1458,6 +1544,7 @@ Neptune cluster is not encrypted. Unencrypted storage exposes data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/neptune-unencrypted.rego`
 
 Resolution: Set storage_encrypted = true.
@@ -1472,6 +1559,7 @@ OpenSearch domain does not enforce HTTPS. Clients can connect without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/os-https-not-enforced.rego`
 
 Resolution: Set domain_endpoint_options.enforce_https = true.
@@ -1486,6 +1574,7 @@ OpenSearch domain has no encryption at rest. Unencrypted storage exposes data at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/os-no-encryption-at-rest.rego`
 
 Resolution: Set encrypt_at_rest.enabled = true.
@@ -1500,6 +1589,7 @@ OpenSearch domain has no node-to-node encryption. Cluster traffic can be read on
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-13`, `NIST-800-53:SC-28`, `NIST-800-53:SC-8`, `PCI-DSS:3.5`, `PCI-DSS:4.2`, `SOC2:CC6.1`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/os-no-node-to-node-encryption.rego`
 
 Resolution: Set node_to_node_encryption.enabled = true.
@@ -1514,6 +1604,7 @@ OpenSearch domain allows TLS older than 1.2. Old protocol versions have known we
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/os-old-tls-policy.rego`
 
 Resolution: Set tls_security_policy = Policy-Min-TLS-1-2-2019-07.
@@ -1528,6 +1619,7 @@ RDS cluster has no deletion protection. The cluster can be deleted by one API ca
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-cluster-no-deletion-protection.rego`
 
 Resolution: Set deletion_protection = true.
@@ -1542,6 +1634,7 @@ RDS cluster does not use IAM authentication. Password-only access is harder to a
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-cluster-no-iam-auth.rego`
 
 Resolution: Set iam_database_authentication_enabled = true.
@@ -1556,6 +1649,7 @@ RDS cluster exports no logs. Database logs are not available for audit.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-cluster-no-log-exports.rego`
 
 Resolution: Set enabled_cloudwatch_logs_exports.
@@ -1570,6 +1664,7 @@ RDS cluster backup retention is shorter than seven days. Short retention limits 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-cluster-short-backup.rego`
 
 Resolution: Set backup_retention_period to 7 or more.
@@ -1584,6 +1679,7 @@ RDS cluster storage is not encrypted. Unencrypted storage exposes data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-cluster-unencrypted.rego`
 
 Resolution: Set storage_encrypted = true.
@@ -1598,6 +1694,7 @@ RDS instance has no deletion protection. The database can be deleted by one API 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-no-deletion-protection.rego`
 
 Resolution: Set deletion_protection = true.
@@ -1612,6 +1709,7 @@ RDS instance does not use IAM authentication. Password-only access is harder to 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-no-iam-auth.rego`
 
 Resolution: Set iam_database_authentication_enabled = true.
@@ -1626,6 +1724,7 @@ RDS instance exports no logs. Database logs are not available for audit.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-no-log-exports.rego`
 
 Resolution: Set enabled_cloudwatch_logs_exports.
@@ -1640,6 +1739,7 @@ RDS automatic minor upgrades are off. Security patches are not applied.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-no-minor-upgrades.rego`
 
 Resolution: Set auto_minor_version_upgrade = true.
@@ -1668,6 +1768,7 @@ RDS instance is publicly accessible. A public database can be reached from the i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-public.rego`
 
 Resolution: Set publicly_accessible = false.
@@ -1682,6 +1783,7 @@ RDS backup retention is shorter than seven days. Short retention limits point-in
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-short-backup.rego`
 
 Resolution: Set backup_retention_period to 7 or more.
@@ -1696,6 +1798,7 @@ RDS instance is not multi-AZ. A zone outage takes the database down.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-single-az.rego`
 
 Resolution: Set multi_az = true.
@@ -1710,6 +1813,7 @@ RDS instance skips the final snapshot. Deleting the instance destroys its data.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-skip-final-snapshot.rego`
 
 Resolution: Set skip_final_snapshot = false.
@@ -1724,6 +1828,7 @@ RDS instance storage is not encrypted. Unencrypted storage exposes data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.3.1`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/rds-instance-unencrypted.rego`
 
 Resolution: Set storage_encrypted = true.
@@ -1738,6 +1843,7 @@ Redshift enhanced VPC routing is off. COPY and UNLOAD traffic leaves the VPC.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/redshift-no-enhanced-vpc-routing.rego`
 
 Resolution: Set enhanced_vpc_routing = true.
@@ -1752,6 +1858,7 @@ Redshift cluster is publicly accessible. A public warehouse can be reached from 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/redshift-public.rego`
 
 Resolution: Set publicly_accessible = false.
@@ -1766,6 +1873,7 @@ Redshift cluster is not encrypted. Unencrypted storage exposes data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/redshift-unencrypted.rego`
 
 Resolution: Set encrypted = true.
@@ -1780,6 +1888,7 @@ S3 bucket ACL resource grants public access. A public canned ACL exposes bucket 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-acl-resource-public.rego`
 
 Resolution: Set the ACL to private.
@@ -1794,6 +1903,7 @@ S3 public access block does not set block_public_acls. Without this setting publ
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-block-public-acls-off.rego`
 
 Resolution: Set block_public_acls = true.
@@ -1808,6 +1918,7 @@ S3 public access block does not set block_public_policy. Without this setting pu
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-block-public-policy-off.rego`
 
 Resolution: Set block_public_policy = true.
@@ -1822,6 +1933,7 @@ S3 public access block does not set ignore_public_acls. Without this setting pub
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-ignore-public-acls-off.rego`
 
 Resolution: Set ignore_public_acls = true.
@@ -1836,6 +1948,7 @@ S3 bucket has no access logging. Without access logs, requests to the bucket can
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-3.6`, `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-no-access-logging.rego`
 
 Resolution: Add a logging block that names a target bucket.
@@ -1850,6 +1963,7 @@ S3 bucket has no default encryption. Objects written without an encryption heade
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-no-default-encryption.rego`
 
 Resolution: Add a server_side_encryption_configuration block.
@@ -1864,6 +1978,7 @@ S3 bucket policy allows a wildcard principal. A wildcard principal lets any AWS 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-policy-wildcard-principal.rego`
 
 Resolution: Name the accounts or roles that need access.
@@ -1878,6 +1993,7 @@ S3 bucket has a public ACL. A public ACL exposes bucket objects to the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-public-acl.rego`
 
 Resolution: Use the private ACL and grant access through policies.
@@ -1892,6 +2008,7 @@ S3 public access block does not set restrict_public_buckets. Without this settin
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-2.1.5`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-restrict-public-buckets-off.rego`
 
 Resolution: Set restrict_public_buckets = true.
@@ -1906,6 +2023,7 @@ S3 bucket encryption does not use a KMS key. SSE-S3 keys give no per-key access 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-sse-not-kms.rego`
 
 Resolution: Use sse_algorithm aws:kms with a customer managed key.
@@ -1920,6 +2038,7 @@ S3 bucket versioning is not enabled. Without versioning, overwritten or deleted 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `PCI-DSS:2.2`, `SOC2:A1.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-versioning-disabled.rego`
 
 Resolution: Add a versioning block with enabled = true.
@@ -1934,6 +2053,7 @@ S3 bucket versioning is suspended or disabled. Suspended versioning stops protec
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/s3-versioning-suspended.rego`
 
 Resolution: Set the versioning status to Enabled.
@@ -1948,6 +2068,7 @@ SageMaker notebook has direct internet access. Notebook traffic bypasses VPC con
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sagemaker-notebook-internet.rego`
 
 Resolution: Set direct_internet_access = Disabled.
@@ -1962,6 +2083,7 @@ SageMaker notebook volume has no customer managed key. The volume uses a service
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sagemaker-notebook-no-cmk.rego`
 
 Resolution: Set kms_key_id.
@@ -1976,6 +2098,7 @@ SageMaker notebook grants root access. Users can change the notebook host.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sagemaker-notebook-root.rego`
 
 Resolution: Set root_access = Disabled.
@@ -1990,6 +2113,7 @@ Secret does not use a customer managed key. The secret uses the default service 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/secret-no-cmk.rego`
 
 Resolution: Set kms_key_id.
@@ -2004,6 +2128,7 @@ Security group allows egress to any address. Unrestricted egress makes data exfi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sg-egress-open.rego`
 
 Resolution: Restrict egress to the destinations the workload needs.
@@ -2018,6 +2143,7 @@ Security group allows ingress from any IPv4 address. Open ingress exposes the at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.2`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sg-ingress-open-ipv4.rego`
 
 Resolution: Restrict cidr_blocks to known ranges.
@@ -2032,6 +2158,7 @@ Security group allows ingress from any IPv6 address. Open ingress exposes the at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.3`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sg-ingress-open-ipv6.rego`
 
 Resolution: Restrict ipv6_cidr_blocks to known ranges.
@@ -2060,6 +2187,7 @@ Security group rule allows egress to any address. Unrestricted egress makes data
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sg-rule-egress-open.rego`
 
 Resolution: Restrict cidr_blocks to the needed destinations.
@@ -2074,6 +2202,7 @@ Security group rule allows ingress from any address. Open ingress exposes the at
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.2`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sg-rule-ingress-open.rego`
 
 Resolution: Restrict cidr_blocks to known ranges.
@@ -2088,6 +2217,7 @@ SNS topic policy allows a wildcard principal. A wildcard principal lets any AWS 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sns-policy-wildcard-principal.rego`
 
 Resolution: Name the accounts or roles that need access.
@@ -2102,6 +2232,7 @@ SNS subscription uses plain HTTP. Messages travel unencrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sns-subscription-http.rego`
 
 Resolution: Use the https protocol.
@@ -2116,6 +2247,7 @@ SNS topic is not encrypted. Messages are stored unencrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sns-topic-unencrypted.rego`
 
 Resolution: Set kms_master_key_id.
@@ -2130,6 +2262,7 @@ SQS queue policy allows a wildcard principal. A wildcard principal lets any AWS 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sqs-policy-wildcard-principal.rego`
 
 Resolution: Name the accounts or roles that need access.
@@ -2144,6 +2277,7 @@ SQS queue is not encrypted. Messages are stored unencrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/sqs-queue-unencrypted.rego`
 
 Resolution: Set sqs_managed_sse_enabled = true or kms_master_key_id.
@@ -2158,6 +2292,7 @@ SSM parameter is stored as plain String. Plain parameters are readable by anyone
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/aws/ssm-parameter-not-secure.rego`
 
 Resolution: Use type SecureString for sensitive values.
@@ -2172,6 +2307,7 @@ Subnet assigns public IPs on launch. Every instance in the subnet gets an intern
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/subnet-auto-public-ip.rego`
 
 Resolution: Set map_public_ip_on_launch = false.
@@ -2186,6 +2322,7 @@ VPC ingress rule allows any IPv4 address. Open ingress exposes the attached reso
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.2`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/vpc-sg-ingress-rule-open-ipv4.rego`
 
 Resolution: Restrict cidr_ipv4.
@@ -2200,6 +2337,7 @@ VPC ingress rule allows any IPv6 address. Open ingress exposes the attached reso
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:AWS-5.3`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/aws/vpc-sg-ingress-rule-open-ipv6.rego`
 
 Resolution: Restrict cidr_ipv6.
@@ -2214,6 +2352,7 @@ WAF web ACL has no CloudWatch metrics. Blocked traffic cannot be monitored.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/wafv2-no-metrics.rego`
 
 Resolution: Set cloudwatch_metrics_enabled = true.
@@ -2228,6 +2367,7 @@ WAF web ACL does not sample requests. Rule matches cannot be inspected.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/aws/wafv2-no-sampled-requests.rego`
 
 Resolution: Set sampled_requests_enabled = true.
@@ -2242,6 +2382,7 @@ WorkSpace root volume is not encrypted. Unencrypted volumes expose data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/workspaces-root-unencrypted.rego`
 
 Resolution: Set root_volume_encryption_enabled = true.
@@ -2256,6 +2397,7 @@ WorkSpace user volume is not encrypted. Unencrypted volumes expose data at rest.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/aws/workspaces-user-unencrypted.rego`
 
 Resolution: Set user_volume_encryption_enabled = true.

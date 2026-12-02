@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [dockerfile]
+#   compliance: ["CIS:DOCKER-4.10", "NIST-800-53:IA-2", "NIST-800-53:IA-5", "PCI-DSS:8.3", "SOC2:CC6.1"]
 package bellu.iac.docker.env_holds_secret
 import rego.v1
 

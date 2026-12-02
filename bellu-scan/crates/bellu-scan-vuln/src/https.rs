@@ -459,29 +459,101 @@ fn tunnel(_: &PathBuf, _: &Target<'_>, _: Instant) -> Result<Timed, TransportErr
     ))
 }
 
-impl Transport for HttpsTransport {
-    fn send(&self, req: &HttpRequest) -> Result<HttpResponse, TransportError> {
-        let t = parse_url(&req.url)?;
-        let deadline = Instant::now()
-            .checked_add(req.timeout)
-            .unwrap_or_else(|| Instant::now() + Duration::from_secs(20));
+trait Duplex: Read + Write {}
+impl<T: Read + Write> Duplex for T {}
+
+impl HttpsTransport {
+    /// Opens the connection (direct, or through the proxy tunnel for https) and
+    /// completes the TLS handshake lazily on first use.
+    fn open(&self, t: &Target<'_>, deadline: Instant) -> Result<Box<dyn Duplex>, TransportError> {
         let timed = match (&self.proxy_unix, t.https) {
-            (Some(p), true) => tunnel(p, &t, deadline)?,
+            (Some(p), true) => tunnel(p, t, deadline)?,
             _ => Timed {
                 sock: Sock::Tcp(connect_tcp(t.host, t.port, deadline)?),
                 deadline,
             },
         };
         if !t.https {
-            let mut s = timed;
-            write_request(&mut s, &t, req)?;
-            return read_response(&mut s);
+            return Ok(Box::new(timed));
         }
         let name = ServerName::try_from(t.host.to_owned())
             .map_err(|_| TransportError::Unreachable("bad host name".into()))?;
         let conn = rustls::ClientConnection::new(Arc::clone(&self.tls), name)
             .map_err(|e| TransportError::Unreachable(format!("tls: {e}")))?;
-        let mut stream = rustls::StreamOwned::new(conn, timed);
+        Ok(Box::new(rustls::StreamOwned::new(conn, timed)))
+    }
+
+    /// Sends a GET and copies the body to `sink` without holding it in memory
+    /// (image blobs). At most `max_body` bytes are accepted; the request has
+    /// the overall deadline `req.timeout`. Redirects are not followed; the
+    /// status and headers (names lower-cased) are returned as they came.
+    pub fn fetch(
+        &self,
+        req: &HttpRequest,
+        sink: &mut dyn Write,
+        max_body: u64,
+    ) -> Result<Streamed, TransportError> {
+        let t = parse_url(&req.url)?;
+        let deadline = Instant::now()
+            .checked_add(req.timeout)
+            .unwrap_or_else(|| Instant::now() + Duration::from_secs(20));
+        let mut stream = self.open(&t, deadline)?;
+        write_request(&mut stream, &t, req)?;
+        let map = |e: bellu_scan_core::image::http1::HttpError| {
+            use bellu_scan_core::image::http1::HttpError as H;
+            match e {
+                H::Timeout => TransportError::Timeout,
+                H::TooLarge => TransportError::TooLarge,
+                H::Short => TransportError::Unreachable("body shorter than declared".into()),
+                H::Other(m) => TransportError::Unreachable(m),
+            }
+        };
+        let (head, rest) = bellu_scan_core::image::http1::read_head(&mut stream).map_err(map)?;
+        // The body of a redirect or an error is not wanted in the sink.
+        let wanted = (200..300).contains(&head.status);
+        let mut small = Vec::new();
+        let target: &mut dyn Write = if wanted { sink } else { &mut small };
+        let cap = if wanted { max_body } else { 64 * 1024 };
+        match bellu_scan_core::image::http1::copy_body(&mut stream, rest, &head, target, cap) {
+            Ok(_) => {}
+            Err(bellu_scan_core::image::http1::HttpError::TooLarge) if !wanted => {}
+            Err(e) => return Err(map(e)),
+        }
+        Ok(Streamed {
+            status: head.status,
+            headers: head.headers,
+            error_body: small,
+        })
+    }
+}
+
+/// The answer of [`HttpsTransport::fetch`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Streamed {
+    pub status: u16,
+    /// Header names are lower case.
+    pub headers: Vec<(String, String)>,
+    /// The first 64 KiB of the body of a non-2xx answer (a 2xx body went to
+    /// the sink).
+    pub error_body: Vec<u8>,
+}
+
+impl Streamed {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+    }
+}
+
+impl Transport for HttpsTransport {
+    fn send(&self, req: &HttpRequest) -> Result<HttpResponse, TransportError> {
+        let t = parse_url(&req.url)?;
+        let deadline = Instant::now()
+            .checked_add(req.timeout)
+            .unwrap_or_else(|| Instant::now() + Duration::from_secs(20));
+        let mut stream = self.open(&t, deadline)?;
         write_request(&mut stream, &t, req)?;
         read_response(&mut stream)
     }

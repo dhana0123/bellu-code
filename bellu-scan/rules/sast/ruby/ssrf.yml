@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
 taint:
+  frameworks: [rails]
   sources:
     - {"attribute": "(params|cookies|ARGV)"}
     - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}

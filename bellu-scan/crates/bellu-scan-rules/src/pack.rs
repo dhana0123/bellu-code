@@ -6,10 +6,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::error::{RuleError, RuleErrorKind, RuleErrors};
+use crate::framework::{FrameworkModel, parse_framework};
 use crate::rego::{Fixture, parse_rego};
 use crate::rule::{
     CheckOptions, MAX_RULE_FILE_BYTES, Rule, RuleMeta, check_id, common_checks, parse_yaml_rule,
 };
+use crate::sast::SastRule;
 use crate::yaml;
 
 mod builtin {
@@ -50,6 +52,15 @@ pub struct LoadedRule {
     pub origin: Origin,
 }
 
+/// A Framework_Model with where it was loaded from.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LoadedFramework {
+    pub model: FrameworkModel,
+    /// `rules/<rel>` for built-in models, the file path for user models.
+    pub path: PathBuf,
+    pub origin: Origin,
+}
+
 /// What to load.
 #[derive(Debug, Clone, Default)]
 pub struct LoadOptions {
@@ -64,6 +75,8 @@ pub struct LoadOptions {
 pub struct RulePack {
     version: String,
     rules: Vec<LoadedRule>,
+    /// Framework_Models, sorted by name.
+    frameworks: Vec<LoadedFramework>,
     /// Metadata of built-in checks that run in code, not from a rule file.
     checks: Vec<RuleMeta>,
 }
@@ -94,11 +107,12 @@ impl RulePack {
                 Err(e) => errors.extend(e),
             }
         }
-        let rules = build(files, opts.checks, &mut errors);
+        let (rules, frameworks) = build(files, opts.checks, &mut errors);
         if errors.is_empty() {
             Ok(RulePack {
                 version: rule_pack_version().to_owned(),
                 rules,
+                frameworks,
                 checks: Vec::new(),
             })
         } else {
@@ -117,6 +131,32 @@ impl RulePack {
 
     pub fn rules(&self) -> &[LoadedRule] {
         &self.rules
+    }
+
+    /// Framework_Models, sorted by name.
+    pub fn frameworks(&self) -> &[LoadedFramework] {
+        &self.frameworks
+    }
+
+    pub fn framework(&self, name: &str) -> Option<&LoadedFramework> {
+        self.frameworks.iter().find(|f| f.model.framework == name)
+    }
+
+    /// The rule with the entries of its `taint.frameworks` models added
+    /// (Req 18.11). Rules without `frameworks` come back unchanged.
+    pub fn expand(&self, rule: &SastRule) -> SastRule {
+        let mut out = rule.clone();
+        let names = rule
+            .taint
+            .as_ref()
+            .map(|t| t.frameworks.clone())
+            .unwrap_or_default();
+        for name in names {
+            if let Some(f) = self.framework(&name) {
+                f.model.apply(&mut out);
+            }
+        }
+        out
     }
 
     /// Registers built-in checks that an Engine implements in code (for
@@ -294,11 +334,29 @@ fn fixture_stem(name: &str) -> Option<(&str, bool)> {
     None
 }
 
+/// A YAML file is a Framework_Model when it sits in a folder named
+/// `frameworks`, or when it has a top-level `framework` key and no `id`.
+fn is_framework_file(f: &SourceFile) -> bool {
+    if classify(&file_name(&f.path)) != FileRole::Yaml {
+        return false;
+    }
+    if parent(&f.path)
+        .file_name()
+        .is_some_and(|n| n == "frameworks")
+    {
+        return true;
+    }
+    yaml::top_key_line(&f.text, "framework").is_some()
+        && yaml::top_key_line(&f.text, "id").is_none()
+}
+
 fn build(
     files: Vec<SourceFile>,
     checks: CheckOptions,
     errors: &mut Vec<RuleError>,
-) -> Vec<LoadedRule> {
+) -> (Vec<LoadedRule>, Vec<LoadedFramework>) {
+    let (model_files, files): (Vec<_>, Vec<_>) = files.into_iter().partition(is_framework_file);
+    let frameworks = load_frameworks(model_files, errors);
     // Fixtures keyed by (folder, stem).
     let mut fixtures: BTreeMap<(PathBuf, String), (Vec<Fixture>, Vec<Fixture>)> = BTreeMap::new();
     for f in &files {
@@ -350,6 +408,9 @@ fn build(
             }
             FileRole::Fixture | FileRole::Other => continue,
         };
+        if let Rule::Sast(r) = &rule {
+            check_frameworks(r, &f, &frameworks, errors);
+        }
         let meta = rule.meta();
         let id_line = match &rule {
             Rule::Rego(_) => rego_key_line(&f.text, "id"),
@@ -391,7 +452,84 @@ fn build(
         unique.push(r);
     }
     unique.sort_by(|a, b| a.meta.id.cmp(&b.meta.id));
-    unique
+    (unique, frameworks)
+}
+
+/// Parses model files; names are unique across built-in and user models.
+fn load_frameworks(files: Vec<SourceFile>, errors: &mut Vec<RuleError>) -> Vec<LoadedFramework> {
+    let mut out: Vec<LoadedFramework> = Vec::new();
+    for f in files {
+        let model = match parse_framework(&f.text, &f.path) {
+            Ok(m) => m,
+            Err(e) => {
+                errors.extend(e);
+                continue;
+            }
+        };
+        if let Some(prev) = out.iter().find(|o| o.model.framework == model.framework) {
+            errors.push(
+                RuleError::new(
+                    RuleErrorKind::DuplicateId,
+                    &f.path,
+                    format!(
+                        "framework `{}` is also defined in {}",
+                        model.framework,
+                        prev.path.display()
+                    ),
+                )
+                .key("framework")
+                .at(yaml::top_key_line(&f.text, "framework")),
+            );
+            continue;
+        }
+        out.push(LoadedFramework {
+            model,
+            path: f.path,
+            origin: f.origin,
+        });
+    }
+    out.sort_by(|a, b| a.model.framework.cmp(&b.model.framework));
+    out
+}
+
+/// Every name in `taint.frameworks` must be a loaded model that serves one
+/// of the rule's languages.
+fn check_frameworks(
+    rule: &SastRule,
+    f: &SourceFile,
+    frameworks: &[LoadedFramework],
+    errors: &mut Vec<RuleError>,
+) {
+    let Some(taint) = &rule.taint else { return };
+    if !taint.frameworks.is_empty() && !rule.id.starts_with("code.") {
+        errors.push(
+            RuleError::new(
+                RuleErrorKind::InvalidValue,
+                &f.path,
+                "`taint.frameworks` is read by `code.` rules only",
+            )
+            .key("taint.frameworks")
+            .at(yaml::top_key_line(&f.text, "taint"))
+            .rule(Some(&rule.id)),
+        );
+    }
+    for name in &taint.frameworks {
+        let problem = match frameworks.iter().find(|m| &m.model.framework == name) {
+            None => Some(format!("framework `{name}` is not defined")),
+            Some(m) if !m.model.serves(rule) => Some(format!(
+                "framework `{name}` has no model for any language of this rule"
+            )),
+            Some(_) => None,
+        };
+        if let Some(msg) = problem {
+            errors.push(
+                RuleError::new(RuleErrorKind::InvalidValue, &f.path, msg)
+                    .key("taint.frameworks")
+                    .at(yaml::top_key_line(&f.text, "taint"))
+                    .rule(Some(&rule.id)),
+            );
+        }
+    }
 }
 
 fn load_rego(

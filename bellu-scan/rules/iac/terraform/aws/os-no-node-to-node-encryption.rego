@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["NIST-800-53:SC-12", "NIST-800-53:SC-13", "NIST-800-53:SC-28", "NIST-800-53:SC-8", "PCI-DSS:3.5", "PCI-DSS:4.2", "SOC2:CC6.1", "SOC2:CC6.7"]
 package bellu.iac.aws.os_no_node_to_node_encryption
 import rego.v1
 

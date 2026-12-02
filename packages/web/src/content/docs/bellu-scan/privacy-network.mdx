@@ -2,7 +2,7 @@
 title: Privacy and network
 description: Every network destination bellu-scan can contact, what it sends, and how to turn each one off.
 ---
-bellu-scan reads files on your machine and writes a report. It contacts the network only to look up vulnerabilities for the packages it found. Source code, file paths and file contents are never sent.
+bellu-scan reads files on your machine and writes a report. It contacts the network only to look up vulnerabilities for the packages it found, and, when you pass `--verify-secrets`, to check detected secrets with their provider. Source code, file paths and file contents are never sent.
 
 ## Destinations
 
@@ -10,10 +10,13 @@ bellu-scan reads files on your machine and writes a report. It contacts the netw
 | ----------- | ---- | ---- | ----------- |
 | The host of `vuln.bskg_url` (BSKG) | The `vuln` engine runs, and the URL and key are set | Package URLs and the key | Leave the URL or the key unset, use `--offline` or `BELLU_SCAN_OFFLINE=1`, or leave out the `vuln` engine |
 | `api.osv.dev` (OSV API) | The `vuln` engine runs and BSKG is unset or did not answer | Package URLs, then advisory IDs | `--no-osv-fallback` or `vuln.osv_fallback: false`, or `--offline`, or leave out the `vuln` engine |
+| The `verify.host` of a secrets rule (for example `api.github.com`) | `--verify-secrets` is passed and that rule found a secret | The secret, in the `Authorization` header, to that host only | Leave out `--verify-secrets` (the default), or use `--offline` |
 
-No other destination exists. All the other engines, `rules test`, `meta` and `--version` use no network.
+| The registry of an `--image` reference (and the token service and blob host it names) | `--image` from a registry | The repository, tag or digest and, for a registry that asks, the credentials from `BELLU_SCAN_REGISTRY_*` or the Docker config (to the registry and its token service only, never over plain HTTP) | Do not use `--image`, or use `--offline` (the pull then fails with exit code `3`) |
+| The registry of the base image named by the image's `org.opencontainers.image.base.name` label | The `vuln` engine runs on an image with that label, online | The repository name, to list its tags. Only a public host name on HTTPS port 443 | `--offline`, or leave out the `vuln` engine |
+No other destination exists. The local container daemon socket (`--image-source daemon`) is a local file, not a network destination. The other engines, `rules test`, `meta` and `--version` use no network.
 
-bellu-scan connects with HTTPS, except for a BSKG URL on a loopback address, and follows no redirects.
+bellu-scan connects with HTTPS, except for a BSKG URL on a loopback address and the registries you name in `--insecure-registry`. The vulnerability lookups follow no redirects. A registry pull follows at most 5 redirects, to HTTPS locations (blobs usually come from a CDN), and sends no credentials to the other host.
 
 ## Run with no network
 
@@ -46,6 +49,6 @@ BELLU_SCAN_OFFLINE=1 bellu-scan .
 
 ## Proxy
 
-`BELLU_SCAN_PROXY_UNIX` sends vulnerability requests through an HTTPS CONNECT tunnel on a Unix socket. TLS still ends at the real host. `bellud` uses this to restrict the scanner to the two destinations above. See [Scan on open and the Scanners page](/docs/bellu-scan/bellud-integration).
+`BELLU_SCAN_PROXY_UNIX` sends vulnerability requests, registry pulls and tag lookups through an HTTPS CONNECT tunnel on a Unix socket. TLS still ends at the real host. `bellud` uses this to restrict the scanner to its allowed destinations. See [Scan on open and the Scanners page](/docs/bellu-scan/bellud-integration).
 
 Where `bellud` runs the scanner, Linux and macOS enforce this list. Windows does not, and `bellud` records the warning `egress_not_enforced`. The details are on the [Scanners page](/docs/bellu-scan/bellud-integration).

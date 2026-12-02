@@ -8,6 +8,7 @@
 //! (package, file, group) (Req 15.13).
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+use std::time::Duration;
 
 use bellu_scan_cache::Cache;
 use bellu_scan_core::{
@@ -16,20 +17,22 @@ use bellu_scan_core::{
 };
 use bellu_scan_finding::{
     AdvisorySource, Details, Engine as EngineName, Finding, FingerprintSource, LineRange,
-    NewFinding, Package, VulnerabilityDetails, Warning,
+    NewFinding, Package, Reachable, VulnerabilityDetails, Warning,
 };
 use bellu_scan_walker::{FileInput, FileMeta};
 
 use crate::client::{ApiKey, ClientConfig, Lookup, Source, VulnClient};
 use crate::group::group_records;
-use crate::purl::query_purl;
+use crate::os::OsRelease;
+use crate::purl::{qualifier, query_purl, with_name};
 use crate::range::{MatchError, PackageRef, match_advisory};
+use crate::reach::{self, Analyzer, Symbols, Verdict};
 use crate::severity::{TAG_MALICIOUS, assess};
 use crate::transport::{HttpRequest, HttpResponse, Transport, TransportError};
 use crate::version::Scheme;
 
 /// Part of the cache key; change it when Findings for the same input change.
-pub const ENGINE_VERSION: &str = "vuln-1";
+pub const ENGINE_VERSION: &str = "vuln-3";
 /// Rule ID of every vulnerability Finding.
 pub const RULE_ID: &str = "vuln.advisory";
 /// Rule IDs and tags of deprecated and end-of-life package Findings.
@@ -42,6 +45,10 @@ pub const WARN_UNPARSEABLE_VERSION: &str = "vuln_unparseable_version";
 pub const WARN_RANGE_SKIPPED: &str = "vuln_range_skipped";
 pub const WARN_UNSUPPORTED_ECOSYSTEM: &str = "vuln_unsupported_ecosystem";
 pub const WARN_FINDING_INVALID: &str = "vuln_finding_invalid";
+/// An OS package whose distribution release is unknown (Req 27.7).
+pub const WARN_OS_RELEASE_UNKNOWN: &str = "vuln_os_release_unknown";
+/// Reachability analysis used up its time budget (Req 16.10).
+pub const WARN_REACHABILITY_TIMEOUT: &str = "vuln_reachability_timeout";
 
 /// The OSV ecosystem name for the purl type the SBOM Engine records, or
 /// `None` when there is no comparer for it.
@@ -57,6 +64,45 @@ pub fn osv_ecosystem(purl_type: &str) -> Option<&'static str> {
         "composer" => "Packagist",
         _ => return None,
     })
+}
+
+/// Why an OS package cannot be matched.
+pub(crate) enum OsSkip {
+    /// The release is unknown (no `distro` qualifier, or no version in it).
+    NoRelease,
+    /// A distribution without a comparer; holds its id.
+    Unsupported(String),
+}
+
+/// The OSV ecosystem (with the release for OS packages) and the package name to
+/// look up. For `deb`, `rpm` and `apk` packages the release comes from the `distro`
+/// qualifier and the name is the source package from `upstream` when there is one,
+/// because OS advisories are filed under source packages (Req 27.6, 15.18).
+pub(crate) fn package_target(p: &Package) -> Result<(String, String), OsSkip> {
+    if let Some(eco) = osv_ecosystem(&p.ecosystem) {
+        return Ok((eco.to_owned(), p.name.clone()));
+    }
+    if !matches!(
+        p.ecosystem.to_ascii_lowercase().as_str(),
+        "deb" | "rpm" | "apk"
+    ) {
+        return Err(OsSkip::Unsupported(p.ecosystem.clone()));
+    }
+    let release = qualifier(&p.purl, "distro")
+        .and_then(|d| OsRelease::from_distro(&d))
+        .ok_or(OsSkip::NoRelease)?;
+    let Some(eco) = release.ecosystem() else {
+        return Err(if crate::os::is_supported_distro(&release.id) {
+            OsSkip::NoRelease
+        } else {
+            OsSkip::Unsupported(release.id)
+        });
+    };
+    let name = qualifier(&p.purl, "upstream")
+        .map(|u| u.split(" (").next().unwrap_or("").trim().to_owned())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| p.name.clone());
+    Ok((eco, name))
 }
 
 /// A transport for runs that must not touch the network (`--offline`).
@@ -112,6 +158,9 @@ struct Hit {
     /// CPEs BSKG matched the package by, for display only (Req 15.17).
     cpe_matches: Vec<String>,
     source: AdvisorySource,
+    /// Vulnerable symbols of each record of the group (Req 16.8); `None`
+    /// for a record that lists none.
+    symbols: Vec<Option<Symbols>>,
 }
 
 /// What a [`Hit`] reports.
@@ -130,6 +179,8 @@ const MAX_CPES_SHOWN: usize = 5;
 #[derive(Default)]
 pub struct VulnEngine {
     transport: Option<Arc<dyn Transport>>,
+    /// Time budget of the reachability analysis; `None` leaves it off.
+    reachability: Option<Duration>,
 }
 
 impl VulnEngine {
@@ -142,7 +193,18 @@ impl VulnEngine {
     pub fn with_transport(transport: Arc<dyn Transport>) -> Self {
         VulnEngine {
             transport: Some(transport),
+            reachability: None,
         }
+    }
+    /// Turns symbol-level reachability on (Req 16.8-16.10). Each vulnerability
+    /// Finding then carries `reachable`: `true` or `false` for a Go or Rust
+    /// advisory that lists symbols and whose source could be analyzed within
+    /// `budget`, `"unknown"` otherwise. The analysis reads and parses source
+    /// files only; it never runs project code or a build.
+    #[must_use]
+    pub fn with_reachability(mut self, budget: Duration) -> Self {
+        self.reachability = Some(budget);
+        self
     }
 }
 
@@ -166,6 +228,7 @@ fn client_config(ctx: &ScanContext) -> ClientConfig {
 /// was skipped (a warning is already in `warnings`).
 fn hits_for(
     p: &Package,
+    name: &str,
     osv_eco: &str,
     advisories: &[crate::record::Record],
     source: Source,
@@ -173,7 +236,7 @@ fn hits_for(
 ) -> Result<Vec<Hit>, ()> {
     let pkg = PackageRef {
         ecosystem: osv_eco,
-        name: &p.name,
+        name,
         version: &p.version,
     };
     let mut affected = Vec::new();
@@ -258,6 +321,7 @@ fn hits_for(
                 Source::Bskg => AdvisorySource::Bskg,
                 Source::Osv => AdvisorySource::Osv,
             },
+            symbols: reach::group_symbols(osv_eco, name, &g.members),
         });
     }
     // Package-level flags ride on the advisory records BSKG returned for the
@@ -290,6 +354,7 @@ fn hits_for(
                     Source::Bskg => AdvisorySource::Bskg,
                     Source::Osv => AdvisorySource::Osv,
                 },
+                symbols: Vec::new(),
             });
         }
     }
@@ -297,7 +362,11 @@ fn hits_for(
 }
 
 /// Finding for a deprecated or end-of-life package.
-fn build_status_finding(p: &Package, h: &Hit) -> Result<Finding, String> {
+fn build_status_finding(
+    p: &Package,
+    h: &Hit,
+    reachable: Option<Reachable>,
+) -> Result<Finding, String> {
     let (rule_id, tag, id, what) = match h.kind {
         HitKind::EndOfLife => (
             RULE_END_OF_LIFE,
@@ -342,14 +411,15 @@ fn build_status_finding(p: &Package, h: &Hit) -> Result<Finding, String> {
             epss: None,
             source: h.source,
             ignore_expired: None,
+            reachable,
         }),
     })
     .map_err(|e| format!("{id}: {e}"))
 }
 
-fn build_finding(p: &Package, h: &Hit) -> Result<Finding, String> {
+fn build_finding(p: &Package, h: &Hit, reachable: Option<Reachable>) -> Result<Finding, String> {
     if h.kind != HitKind::Advisory {
-        return build_status_finding(p, h);
+        return build_status_finding(p, h, reachable);
     }
     let mut tags: BTreeSet<String> = std::iter::once(&h.id)
         .chain(&h.aliases)
@@ -410,9 +480,28 @@ fn build_finding(p: &Package, h: &Hit) -> Result<Finding, String> {
             epss: h.epss,
             source: h.source,
             ignore_expired: None,
+            reachable,
         }),
     })
     .map_err(|e| format!("{}: {e}", h.id))
+}
+
+/// The `reachable` value of one hit. Anything the analysis cannot decide is
+/// `unknown` (Req 16.9).
+fn reachability_of(analyzer: &mut Analyzer, h: &Hit) -> Reachable {
+    if h.kind != HitKind::Advisory || h.symbols.is_empty() {
+        return Reachable::Unknown;
+    }
+    let answers: Vec<Verdict> = h
+        .symbols
+        .iter()
+        .map(|s| s.as_ref().map_or(Verdict::Unknown, |s| analyzer.verdict(s)))
+        .collect();
+    match reach::combine(&answers) {
+        Verdict::Yes => Reachable::Yes,
+        Verdict::No => Reachable::No,
+        Verdict::Unknown => Reachable::Unknown,
+    }
 }
 
 fn data_source(lookup: &Lookup) -> Option<String> {
@@ -459,20 +548,32 @@ impl Engine for VulnEngine {
         let packages = ctx.artifacts.packages();
         let mut unsupported: BTreeSet<String> = BTreeSet::new();
         let mut unsupported_types: BTreeSet<String> = BTreeSet::new();
-        let mut candidates: Vec<(&Package, &'static str)> = Vec::new();
+        let mut no_release: BTreeSet<String> = BTreeSet::new();
+        // (package, OSV ecosystem, name to match, purl to look up)
+        let mut candidates: Vec<(&Package, String, String, String)> = Vec::new();
         for p in &packages {
             if p.version.is_empty() || p.tags.iter().any(|t| t == "unpinned") {
                 continue;
             }
-            match osv_ecosystem(&p.ecosystem) {
-                Some(eco) => candidates.push((p, eco)),
-                None => {
+            match package_target(p) {
+                Ok((eco, name)) => {
+                    let purl = if name == p.name {
+                        p.purl.clone()
+                    } else {
+                        with_name(&p.purl, &name).unwrap_or_else(|| p.purl.clone())
+                    };
+                    candidates.push((p, eco, name, purl));
+                }
+                Err(OsSkip::NoRelease) => {
+                    no_release.insert(p.purl.clone());
+                }
+                Err(OsSkip::Unsupported(what)) => {
                     unsupported.insert(p.purl.clone());
-                    unsupported_types.insert(p.ecosystem.clone());
+                    unsupported_types.insert(what);
                 }
             }
         }
-        if candidates.is_empty() && unsupported.is_empty() {
+        if candidates.is_empty() && unsupported.is_empty() && no_release.is_empty() {
             return Ok(EngineOutcome::ran());
         }
         if !unsupported.is_empty() {
@@ -482,6 +583,15 @@ impl Engine for VulnEngine {
                     "{} package(s) of ecosystem(s) without version rules were not checked: {}",
                     unsupported.len(),
                     unsupported_types.into_iter().collect::<Vec<_>>().join(", ")
+                ),
+            ));
+        }
+        if !no_release.is_empty() {
+            sink.warning(Warning::new(
+                WARN_OS_RELEASE_UNKNOWN,
+                format!(
+                    "{} OS package(s) were not checked because the distribution release is unknown (no `distro` in the purl)",
+                    no_release.len()
                 ),
             ));
         }
@@ -500,27 +610,45 @@ impl Engine for VulnEngine {
             }
         };
         let client = VulnClient::new(&cfg, transport.as_ref(), advisories);
-        let lookup = client.lookup(candidates.iter().map(|(p, _)| p.purl.as_str()));
+        let lookup = client.lookup(candidates.iter().map(|(_, _, _, purl)| purl.as_str()));
         for w in lookup.warnings.iter().cloned() {
             sink.warning(w);
         }
 
         let mut warnings: BTreeSet<(String, String)> = BTreeSet::new();
+        // The budget starts here, after the lookups (Req 16.10).
+        let mut analyzer = self
+            .reachability
+            .map(|b| Analyzer::new(ctx.target_root.clone(), b));
+        let mut reach_memo: BTreeMap<(String, String), Reachable> = BTreeMap::new();
         let mut memo: BTreeMap<String, Option<Vec<Hit>>> = BTreeMap::new();
-        for (p, eco) in &candidates {
-            let Some(q) = query_purl(&p.purl) else {
+        for (p, eco, name, purl) in &candidates {
+            let Some(q) = query_purl(purl) else {
                 continue;
             };
             let Some(resolved) = lookup.resolved.get(&q) else {
                 continue;
             };
-            let key = format!("{eco}\u{0}{}\u{0}{q}", p.name);
+            let key = format!("{eco}\u{0}{name}\u{0}{}\u{0}{q}", p.version);
             let hits = memo.entry(key).or_insert_with(|| {
-                hits_for(p, eco, &resolved.advisories, resolved.source, &mut warnings).ok()
+                hits_for(
+                    p,
+                    name,
+                    eco,
+                    &resolved.advisories,
+                    resolved.source,
+                    &mut warnings,
+                )
+                .ok()
             });
             let Some(hits) = hits else { continue };
             for h in hits.iter() {
-                match build_finding(p, h) {
+                let reachable = analyzer.as_mut().map(|a| {
+                    *reach_memo
+                        .entry((p.purl.clone(), h.id.clone()))
+                        .or_insert_with(|| reachability_of(a, h))
+                });
+                match build_finding(p, h, reachable) {
                     Ok(f) => sink.finding(RawFinding::from(f)),
                     Err(e) => {
                         warnings.insert((WARN_FINDING_INVALID.to_owned(), e));
@@ -528,11 +656,17 @@ impl Engine for VulnEngine {
                 }
             }
         }
+        if analyzer.as_ref().is_some_and(Analyzer::timed_out) {
+            sink.warning(Warning::new(
+                WARN_REACHABILITY_TIMEOUT,
+                "reachability analysis used up its time budget; the remaining findings have reachable `unknown`",
+            ));
+        }
         for (code, message) in warnings {
             sink.warning(Warning::new(code, message));
         }
 
-        let unresolved = (lookup.unresolved.len() + unsupported.len()) as u64;
+        let unresolved = (lookup.unresolved.len() + unsupported.len() + no_release.len()) as u64;
         let mut outcome = match &lookup.failure {
             Some(reason) => EngineOutcome::failed(reason.clone()),
             None => EngineOutcome::ran(),

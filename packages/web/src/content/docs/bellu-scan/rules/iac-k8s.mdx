@@ -128,6 +128,7 @@ ConfigMap holds a secret-like key. ConfigMaps are not protected like Secrets.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/configmap-secret-like-key.rego`
 
 Resolution: Move the value to a Secret.
@@ -142,6 +143,7 @@ Container adds the ALL capability. The capability widens what a process in the c
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.8`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-all.rego`
 
 Resolution: Remove ALL from securityContext.capabilities.add.
@@ -156,6 +158,7 @@ Container adds the DAC_READ_SEARCH capability. The capability widens what a proc
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-dac-read-search.rego`
 
 Resolution: Remove DAC_READ_SEARCH from securityContext.capabilities.add.
@@ -170,6 +173,7 @@ Container adds capabilities beyond NET_BIND_SERVICE. Each added capability widen
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.8`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-extra-capabilities.rego`
 
 Resolution: Add only NET_BIND_SERVICE, or nothing.
@@ -184,6 +188,7 @@ Container adds the NET_ADMIN capability. The capability widens what a process in
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-net-admin.rego`
 
 Resolution: Remove NET_ADMIN from securityContext.capabilities.add.
@@ -198,6 +203,7 @@ Container adds the NET_RAW capability. The capability widens what a process in t
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.7`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-net-raw.rego`
 
 Resolution: Remove NET_RAW from securityContext.capabilities.add.
@@ -212,6 +218,7 @@ Container adds the SYS_ADMIN capability. The capability widens what a process in
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-sys-admin.rego`
 
 Resolution: Remove SYS_ADMIN from securityContext.capabilities.add.
@@ -226,6 +233,7 @@ Container adds the SYS_MODULE capability. The capability widens what a process i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-sys-module.rego`
 
 Resolution: Remove SYS_MODULE from securityContext.capabilities.add.
@@ -240,6 +248,7 @@ Container adds the SYS_PTRACE capability. The capability widens what a process i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-7`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-sys-ptrace.rego`
 
 Resolution: Remove SYS_PTRACE from securityContext.capabilities.add.
@@ -254,6 +263,7 @@ Container adds the SYS_RAWIO capability. The capability widens what a process in
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-sys-rawio.rego`
 
 Resolution: Remove SYS_RAWIO from securityContext.capabilities.add.
@@ -268,6 +278,7 @@ Container adds the SYS_TIME capability. The capability widens what a process in 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-adds-sys-time.rego`
 
 Resolution: Remove SYS_TIME from securityContext.capabilities.add.
@@ -282,6 +293,7 @@ Container allows privilege escalation. A process can gain more privileges than i
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.5`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-allows-privilege-escalation.rego`
 
 Resolution: Set securityContext.allowPrivilegeEscalation to false.
@@ -296,6 +308,7 @@ Container mount propagates to the host. Mounts made in the container appear on t
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-bidirectional-mount-propagation.rego`
 
 Resolution: Use HostToContainer or None.
@@ -310,6 +323,7 @@ Container sets a secret as a literal env value. The value is stored in the manif
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.4.1`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-env-holds-secret.rego`
 
 Resolution: Use valueFrom with a Secret reference.
@@ -324,6 +338,7 @@ Container exposes port 22. An SSH daemon in a container adds a login path.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-exposes-ssh-port.rego`
 
 Resolution: Remove the SSH port.
@@ -338,6 +353,7 @@ Container image is untagged or uses latest. A pull can return different content 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-image-floating-tag.rego`
 
 Resolution: Pin the image to a version tag or digest.
@@ -352,6 +368,7 @@ Container image is not pinned by digest. A tag can be moved to different content
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-image-not-digest-pinned.rego`
 
 Resolution: Reference the image by @sha256 digest.
@@ -366,6 +383,7 @@ Container does not drop all capabilities. The default capability set is larger t
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.9`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-keeps-default-capabilities.rego`
 
 Resolution: Set securityContext.capabilities.drop to [ALL].
@@ -394,6 +412,7 @@ Container is not required to run as non-root. The image can start as root.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.6`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-may-run-as-root.rego`
 
 Resolution: Set runAsNonRoot to true on the container or the pod.
@@ -408,6 +427,7 @@ Container mounts the Docker socket. Access to the socket is root access on the h
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-mounts-docker-socket.rego`
 
 Resolution: Do not mount the socket.
@@ -422,6 +442,7 @@ Container sets no limits cpu. Without it one container can starve others or be s
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-6`, `SOC2:A1.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-no-cpu-limit.rego`
 
 Resolution: Set resources.limits.cpu.
@@ -464,6 +485,7 @@ Container sets no limits memory. Without it one container can starve others or b
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-6`, `SOC2:A1.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-no-memory-limit.rego`
 
 Resolution: Set resources.limits.memory.
@@ -506,6 +528,7 @@ Container has no seccomp profile. The runtime default may not apply.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.7.2`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-no-seccomp-profile.rego`
 
 Resolution: Set seccompProfile.type to RuntimeDefault on the pod or container.
@@ -520,6 +543,7 @@ Container has no securityContext. No hardening is applied.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.7.3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-no-security-context.rego`
 
 Resolution: Add a securityContext.
@@ -534,6 +558,7 @@ Container uses an unmasked /proc. Paths that the runtime hides become readable.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-proc-mount-unmasked.rego`
 
 Resolution: Remove securityContext.procMount or set it to Default.
@@ -548,6 +573,7 @@ Container runs as UID 0. A container breakout gives root on the host.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.6`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-runs-as-uid-zero.rego`
 
 Resolution: Set securityContext.runAsUser to a non-zero UID.
@@ -562,6 +588,7 @@ Container disables seccomp. System calls are not filtered.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-seccomp-unconfined.rego`
 
 Resolution: Use seccompProfile type RuntimeDefault or Localhost.
@@ -576,6 +603,7 @@ Container sets a custom SELinux type. Custom types can disable container confine
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-selinux-custom-type.rego`
 
 Resolution: Use container_t or leave the type unset.
@@ -590,6 +618,7 @@ Container sets an SELinux user or role. Changing the user or role weakens confin
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-selinux-user-or-role.rego`
 
 Resolution: Leave seLinuxOptions.user and role unset.
@@ -618,6 +647,7 @@ Container binds a host port. The pod is tied to one node and exposes a node port
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-uses-host-port.rego`
 
 Resolution: Use a Service instead of hostPort.
@@ -632,6 +662,7 @@ Container is a Windows HostProcess. A HostProcess container runs directly on the
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-windows-host-process.rego`
 
 Resolution: Do not set windowsOptions.hostProcess.
@@ -646,6 +677,7 @@ Container root filesystem is writable. Malware can change binaries inside the co
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/container-writable-root-filesystem.rego`
 
 Resolution: Set securityContext.readOnlyRootFilesystem to true.
@@ -674,6 +706,7 @@ Ingress has no TLS. Traffic is not encrypted.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-13`, `NIST-800-53:SC-7`, `NIST-800-53:SC-8`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:4.2`, `SOC2:CC6.6`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/kubernetes/ingress-no-tls.rego`
 
 Resolution: Add spec.tls.
@@ -688,6 +721,7 @@ Ingress injects raw configuration. Snippet annotations allow code injection into
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/ingress-snippet-annotation.rego`
 
 Resolution: Remove the snippet annotation.
@@ -702,6 +736,7 @@ Ingress disables the HTTPS redirect. Clients can stay on plain HTTP.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-13`, `NIST-800-53:SC-7`, `NIST-800-53:SC-8`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:4.2`, `SOC2:CC6.6`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/kubernetes/ingress-ssl-redirect-off.rego`
 
 Resolution: Remove the ssl-redirect false annotation.
@@ -716,6 +751,7 @@ Namespace sets no Pod Security enforcement. Privileged pods can run in the names
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/namespace-no-pod-security-label.rego`
 
 Resolution: Add the pod-security.kubernetes.io/enforce label.
@@ -730,6 +766,7 @@ Namespace enforces the privileged profile. Every pod is allowed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/namespace-privileged-enforcement.rego`
 
 Resolution: Use baseline or restricted.
@@ -744,6 +781,7 @@ Network policy allows all egress. The selected pods can reach any destination.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.3.2`, `NIST-800-53:AC-4`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:2.2`, `SOC2:CC6.6`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/networkpolicy-allows-all-egress.rego`
 
 Resolution: List the allowed destinations.
@@ -758,6 +796,7 @@ Network policy allows all ingress. Every source can reach the selected pods.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.3.2`, `NIST-800-53:AC-4`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:2.2`, `SOC2:CC6.6`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/networkpolicy-allows-all-ingress.rego`
 
 Resolution: List the allowed sources.
@@ -772,6 +811,7 @@ Network policy allows any IPv4 address. Anyone on the internet can reach the pod
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:2.2`, `SOC2:CC6.6`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/networkpolicy-open-cidr.rego`
 
 Resolution: Restrict the CIDR.
@@ -786,6 +826,7 @@ Persistent volume uses a host path. The volume exposes node files.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/persistent-volume-host-path.rego`
 
 Resolution: Use a network or CSI volume.
@@ -800,6 +841,7 @@ Pod mounts the service account token. A compromised pod can call the API server.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.6`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-automounts-service-account-token.rego`
 
 Resolution: Set automountServiceAccountToken to false.
@@ -842,6 +884,7 @@ Pod mounts a sensitive host path. The path gives access to node credentials or t
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-host-path-sensitive.rego`
 
 Resolution: Do not mount system paths.
@@ -856,6 +899,7 @@ Pod mounts a host path. The pod can read or change files on the node.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-host-path-volume.rego`
 
 Resolution: Use a PersistentVolumeClaim or emptyDir.
@@ -870,6 +914,7 @@ Pod uses a memory-backed emptyDir without a size limit. The volume can use all n
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-6`, `SOC2:A1.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-memory-emptydir-without-limit.rego`
 
 Resolution: Set sizeLimit.
@@ -884,6 +929,7 @@ Pod has no securityContext. No pod-level hardening is applied.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.7.3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-no-security-context.rego`
 
 Resolution: Add a securityContext.
@@ -912,6 +958,7 @@ Pod runs as UID 0. A container breakout gives root on the host.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.6`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-runs-as-uid-zero.rego`
 
 Resolution: Set securityContext.runAsUser to a non-zero UID.
@@ -926,6 +973,7 @@ Pod disables seccomp. System calls are not filtered.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-seccomp-unconfined.rego`
 
 Resolution: Use RuntimeDefault.
@@ -968,6 +1016,7 @@ Pod sets unsafe sysctls. Unsafe sysctls can affect the node or other pods.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:2.2`, `PCI-DSS:4.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-unsafe-sysctls.rego`
 
 Resolution: Use only the safe sysctls.
@@ -982,6 +1031,7 @@ Pod uses the default service account. Permissions granted to the default account
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.5`, `NIST-800-53:AC-6`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-uses-default-service-account.rego`
 
 Resolution: Create a dedicated service account.
@@ -996,6 +1046,7 @@ Pod shares the host IPC namespace. The pod can see or reach host or neighbor pro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-uses-hostipc.rego`
 
 Resolution: Remove hostIPC.
@@ -1010,6 +1061,7 @@ Pod shares the host network. The pod can see or reach host or neighbor processes
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.4`, `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-uses-hostnetwork.rego`
 
 Resolution: Remove hostNetwork.
@@ -1024,6 +1076,7 @@ Pod shares the host PID namespace. The pod can see or reach host or neighbor pro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.2`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-uses-hostpid.rego`
 
 Resolution: Remove hostPID.
@@ -1038,6 +1091,7 @@ Pod shares one process namespace across containers. The pod can see or reach hos
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-uses-shareprocessnamespace.rego`
 
 Resolution: Remove shareProcessNamespace.
@@ -1052,6 +1106,7 @@ Pod runs as a Windows HostProcess. The pod runs directly on the host.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/pod-windows-host-process.rego`
 
 Resolution: Do not set hostProcess.
@@ -1080,6 +1135,7 @@ A container runs in privileged mode and has full access to the host.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.2.1`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/privileged-container.rego`
 
 Resolution: Set securityContext.privileged to false or remove it.
@@ -1108,6 +1164,7 @@ Pod security policy allows any user. Containers can run as root.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/psp-allows-any-user.rego`
 
 Resolution: Use MustRunAsNonRoot.
@@ -1122,6 +1179,7 @@ Pod security policy allows the host network. Pods can reach node-local services.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/psp-allows-host-network.rego`
 
 Resolution: Set hostNetwork to false.
@@ -1136,6 +1194,7 @@ Pod security policy allows the host PID namespace. Pods can see host processes.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/psp-allows-host-pid.rego`
 
 Resolution: Set hostPID to false.
@@ -1150,6 +1209,7 @@ Pod security policy allows privilege escalation. Processes can gain more privile
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/psp-allows-privilege-escalation.rego`
 
 Resolution: Set allowPrivilegeEscalation to false.
@@ -1164,6 +1224,7 @@ Pod security policy allows privileged containers. Privileged containers have hos
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/psp-allows-privileged.rego`
 
 Resolution: Set privileged to false.
@@ -1178,6 +1239,7 @@ Role can approve certificate requests. Approved certificates can authenticate as
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-approves-csrs.rego`
 
 Resolution: Limit approval to administrators.
@@ -1192,6 +1254,7 @@ Binding grants access to all authenticated users. Every account in the cluster g
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-binds-all-authenticated.rego`
 
 Resolution: Name specific subjects.
@@ -1206,6 +1269,7 @@ Binding grants access to anonymous users. Anyone without credentials gets the ro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-binds-anonymous.rego`
 
 Resolution: Remove the anonymous subject.
@@ -1220,6 +1284,7 @@ Binding grants cluster-admin. The subjects get full control of the cluster.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.1`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-binds-cluster-admin.rego`
 
 Resolution: Bind a narrower role.
@@ -1234,6 +1299,7 @@ Binding grants access to the default service account. Every pod without its own 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-binds-default-service-account.rego`
 
 Resolution: Use a dedicated service account.
@@ -1248,6 +1314,7 @@ Binding grants the system:masters group. The group bypasses all authorization.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.7`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-binds-system-masters.rego`
 
 Resolution: Remove the subject.
@@ -1262,6 +1329,7 @@ Role can create persistent volumes. A hostPath volume can expose node files.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-creates-persistent-volumes.rego`
 
 Resolution: Limit volume creation to administrators.
@@ -1276,6 +1344,7 @@ Role can create pods. Pod creation allows running any image with chosen privileg
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.4`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-creates-pods.rego`
 
 Resolution: Limit pod creation to controllers.
@@ -1290,6 +1359,7 @@ Role can mint service account tokens. Tokens let the subject act as that account
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.13`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-creates-service-account-tokens.rego`
 
 Resolution: Remove serviceaccounts/token.
@@ -1304,6 +1374,7 @@ Role can change roles or bindings. The subject can grant itself more access.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-edits-rbac-objects.rego`
 
 Resolution: Limit RBAC changes to administrators.
@@ -1318,6 +1389,7 @@ Role can change admission webhooks. Webhooks can read or alter every API request
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.12`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-edits-webhook-configs.rego`
 
 Resolution: Limit webhook changes to administrators.
@@ -1332,6 +1404,7 @@ Role can escalate, bind or impersonate. These verbs bypass RBAC limits.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.8`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-escalation-verbs.rego`
 
 Resolution: Remove escalate, bind and impersonate.
@@ -1346,6 +1419,7 @@ Role can list or watch secrets. Listing returns every secret value in scope.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-lists-secrets.rego`
 
 Resolution: Avoid list and watch on secrets.
@@ -1360,6 +1434,7 @@ Role can use the node proxy. The node proxy reaches the kubelet API.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-nodes-proxy.rego`
 
 Resolution: Remove nodes/proxy.
@@ -1374,6 +1449,7 @@ Role can run commands in pods. Exec gives shell access to workloads.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-pods-exec.rego`
 
 Resolution: Remove pods/exec.
@@ -1388,6 +1464,7 @@ Role can read secrets. Secrets hold credentials.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.2`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-reads-secrets.rego`
 
 Resolution: Limit access to named secrets.
@@ -1402,6 +1479,7 @@ Role grants access to all API groups. The role also covers future API groups.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-wildcard-api-groups.rego`
 
 Resolution: List the groups needed.
@@ -1416,6 +1494,7 @@ Role grants access to all resources. The subject can reach every resource type.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-wildcard-resources.rego`
 
 Resolution: List the resources needed.
@@ -1430,6 +1509,7 @@ Role grants all verbs. The subject can do anything to the listed resources.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.3`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/rbac-wildcard-verbs.rego`
 
 Resolution: List the verbs needed.
@@ -1444,6 +1524,7 @@ Secret manifest holds data. Secret values in source control are exposed to every
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/secret-committed-with-data.rego`
 
 Resolution: Use an external secret store.
@@ -1458,6 +1539,7 @@ Secret is not immutable. A mutable Secret can be changed after rollout.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/secret-not-immutable.rego`
 
 Resolution: Set immutable: true.
@@ -1472,6 +1554,7 @@ Secret manifest holds plain text values. The value is readable without decoding.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.4.2`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/secret-plain-string-data.rego`
 
 Resolution: Use an external secret store.
@@ -1486,6 +1569,7 @@ Secret holds a long-lived service account token. Long-lived tokens never expire.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/secret-service-account-token.rego`
 
 Resolution: Use the TokenRequest API.
@@ -1500,6 +1584,7 @@ Service account mounts its token by default. Every pod using the account gets an
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.1.6`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/service-account-automounts-token.rego`
 
 Resolution: Set automountServiceAccountToken to false.
@@ -1514,6 +1599,7 @@ Service exposes port 22. An SSH daemon in a pod adds a login path.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/service-exposes-ssh.rego`
 
 Resolution: Remove the SSH port.
@@ -1528,6 +1614,7 @@ Service sets external IPs. External IPs allow traffic hijacking.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/service-external-ips.rego`
 
 Resolution: Remove externalIPs.
@@ -1542,6 +1629,7 @@ Service is a public load balancer. The service is reachable from outside the clu
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/service-load-balancer.rego`
 
 Resolution: Use ClusterIP and an Ingress.
@@ -1556,6 +1644,7 @@ Load balancer has no source ranges. Any address can connect.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/service-no-source-ranges.rego`
 
 Resolution: Set loadBalancerSourceRanges.
@@ -1570,6 +1659,7 @@ Service opens a node port. The port is reachable on every node.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/service-node-port.rego`
 
 Resolution: Use ClusterIP and an Ingress.
@@ -1584,6 +1674,7 @@ Load balancer accepts traffic from any address. Anyone on the internet can conne
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/kubernetes/service-open-source-range.rego`
 
 Resolution: Restrict loadBalancerSourceRanges.
@@ -1598,6 +1689,7 @@ Workload disables AppArmor. The container runs without a mandatory access contro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/kubernetes/workload-apparmor-unconfined.rego`
 
 Resolution: Use runtime/default or a localhost profile.
@@ -1612,6 +1704,7 @@ Workload runs in the default namespace. The default namespace gets no isolation 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `CIS:K8S-5.7.4`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/kubernetes/workload-in-default-namespace.rego`
 
 Resolution: Set metadata.namespace.

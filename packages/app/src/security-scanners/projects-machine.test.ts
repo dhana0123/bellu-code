@@ -2,6 +2,10 @@ import { describe, expect, test } from "bun:test"
 import {
   canRemove,
   canScan,
+  choiceValid,
+  defaultChoice,
+  isPartial,
+  scanBody,
   idle,
   initial,
   isBusy,
@@ -65,5 +69,36 @@ describe("project roots", () => {
     const rejected = transitionAction(busy, { type: "rejected", attempt: 1, message: "queue full" })
     expect(rejected).toMatchObject({ type: "rejected", action: "scan", message: "queue full" })
     expect(transitionAction(rejected, { type: "dismiss" })).toBe(idle)
+  })
+})
+
+// Validates: Requirements 6.7, 6.11, 6.12, 7, 34.2
+describe("scan choice", () => {
+  test("a default choice sends the forced body of Scan now and nothing else", () => {
+    expect(scanBody("/p", defaultChoice)).toEqual({ directory: "/p", force: true })
+  })
+  test("only the options that apply are sent", () => {
+    expect(scanBody("/p", { mode: "diff", ref: " origin/main ", baseline: " /b/base.json " })).toEqual({
+      directory: "/p",
+      force: true,
+      mode: "diff",
+      ref: "origin/main",
+      baseline: "/b/base.json",
+    })
+    expect(scanBody("/p", { mode: "staged", ref: "stale", baseline: "" })).toEqual({ directory: "/p", force: true, mode: "staged" })
+    expect(scanBody("/p", { mode: "incremental", ref: "", baseline: "" })).toEqual({
+      directory: "/p",
+      force: true,
+      mode: "incremental",
+    })
+  })
+  test("a diff scan needs a ref", () => {
+    expect(choiceValid({ mode: "diff", ref: "  ", baseline: "" })).toBe(false)
+    expect(choiceValid({ mode: "diff", ref: "main", baseline: "" })).toBe(true)
+    expect(choiceValid({ mode: "staged", ref: "", baseline: "" })).toBe(true)
+  })
+  test("a partial scan is marked so its counts are not read as the whole project", () => {
+    expect(isPartial(root({ partial: true, mode: "diff" }))).toBe(true)
+    expect(isPartial(root())).toBe(false)
   })
 })

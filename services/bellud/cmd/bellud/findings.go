@@ -21,9 +21,7 @@ import (
 	intelstore "github.com/bellu/bellucode/services/bellud/internal/intel/store"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/belluscan"
-	"github.com/bellu/bellucode/services/bellud/internal/scanners/misconfig"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/sbomstore"
-	"github.com/bellu/bellucode/services/bellud/internal/scanners/secretscan"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/syft"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/vulnmatch"
 	"github.com/bellu/bellucode/services/bellud/internal/securitymcp"
@@ -176,10 +174,12 @@ func (w *findingsWiring) codeStatus(context.Context) (apiscans.CodeStatus, bool)
 		DeprecatedBinaryFound: ok, DeprecatedVersion: tool}, true
 }
 
-// attachScanners registers the syft, vulnmatch, misconfig and secretscan adapters (the Kinds that keep a Legacy_Adapter) when security_scanners
-// is on, and gives job sinks the graph ingest when the engine is ready. The
-// CVE_Source reads the intel store (nil is fine: lookups then report a gap);
-// the Local_CVE_Graph is not opened by bellud, so it is not passed. Safe on nil.
+// attachScanners registers the syft and vulnmatch adapters (the Kinds that
+// keep a Legacy_Adapter: they also scan image and host targets) when
+// security_scanners is on, then the bellu-scan adapters, and gives job sinks
+// the graph ingest when the engine is ready. The CVE_Source reads the intel
+// store (nil is fine: lookups then report a gap); the Local_CVE_Graph is not
+// opened by bellud, so it is not passed. Safe on nil.
 func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, getenv func(string) string, lookup func(string) (string, bool), eng graph.Engine, intel *intelStack) {
 	if w == nil || !config.FeatureEnabled(getenv, scannersFlag, graph.IsRelease()) {
 		return
@@ -218,25 +218,11 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 		logger.Println("warning: scanners unavailable:", err)
 		return
 	}
-	sec, err := config.LoadSecrets(lookup)
-	if err != nil {
-		logger.Println("warning: scanners unavailable:", err)
-		return
-	}
-	mc := misconfig.New().WithCustomDir(config.LoadMisconfig(lookup).CustomDir)
-	// TODO: wire a credential Verifier (secrets verification) once an
-	// allow-listed HTTP client exists. Verification is off by default.
-	wsDir, err := sqlite.WorkspaceDir(w.dataDir, cveupdate.CLIWorkspace)
-	if err != nil {
-		logger.Println("warning: scanners unavailable:", err)
-		return
-	}
-	ss := secretscan.NewAdapter(secretscan.Options{WorkspaceDir: wsDir}).WithHistory(sec.HistoryCommits)
 	w.mu.Lock()
 	if eng != nil && graph.StateOf(eng).Kind == graph.StateReady {
 		w.eng = eng
 	}
-	adapters := []scanners.Adapter{sy, vm, mc, ss}
+	adapters := []scanners.Adapter{sy, vm}
 	w.adapters = adapters
 	w.cve = src
 	srcRef = src

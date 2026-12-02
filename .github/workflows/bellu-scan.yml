@@ -84,3 +84,36 @@ jobs:
           persist-credentials: false
       - run: sh scripts/ci.sh toolchain
       - run: sh scripts/ci.sh standalone
+  release-script:
+    name: release script checksums
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    if: ${{ !github.event.pull_request.draft }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh release-test
+  ci-templates:
+    name: CI templates
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    if: ${{ !github.event.pull_request.draft }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh ci-templates
+  subtree:
+    name: subtree split check
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    if: ${{ !github.event.pull_request.draft }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # The split reads the whole history of bellu-scan/.
+          fetch-depth: 0
+          persist-credentials: false
+      # Throwaway clone, nothing is pushed and no branch of the checkout changes.
+      - run: sh scripts/ci.sh subtree

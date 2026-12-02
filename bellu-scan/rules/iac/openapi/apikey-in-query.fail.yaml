@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info:
+  title: Pets
+  version: '1.0'
+components:
+  securitySchemes:
+    key:
+      type: apiKey
+      in: query
+      name: api_key
+paths:
+  /pets:
+    get:
+      responses:
+        '200':
+          description: ok

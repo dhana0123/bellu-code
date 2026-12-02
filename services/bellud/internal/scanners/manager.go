@@ -415,7 +415,9 @@ func (m *Manager) run(base context.Context, j Job, rs *runState, jobCtx context.
 			}
 		}
 		status, reason = m.outcome(base, jobCtx, rs, runErr)
-		if status == StatusSucceeded {
+		if pr, ok := a.(PartialRunner); ok && status == StatusSucceeded && pr.Partial(t) {
+			digest = ""
+		} else if status == StatusSucceeded {
 			resolved, err = sink.ResolveMissing(jobCtx, t, j.Kind)
 			if err != nil {
 				status, reason, resolved = StatusFailed, ReasonResolveFailed, 0

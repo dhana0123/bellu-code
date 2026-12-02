@@ -177,14 +177,18 @@ fn points_at_unknown(root: &Value, path: &[Value]) -> bool {
         };
         match next {
             Some(v) => cur = v,
-            None => return false,
+            // A key missing below an unknown value is unknown too.
+            None => return crate::is_unknown(cur),
         }
     }
     contains_unknown(cur)
 }
 
 fn resource_name(doc: &IacDoc) -> Option<String> {
-    if doc.format != IacFormat::Kubernetes {
+    if !matches!(
+        doc.format,
+        IacFormat::Kubernetes | IacFormat::Crossplane | IacFormat::Knative
+    ) {
         return None;
     }
     let kind = doc.value.get("kind")?.as_str()?;

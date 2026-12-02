@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -84,6 +85,75 @@ func denied(p string) string {
 	return ""
 }
 
+// InvalidOptionError is a rejected scan option (field is mode, ref or
+// baseline), a 400 with the message.
+type InvalidOptionError struct{ Field, Msg string }
+
+func (e *InvalidOptionError) Error() string { return e.Field + ": " + e.Msg }
+
+// SubmitOptions are the options of one project scan.
+type SubmitOptions struct {
+	Force bool
+	// Mode is full (default), incremental, diff or staged.
+	Mode string
+	// Ref is the git ref of Mode diff.
+	Ref string
+	// Baseline is the absolute path of a Baseline_File.
+	Baseline string
+}
+
+// maxBaselineBytes bounds the baseline file bellud hands to bellu-scan.
+const maxBaselineBytes = 16 << 20
+
+var refRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/~^@{}+-]{0,199}$`)
+
+// Validate normalizes the options and rejects what bellu-scan would not
+// accept, before anything runs. The ref cannot start with '-' and has a
+// restricted alphabet, so it cannot act as a flag (".." is refused too, so no
+// revision range). The baseline must be an absolute regular file.
+func (o SubmitOptions) Validate() (SubmitOptions, error) {
+	bad := func(field, msg string) (SubmitOptions, error) {
+		return SubmitOptions{}, &InvalidOptionError{Field: field, Msg: msg}
+	}
+	switch o.Mode {
+	case "":
+		o.Mode = ModeFull
+	case ModeFull, ModeIncremental, ModeDiff, ModeStaged:
+	default:
+		return bad("mode", "must be one of full, incremental, diff, staged")
+	}
+	switch {
+	case o.Mode == ModeDiff && o.Ref == "":
+		return bad("ref", "is required when mode is diff")
+	case o.Mode != ModeDiff && o.Ref != "":
+		return bad("ref", "is only allowed when mode is diff")
+	case o.Ref != "" && (!refRe.MatchString(o.Ref) || strings.Contains(o.Ref, "..")):
+		return bad("ref", "is not a valid git ref")
+	}
+	if o.Baseline != "" {
+		if strings.ContainsRune(o.Baseline, 0) || !filepath.IsAbs(o.Baseline) {
+			return bad("baseline", "must be an absolute path")
+		}
+		resolved, err := filepath.EvalSymlinks(filepath.Clean(o.Baseline))
+		if err != nil {
+			return bad("baseline", "file does not exist")
+		}
+		fi, err := os.Stat(resolved)
+		switch {
+		case err != nil || !fi.Mode().IsRegular():
+			return bad("baseline", "must be a regular file")
+		case fi.Size() > maxBaselineBytes:
+			return bad("baseline", "file is too large")
+		}
+		o.Baseline = resolved
+	}
+	return o, nil
+}
+
+func (o SubmitOptions) scan() ScanOptions {
+	return ScanOptions{Force: o.Force, Mode: o.Mode, Ref: o.Ref, Baseline: o.Baseline}
+}
+
 // Jobs is the part of the scan Manager that project scans use.
 type Jobs interface {
 	Enqueue(ctx context.Context, k scanners.Kind, t scanners.Target) (scanners.Job, error)
@@ -121,6 +191,7 @@ type projectScan struct {
 	root   string
 	force  bool
 	digest string
+	opts   SubmitOptions
 }
 
 // Projects runs project scans: one bellu-scan run per root, then one job per
@@ -183,10 +254,23 @@ func (p *Projects) Concurrency() int { return p.o.Concurrency }
 // A *InvalidDirectoryError means a 400,
 // ErrUnavailable means bellu-scan cannot run, ErrQueueFull a full queue.
 func (p *Projects) Submit(ctx context.Context, dir string, force bool) (Submission, error) {
+	return p.SubmitWith(ctx, dir, SubmitOptions{Force: force})
+}
+
+// SubmitWith is Submit with scan options. A diff, staged or baseline scan
+// covers part of the project, so it is never skipped on an equal content
+// digest and never records one. An *InvalidOptionError means a 400.
+func (p *Projects) SubmitWith(ctx context.Context, dir string, opts SubmitOptions) (Submission, error) {
 	root, err := ValidateDirectory(dir)
 	if err != nil {
 		return Submission{}, err
 	}
+	opts, err = opts.Validate()
+	if err != nil {
+		return Submission{}, err
+	}
+	force := opts.Force || opts.scan().Partial()
+	opts.Force = force
 	if err := p.o.Coord.Available(); err != nil {
 		return Submission{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
@@ -211,7 +295,7 @@ func (p *Projects) Submit(ctx context.Context, dir string, force bool) (Submissi
 	if _, _, err := p.o.Roots.Add(ctx, root, SourceAPI); err != nil {
 		return Submission{}, err
 	}
-	e := &projectScan{id: newScanID(), root: root, force: force, digest: digest}
+	e := &projectScan{id: newScanID(), root: root, force: force, digest: digest, opts: opts}
 	if err := p.o.Roots.SetRun(ctx, root, RunUpdate{Status: StatusQueued, ScanID: e.id}); err != nil {
 		return Submission{}, err
 	}
@@ -267,13 +351,22 @@ func TargetID(root string) (string, error) {
 }
 
 func (p *Projects) finish(e *projectScan, started time.Time, status, msg string, sum *RunSummary) {
+	digest := e.digest
+	if e.opts.scan().Partial() {
+		// A partial scan does not say the content was scanned: keep the digest
+		// of the last full scan so the next one is not skipped.
+		digest = ""
+		if cur, ok := p.o.Roots.Get(e.root); ok {
+			digest = cur.Digest
+		}
+	}
 	now := p.o.Now().UTC()
 	st := started.UTC()
 	// The write must land even while shutting down.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(p.ctx), 10*time.Second)
 	defer cancel()
 	_ = p.o.Roots.SetRun(ctx, e.root, RunUpdate{
-		Status: status, ScanID: e.id, StartedAt: &st, EndedAt: &now, Error: msg, Digest: e.digest, Summary: sum,
+		Status: status, ScanID: e.id, StartedAt: &st, EndedAt: &now, Error: msg, Digest: digest, Summary: sum,
 	})
 }
 
@@ -283,7 +376,7 @@ func (p *Projects) run(e *projectScan) {
 	if err := p.o.Roots.SetRun(p.ctx, e.root, RunUpdate{Status: StatusRunning, ScanID: e.id, StartedAt: &st}); err != nil {
 		return // the root was removed while queued
 	}
-	rep, err := p.o.Coord.Scan(p.ctx, e.root, e.force)
+	rep, err := p.o.Coord.ScanWith(p.ctx, e.root, e.opts.scan())
 	if err != nil {
 		msg := p.o.Coord.sanitize(err.Error(), e.root)
 		if p.ctx.Err() != nil {
@@ -293,6 +386,7 @@ func (p *Projects) run(e *projectScan) {
 		return
 	}
 	sum := Summarize(rep)
+	sum.Baseline = e.opts.Baseline != ""
 	tid, err := TargetID(e.root)
 	if err != nil {
 		p.finish(e, started, StatusFailed, err.Error(), nil)

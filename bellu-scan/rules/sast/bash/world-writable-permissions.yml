@@ -1,0 +1,23 @@
+id: code.bash.world-writable-permissions
+title: "World-writable permissions"
+languages: [bash]
+message: "chmod gives every user write access"
+severity: medium
+cwe: [CWE-732]
+owasp: ["A01:2021"]
+tags: [insecure-permissions]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Grant the least access that works, for example 750 or 640, and set the owner and group."
+pattern: {"any": [{"call": {"callee": "chmod", "args": {"positional": ["777"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["0777"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["666"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["a+w"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["o+w"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["a+rwx"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["-R", "777"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["-R", "0777"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["-R", "666"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["-R", "a+w"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["-R", "o+w"]}}}, {"call": {"callee": "chmod", "args": {"positional": ["-R", "a+rwx"]}}}]}
+examples:
+  positive:
+    - "#!/bin/bash\nchmod 777 /var/app/data\n"
+    - "#!/bin/bash\nchmod -R 777 \"$DIR\"\n"
+    - "#!/bin/bash\nchmod a+w /srv/upload\n"
+    - "#!/bin/bash\nchmod 666 \"$f\"\n"
+  negative:
+    - "#!/bin/bash\nchmod 750 /var/app/data\n"
+    - "#!/bin/bash\nchmod -R u+rwX,go-rwx \"$DIR\"\n"
+    - "#!/bin/bash\nchmod +x run.sh\n"
+    - "#!/bin/bash\nchmod 644 \"$f\"\n"

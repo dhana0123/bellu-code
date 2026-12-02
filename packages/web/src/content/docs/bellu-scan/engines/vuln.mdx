@@ -14,7 +14,37 @@ Data sources, the cache, matching and the data that leaves your machine are on [
 
 **Ecosystems with a version comparer:** npm, PyPI, Go, crates.io, Maven, RubyGems, NuGet, Packagist (Composer rules), Pub and Hex. Packages from any other ecosystem are counted as unresolved with the warning `vuln_unsupported_ecosystem`.
 
+**OS packages:** `deb` (Debian, Ubuntu), `rpm` (Red Hat, CentOS, AlmaLinux, Rocky Linux) and `apk` (Alpine, Wolfi, Chainguard) packages, compared with the Debian, RPM and APK version rules. See [OS packages](#os-packages).
+
 **Input:** the packages from the files listed on the [SBOM engine](/docs/bellu-scan/engines/sbom) page.
+
+## OS packages
+
+OS advisories are valid for one release of one distribution, so the engine selects them by release. The release of a package comes from the `distro` qualifier of its purl (`distro=debian-12`, `distro=alpine-3.19.1`). The qualifier never leaves your machine: the query purl has no qualifiers.
+
+| `ID` in `os-release` | Advisory ecosystem | Release used |
+| -------------------- | ------------------ | ------------ |
+| `debian` | `Debian` | major version, `12.5` gives `12` |
+| `ubuntu` | `Ubuntu` | `22.04`; an advisory of `Ubuntu:22.04:LTS` or `Ubuntu:Pro:22.04:LTS` applies |
+| `alpine` | `Alpine` | `v3.19` from `3.19.1` |
+| `rhel`, `redhat`, `centos` | `Red Hat` | major version |
+| `almalinux`, `rocky` | `AlmaLinux`, `Rocky Linux` | major version |
+| `wolfi`, `chainguard` | `Wolfi`, `Chainguard` | none (rolling) |
+
+An advisory applies to a package when its ecosystem names the same release in any of its `:`-separated parts, or names no release. An advisory of another release (`Debian:11` for a Debian 12 package) never matches.
+
+- The advisory is looked up under the source package when the purl has an `upstream` qualifier (`libssl3` is looked up as `openssl`).
+- A package with no usable `distro` is not checked. It is counted as unresolved and the run has one `vuln_os_release_unknown` warning.
+- A distribution that is not in the table (Fedora, SUSE, Arch) is counted as unresolved with `vuln_unsupported_ecosystem`.
+- The RPM epoch is read from the version text (`1:2.3-4`) and a missing epoch is 0. The `epoch` qualifier is not added, because advisory records of most distributions do not carry the epoch.
+
+**Version rules.** Each is a total order, so a version is either below, equal to or above a bound.
+
+- Debian: `[epoch:]upstream[-revision]` as in `dpkg --compare-versions`. `~` sorts before everything, even the end of the version, and a missing revision equals `0`.
+- RPM: `[epoch:]version[-release]` as in `rpmvercmp`. Digits beat letters, `~` sorts below the end and `^` above it. Separators are ignored. `1.0` is below `1.0.0`.
+- APK: numbers, an optional letter, suffixes (`_alpha` `_beta` `_pre` `_rc` below the release, `_cvs` `_svn` `_git` `_hg` `_p` above it) and `-rN`. A number after the first that starts with `0` is a fraction, so `1.01` is below `1.1`. A missing `-rN` is `-r0`. A commit hash (`~abc123`) is ignored.
+
+A version that does not follow its format is a `vuln_unparseable_version` warning, and the package is skipped.
 
 ## What it reports
 
@@ -48,6 +78,26 @@ A statement matches a finding when it names the advisory ID or one of its aliase
 
 When statements disagree, a suppressing statement wins. An ignore-file entry is applied before VEX. A file that is missing, is not valid JSON, is neither format, or has an unknown status makes bellu-scan exit with code 2 before any engine runs; the message names the file and the first problem.
 
+## Reachability
+`--reachability` sets `reachable` on each vulnerability finding: `true`, `false` or `"unknown"`. Without the flag the field is absent.
+The analysis covers Go modules and Rust crates, for advisories that list the vulnerable symbols (OSV `ecosystem_specific.imports[].symbols` for Go; `affects.functions` or `affected_functions` for Rust). It reads and parses source files only. It never runs project code, `go`, `cargo`, `build.rs`, `go:generate` or any build, and it does not follow symbolic links. It skips `tests`, `testdata`, `benches`, `examples`, `*_test.go`, `build.rs` and `#[cfg(test)]` code.
+| Value | When |
+| ----- | ---- |
+| `true` | A path from `main`, `init` and package-level initializers (or, for a library, from every exported or `pub` function) mentions a vulnerable symbol. |
+| `false` | No such path exists and the source of every dependency is in the tree: `vendor/modules.txt` for Go, vendored crates under `vendor/` for Rust. |
+| `"unknown"` | The ecosystem is not Go or Rust, the advisory lists no symbols (or lists a package without symbols), the dependency source is not available, a source file could not be read or parsed, or the time budget ran out. |
+The call graph is built from names, not types. A call `x.M()` reaches every analyzed method named `M`, and a method of a package whose source is not available counts when the calling function mentions that package. So `true` can be too generous, and `false` is only given with full source. Several advisories of one alias group give `true` if any is reachable, `false` if all are not, otherwise `unknown`.
+The analysis stops after 60 seconds. Findings that were not decided by then get `"unknown"` and the warning `vuln_reachability_timeout`. Advisories cached before this version carry no symbol data and give `"unknown"` until the cache entry expires.
+## Fix suggestions
+`--fix-suggestions` is for vulnerable packages and only prints. It is not `--apply-fixes`, which writes source-code fixes of the [code engine](/docs/bellu-scan/engines/code#suggested-fixes).
+`--fix-suggestions` prints the edit that moves each vulnerable package to its lowest fixed version, per lockfile:
+```text
+Cargo.lock
+  - serde 1.0.100
+  + serde 1.0.150   # fixes GHSA-aaaa-bbbb-cccc, CVE-2024-1
+  ! old 0.1.0: no fixed version known for GHSA-dddd-eeee-ffff
+```
+The target is the lowest version that fixes every advisory of the package that has a fix: the highest of the per-advisory fixed versions, compared with the version rules of the ecosystem. An advisory with no fixed version is listed with `!`. bellu-scan does not edit files; run your package manager to apply the change, because lockfile checksums and dependents change with it. With `--format table` the edits follow the table on standard output. With another format, `--template`, `--output` or `--stream` they go to standard error, so the document stays valid.
 ## Warnings
 
 | Code | Meaning |
@@ -56,10 +106,12 @@ When statements disagree, a suppressing statement wins. An ignore-file entry is 
 | `vuln_unresolved_purls` | Some packages got no answer. The count is in the engine entry. |
 | `vuln_invalid_response` | A source answered with data that failed validation. The answer was discarded. |
 | `vuln_unsupported_ecosystem` | No version comparer for the ecosystem. |
+| `vuln_os_release_unknown` | OS packages without a `distro` release were not checked. |
 | `vuln_unparseable_version` | The installed version is not valid for its ecosystem. |
 | `vuln_range_skipped` | A range bound could not be compared. |
+| `vuln_reachability_timeout` | The reachability analysis used up its 60 second budget; the remaining findings are `unknown`. |
 | `vuln_stale_cache` | `vuln.serve_stale` is on and some packages were matched against expired cache entries. |
 
 ## Rule catalogue
 
-The engine has no rule files. Advisory findings have the rule ID `vuln.advisory`; package status findings have `vuln.deprecated` and `vuln.end-of-life`.
+The engine has no rule files. Advisory findings have the rule ID `vuln.advisory`; package status findings have `vuln.deprecated` and `vuln.end-of-life`. An image scan can add `vuln.base-image-update` (severity `info`), see [base image update](/docs/bellu-scan/images#base-image-update).

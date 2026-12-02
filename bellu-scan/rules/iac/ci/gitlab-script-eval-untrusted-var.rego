@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [gitlab-ci]
+#   compliance: ["NIST-800-53:CM-2", "NIST-800-53:SI-2", "PCI-DSS:6.3", "SOC2:CC7.1"]
 package bellu.iac.ci.gitlab_script_eval_untrusted_var
 import rego.v1
 runner := `(^|[\s;&|(])eval\b|\b(sh|bash|zsh|dash)\s+-c\b`

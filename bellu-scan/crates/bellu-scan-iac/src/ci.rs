@@ -122,9 +122,16 @@ pub fn classify(name: &str, doc: &Value) -> Option<IacFormat> {
         return Some(f);
     }
     if let Some(p) = m.get("pipelines").and_then(Value::as_object)
-        && ["default", "branches", "tags", "pull-requests", "custom", "bookmarks"]
-            .iter()
-            .any(|k| p.contains_key(*k))
+        && [
+            "default",
+            "branches",
+            "tags",
+            "pull-requests",
+            "custom",
+            "bookmarks",
+        ]
+        .iter()
+        .any(|k| p.contains_key(*k))
     {
         return Some(IacFormat::BitbucketPipelines);
     }
@@ -473,7 +480,10 @@ fn azure_walk(v: &Value, p: &Path, out: &mut Out, depth: usize) {
             for (k, val) in m {
                 let kp = child(p, k.as_str());
                 match (k.as_str(), val) {
-                    ("script" | "bash" | "powershell" | "pwsh" | "inlineScript", Value::String(s)) => {
+                    (
+                        "script" | "bash" | "powershell" | "pwsh" | "inlineScript",
+                        Value::String(s),
+                    ) => {
                         out.script(s, &kp);
                     }
                     ("variables", Value::Object(vars)) => out.variable_map(vars, &kp),

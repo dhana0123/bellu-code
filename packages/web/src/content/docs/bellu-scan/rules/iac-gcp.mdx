@@ -138,6 +138,7 @@ Artifact Registry repository IAM member grants access to everyone. allUsers and 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/artifact-registry-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -152,6 +153,7 @@ BigQuery dataset IAM binding grants access to everyone. allUsers and allAuthenti
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/bigquery-dataset-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -166,6 +168,7 @@ BigQuery dataset IAM member grants access to everyone. allUsers and allAuthentic
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/bigquery-dataset-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -180,6 +183,7 @@ BigQuery dataset has no customer managed key. Data uses a Google-managed key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/bigquery-dataset-no-cmek.rego`
 
 Resolution: Add default_encryption_configuration.
@@ -194,6 +198,7 @@ BigQuery dataset is open to all authenticated users. Any Google account can read
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/bigquery-dataset-public-group.rego`
 
 Resolution: Name specific groups.
@@ -208,6 +213,7 @@ BigQuery table has no customer managed key. Data uses a Google-managed key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/bigquery-table-no-cmek.rego`
 
 Resolution: Add encryption_configuration.
@@ -222,6 +228,7 @@ Cloud Run service IAM binding grants access to everyone. allUsers and allAuthent
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/cloud-run-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -236,6 +243,7 @@ Cloud Run service IAM member grants access to everyone. allUsers and allAuthenti
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/cloud-run-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -250,6 +258,7 @@ Cloud Run service accepts traffic from anywhere. The service is reachable from t
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/cloud-run-ingress-all.rego`
 
 Resolution: Set ingress = INGRESS_TRAFFIC_INTERNAL_ONLY.
@@ -264,6 +273,7 @@ Composer environment is not private. Workers get public IPs.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/composer-public-environment.rego`
 
 Resolution: Add private_environment_config.
@@ -278,6 +288,7 @@ Compute instance IAM member grants access to everyone. allUsers and allAuthentic
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/compute-instance-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -292,6 +303,7 @@ Dataproc nodes have public IPs. Nodes are reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/dataproc-public-ip.rego`
 
 Resolution: Set internal_ip_only = true.
@@ -306,6 +318,7 @@ Default service accounts are kept with full roles. Default accounts have the edi
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/default-service-accounts-kept.rego`
 
 Resolution: Set action = DELETE or DEPRIVILEGE.
@@ -320,6 +333,7 @@ Disk does not use a customer managed key. The disk uses a Google-managed key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/disk-no-cmek.rego`
 
 Resolution: Set disk_encryption_key.kms_key_self_link.
@@ -334,6 +348,7 @@ Disk uses a raw encryption key. Raw keys are stored in state files.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/disk-raw-key.rego`
 
 Resolution: Use a KMS key.
@@ -348,6 +363,7 @@ DNS zone has DNSSEC off. Responses can be forged.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/dns-dnssec-off.rego`
 
 Resolution: Set dnssec_config.state = on.
@@ -362,6 +378,7 @@ DNS zone signs with RSASHA1. RSASHA1 is deprecated.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/dns-dnssec-rsasha1.rego`
 
 Resolution: Use rsasha256 or stronger.
@@ -376,6 +393,7 @@ Filestore instance has no customer managed key. Data uses a Google-managed key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/filestore-no-cmek.rego`
 
 Resolution: Set kms_key_name.
@@ -390,6 +408,7 @@ Firewall allows all ports from the internet. Every service on the network is exp
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/firewall-all-ports-open.rego`
 
 Resolution: Limit source_ranges and ports.
@@ -404,6 +423,7 @@ Firewall rule allows every protocol. Unneeded protocols widen the attack surface
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/firewall-all-protocols.rego`
 
 Resolution: List the protocols the workload needs.
@@ -418,6 +438,7 @@ Firewall rule has no logging. Allowed or denied traffic cannot be reviewed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:10.2`, `SOC2:CC6.6`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/firewall-no-logging.rego`
 
 Resolution: Add log_config.
@@ -432,6 +453,7 @@ Firewall allows RDP from the internet. The management port is exposed to attacke
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/firewall-rdp-open.rego`
 
 Resolution: Limit source_ranges to trusted addresses.
@@ -446,6 +468,7 @@ Firewall allows SSH from the internet. The management port is exposed to attacke
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/firewall-ssh-open.rego`
 
 Resolution: Limit source_ranges to trusted addresses.
@@ -460,6 +483,7 @@ IAM binding at folder level has a primitive role. Owner and editor include far m
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/folder-binding-primitive-role.rego`
 
 Resolution: Use a predefined or custom role.
@@ -474,6 +498,7 @@ Folder IAM member grants access to everyone. allUsers and allAuthenticatedUsers 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/folder-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -488,6 +513,7 @@ IAM member at folder level has a primitive role. Owner and editor include far mo
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/folder-member-primitive-role.rego`
 
 Resolution: Use a predefined or custom role.
@@ -502,6 +528,7 @@ Cloud Function allows plain HTTP. Calls can be made without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/function-http-not-secure.rego`
 
 Resolution: Set https_trigger_security_level = SECURE_ALWAYS.
@@ -516,6 +543,7 @@ Cloud Function IAM binding grants access to everyone. allUsers and allAuthentica
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/function-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -530,6 +558,7 @@ Cloud Function IAM member grants access to everyone. allUsers and allAuthenticat
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/function-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -544,6 +573,7 @@ Cloud Function accepts traffic from anywhere. The function is reachable from the
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/function-ingress-all.rego`
 
 Resolution: Set ingress_settings = ALLOW_INTERNAL_ONLY.
@@ -558,6 +588,7 @@ Cloud Function accepts traffic from anywhere. The function is reachable from the
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/function2-ingress-all.rego`
 
 Resolution: Set ingress_settings = ALLOW_INTERNAL_ONLY.
@@ -572,6 +603,7 @@ GKE API server is open to all addresses. Anyone can reach the API server.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-authorized-network-open.rego`
 
 Resolution: Restrict cidr_block.
@@ -586,6 +618,7 @@ GKE issues client certificates. Client certificates cannot be revoked.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-client-certificate.rego`
 
 Resolution: Set issue_client_certificate = false.
@@ -600,6 +633,7 @@ GKE nodes use the default service account. The default account has the editor ro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-default-node-service-account.rego`
 
 Resolution: Set node_config.service_account.
@@ -614,6 +648,7 @@ GKE legacy ABAC is on. Legacy authorization grants broad access.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-legacy-abac.rego`
 
 Resolution: Set enable_legacy_abac = false.
@@ -628,6 +663,7 @@ GKE has no master authorized networks. Any address can reach the API server.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-authorized-networks.rego`
 
 Resolution: Add master_authorized_networks_config.
@@ -642,6 +678,7 @@ GKE is not VPC-native. Pod IPs are not routable and not covered by VPC controls.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-ip-alias.rego`
 
 Resolution: Add ip_allocation_policy.
@@ -670,6 +707,7 @@ GKE logging is off. Cluster activity is not recorded.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-logging.rego`
 
 Resolution: Do not set logging_service to none.
@@ -684,6 +722,7 @@ GKE monitoring is off. Cluster health is not collected.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-monitoring.rego`
 
 Resolution: Do not set monitoring_service to none.
@@ -698,6 +737,7 @@ GKE network policy is off. Pods can talk to every other pod.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-network-policy.rego`
 
 Resolution: Set network_policy.enabled = true.
@@ -712,6 +752,7 @@ GKE has no release channel. Upgrades are not managed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-release-channel.rego`
 
 Resolution: Add release_channel.
@@ -726,6 +767,7 @@ GKE shielded nodes are off. Node boot integrity is not verified.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-shielded-nodes.rego`
 
 Resolution: Set enable_shielded_nodes = true.
@@ -740,6 +782,7 @@ GKE has no workload identity. Pods use node credentials.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-no-workload-identity.rego`
 
 Resolution: Add workload_identity_config.
@@ -754,6 +797,7 @@ GKE nodes are not private. Nodes get public IPs.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-not-private.rego`
 
 Resolution: Add private_cluster_config.
@@ -768,6 +812,7 @@ Node pool uses the default service account. The default account has the editor r
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-pool-default-service-account.rego`
 
 Resolution: Set node_config.service_account.
@@ -796,6 +841,7 @@ Node pool auto repair is off. Unhealthy nodes stay in service.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-pool-no-auto-repair.rego`
 
 Resolution: Set management.auto_repair = true.
@@ -810,6 +856,7 @@ Node pool auto upgrade is off. Nodes miss security patches.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-2`, `NIST-800-53:SI-2`, `PCI-DSS:6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-pool-no-auto-upgrade.rego`
 
 Resolution: Set management.auto_upgrade = true.
@@ -824,6 +871,7 @@ GKE application-layer secrets encryption is off. Secrets in etcd use only the de
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/gke-secrets-not-encrypted.rego`
 
 Resolution: Set database_encryption.state = ENCRYPTED.
@@ -838,6 +886,7 @@ HTTPS proxy has no SSL policy. The default policy allows old TLS versions.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/https-proxy-no-ssl-policy.rego`
 
 Resolution: Set ssl_policy.
@@ -852,6 +901,7 @@ Instance uses the default service account. The default account has the editor ro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-default-service-account.rego`
 
 Resolution: Set service_account.email.
@@ -866,6 +916,7 @@ Instance has the cloud-platform scope. The instance can call every Google API it
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-full-api-scope.rego`
 
 Resolution: List only the scopes the workload needs.
@@ -880,6 +931,7 @@ Compute instance can forward IP traffic. The instance can route traffic between 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-ip-forwarding.rego`
 
 Resolution: Set can_ip_forward = false.
@@ -894,6 +946,7 @@ Instance has integrity monitoring off. Boot changes are not detected.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-no-integrity-monitoring.rego`
 
 Resolution: Set shielded_instance_config.enable_integrity_monitoring = true.
@@ -908,6 +961,7 @@ Instance does not use OS Login. SSH keys are not tied to IAM identities.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-no-os-login.rego`
 
 Resolution: Set metadata enable-oslogin = true.
@@ -922,6 +976,7 @@ Instance has Secure Boot off. Boot-level malware is not blocked.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:2.2`, `PCI-DSS:4.2`, `SOC2:CC6.7`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-no-secure-boot.rego`
 
 Resolution: Set shielded_instance_config.enable_secure_boot = true.
@@ -936,6 +991,7 @@ Instance has vTPM off. Boot integrity cannot be measured.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `SOC2:CC7.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-no-vtpm.rego`
 
 Resolution: Set shielded_instance_config.enable_vtpm = true.
@@ -950,6 +1006,7 @@ Instance accepts project-wide SSH keys. Any project key can log in to the instan
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-project-ssh-keys.rego`
 
 Resolution: Set metadata block-project-ssh-keys = true.
@@ -964,6 +1021,7 @@ Compute instance has a public IP. The instance is reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-public-ip.rego`
 
 Resolution: Remove access_config.
@@ -992,6 +1050,7 @@ Instance enables the serial port. The serial console bypasses network controls.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/instance-serial-port.rego`
 
 Resolution: Remove metadata serial-port-enable.
@@ -1006,6 +1065,7 @@ KMS key IAM binding grants access to everyone. allUsers and allAuthenticatedUser
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/kms-key-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -1020,6 +1080,7 @@ KMS key IAM member grants access to everyone. allUsers and allAuthenticatedUsers
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/kms-key-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1034,6 +1095,7 @@ KMS key has no rotation period. Long-lived key material raises the impact of a l
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/kms-key-no-rotation.rego`
 
 Resolution: Set rotation_period.
@@ -1048,6 +1110,7 @@ KMS key ring IAM member grants access to everyone. allUsers and allAuthenticated
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/kms-keyring-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1062,6 +1125,7 @@ Log bucket keeps logs under a year. Short retention limits investigations.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/logging-bucket-short-retention.rego`
 
 Resolution: Set retention_days to 365 or more.
@@ -1104,6 +1168,7 @@ Notebook has a public IP. The notebook is reachable from the internet.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/notebook-public-ip.rego`
 
 Resolution: Set no_public_ip = true.
@@ -1118,6 +1183,7 @@ IAM binding at organization level has a primitive role. Owner and editor include
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/organization-binding-primitive-role.rego`
 
 Resolution: Use a predefined or custom role.
@@ -1132,6 +1198,7 @@ Organization IAM member grants access to everyone. allUsers and allAuthenticated
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/organization-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1146,6 +1213,7 @@ IAM member at organization level has a primitive role. Owner and editor include 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/organization-member-primitive-role.rego`
 
 Resolution: Use a predefined or custom role.
@@ -1160,6 +1228,7 @@ IAM binding at project level has a primitive role. Owner and editor include far 
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/project-binding-primitive-role.rego`
 
 Resolution: Use a predefined or custom role.
@@ -1174,6 +1243,7 @@ Project-wide service account impersonation role. The members can act as every se
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/project-binding-sa-impersonation-role.rego`
 
 Resolution: Grant the role on one service account.
@@ -1188,6 +1258,7 @@ Project IAM binding grants access to everyone. allUsers and allAuthenticatedUser
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/project-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -1202,6 +1273,7 @@ Project IAM member grants access to everyone. allUsers and allAuthenticatedUsers
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/project-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1216,6 +1288,7 @@ IAM member at project level has a primitive role. Owner and editor include far m
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/project-member-primitive-role.rego`
 
 Resolution: Use a predefined or custom role.
@@ -1230,6 +1303,7 @@ Project-wide service account impersonation role. The member can act as every ser
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/project-member-sa-impersonation-role.rego`
 
 Resolution: Grant the role on one service account.
@@ -1244,6 +1318,7 @@ Project metadata does not enable OS Login. SSH keys are not tied to IAM identiti
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `NIST-800-53:CM-6`, `NIST-800-53:CM-7`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:10.2`, `PCI-DSS:2.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC7.1`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/project-metadata-no-os-login.rego`
 
 Resolution: Set enable-oslogin = true.
@@ -1258,6 +1333,7 @@ Pub/Sub subscription IAM member grants access to everyone. allUsers and allAuthe
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/pubsub-subscription-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1272,6 +1348,7 @@ Pub/Sub topic IAM binding grants access to everyone. allUsers and allAuthenticat
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/pubsub-topic-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -1286,6 +1363,7 @@ Pub/Sub topic IAM member grants access to everyone. allUsers and allAuthenticate
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/pubsub-topic-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1300,6 +1378,7 @@ Pub/Sub topic has no customer managed key. Messages use a Google-managed key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/pubsub-topic-no-cmek.rego`
 
 Resolution: Set kms_key_name.
@@ -1314,6 +1393,7 @@ Memorystore has no authentication. Anyone who can connect can read data.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/redis-no-auth.rego`
 
 Resolution: Set auth_enabled = true.
@@ -1328,6 +1408,7 @@ Memorystore has no in-transit encryption. Traffic can be read on the network.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/redis-no-transit-encryption.rego`
 
 Resolution: Set transit_encryption_mode = SERVER_AUTHENTICATION.
@@ -1342,6 +1423,7 @@ Secret Manager secret IAM binding grants access to everyone. allUsers and allAut
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/secret-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -1356,6 +1438,7 @@ Secret Manager secret IAM member grants access to everyone. allUsers and allAuth
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/secret-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1370,6 +1453,7 @@ Service account IAM member grants access to everyone. allUsers and allAuthentica
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:CM-7`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:2.2`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/service-account-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1384,6 +1468,7 @@ Snapshot uses a raw encryption key. Raw keys are stored in state files.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:A1.2`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/snapshot-raw-key.rego`
 
 Resolution: Use a KMS key.
@@ -1398,6 +1483,7 @@ Spanner database has no customer managed key. Data uses a Google-managed key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/spanner-no-cmek.rego`
 
 Resolution: Add encryption_config.
@@ -1412,6 +1498,7 @@ Cloud SQL accepts connections from any address. Anyone can try to connect.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:8.3`, `SOC2:CC6.1`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-authorized-network-open.rego`
 
 Resolution: Restrict authorized_networks.
@@ -1426,6 +1513,7 @@ Cloud SQL enables contained database authentication. Users can authenticate with
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:IA-2`, `NIST-800-53:IA-5`, `PCI-DSS:8.3`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-flag-contained-auth-on.rego`
 
 Resolution: Set the contained database authentication flag to off.
@@ -1468,6 +1556,7 @@ Cloud SQL does not log checkpoints. The flag weakens logging or access control.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-flag-log-checkpoints-off.rego`
 
 Resolution: Set the log_checkpoints flag to on.
@@ -1482,6 +1571,7 @@ Cloud SQL does not log connections. The flag weakens logging or access control.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-flag-log-connections-off.rego`
 
 Resolution: Set the log_connections flag to on.
@@ -1496,6 +1586,7 @@ Cloud SQL does not log disconnections. The flag weakens logging or access contro
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-flag-log-disconnections-off.rego`
 
 Resolution: Set the log_disconnections flag to on.
@@ -1510,6 +1601,7 @@ Cloud SQL does not log lock waits. The flag weakens logging or access control.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-flag-log-lock-waits-off.rego`
 
 Resolution: Set the log_lock_waits flag to on.
@@ -1524,6 +1616,7 @@ Cloud SQL backups are off. Data cannot be restored.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-no-backups.rego`
 
 Resolution: Set backup_configuration.enabled = true.
@@ -1538,6 +1631,7 @@ Cloud SQL has no deletion protection. The instance can be deleted by one API cal
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-no-deletion-protection.rego`
 
 Resolution: Set deletion_protection = true.
@@ -1552,6 +1646,7 @@ Cloud SQL point-in-time recovery is off. Data can only be restored to a backup t
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-no-pitr.rego`
 
 Resolution: Set point_in_time_recovery_enabled = true.
@@ -1566,6 +1661,7 @@ Cloud SQL has a public IPv4 address. The instance is reachable from the internet
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-public-ipv4.rego`
 
 Resolution: Set ip_configuration.ipv4_enabled = false.
@@ -1580,6 +1676,7 @@ Cloud SQL does not require SSL. Connections can be made without TLS.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/sql-ssl-not-required.rego`
 
 Resolution: Set ip_configuration.require_ssl = true.
@@ -1594,6 +1691,7 @@ SSL policy allows TLS older than 1.2. Old protocol versions have known weaknesse
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-13`, `NIST-800-53:SC-8`, `PCI-DSS:4.2`, `SOC2:CC6.7`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/ssl-policy-old-tls.rego`
 
 Resolution: Set min_tls_version = TLS_1_2.
@@ -1608,6 +1706,7 @@ Bucket ACL grants access to everyone. Objects become public.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-bucket-acl-public.rego`
 
 Resolution: Name specific entities.
@@ -1622,6 +1721,7 @@ Storage bucket IAM binding grants access to everyone. allUsers and allAuthentica
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-bucket-iam-binding-public.rego`
 
 Resolution: Name specific identities.
@@ -1636,6 +1736,7 @@ Storage bucket IAM member grants access to everyone. allUsers and allAuthenticat
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-bucket-iam-member-public.rego`
 
 Resolution: Name a specific identity.
@@ -1650,6 +1751,7 @@ Default object ACL grants access to everyone. New objects become public.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-default-object-acl-public.rego`
 
 Resolution: Name specific entities.
@@ -1664,6 +1766,7 @@ Bucket has no access logging. Requests cannot be audited.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-no-access-logs.rego`
 
 Resolution: Add a logging block.
@@ -1678,6 +1781,7 @@ Bucket does not use a customer managed key. Objects use a Google-managed key.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:SC-12`, `NIST-800-53:SC-28`, `PCI-DSS:3.5`, `SOC2:CC6.1`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-no-cmek.rego`
 
 Resolution: Add an encryption block.
@@ -1706,6 +1810,7 @@ Bucket versioning is off. Overwritten objects cannot be recovered.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:CP-10`, `NIST-800-53:CP-9`, `SOC2:A1.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-no-versioning.rego`
 
 Resolution: Set versioning.enabled = true.
@@ -1720,6 +1825,7 @@ Bucket does not enforce public access prevention. Objects can be made public.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-3`, `NIST-800-53:AC-4`, `NIST-800-53:AC-6`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `PCI-DSS:7.2`, `SOC2:CC6.1`, `SOC2:CC6.3`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/storage-public-access-not-prevented.rego`
 
 Resolution: Set public_access_prevention = enforced.
@@ -1734,6 +1840,7 @@ Subnet has no flow logs. Traffic cannot be reviewed.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AU-12`, `NIST-800-53:AU-2`, `PCI-DSS:10.2`, `SOC2:CC7.2`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/subnet-no-flow-logs.rego`
 
 Resolution: Add log_config.
@@ -1762,6 +1869,7 @@ Instance template allows IP forwarding. Instances can route traffic.
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/template-ip-forwarding.rego`
 
 Resolution: Set can_ip_forward = false.
@@ -1776,6 +1884,7 @@ Instance template assigns a public IP. Instances become reachable from the inter
 - Kind: `misconfiguration`
 - CWE: none
 - OWASP: none
+- Tags: `NIST-800-53:AC-4`, `NIST-800-53:SC-7`, `PCI-DSS:1.3`, `PCI-DSS:1.4`, `SOC2:CC6.6`
 - Source file: `bellu-scan/rules/iac/terraform/gcp/template-public-ip.rego`
 
 Resolution: Remove access_config.

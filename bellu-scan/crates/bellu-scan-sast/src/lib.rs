@@ -14,6 +14,7 @@ mod adapter;
 mod algebra;
 mod budget;
 mod cond;
+mod cross;
 mod engine;
 mod lang;
 mod matcher;
@@ -25,7 +26,9 @@ pub use adapter::{AliasTable, Call, LangAdapter, adapter_for};
 pub use algebra::{Bindings, Match};
 pub use budget::{DeadlineGuard, expired, remaining, set_deadline};
 pub use cond::{CmpOp, MetaCond, parse_number};
-pub use engine::{ExampleError, RuleMatch, SastEngine, rule_languages, run_example};
+pub use engine::{
+    ExampleError, FixEditText, RuleMatch, SastEngine, render_fix, rule_languages, run_example,
+};
 pub use lang::Language;
 pub use matcher::{FileCtx, PatternRule};
 pub use parse::{ParseError, ParsedFile, budget_warning, parse, parse_error_warning};

@@ -17,9 +17,7 @@ use bellu_scan_finding::Report;
 use serde_json::{Map, Value, json};
 
 use crate::OutputError;
-use crate::cyclonedx::{
-    COMMON_SPDX_IDS, Graph, graph, is_compound_expression, is_id_token, serial_number,
-};
+use crate::cyclonedx::{Graph, graph, is_compound_expression, is_id_token, serial_number};
 
 pub const VERSION: &str = "SPDX-2.3";
 pub const NOASSERTION: &str = "NOASSERTION";
@@ -86,7 +84,7 @@ fn declared(
                 } else {
                     format!("({v})")
                 }
-            } else if COMMON_SPDX_IDS.contains(&v.as_str()) && is_id_token(v) {
+            } else if bellu_scan_license::is_license_id(v) && is_id_token(v) {
                 v.clone()
             } else {
                 let id = license_ref(v);

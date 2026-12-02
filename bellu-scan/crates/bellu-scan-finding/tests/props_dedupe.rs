@@ -112,6 +112,7 @@ fn build(k: &Key, m: &Member) -> Finding {
             cwe: "CWE-327".into(),
             trace: vec![],
             context: None,
+            fix: None,
         });
         FingerprintSource::Snippet(&snippet)
     };

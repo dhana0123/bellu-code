@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [cloudformation]
+#   compliance: ["CIS:AWS-2.1.1"]
 package bellu.iac.cfn.s3_no_default_encryption
 import rego.v1
 

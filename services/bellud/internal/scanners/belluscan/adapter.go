@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/bellu/bellucode/services/bellud/internal/scanners"
@@ -32,6 +33,9 @@ type Adapter struct {
 	kind scanners.Kind
 	co   *Coordinator
 	o    AdapterOptions
+
+	mu      sync.Mutex
+	partial map[string]bool // by target id: the last run left findings out
 }
 
 var _ scanners.Adapter = (*Adapter)(nil)
@@ -160,7 +164,27 @@ func (a *Adapter) Run(ctx context.Context, t scanners.Target, out scanners.Sink)
 		}
 		return fail(err)
 	}
+	a.setPartial(t.ID, rep.Partial())
 	return a.Apply(ctx, t, rep, out)
+}
+
+func (a *Adapter) setPartial(id string, v bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.partial == nil {
+		a.partial = map[string]bool{}
+	}
+	a.partial[id] = v
+}
+
+// Partial implements scanners.PartialRunner: true when the last run for t was
+// a diff, staged or baseline run, so the Manager neither resolves the findings
+// the report omits nor records a content digest that would make a later full
+// scan look unchanged.
+func (a *Adapter) Partial(t scanners.Target) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.partial[t.ID]
 }
 
 // Apply writes the slice of rep for this Kind. It fails, and writes no

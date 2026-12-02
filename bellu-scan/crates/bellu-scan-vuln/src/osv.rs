@@ -30,6 +30,10 @@ pub struct Affected {
     pub ranges: Vec<Range>,
     /// Explicit affected versions.
     pub versions: Vec<String>,
+    /// Ecosystem-specific data. Reachability reads the Go `imports[].symbols`
+    /// and the Rust `affects.functions` / `affected_functions` lists from it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ecosystem_specific: Option<serde_json::Value>,
 }
 
 /// The package named by an `affected[]` entry.

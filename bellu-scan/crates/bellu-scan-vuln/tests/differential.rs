@@ -80,6 +80,11 @@ fn comparers_against_reference_pairs() {
         (Scheme::Packagist, "packagist-versions.txt"),
         (Scheme::Packagist, "packagist-versions-generated.txt"),
         (Scheme::Pub, "pub-versions.txt"),
+        (Scheme::Deb, "debian-versions.txt"),
+        (Scheme::Deb, "debian-versions-generated.txt"),
+        (Scheme::Rpm, "redhat-versions.txt"),
+        (Scheme::Apk, "alpine-versions.txt"),
+        (Scheme::Apk, "alpine-versions-generated.txt"),
     ];
     for (scheme, file) in cases {
         let Some(t) = run_file(scheme, file) else {

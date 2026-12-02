@@ -1,0 +1,23 @@
+id: code.bash.insecure-tls
+title: "TLS certificate check turned off"
+languages: [bash]
+message: "A download or request skips certificate verification, so a network attacker can answer for the server"
+severity: medium
+cwe: [CWE-295]
+owasp: ["A02:2021"]
+tags: [insecure-tls]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove the flag and trust the right CA through the system store or a CA bundle option."
+pattern: {"any": [{"call": {"callee": "curl", "args": {"positional": ["-k"]}}}, {"call": {"callee": "curl", "args": {"positional": ["...", "-k"]}}}, {"call": {"callee": "curl", "args": {"positional": ["...", "...", "-k"]}}}, {"call": {"callee": "curl", "args": {"positional": ["...", "...", "...", "-k"]}}}, {"call": {"callee": "curl", "args": {"positional": ["--insecure"]}}}, {"call": {"callee": "curl", "args": {"positional": ["...", "--insecure"]}}}, {"call": {"callee": "curl", "args": {"positional": ["...", "...", "--insecure"]}}}, {"call": {"callee": "curl", "args": {"positional": ["...", "...", "...", "--insecure"]}}}, {"call": {"callee": "wget", "args": {"positional": ["--no-check-certificate"]}}}, {"call": {"callee": "wget", "args": {"positional": ["...", "--no-check-certificate"]}}}, {"call": {"callee": "wget", "args": {"positional": ["...", "...", "--no-check-certificate"]}}}, {"call": {"callee": "wget", "args": {"positional": ["...", "...", "...", "--no-check-certificate"]}}}]}
+examples:
+  positive:
+    - "#!/bin/bash\ncurl -k https://example.com/data\n"
+    - "#!/bin/bash\ncurl -sS --insecure -o out.json https://example.com/api\n"
+    - "#!/bin/bash\nwget --no-check-certificate https://example.com/f.tgz\n"
+    - "#!/bin/bash\ncurl -fsSL -k https://example.com/x\n"
+  negative:
+    - "#!/bin/bash\ncurl -fsSL https://example.com/data\n"
+    - "#!/bin/bash\ncurl --cacert ca.pem https://example.com/api\n"
+    - "#!/bin/bash\nwget -q https://example.com/f.tgz\n"
+    - "#!/bin/bash\necho \"use -k only in tests\"\n"

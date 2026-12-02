@@ -10,12 +10,14 @@ import (
 // order they are registered. Each has the key scanners.belluscan.<kind>.
 var BelluScanKinds = []string{"secret", "code", "sbom", "misconfiguration", "vulnerability", "ai_inventory", "data_classification", "posture"}
 
-// BelluScanRetiredKinds are the Kinds whose Legacy_Adapter is gone (task 19.1:
-// code and ai_inventory reached parity in the Benchmark_Suite). bellu-scan is
-// the only scanner for them, so their keys default to on when a bellu-scan
-// binary resolves (Requirement 38.3). Every other Kind keeps its
-// Legacy_Adapter and stays off unless switched on (Requirement 38.1).
-var BelluScanRetiredKinds = []string{"code", "ai_inventory"}
+// BelluScanRetiredKinds are the Kinds whose Legacy_Adapter is gone. Task 19.1
+// retired code and ai_inventory; task 21.34 retired secret (secretscan),
+// misconfiguration (misconfig) and posture, whose engines (secrets, iac) reach
+// parity in the Benchmark_Suite. bellu-scan is the only scanner for them, so
+// their keys default to on when a bellu-scan binary resolves (Requirement
+// 38.3). Every other Kind keeps its Legacy_Adapter and stays off unless
+// switched on (Requirement 38.1).
+var BelluScanRetiredKinds = []string{"secret", "code", "misconfiguration", "ai_inventory", "posture"}
 
 // BelluScan holds the scanners.belluscan.* keys.
 type BelluScan struct {

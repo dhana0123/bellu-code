@@ -15,6 +15,7 @@ bellu-scan-rules = { workspace = true }
 bellu-scan-walker = { workspace = true }
 aho-corasick = { workspace = true }
 regex = { workspace = true }
+globset = { workspace = true }
 tree-sitter = { workspace = true }
 tree-sitter-javascript = { workspace = true }
 tree-sitter-typescript = { workspace = true }
@@ -28,6 +29,12 @@ tree-sitter-kotlin-ng = { workspace = true }
 tree-sitter-rust = { workspace = true }
 tree-sitter-c = { workspace = true }
 tree-sitter-cpp = { workspace = true }
+tree-sitter-swift = { workspace = true }
+tree-sitter-scala = { workspace = true }
+tree-sitter-groovy = { workspace = true }
+tree-sitter-bash = { workspace = true }
+tree-sitter-solidity = { workspace = true }
+tree-sitter-sfapex = { workspace = true }
 [dev-dependencies]
 proptest = { workspace = true }
 bellu-scan-config = { workspace = true }

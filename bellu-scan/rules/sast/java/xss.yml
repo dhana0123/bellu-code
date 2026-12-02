@@ -10,6 +10,7 @@ author: bellu-scan-maintainers
 source: bellu-code-team
 resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
 taint:
+  frameworks: [spring]
   sources:
     - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
   sinks:

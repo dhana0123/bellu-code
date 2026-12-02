@@ -1,0 +1,19 @@
+framework: spring
+languages: [java]
+author: bellu-scan-maintainers
+source: bellu-code-team
+sources:
+  - match: {"method": "(queryParam|queryParams|pathVariable|bodyToMono|bodyToFlux|formData|multipartData|getFirst)"}
+  - match: {"method": "(getParameter|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getAttribute)"}
+sinks:
+  - cwe: [CWE-601]
+    match: {"call": "/(^|\\.)RedirectView$/", "arg": 0}
+  - cwe: [CWE-601]
+    match: {"method": "sendRedirect", "arg": 0}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)(FileSystemResource|PathResource)$/", "arg": 0}
+sanitizers:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)(HtmlUtils\\.htmlEscape|StringEscapeUtils\\.escapeHtml4|Encode\\.forHtml|Encode\\.forHtmlContent)$/"}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)(StringUtils\\.cleanPath|FilenameUtils\\.getName)$/"}

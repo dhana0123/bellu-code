@@ -1079,3 +1079,52 @@ mod fuzz {
         }
     }
 }
+fn pq_spki(alg_oid: &str) -> Vec<u8> {
+    der(
+        0x30,
+        &[der(0x30, &oid(alg_oid)), der(0x03, &[0, 1, 2, 3, 4])].concat(),
+    )
+}
+#[test]
+fn post_quantum_keys_are_inventoried_with_their_parameter_set_and_not_as_quantum_vulnerable() {
+    use bellu_scan_finding::{Cnsa2Status, CryptoAssetKind, cnsa2_status, nist_quantum_level};
+    let now = at(2020, 6, 1);
+    let kem = pq_spki("2.16.840.1.101.3.4.4.3"); // ML-KEM-1024
+    let dsa = pq_spki("2.16.840.1.101.3.4.3.18"); // ML-DSA-65
+    let r = material(now, &[("k.der", &kem), ("d.der", &dsa)]);
+    assert_eq!(rules(&r, "k.der"), ["crypto.x509.pq-inventory"]);
+    assert_eq!(rules(&r, "d.der"), ["crypto.x509.pq-inventory"]);
+    assert!(r.0.iter().all(|(_, _, s)| *s == Severity::Info));
+    let assets = collect_assets(now, &[("k.der", &kem), ("d.der", &dsa)]);
+    let k = assets.iter().find(|a| a.algorithm == "ML-KEM").unwrap();
+    assert_eq!(k.kind, CryptoAssetKind::PublicKey);
+    assert_eq!(k.parameter_set.as_deref(), Some("1024"));
+    assert!(!k.quantum_vulnerable);
+    let d = assets.iter().find(|a| a.algorithm == "ML-DSA").unwrap();
+    assert_eq!(d.parameter_set.as_deref(), Some("65"));
+    // CNSA 2.0 names ML-KEM-1024 and ML-DSA-87, not ML-DSA-65.
+    assert_eq!(
+        cnsa2_status("ML-KEM", Some("1024")),
+        Some(Cnsa2Status::Approved)
+    );
+    assert_eq!(
+        cnsa2_status("ML-DSA", Some("65")),
+        Some(Cnsa2Status::NotApproved)
+    );
+    assert_eq!(cnsa2_status("RSA", None), Some(Cnsa2Status::Replace));
+    assert_eq!(cnsa2_status("SHA-1", None), None);
+    assert_eq!(nist_quantum_level("ML-DSA", Some("87")), Some(5));
+    assert_eq!(nist_quantum_level("RSA", None), Some(0));
+}
+#[test]
+fn post_quantum_names_in_source_are_info_inventory() {
+    let found = scan(
+        "a.py",
+        "kem = oqs.KeyEncapsulation('ML-KEM-1024')\n# ML-DSA-87 note\nplain = 1\n",
+    );
+    assert_eq!(
+        found,
+        [("crypto.source.pq-inventory".to_owned(), Severity::Info)]
+    );
+    assert!(scan("a.py", "x = 'RSA-2048'\n").is_empty());
+}

@@ -2322,9 +2322,15 @@ const EndpointExperimentalScansSchedule = (raw: RawClient["server.scans"]) => (i
 
 const EndpointExperimentalScansProject = (raw: RawClient["server.scans"]) => (input: ExperimentalScansProjectInput) =>
   preserveEffect<ExperimentalScansProjectOutput>()(
-    raw["project"]({ payload: { directory: input["directory"], force: input["force"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
+    raw["project"]({
+      payload: {
+        directory: input["directory"],
+        force: input["force"],
+        mode: input["mode"],
+        ref: input["ref"],
+        baseline: input["baseline"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
   )
 
 const EndpointExperimentalScansProjects = (raw: RawClient["server.scans"]) => () =>

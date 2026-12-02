@@ -49,6 +49,16 @@ pub fn adapter_for(language: Language) -> &'static dyn LangAdapter {
         Language::Php => &PhpAdapter,
         Language::Ruby => &RubyAdapter,
         Language::CSharp => &CSharpAdapter,
+        Language::Kotlin => &KotlinAdapter,
+        Language::Rust => &RustAdapter,
+        Language::C => &CAdapter,
+        Language::Cpp => &CppAdapter,
+        Language::Swift => &SwiftAdapter,
+        Language::Scala => &ScalaAdapter,
+        Language::Groovy => &GroovyAdapter,
+        Language::Bash => &BashAdapter,
+        Language::Solidity => &SolidityAdapter,
+        Language::Apex => &ApexAdapter,
     }
 }
 
@@ -1240,5 +1250,1232 @@ impl LangAdapter for CSharpAdapter {
             }
             _ => None,
         }
+    }
+}
+// ---- Kotlin ----
+struct KotlinAdapter;
+impl KotlinAdapter {
+    /// Dotted text of a receiver chain: `a.b.c`, `this.x`, `a!!.b`. A call in
+    /// the chain is known by its callee (`Runtime.getRuntime().exec` reads as
+    /// `Runtime.getRuntime.exec`), the way `new X().M()` reads in C#.
+    fn path(n: Node, src: &[u8]) -> Option<String> {
+        match n.kind() {
+            "identifier" | "this_expression" | "super_expression" => {
+                text(n, src).map(str::to_owned)
+            }
+            "navigation_expression" => {
+                let (obj, member) = Self::split(n)?;
+                Some(format!("{}.{}", Self::path(obj, src)?, text(member, src)?))
+            }
+            // `a!!` and `a?` stand for `a`.
+            "unary_expression" | "postfix_expression" => Self::path(
+                n.child_by_field_name("argument")
+                    .or_else(|| n.named_child(0))?,
+                src,
+            ),
+            "parenthesized_expression" => Self::path(n.named_child(0)?, src),
+            "call_expression" => {
+                let callee = n.named_child(0)?;
+                Self::path(callee, src)
+            }
+            _ => None,
+        }
+    }
+    /// Object and member of `a.b`.
+    fn split(n: Node) -> Option<(Node, Node)> {
+        let mut cur = n.walk();
+        let kids: Vec<Node> = n
+            .named_children(&mut cur)
+            .filter(|c| !c.kind().contains("comment"))
+            .collect();
+        (kids.len() == 2 && kids[1].kind() == "identifier").then(|| (kids[0], kids[1]))
+    }
+    fn args<'t>(list: Option<Node<'t>>, src: &[u8]) -> (Vec<Node<'t>>, Vec<(String, Node<'t>)>) {
+        let (mut args, mut kwargs) = (Vec::new(), Vec::new());
+        for a in named_args(list) {
+            if a.kind() != "value_argument" {
+                args.push(a);
+                continue;
+            }
+            let Some(value) = last_named(a) else { continue };
+            let label = a.named_child(0).filter(|l| l.kind() == "identifier");
+            let named = has_child_kind(a, "=");
+            match (named, label) {
+                (true, Some(l)) if l.id() != value.id() => {
+                    if let Some(k) = text(l, src) {
+                        kwargs.push((k.to_owned(), value));
+                    }
+                }
+                _ => args.push(value),
+            }
+        }
+        (args, kwargs)
+    }
+}
+impl LangAdapter for KotlinAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        if n.kind() != "call_expression" {
+            return None;
+        }
+        let f = n.named_child(0)?;
+        let mut cur = n.walk();
+        let rest: Vec<Node<'t>> = n.named_children(&mut cur).skip(1).collect();
+        let list = rest.iter().copied().find(|c| c.kind() == "value_arguments");
+        let (mut args, kwargs) = Self::args(list, src);
+        // A trailing lambda is the last argument.
+        for l in rest.iter().filter(|c| c.kind() == "annotated_lambda") {
+            args.push(*l);
+        }
+        let (callee, receiver) = match f.kind() {
+            "navigation_expression" => match Self::split(f) {
+                Some((obj, member)) => (member, Some(obj)),
+                None => (f, None),
+            },
+            _ => (f, None),
+        };
+        Some(Call {
+            node: n,
+            callee,
+            path: Self::path(f, src),
+            receiver,
+            args,
+            kwargs,
+        })
+    }
+    fn imports(&self, root: Node, src: &[u8]) -> AliasTable {
+        let mut out = AliasTable::new();
+        let mut cur = root.walk();
+        for st in root.named_children(&mut cur) {
+            if st.kind() != "import" {
+                continue;
+            }
+            let Some(name) = child_of_kind(st, &["qualified_identifier", "identifier"])
+                .and_then(|c| text(c, src))
+            else {
+                continue;
+            };
+            if has_child_kind(st, "*") || name.ends_with('*') {
+                continue;
+            }
+            let name: String = name.split_whitespace().collect();
+            let alias = {
+                let mut k = st.walk();
+                st.named_children(&mut k)
+                    .filter(|c| c.kind() == "identifier")
+                    .last()
+                    .and_then(|c| text(c, src))
+                    .filter(|a| *a != name)
+                    .map(str::to_owned)
+            };
+            let local = alias.unwrap_or_else(|| last_segment(&name).to_owned());
+            out.insert(local, name);
+        }
+        out
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        match n.kind() {
+            "assignment" => Some((
+                n.child_by_field_name("left")?,
+                n.child_by_field_name("right")?,
+            )),
+            // `val x: T = value`: no field names, the value follows the `=`.
+            "property_declaration" => {
+                if !has_child_kind(n, "=") {
+                    return None;
+                }
+                let target =
+                    child_of_kind(n, &["variable_declaration", "multi_variable_declaration"])?;
+                // The name alone, without the `: Type` of the declaration.
+                let target = match target.kind() {
+                    "variable_declaration" => {
+                        child_of_kind(target, &["identifier"]).unwrap_or(target)
+                    }
+                    _ => target,
+                };
+                let value = last_named(n).filter(|v| v.id() != target.id())?;
+                Some((target, value))
+            }
+            _ => None,
+        }
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        matches!(
+            n.kind(),
+            "function_declaration" | "secondary_constructor" | "anonymous_function"
+        )
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        let t = text(n, src)?;
+        // A `$` may start a template, which the grammar does not always parse.
+        if t.contains('$') {
+            return None;
+        }
+        match n.kind() {
+            "string_literal" => unquote(t, false).map(Cow::Borrowed),
+            "multiline_string_literal" => t
+                .strip_prefix("\"\"\"")
+                .and_then(|r| r.strip_suffix("\"\"\""))
+                .map(Cow::Borrowed),
+            _ => None,
+        }
+    }
+}
+// ---- Rust ----
+struct RustAdapter;
+const RUST_LEAVES: &[&str] = &["identifier", "type_identifier", "self", "super", "crate"];
+impl RustAdapter {
+    /// Dotted text of a name or field chain: `std::fs::read` reads as
+    /// `std.fs.read`, `a.b.c` as `a.b.c`. A call in a chain is known by its
+    /// callee (`Command::new("sh").arg(x)` reads as `Command.new.arg`).
+    fn path(n: Node, src: &[u8]) -> Option<String> {
+        let k = n.kind();
+        if RUST_LEAVES.contains(&k) {
+            return text(n, src).map(str::to_owned);
+        }
+        match k {
+            "scoped_identifier" | "scoped_type_identifier" => {
+                let o = match n.child_by_field_name("path") {
+                    Some(p) => Self::path(p, src)?,
+                    // `::name` has no path.
+                    None => return text(n.child_by_field_name("name")?, src).map(str::to_owned),
+                };
+                Some(format!(
+                    "{o}.{}",
+                    text(n.child_by_field_name("name")?, src)?
+                ))
+            }
+            "field_expression" => {
+                let o = Self::path(n.child_by_field_name("value")?, src)?;
+                Some(format!(
+                    "{o}.{}",
+                    text(n.child_by_field_name("field")?, src)?
+                ))
+            }
+            "generic_function" => Self::path(n.child_by_field_name("function")?, src),
+            "generic_type" => Self::path(n.child_by_field_name("type")?, src),
+            "call_expression" => Self::path(n.child_by_field_name("function")?, src),
+            "reference_expression"
+            | "parenthesized_expression"
+            | "try_expression"
+            | "await_expression" => Self::path(n.named_child(0)?, src),
+            _ => None,
+        }
+    }
+    fn use_clause(n: Node, prefix: &str, src: &[u8], out: &mut AliasTable) {
+        let join = |name: &str| {
+            if prefix.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{prefix}.{name}")
+            }
+        };
+        match n.kind() {
+            "identifier" | "scoped_identifier" => {
+                if let Some(p) = Self::path(n, src) {
+                    let full = join(&p);
+                    out.insert(last_segment(&full).to_owned(), full);
+                }
+            }
+            "use_as_clause" => {
+                if let (Some(p), Some(a)) = (
+                    n.child_by_field_name("path")
+                        .and_then(|p| Self::path(p, src)),
+                    n.child_by_field_name("alias").and_then(|a| text(a, src)),
+                ) {
+                    out.insert(a.to_owned(), join(&p));
+                }
+            }
+            "scoped_use_list" => {
+                let base = n
+                    .child_by_field_name("path")
+                    .and_then(|p| Self::path(p, src))
+                    .map(|p| join(&p))
+                    .unwrap_or_else(|| prefix.to_owned());
+                if let Some(list) = n.child_by_field_name("list") {
+                    Self::use_clause(list, &base, src, out);
+                }
+            }
+            "use_list" => {
+                let mut cur = n.walk();
+                for c in n.named_children(&mut cur) {
+                    Self::use_clause(c, prefix, src, out);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+impl LangAdapter for RustAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        match n.kind() {
+            "call_expression" => {
+                let f = n.child_by_field_name("function")?;
+                let args = named_args(n.child_by_field_name("arguments"));
+                let (callee, receiver, path) = match f.kind() {
+                    "field_expression" => {
+                        let name = f.child_by_field_name("field")?;
+                        (name, f.child_by_field_name("value"), Self::path(f, src))
+                    }
+                    "generic_function" => {
+                        let inner = f.child_by_field_name("function")?;
+                        match inner.kind() {
+                            "field_expression" => (
+                                inner.child_by_field_name("field")?,
+                                inner.child_by_field_name("value"),
+                                Self::path(inner, src),
+                            ),
+                            _ => (inner, None, Self::path(inner, src)),
+                        }
+                    }
+                    _ => (f, None, Self::path(f, src)),
+                };
+                Some(Call {
+                    node: n,
+                    callee,
+                    path,
+                    receiver,
+                    args,
+                    kwargs: Vec::new(),
+                })
+            }
+            // A macro call: its name with `!` is the path, the top-level tokens that
+            // are expressions or literals are the arguments.
+            "macro_invocation" => {
+                let m = n.child_by_field_name("macro")?;
+                let mut cur = n.walk();
+                let args = n
+                    .named_children(&mut cur)
+                    .find(|c| c.kind() == "token_tree")
+                    .map(|t| named_args(Some(t)))
+                    .unwrap_or_default();
+                Some(Call {
+                    node: n,
+                    callee: m,
+                    // `name!` keeps a macro apart from a function of the same
+                    // name (`sqlx::query!` checks its SQL at compile time).
+                    path: Self::path(m, src).map(|p| format!("{p}!")),
+                    receiver: None,
+                    args,
+                    kwargs: Vec::new(),
+                })
+            }
+            _ => None,
+        }
+    }
+    fn imports(&self, root: Node, src: &[u8]) -> AliasTable {
+        fn walk(n: Node, src: &[u8], out: &mut AliasTable) {
+            let mut cur = n.walk();
+            for st in n.named_children(&mut cur) {
+                match st.kind() {
+                    "use_declaration" => {
+                        if let Some(a) = st.child_by_field_name("argument") {
+                            RustAdapter::use_clause(a, "", src, out);
+                        }
+                    }
+                    "mod_item" => {
+                        if let Some(b) = st.child_by_field_name("body") {
+                            walk(b, src, out);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut out = AliasTable::new();
+        walk(root, src, &mut out);
+        out
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        match n.kind() {
+            "assignment_expression" | "compound_assignment_expr" => Some((
+                n.child_by_field_name("left")?,
+                n.child_by_field_name("right")?,
+            )),
+            "let_declaration" => Some((
+                n.child_by_field_name("pattern")?,
+                n.child_by_field_name("value")?,
+            )),
+            "const_item" | "static_item" => Some((
+                n.child_by_field_name("name")?,
+                n.child_by_field_name("value")?,
+            )),
+            _ => None,
+        }
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        // Closures run inline with the variables of their function.
+        n.kind() == "function_item"
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        match n.kind() {
+            "string_literal" => unquote(text(n, src)?, false).map(Cow::Borrowed),
+            "raw_string_literal" => {
+                let mut cur = n.walk();
+                let content = n
+                    .named_children(&mut cur)
+                    .find(|c| c.kind() == "string_content");
+                match content {
+                    Some(c) => text(c, src).map(Cow::Borrowed),
+                    None => Some(Cow::Borrowed("")),
+                }
+            }
+            _ => None,
+        }
+    }
+}
+// ---- C and C++ ----
+struct CAdapter;
+struct CppAdapter;
+const C_LEAVES: &[&str] = &[
+    "identifier",
+    "field_identifier",
+    "type_identifier",
+    "namespace_identifier",
+    "this",
+];
+/// Dotted text of a name chain: `a.b`, `a->b` (both read as `a.b`) and
+/// `ns::f` (read as `ns.f`); template arguments are dropped.
+fn c_path(n: Node, src: &[u8]) -> Option<String> {
+    let k = n.kind();
+    if C_LEAVES.contains(&k) {
+        return text(n, src).map(str::to_owned);
+    }
+    match k {
+        "field_expression" => {
+            let o = c_path(n.child_by_field_name("argument")?, src)?;
+            Some(format!(
+                "{o}.{}",
+                text(n.child_by_field_name("field")?, src)?
+            ))
+        }
+        "qualified_identifier" => {
+            let name = c_path(n.child_by_field_name("name")?, src)?;
+            match n.child_by_field_name("scope") {
+                Some(s) => Some(format!("{}.{name}", c_path(s, src)?)),
+                None => Some(name),
+            }
+        }
+        "template_function" | "template_type" => c_path(n.child_by_field_name("name")?, src),
+        "parenthesized_expression" => c_path(n.named_child(0)?, src),
+        _ => None,
+    }
+}
+/// The identifier a declarator declares, through pointers, arrays and
+/// references: `*p`, `buf[10]`, `&r` all name their identifier.
+fn c_declared_name(n: Node) -> Node {
+    let mut cur = n;
+    loop {
+        match cur.kind() {
+            "pointer_declarator"
+            | "array_declarator"
+            | "reference_declarator"
+            | "parenthesized_declarator"
+            | "init_declarator" => {
+                match cur
+                    .child_by_field_name("declarator")
+                    .or_else(|| cur.named_child(0))
+                {
+                    Some(inner) => cur = inner,
+                    None => return cur,
+                }
+            }
+            _ => return cur,
+        }
+    }
+}
+fn c_call<'t>(n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+    match n.kind() {
+        "call_expression" => {
+            let f = n.child_by_field_name("function")?;
+            let args = named_args(n.child_by_field_name("arguments"));
+            let (callee, receiver) = match f.kind() {
+                "field_expression" => (
+                    f.child_by_field_name("field")?,
+                    f.child_by_field_name("argument"),
+                ),
+                "qualified_identifier" => (f.child_by_field_name("name").unwrap_or(f), None),
+                _ => (f, None),
+            };
+            Some(Call {
+                node: n,
+                callee,
+                path: c_path(f, src),
+                receiver,
+                args,
+                kwargs: Vec::new(),
+            })
+        }
+        "new_expression" => {
+            let ty = n.child_by_field_name("type")?;
+            Some(Call {
+                node: n,
+                callee: ty,
+                path: c_path(ty, src),
+                receiver: None,
+                args: named_args(n.child_by_field_name("arguments")),
+                kwargs: Vec::new(),
+            })
+        }
+        _ => None,
+    }
+}
+fn c_assignment<'t>(n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+    match n.kind() {
+        "assignment_expression" => Some((
+            n.child_by_field_name("left")?,
+            n.child_by_field_name("right")?,
+        )),
+        "init_declarator" => Some((
+            c_declared_name(n.child_by_field_name("declarator")?),
+            n.child_by_field_name("value")?,
+        )),
+        // A C++ member with a default value.
+        "field_declaration" => Some((
+            c_declared_name(n.child_by_field_name("declarator")?),
+            n.child_by_field_name("default_value")?,
+        )),
+        _ => None,
+    }
+}
+fn c_string<'s>(n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+    match n.kind() {
+        // An encoding prefix (`L`, `u8`) is dropped.
+        "string_literal" => unquote(text(n, src)?, true).map(Cow::Borrowed),
+        "raw_string_literal" => {
+            let mut cur = n.walk();
+            let content = n
+                .named_children(&mut cur)
+                .find(|c| c.kind() == "raw_string_content");
+            match content {
+                Some(c) => text(c, src).map(Cow::Borrowed),
+                None => Some(Cow::Borrowed("")),
+            }
+        }
+        _ => None,
+    }
+}
+impl LangAdapter for CAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        c_call(n, src)
+    }
+    fn imports(&self, _root: Node, _src: &[u8]) -> AliasTable {
+        // `#include` names no local identifier.
+        AliasTable::new()
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        c_assignment(n)
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        n.kind() == "function_definition"
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        c_string(n, src)
+    }
+}
+impl CppAdapter {
+    fn imports_in(n: Node, src: &[u8], out: &mut AliasTable) {
+        let mut cur = n.walk();
+        for st in n.named_children(&mut cur) {
+            match st.kind() {
+                // `using Alias = ns::Type;`
+                "alias_declaration" => {
+                    if let (Some(name), Some(ty)) = (
+                        st.child_by_field_name("name").and_then(|a| text(a, src)),
+                        st.child_by_field_name("type")
+                            .and_then(|t| t.child_by_field_name("type"))
+                            .and_then(|t| c_path(t, src)),
+                    ) {
+                        out.insert(name.to_owned(), ty);
+                    }
+                }
+                // `using ns::name;` (`using namespace ns;` names nothing).
+                "using_declaration" => {
+                    if let Some(q) = child_of_kind(st, &["qualified_identifier"])
+                        && let Some(p) = c_path(q, src)
+                    {
+                        out.insert(last_segment(&p).to_owned(), p);
+                    }
+                }
+                // `namespace fs = std::filesystem;`
+                "namespace_alias_definition" => {
+                    let name = st.child_by_field_name("name");
+                    let mut k = st.walk();
+                    let target = st
+                        .named_children(&mut k)
+                        .find(|c| {
+                            name.is_none_or(|a| a.id() != c.id())
+                                && matches!(
+                                    c.kind(),
+                                    "qualified_identifier"
+                                        | "namespace_identifier"
+                                        | "nested_namespace_specifier"
+                                )
+                        })
+                        .and_then(|c| text(c, src))
+                        .map(|t| t.split_whitespace().collect::<String>().replace("::", "."));
+                    if let (Some(name), Some(t)) = (name.and_then(|a| text(a, src)), target) {
+                        out.insert(name.to_owned(), t);
+                    }
+                }
+                "namespace_definition" => {
+                    if let Some(b) = st.child_by_field_name("body") {
+                        Self::imports_in(b, src, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+/// `Type name(args);` and `Type name{args};` construct an object: they are
+/// calls of `Type`. A single plain name in the parentheses (`Type name(a);`)
+/// parses as a function declaration with an unnamed parameter of type `a`;
+/// that shape is read as a call with the variable `a` as argument.
+fn cpp_construction<'t>(n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+    if n.kind() != "declaration" {
+        return None;
+    }
+    let ty = n.child_by_field_name("type")?;
+    if !matches!(
+        ty.kind(),
+        "type_identifier" | "qualified_identifier" | "template_type"
+    ) {
+        return None;
+    }
+    let d = n.child_by_field_name("declarator")?;
+    let args: Vec<Node<'t>> = match d.kind() {
+        "init_declarator" => {
+            let v = d.child_by_field_name("value")?;
+            if !matches!(v.kind(), "argument_list" | "initializer_list") {
+                return None;
+            }
+            named_args(Some(v))
+        }
+        "function_declarator" => {
+            let params = d.child_by_field_name("parameters")?;
+            let mut out = Vec::new();
+            let mut cur = params.walk();
+            for p in params.named_children(&mut cur) {
+                if p.kind() != "parameter_declaration"
+                    || p.child_by_field_name("declarator").is_some()
+                {
+                    return None;
+                }
+                let t = p.child_by_field_name("type")?;
+                if t.kind() != "type_identifier" {
+                    return None;
+                }
+                out.push(t);
+            }
+            if out.is_empty() {
+                return None;
+            }
+            out
+        }
+        _ => return None,
+    };
+    Some(Call {
+        node: n,
+        callee: ty,
+        path: c_path(ty, src),
+        receiver: None,
+        args,
+        kwargs: Vec::new(),
+    })
+}
+impl LangAdapter for CppAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        c_call(n, src).or_else(|| cpp_construction(n, src))
+    }
+    fn imports(&self, root: Node, src: &[u8]) -> AliasTable {
+        let mut out = AliasTable::new();
+        Self::imports_in(root, src, &mut out);
+        out
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        c_assignment(n)
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        // Lambdas run inline with the variables of their function.
+        n.kind() == "function_definition"
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        c_string(n, src)
+    }
+}
+
+/// Python relative imports (`from .h import run`, `from .. import h`): local
+/// name to the dotted path with its leading dots. They have no canonical
+/// path, so rules never see them; cross-file resolution does (task 21.26).
+pub(crate) fn python_relative_imports(root: Node, src: &[u8]) -> AliasTable {
+    let mut out = AliasTable::new();
+    let mut cur = root.walk();
+    for st in root.named_children(&mut cur) {
+        if st.kind() != "import_from_statement" {
+            continue;
+        }
+        let Some(m) = st.child_by_field_name("module_name") else {
+            continue;
+        };
+        if m.kind() != "relative_import" {
+            continue;
+        }
+        let Some(module) = text(m, src) else { continue };
+        let module: String = module.split_whitespace().collect();
+        let join = |n: &str| {
+            if module.ends_with('.') {
+                format!("{module}{n}")
+            } else {
+                format!("{module}.{n}")
+            }
+        };
+        let mut k = st.walk();
+        for c in st.children_by_field_name("name", &mut k) {
+            let (name, local) = match c.kind() {
+                "dotted_name" => (text(c, src), text(c, src)),
+                "aliased_import" => (
+                    c.child_by_field_name("name").and_then(|x| text(x, src)),
+                    c.child_by_field_name("alias").and_then(|x| text(x, src)),
+                ),
+                _ => (None, None),
+            };
+            if let (Some(n), Some(l)) = (name, local) {
+                out.insert(l.to_owned(), join(n));
+            }
+        }
+    }
+    out
+}
+
+// ---- Swift ----
+struct SwiftAdapter;
+impl SwiftAdapter {
+    /// Dotted text of `a.b.c`, `self.x`, and of a call by its callee.
+    fn path(n: Node, src: &[u8]) -> Option<String> {
+        match n.kind() {
+            "simple_identifier" | "self_expression" | "super_expression" => {
+                text(n, src).map(str::to_owned)
+            }
+            "navigation_expression" => {
+                let t = Self::path(n.child_by_field_name("target")?, src)?;
+                let s = n.child_by_field_name("suffix")?;
+                let s = s.child_by_field_name("suffix").unwrap_or(s);
+                Some(format!("{t}.{}", text(s, src)?))
+            }
+            "call_expression" => Self::path(n.named_child(0)?, src),
+            "postfix_expression" | "tuple_expression" => Self::path(n.named_child(0)?, src),
+            _ => None,
+        }
+    }
+}
+impl LangAdapter for SwiftAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        if n.kind() != "call_expression" {
+            return None;
+        }
+        let f = n.named_child(0)?;
+        let mut cur = n.walk();
+        let suffix = n
+            .named_children(&mut cur)
+            .find(|c| c.kind() == "call_suffix")?;
+        let mut args = Vec::new();
+        let mut kwargs = Vec::new();
+        let mut k = suffix.walk();
+        for c in suffix.named_children(&mut k) {
+            match c.kind() {
+                "value_arguments" => {
+                    let mut k2 = c.walk();
+                    for a in c.named_children(&mut k2) {
+                        if a.kind() != "value_argument" {
+                            continue;
+                        }
+                        let Some(v) = a.child_by_field_name("value") else {
+                            continue;
+                        };
+                        // A label is part of the call, so the value stays
+                        // positional and is also known by its label.
+                        if let Some(l) = a.child_by_field_name("name").and_then(|l| text(l, src)) {
+                            kwargs.push((l.to_owned(), v));
+                        }
+                        args.push(v);
+                    }
+                }
+                "lambda_literal" => args.push(c),
+                _ => {}
+            }
+        }
+        let (callee, receiver) = match f.kind() {
+            "navigation_expression" => match (
+                f.child_by_field_name("suffix")
+                    .map(|s| s.child_by_field_name("suffix").unwrap_or(s)),
+                f.child_by_field_name("target"),
+            ) {
+                (Some(m), Some(o)) => (m, Some(o)),
+                _ => (f, None),
+            },
+            _ => (f, None),
+        };
+        Some(Call {
+            node: n,
+            callee,
+            path: Self::path(f, src),
+            receiver,
+            args,
+            kwargs,
+        })
+    }
+    fn imports(&self, root: Node, src: &[u8]) -> AliasTable {
+        let mut out = AliasTable::new();
+        let mut cur = root.walk();
+        for st in root.named_children(&mut cur) {
+            if st.kind() != "import_declaration" {
+                continue;
+            }
+            if let Some(name) = child_of_kind(st, &["identifier"]).and_then(|c| text(c, src)) {
+                let name: String = name.split_whitespace().collect();
+                out.insert(last_segment(&name).to_owned(), name);
+            }
+        }
+        out
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        match n.kind() {
+            "assignment" => {
+                let t = n.child_by_field_name("target")?;
+                // `directly_assignable_expression` only wraps the target.
+                let t = if t.kind() == "directly_assignable_expression" {
+                    t.named_child(0).unwrap_or(t)
+                } else {
+                    t
+                };
+                Some((t, n.child_by_field_name("result")?))
+            }
+            "property_declaration" => {
+                let name = n.child_by_field_name("name")?;
+                let name = name.child_by_field_name("bound_identifier").unwrap_or(name);
+                Some((name, n.child_by_field_name("value")?))
+            }
+            _ => None,
+        }
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        matches!(
+            n.kind(),
+            "function_declaration" | "init_declaration" | "deinit_declaration"
+        )
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        if !matches!(
+            n.kind(),
+            "line_string_literal" | "multi_line_string_literal"
+        ) {
+            return None;
+        }
+        let mut cur = n.walk();
+        if n.named_children(&mut cur)
+            .any(|c| c.kind() == "interpolated_expression")
+        {
+            return None;
+        }
+        unquote(text(n, src)?, false).map(Cow::Borrowed)
+    }
+}
+// ---- Scala ----
+struct ScalaAdapter;
+impl ScalaAdapter {
+    fn path(n: Node, src: &[u8]) -> Option<String> {
+        match n.kind() {
+            "identifier" | "this" | "wildcard" => text(n, src).map(str::to_owned),
+            "field_expression" => {
+                let o = Self::path(n.child_by_field_name("value")?, src)?;
+                Some(format!(
+                    "{o}.{}",
+                    text(n.child_by_field_name("field")?, src)?
+                ))
+            }
+            "call_expression" => Self::path(n.child_by_field_name("function")?, src),
+            "generic_function" => Self::path(n.child_by_field_name("function")?, src),
+            _ => None,
+        }
+    }
+}
+impl LangAdapter for ScalaAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        if n.kind() == "instance_expression" {
+            // `new File(x)` and `new java.io.File(x)`.
+            let ty = n.named_child(0)?;
+            let path = match ty.kind() {
+                "type_identifier" => text(ty, src).map(str::to_owned),
+                "stable_type_identifier" => text(ty, src).map(|t| t.split_whitespace().collect()),
+                _ => None,
+            };
+            return Some(Call {
+                node: n,
+                callee: ty,
+                path,
+                receiver: None,
+                args: named_args(n.child_by_field_name("arguments")),
+                kwargs: Vec::new(),
+            });
+        }
+        if n.kind() != "call_expression" {
+            return None;
+        }
+        let f = n.child_by_field_name("function")?;
+        let (mut args, mut kwargs) = (Vec::new(), Vec::new());
+        for a in named_args(n.child_by_field_name("arguments")) {
+            if a.kind() == "assignment_expression"
+                && let (Some(l), Some(r)) = (
+                    a.child_by_field_name("left").and_then(|l| text(l, src)),
+                    a.child_by_field_name("right"),
+                )
+            {
+                kwargs.push((l.to_owned(), r));
+                continue;
+            }
+            args.push(a);
+        }
+        let (callee, receiver) = match f.kind() {
+            "field_expression" => match (
+                f.child_by_field_name("field"),
+                f.child_by_field_name("value"),
+            ) {
+                (Some(m), Some(o)) => (m, Some(o)),
+                _ => (f, None),
+            },
+            _ => (f, None),
+        };
+        Some(Call {
+            node: n,
+            callee,
+            path: Self::path(f, src),
+            receiver,
+            args,
+            kwargs,
+        })
+    }
+    fn imports(&self, root: Node, src: &[u8]) -> AliasTable {
+        let mut out = AliasTable::new();
+        let mut cur = root.walk();
+        for st in root.named_children(&mut cur) {
+            if st.kind() != "import_declaration" {
+                continue;
+            }
+            let mut k = st.walk();
+            let path: Vec<&str> = st
+                .children_by_field_name("path", &mut k)
+                .filter(|p| p.is_named())
+                .filter_map(|p| text(p, src))
+                .collect();
+            if path.is_empty() {
+                continue;
+            }
+            let base = path.join(".");
+            let mut k = st.walk();
+            let sel = st
+                .named_children(&mut k)
+                .find(|c| c.kind() == "namespace_selectors");
+            match sel {
+                Some(sel) => {
+                    let mut k = sel.walk();
+                    for s in sel.named_children(&mut k) {
+                        match s.kind() {
+                            "identifier" => {
+                                if let Some(t) = text(s, src) {
+                                    out.insert(t.to_owned(), format!("{base}.{t}"));
+                                }
+                            }
+                            "arrow_renamed_identifier" => {
+                                if let (Some(a), Some(b)) = (
+                                    s.child_by_field_name("name").and_then(|x| text(x, src)),
+                                    s.child_by_field_name("alias").and_then(|x| text(x, src)),
+                                ) && b != "_"
+                                {
+                                    out.insert(b.to_owned(), format!("{base}.{a}"));
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                None if has_child_kind(st, "namespace_wildcard") => {}
+                None => {
+                    out.insert(last_segment(&base).to_owned(), base.clone());
+                }
+            }
+        }
+        out
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        match n.kind() {
+            "assignment_expression" => Some((
+                n.child_by_field_name("left")?,
+                n.child_by_field_name("right")?,
+            )),
+            "val_definition" | "var_definition" => Some((
+                n.child_by_field_name("pattern")?,
+                n.child_by_field_name("value")?,
+            )),
+            _ => None,
+        }
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        matches!(n.kind(), "function_definition" | "function_declaration")
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        if n.kind() != "string" {
+            return None;
+        }
+        unquote(text(n, src)?, false).map(Cow::Borrowed)
+    }
+}
+// ---- Groovy (Java-shaped grammar) and Apex ----
+struct GroovyAdapter;
+impl LangAdapter for GroovyAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        let mut c = match n.kind() {
+            // `sh "make"`: a call without parentheses.
+            "juxt_function_call" => {
+                let name = n.child_by_field_name("name")?;
+                Call {
+                    node: n,
+                    callee: name,
+                    path: text(name, src).map(str::to_owned),
+                    receiver: None,
+                    args: named_args(n.child_by_field_name("args")),
+                    kwargs: Vec::new(),
+                }
+            }
+            _ => JavaAdapter.call_parts(n, src)?,
+        };
+        // `sh(script: "x")`: named arguments are map items.
+        let (items, rest): (Vec<Node<'t>>, Vec<Node<'t>>) =
+            c.args.iter().copied().partition(|a| a.kind() == "map_item");
+        for i in items {
+            if let (Some(k), Some(v)) = (
+                i.child_by_field_name("key").and_then(|k| text(k, src)),
+                i.child_by_field_name("value"),
+            ) {
+                c.kwargs.push((k.to_owned(), v));
+            }
+        }
+        c.args = rest;
+        Some(c)
+    }
+    fn imports(&self, root: Node, src: &[u8]) -> AliasTable {
+        let mut out = JavaAdapter.imports(root, src);
+        // `import a.b.C as D`: the alias follows the name.
+        let mut cur = root.walk();
+        for st in root.named_children(&mut cur) {
+            if st.kind() != "import_declaration" {
+                continue;
+            }
+            let mut k = st.walk();
+            let kids: Vec<Node> = st.named_children(&mut k).collect();
+            if let [name, alias] = kids.as_slice()
+                && alias.kind() == "identifier"
+                && let (Some(n), Some(a)) = (text(*name, src), text(*alias, src))
+            {
+                out.insert(a.to_owned(), n.split_whitespace().collect());
+            }
+        }
+        out
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        JavaAdapter.assignment(n)
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        matches!(
+            n.kind(),
+            "function_definition" | "method_declaration" | "constructor_declaration"
+        )
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        let t = text(n, src)?;
+        match n.kind() {
+            // A double-quoted string with `$` is a GString and interpolates.
+            "string_literal" if t.contains('$') => None,
+            "string_literal" | "character_literal" => unquote(t, false).map(Cow::Borrowed),
+            _ => None,
+        }
+    }
+}
+/// Apex is Java-shaped and quotes strings with `'`.
+struct ApexAdapter;
+impl LangAdapter for ApexAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        JavaAdapter.call_parts(n, src)
+    }
+    fn imports(&self, _root: Node, _src: &[u8]) -> AliasTable {
+        AliasTable::new()
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        JavaAdapter.assignment(n)
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        matches!(
+            n.kind(),
+            "method_declaration" | "constructor_declaration" | "trigger_declaration"
+        )
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        JavaAdapter.string_literal(n, src)
+    }
+}
+// ---- Bash ----
+struct BashAdapter;
+impl LangAdapter for BashAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        if n.kind() != "command" {
+            return None;
+        }
+        let name = n.child_by_field_name("name")?;
+        let mut cur = n.walk();
+        let args = n
+            .children_by_field_name("argument", &mut cur)
+            .filter(|c| c.is_named() && !c.kind().contains("comment"))
+            .collect();
+        // `/bin/sh` is known as `sh`.
+        let path = text(name, src).map(|t| t.rsplit('/').next().unwrap_or(t).to_owned());
+        Some(Call {
+            node: n,
+            callee: name,
+            path,
+            receiver: None,
+            args,
+            kwargs: Vec::new(),
+        })
+    }
+    fn imports(&self, _root: Node, _src: &[u8]) -> AliasTable {
+        AliasTable::new()
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        if n.kind() != "variable_assignment" {
+            return None;
+        }
+        Some((
+            n.child_by_field_name("name")?,
+            n.child_by_field_name("value")?,
+        ))
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        n.kind() == "function_definition"
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        let t = text(n, src)?;
+        match n.kind() {
+            "raw_string" => unquote(t, false).map(Cow::Borrowed),
+            "string" => {
+                let mut cur = n.walk();
+                if n.named_children(&mut cur)
+                    .any(|c| c.kind() != "string_content")
+                {
+                    return None;
+                }
+                unquote(t, false).map(Cow::Borrowed)
+            }
+            _ => None,
+        }
+    }
+}
+// ---- Solidity ----
+struct SolidityAdapter;
+/// The grammar wraps most operands in an `expression` node.
+fn sol_unwrap(n: Node) -> Node {
+    let mut n = n;
+    while matches!(n.kind(), "expression" | "call_argument") && n.named_child_count() == 1 {
+        n = n.named_child(0).unwrap_or(n);
+    }
+    n
+}
+impl SolidityAdapter {
+    fn path(n: Node, src: &[u8]) -> Option<String> {
+        let n = sol_unwrap(n);
+        match n.kind() {
+            "identifier" => text(n, src).map(str::to_owned),
+            "member_expression" => {
+                let o = Self::path(n.child_by_field_name("object")?, src)?;
+                Some(format!(
+                    "{o}.{}",
+                    text(n.child_by_field_name("property")?, src)?
+                ))
+            }
+            // `a.call{value: v}(x)`: the options do not change the callee.
+            "struct_expression" => Self::path(n.child_by_field_name("type")?, src),
+            "call_expression" => Self::path(n.child_by_field_name("function")?, src),
+            _ => None,
+        }
+    }
+}
+impl LangAdapter for SolidityAdapter {
+    fn call_parts<'t>(&self, n: Node<'t>, src: &[u8]) -> Option<Call<'t>> {
+        if n.kind() != "call_expression" {
+            return None;
+        }
+        let f = sol_unwrap(n.child_by_field_name("function")?);
+        let f = if f.kind() == "struct_expression" {
+            sol_unwrap(f.child_by_field_name("type")?)
+        } else {
+            f
+        };
+        let mut cur = n.walk();
+        let args = n
+            .named_children(&mut cur)
+            .filter(|c| c.kind() == "call_argument")
+            .map(sol_unwrap)
+            .collect();
+        let (callee, receiver) = match f.kind() {
+            "member_expression" => match (
+                f.child_by_field_name("property"),
+                f.child_by_field_name("object"),
+            ) {
+                (Some(m), Some(o)) => (m, Some(sol_unwrap(o))),
+                _ => (f, None),
+            },
+            _ => (f, None),
+        };
+        Some(Call {
+            node: n,
+            callee,
+            path: Self::path(f, src),
+            receiver,
+            args,
+            kwargs: Vec::new(),
+        })
+    }
+    fn imports(&self, _root: Node, _src: &[u8]) -> AliasTable {
+        AliasTable::new()
+    }
+    fn assignment<'t>(&self, n: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
+        match n.kind() {
+            "assignment_expression" => Some((
+                sol_unwrap(n.child_by_field_name("left")?),
+                sol_unwrap(n.child_by_field_name("right")?),
+            )),
+            "variable_declaration_statement" => {
+                let d = child_of_kind(n, &["variable_declaration"])?;
+                Some((
+                    d.child_by_field_name("name")?,
+                    sol_unwrap(n.child_by_field_name("value")?),
+                ))
+            }
+            "state_variable_declaration" => Some((
+                n.child_by_field_name("name")?,
+                sol_unwrap(n.child_by_field_name("value")?),
+            )),
+            _ => None,
+        }
+    }
+    fn function_scope(&self, n: Node) -> bool {
+        matches!(
+            n.kind(),
+            "function_definition" | "modifier_definition" | "constructor_definition"
+        )
+    }
+    fn string_literal<'s>(&self, n: Node, src: &'s [u8]) -> Option<Cow<'s, str>> {
+        if n.kind() != "string_literal" {
+            return None;
+        }
+        unquote(text(n, src)?, false).map(Cow::Borrowed)
     }
 }

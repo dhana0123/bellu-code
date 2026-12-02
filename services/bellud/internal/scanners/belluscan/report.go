@@ -37,6 +37,11 @@ type Report struct {
 	Packages      []Package           `json:"packages"`
 	Dependencies  []Dependency        `json:"dependencies"`
 
+	// mode and partial say what the run that made the report covered: partial
+	// is true for diff, staged and baseline runs (see ScanOptions.Partial).
+	mode    string
+	partial bool
+
 	// extra carries coordinator warnings (missing key, egress not enforced).
 	extra []string
 	// warningsTaken lets exactly one adapter emit the report-level warnings.
@@ -122,6 +127,13 @@ type Dependency struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 }
+
+// Partial reports whether the run left out findings that exist. Adapters must
+// not let the job close findings the report does not list.
+func (r *Report) Partial() bool { return r.partial }
+
+// Mode is the scan mode of the run: full, incremental, diff or staged.
+func (r *Report) Mode() string { return r.mode }
 
 // Engine returns the status of the named engine.
 func (r *Report) Engine(name string) (EngineStatus, bool) {

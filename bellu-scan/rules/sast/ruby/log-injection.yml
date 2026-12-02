@@ -1,0 +1,34 @@
+id: code.ruby.log-injection
+title: "Log injection from request data"
+languages: [ruby]
+message: "Request data is written to a log without removing line breaks"
+severity: medium
+cwe: [CWE-117]
+owasp: ["A09:2021"]
+tags: [log-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove or encode CR and LF characters in untrusted values before they are logged, or log them as structured fields."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(^|\\.)(logger|log)$/", "method": "/^(info|warn|error|debug|fatal|unknown|add)$/"}}}
+    - {"call": "/(?i)(^|\\.)(logger|log)\\.(info|warn|error|debug|fatal|unknown|add)$/"}
+  sanitizers:
+    - {"method": "/^(gsub|tr|delete|inspect|dump)$/"}
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+examples:
+  positive:
+    - "def f(params)\n  logger.info(\"login failed for \" + params[:user])\nend\n"
+    - "def f(params)\n  Rails.logger.warn(\"search #{params[:q]}\")\nend\n"
+    - "def f(params)\n  u = request.headers[\"X-User\"]\n  logger.error(u)\nend\n"
+  negative:
+    - "def f(params)\n  logger.info(\"login failed\")\nend\n"
+    - "def f(params)\n  logger.info(\"u \" + params[:u].gsub(/[\\r\\n]/, ''))\nend\n"
+    - "def f(params)\n  logger.info(Integer(params[:id]))\nend\n"
+    - "def f(params)\n  other.run(params[:u])\nend\n"

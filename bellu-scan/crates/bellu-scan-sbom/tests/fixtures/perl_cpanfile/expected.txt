@@ -1,0 +1,11 @@
+main cpanfile
+pkg Moose >=2.2015 direct unpinned
+pkg Path::Tiny - direct unpinned
+pkg JSON::PP 4.16 direct -
+pkg Try::Tiny >=0.30,<1.0 direct unpinned
+pkg Any::Mod - direct unpinned
+pkg Mojolicious >=9.0 direct unpinned
+pkg Quoted#Hash >=1.0 direct unpinned
+pkg Test::More >=0.98 direct dev,unpinned
+pkg Perl::Critic - direct dev,unpinned
+pkg Plack >=1.0 direct unpinned

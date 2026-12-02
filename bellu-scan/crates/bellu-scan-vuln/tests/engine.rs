@@ -462,3 +462,128 @@ fn absent_or_false_flags_give_no_finding() {
             .is_empty()
     );
 }
+
+fn os_pkg(ty: &str, name: &str, version: &str, qualifiers: &str, file: &str) -> Package {
+    let mut p = pkg(ty, name, version, file);
+    p.purl = format!("pkg:{ty}/{name}@{version}{qualifiers}");
+    p
+}
+
+/// Advisory data by release, as OSV files it: one record per release.
+fn os_reply(req: &HttpRequest) -> Result<HttpResponse, TransportError> {
+    let body: Value = serde_json::from_slice(&req.body).unwrap();
+    let rec = |eco: &str, name: &str, fixed: &str| {
+        json!({"id": format!("DSA-{eco}"), "affected": [{"package": {"ecosystem": eco, "name": name},
+            "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": fixed}]}]}]})
+    };
+    let results: Vec<Value> = body["queries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|q| {
+            let p = q["purl"].as_str().unwrap();
+            let advs = if p.contains("/openssl@") {
+                vec![
+                    rec("Debian:11", "openssl", "9-1"),
+                    rec("Debian:12", "openssl", "3.0.11-1~deb12u2"),
+                ]
+            } else if p.contains("/busybox@") {
+                vec![rec("Alpine:v3.19", "busybox", "1.36.1-r16")]
+            } else {
+                vec![]
+            };
+            json!({"purl": p, "status": "ok", "advisories": advs, "next_page_token": null})
+        })
+        .collect();
+    ok(&json!({"schema": 1, "generated_at": "2025-01-01T00:00:00Z", "results": results}))
+}
+
+#[test]
+fn os_packages_match_only_advisories_of_their_release() {
+    let fake = Fake::new(os_reply);
+    let ctx = context(
+        vec![
+            // Binary package libssl3 of source openssl; the query uses the source name
+            // and carries no qualifier.
+            os_pkg(
+                "deb",
+                "libssl3",
+                "3.0.11-1~deb12u1",
+                "?arch=amd64&distro=debian-12&upstream=openssl",
+                "var/lib/dpkg/status",
+            ),
+            os_pkg(
+                "deb",
+                "openssl",
+                "3.0.11-1~deb12u2",
+                "?distro=debian-12",
+                "other/status",
+            ),
+            os_pkg(
+                "apk",
+                "busybox",
+                "1.36.1-r15",
+                "?distro=alpine-3.19.1",
+                "lib/apk/db/installed",
+            ),
+            os_pkg(
+                "apk",
+                "busybox",
+                "1.36.1-r15",
+                "?distro=alpine-3.18.4",
+                "old/installed",
+            ),
+            // No distro: not matched, one warning.
+            os_pkg("deb", "openssl", "1.0", "", "norelease/status"),
+            // A distribution without a comparer is unresolved.
+            os_pkg("rpm", "bash", "5.2-1", "?distro=fedora-39", "rpmdb"),
+        ],
+        with_bskg,
+    );
+    let fake2 = fake.clone();
+    let (sink, out) = run(&VulnEngine::with_transport(fake), &ctx);
+    let mut got: Vec<(String, String, String)> = sink
+        .findings
+        .iter()
+        .map(|r| {
+            let f = &r.finding;
+            let Details::Vulnerability(d) = f.details() else {
+                panic!("kind")
+            };
+            (
+                f.file().as_str().to_owned(),
+                d.advisory_id.clone(),
+                d.fixed_version.clone(),
+            )
+        })
+        .collect();
+    got.sort();
+    assert_eq!(
+        got,
+        [
+            (
+                "lib/apk/db/installed".to_owned(),
+                "DSA-Alpine:v3.19".to_owned(),
+                "1.36.1-r16".to_owned()
+            ),
+            (
+                "var/lib/dpkg/status".to_owned(),
+                "DSA-Debian:12".to_owned(),
+                "3.0.11-1~deb12u2".to_owned()
+            ),
+        ]
+    );
+    assert!(
+        sink.warnings
+            .iter()
+            .any(|w| w.code == "vuln_os_release_unknown" && w.message.contains('1')),
+    );
+    assert!(
+        sink.warnings
+            .iter()
+            .any(|w| w.code == "vuln_unsupported_ecosystem" && w.message.contains("fedora"))
+    );
+    assert_eq!(out.unresolved_purls, Some(2));
+    let seen = fake2.seen.lock().unwrap().join(" ");
+    assert!(!seen.contains("distro") && !seen.contains("upstream") && !seen.contains("libssl3"));
+}

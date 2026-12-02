@@ -29,7 +29,6 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/docker"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/host"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/iac"
-	"github.com/bellu/bellucode/services/bellud/internal/collectors/secrets"
 	"github.com/bellu/bellucode/services/bellud/internal/config"
 	"github.com/bellu/bellucode/services/bellud/internal/correlate"
 	"github.com/bellu/bellucode/services/bellud/internal/cveupdate"
@@ -373,7 +372,9 @@ func openGraph(logger *log.Logger, set mcptoken.Set, lensSvc *lens.Service, secu
 		docker.New(docker.WithInterval(30 * time.Second)),
 	}
 	if len(roots) > 0 {
-		cols = append(cols, codesec.New(roots...), iac.New(roots...), secrets.New(roots...))
+		// Secrets are scanned by the bellu-scan secret Kind; the gitleaks-based
+		// secrets collector was retired with secretscan (task 21.34).
+		cols = append(cols, codesec.New(roots...), iac.New(roots...))
 	}
 	// The Syncer is created before the Correlator, so its callback reaches the
 	// Correlator through a pointer set once the Correlator exists.

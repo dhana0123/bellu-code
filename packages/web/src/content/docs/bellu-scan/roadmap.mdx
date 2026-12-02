@@ -14,28 +14,32 @@ Each item is documented in the release that ships it. Items below Milestone 1 ar
 | Vulnerability data | BSKG, OSV fallback, advisory cache, offline mode |
 | Rules | Bellu YAML and Rego rule formats, `rules test`, 768 built-in rules |
 | Baseline, stream and diff | `--baseline`, `--write-baseline`, `--stream`, `--diff <ref>`, `--staged`, `--incremental` |
-| `bellud` | Sandboxed runs, scan on project open, the Scanners page (in progress) |
-| Documentation | This section. Generated CLI and rule catalogue pages are being added |
+| `bellud` | Sandboxed runs, scan on project open, the Scanners page with versions, data source, unresolved package counts and scan root removal, incremental, diff, staged and baseline scans |
+| Documentation | This section, with generated CLI and rule catalogue pages |
 
-## Milestone 2: planned
+## Milestone 2: available now
 
 | Area | Content |
 | ---- | ------- |
-| CLI and output | CBOM output |
-| Secrets | `--verify-secrets` live checks (`--git-history` is available) |
-| SBOM | More ecosystems, GitHub Actions and Terraform providers, AI models, import of an existing SBOM with `--sbom` |
-| Vulnerabilities | EPSS, Composer, Dart and Hex comparers |
-| Licenses | A license engine with allow and deny policy |
-| Code | More languages (PHP, Ruby and C# are available; Kotlin, Rust, C and C++ are planned), cross-file taint, framework models, more bug classes, a generic mode |
-| IaC | Helm, Kustomize and CI pipeline files, compliance mapping with `--compliance` |
-| Crypto and AI | Post-quantum inventory, certificate checks, more AI security rules |
-| `bellud` | Version, data source and unresolved package counts on the Scanners page, removal of scan roots |
-| Docs | Translated pages for each documentation language |
-| Release | Prebuilt binaries and checksums for each platform |
+| CLI and output | `--format cbom`, `--sbom <file>` import of CycloneDX and SPDX documents |
+| SBOM | Dart, Swift, CocoaPods, Elixir, Erlang and more ecosystems, GitHub Actions, Terraform providers and modules, AI model files and Hugging Face references |
+| Vulnerabilities | EPSS, Composer, Dart and Hex comparers, `--vex`, malicious, deprecated and end-of-life packages |
+| Licenses | SPDX normalization and expressions, `licenses.allow` and `licenses.deny`, and classification of `LICENSE` and `COPYING` texts. See [license checks](/docs/bellu-scan/engines/license) |
+| Secrets | Nested decoders, composite rules, `--git-history`, `--verify-secrets`, weak and default credentials |
+| Code | PHP, Ruby, C#, Kotlin, Rust, C and C++, import aliases, framework models, cross-file taint, more bug classes, a `generic` mode, context lines around a finding |
+| IaC | Helm, Kustomize, CloudFormation, Terraform plans, CI pipeline rules, `--compliance` mapping, docker-compose, Ansible, ARM and Bicep, Pulumi, Serverless, OpenAPI, gRPC, Crossplane, Knative |
+| Crypto and AI | Post-quantum inventory, certificate and key checks, prompt-injection sinks, agent and MCP configuration checks, unpinned Hugging Face references |
+| Docs | Translated overview pages with an English fallback notice for every other page. See [Languages](#languages) |
+
+Swift, Scala, Groovy, Bash, Solidity and Apex code scanning and rules for Jinja, ERB and Handlebars templates arrive with Milestone 3. See the [code engine](/docs/bellu-scan/engines/code).
+
+## Languages
+
+The documentation has a bellu-scan page in each documentation language only where a translation exists. A page without a translation shows the English page with a notice that it is not translated yet. The search finds the bellu-scan pages in every language, because the English page is served under each language.
 
 ## Milestone 3 and later: ideas
 
-Reachability analysis, distribution-specific version schemes, fix suggestions, templates for output, autofix, hashes and operating system packages in the inventory, container image scanning, archive scanning, license text classification, and publishing `bellu-scan/` as its own repository.
+Templates for output, autofix, hashes and operating system packages in the inventory, scanning of image archives and root file systems (see [images](/docs/bellu-scan/images)), pulling images from a registry or the local container daemon, and publishing `bellu-scan/` as its own repository.
 
 ## Not planned
 

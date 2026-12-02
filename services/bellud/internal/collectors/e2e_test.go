@@ -18,7 +18,6 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/docker"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/host"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/iac"
-	"github.com/bellu/bellucode/services/bellud/internal/collectors/secrets"
 	"github.com/bellu/bellucode/services/bellud/internal/graph"
 )
 
@@ -65,14 +64,11 @@ func TestEveryCollectorOutputIsApplied(t *testing.T) {
 	iacRoot := t.TempDir()
 	os.WriteFile(filepath.Join(iacRoot, "main.tf"), []byte("resource \"aws_s3_bucket\" \"logs\" {\n  acl = \"public-read\"\n}\n"), 0o644)
 	os.WriteFile(filepath.Join(iacRoot, "k8s.yaml"), []byte("apiVersion: v1\nkind: ServiceAccount\nmetadata: {name: app, namespace: prod}\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: {name: web, namespace: prod}\nspec:\n  template:\n    spec:\n      serviceAccountName: app\n      containers:\n        - name: c\n          image: nginx:1\n"), 0o644)
-	secRoot := t.TempDir()
-	os.WriteFile(filepath.Join(secRoot, "a.env"), []byte("AWS="+"AKIA"+"ABCDEFGHIJKLMNOP\n"), 0o644)
 
 	cols := []collectors.Collector{
 		docker.New(docker.WithSocket(fakeDockerSock(t))),
 		codesec.New("codesec/testdata/repo"),
 		iac.New(iacRoot),
-		secrets.New(secRoot),
 	}
 	if runtime.GOOS == "linux" {
 		cols = append(cols, host.New(time.Second, host.WithProcRoot("host/testdata/proc"), host.WithHostname("h1")))

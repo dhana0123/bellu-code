@@ -73,6 +73,13 @@ pub struct WalkOptions {
     /// other filters still apply, so the result is the full walk restricted
     /// to the selection; staged files are read from the git index.
     pub select: Option<GitSelection>,
+    /// The Target is an unpacked image or a root file system (Requirement 27):
+    /// `.gitignore` and `.ignore` files in it are not read (they come from the
+    /// image, not from the user), only `.git` is a noise directory (so
+    /// `node_modules`, `vendor`, `build` and the like are walked and marked
+    /// vendored or generated), and the walk stays on the file system of the
+    /// Target, so mounts such as `/proc` are not entered.
+    pub root_filesystem: bool,
 }
 
 impl Default for WalkOptions {
@@ -86,6 +93,7 @@ impl Default for WalkOptions {
             ignore_globs: Vec::new(),
             include_globs: Vec::new(),
             select: None,
+            root_filesystem: false,
         }
     }
 }

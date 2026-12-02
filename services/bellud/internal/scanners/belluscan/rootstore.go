@@ -58,9 +58,14 @@ type RunSummary struct {
 	DataSource      string         `json:"data_source,omitempty"`
 	UnresolvedPurls uint64         `json:"unresolved_purls,omitempty"`
 	Engines         []EngineStatus `json:"engines,omitempty"`
-	Severity        map[string]int `json:"severity,omitempty"`
-	Warnings        []string       `json:"warnings,omitempty"`
-	Extra           map[string]any `json:"extra,omitempty"`
+	// Mode is the scan mode (full, incremental, diff, staged). Partial is true
+	// when the counts cover only part of the project (diff, staged, baseline).
+	Mode     string         `json:"mode,omitempty"`
+	Partial  bool           `json:"partial,omitempty"`
+	Baseline bool           `json:"baseline,omitempty"`
+	Severity map[string]int `json:"severity,omitempty"`
+	Warnings []string       `json:"warnings,omitempty"`
+	Extra    map[string]any `json:"extra,omitempty"`
 }
 
 // Summarize builds the RunSummary of a report.
@@ -69,6 +74,7 @@ func Summarize(rep *Report) RunSummary {
 		ToolVersion: rep.Tool.Version, RulePackVersion: rep.Tool.RulePackVersion,
 		Engines: rep.Engines, Severity: map[string]int{},
 	}
+	s.Mode, s.Partial = rep.Mode(), rep.Partial()
 	s.Warnings = rep.warningLines()
 	for _, f := range rep.Findings {
 		s.Severity[f.Severity]++

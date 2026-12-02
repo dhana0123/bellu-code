@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["NIST-800-53:IA-2", "NIST-800-53:IA-5", "NIST-800-53:SC-13", "NIST-800-53:SC-8", "PCI-DSS:4.2", "PCI-DSS:8.3", "SOC2:CC6.1", "SOC2:CC6.7"]
 package bellu.iac.aws.elasticache_no_auth_token
 import rego.v1
 

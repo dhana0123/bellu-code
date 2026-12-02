@@ -32,6 +32,7 @@ bellu-scan-ai = { path = "crates/bellu-scan-ai" }
 # Third-party crates shared by members.
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+minijinja = { version = "2", default-features = false, features = ["builtins", "serde", "multi_template", "debug"] }
 sha2 = "0.10"
 serde_yaml_ng = "0.10"
 serde_path_to_error = "0.1"
@@ -60,6 +61,12 @@ tree-sitter-kotlin-ng = "1.1"
 tree-sitter-rust = "0.24"
 tree-sitter-c = "0.24"
 tree-sitter-cpp = "0.23"
+tree-sitter-swift = "0.7"
+tree-sitter-scala = "0.24"
+tree-sitter-groovy = "0.1"
+tree-sitter-bash = "0.25"
+tree-sitter-solidity = "1.2"
+tree-sitter-sfapex = "3"
 
 regorus = { version = "=0.12.0", default-features = false, features = ["arc", "std", "regex"] }
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }

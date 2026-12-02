@@ -1,0 +1,38 @@
+id: code.kotlin.nosql-injection
+title: "NoSQL injection from request data"
+languages: [kotlin]
+message: "Request data is parsed as a NoSQL query or script"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"call": "BasicDBObject.parse", "arg": 0}
+    - {"call": "Document.parse", "arg": 0}
+    - {"call": "Filters.where", "arg": 0}
+    - {"method": "(eval|mapReduce)", "arg": 0}
+  sanitizers:
+    - {"call": "ObjectId"}
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val q = request.getParameter(\"q\")\n    BasicDBObject.parse(q)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    Document.parse(\"{name: '\" + request.getParameter(\"n\") + \"'}\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val n = request.getParameter(\"n\")\n    Filters.where(\"this.n == '$n'\")\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    BasicDBObject.parse(\"{a: 1}\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val id = request.getParameter(\"id\")\n    val oid = ObjectId(id)\n    Document.parse(\"{_id: '$oid'}\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val n = request.getParameter(\"n\").toInt()\n    Filters.where(\"this.n == $n\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var q = request.getParameter(\"q\")\n    q = \"{}\"\n    BasicDBObject.parse(q)\n  }\n}\n"

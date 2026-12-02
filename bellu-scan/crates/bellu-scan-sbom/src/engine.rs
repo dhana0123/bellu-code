@@ -18,7 +18,7 @@ use crate::model::ParseCtx;
 use crate::parse_file;
 
 /// Part of the file-cache key; change it when parser output changes.
-pub const ENGINE_VERSION: &str = "sbom-3";
+pub const ENGINE_VERSION: &str = "sbom-5";
 
 /// Warning code for a malformed or truncated package file (Req 11.8).
 pub const WARN_PARSE: &str = "sbom_parse_error";

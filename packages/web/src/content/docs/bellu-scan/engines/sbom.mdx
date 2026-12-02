@@ -28,6 +28,23 @@ bellu-scan . --engines sbom --format cyclonedx --output bom.json
 | R | `renv.lock` |
 | Conda | `conda-meta/*.json`, `environment.yml` (a `pip:` section gives PyPI packages) |
 | C and C++ | `conan.lock` (versions 1 and 2), `vcpkg.json` |
+| Lua | `*.rockspec` (`dependencies`, `build_dependencies`, `test_dependencies`; a rockspec under `rocks-*/<name>/<version>/` is the installed rock itself), `luarocks.lock` |
+| Perl | `cpanfile`, `cpanfile.snapshot`, `META.json` and `META.yml` below a `.cpan` directory |
+| OCaml | `*.opam` and `*.opam.locked` (`depends`), `.opam-switch/packages/<name>.<version>/opam` |
+| Julia | `Manifest.toml` (formats 1 and 2), `Project.toml` |
+| Zig | `build.zig.zon` |
+| Nim | `*.nimble` (`requires`), `nimble.lock`, `.nimble` files under `pkgs/` and `pkgs2/` |
+| Clojure | `project.clj`, `deps.edn` |
+| Debian, Ubuntu (dpkg) | `var/lib/dpkg/status`, `var/lib/dpkg/status.d/*` |
+| Alpine (apk) | `lib/apk/db/installed` |
+| RPM (Red Hat, Fedora, SUSE, Amazon Linux) | `rpmdb.sqlite`, Berkeley DB `Packages` and NDB `Packages.db` in `var/lib/rpm`, `usr/lib/sysimage/rpm` or `usr/share/rpm` |
+| Arch (pacman) | `var/lib/pacman/local/<package>/desc` |
+| Gentoo (portage) | `var/db/pkg/<category>/<package>/PF` |
+| Nix | `nix/var/nix/db/db.sqlite` |
+| Homebrew | `Cellar/<name>/<version>/INSTALL_RECEIPT.json` |
+| snap | `meta/snap.yaml` |
+| flatpak | `flatpak/app/<id>/.../export/share/metainfo/*.metainfo.xml` |
+| winget | `installed.db` of the App Installer |
 | GitHub Actions | `uses:` in `.github/workflows/*.yml` and in `action.yml` files |
 | Terraform | `.terraform.lock.hcl`, `required_providers` and `module` blocks in `*.tf` |
 | AI models | `.gguf`, `.safetensors`, `.onnx` files, and Hugging Face references in `.py`, `.yaml`, `.yml` and `.toml` files |
@@ -50,7 +67,26 @@ Files under `node_modules` are ignored. Go and Rust executables are read for the
 | AI model files | `pkg:generic/<name>@<version>`, tag `ml-model`. The name and version come from the file header (`general.name` and `general.version` in GGUF, `__metadata__` in safetensors, `model_version` in ONNX) and fall back to the file name and no version |
 | Hugging Face | `pkg:huggingface/<org>/<model>`. A version is set only when the reference names a full 40-character commit, so a branch or tag leaves the package `unpinned`. A path that exists in the project is a local directory, not a model |
 
+| Lua | `pkg:luarocks/<name>@<version>` |
+| Perl | `pkg:cpan/<name>@<version>`. A `cpanfile` names modules (`Foo::Bar`), a snapshot or META file names distributions (`Foo-Bar`). A `cpanfile` version is a minimum, so `1.2` is kept as `>=1.2` and tagged `unpinned`; only `== 1.2` is pinned. With a `cpanfile` next to a snapshot, the distributions that provide its modules are `direct` |
+| OCaml | `pkg:opam/<name>@<version>`. `{= "1.0"}` is pinned; other filters are kept as written (`>=2.8,<4.0`) and tagged `unpinned`. `with-test`, `with-doc` and `dev` dependencies are tagged `dev`. The `ocaml` compiler is listed only when pinned |
+| Julia | `pkg:julia/<name>@<version>?uuid=<uuid>`. Standard libraries (no `version`) are skipped. A `Manifest.toml` next to a `Project.toml` marks the names in `[deps]` as `direct`. `[compat]` ranges are kept as written; `=1.2.3` is pinned. Packages listed only in `[extras]` are tagged `dev` |
+| Zig | `pkg:zig/<name>@<version>`. Name and version come from the dependency `.hash` (Zig 0.12 and later); an older hash falls back to the `#<commit>` or the tag in the URL, and without either the package is `unpinned` with no version. `.path` dependencies are skipped |
+| Nim | `pkg:nim/<name>@<version>`. `== 1.2` is pinned, `>= 1.2` and `name#head` are `unpinned`. The `nim` compiler is listed only when pinned |
+| Clojure | `pkg:maven/<group>/<artifact>@<version>`. `~name` versions from `(def name "...")` and `:managed-dependencies` are resolved; a dependency with no version is skipped with a warning. Dependencies of the `dev`, `test` and `provided` profiles and of `deps.edn` aliases are listed (tagged `dev` except `provided`); Git and local `deps.edn` entries are skipped |
+| dpkg, apk, rpm, pacman, portage | `pkg:deb/<name>@<version>`, `pkg:apk/...`, `pkg:rpm/...`, `pkg:alpm/...`, `pkg:portage/<category>/<name>@<version>`. Qualifiers: `arch`, `distro` (`<ID>-<VERSION_ID>` from the `etc/os-release` file of the same root, or `usr/lib/os-release`; just `<ID>` for a rolling release) and `upstream`, the source package (dpkg `Source`, rpm source package as `name (version-release)`, apk origin, pacman `pkgbase`). The vuln engine uses `distro` and `upstream` to pick the advisories. A non-zero rpm or Debian epoch is part of the version (`1:2.3-4`) |
+| Nix, Homebrew, snap, flatpak, winget | `pkg:nix/<name>@<version>?hash=...&output=...`, `pkg:brew/<name>@<version>`, `pkg:snap/<name>@<version>?arch=...`, `pkg:flatpak/<id>@<version>?arch=...&branch=...&commit=...`, `pkg:winget/<id>@<version>` |
 The package URL type `generic` is used for Terraform and model files because the Package URL specification has no accepted type for them. Model headers are read with fixed limits, so a damaged or hostile header cannot make bellu-scan allocate or loop without bound. A model file larger than the file size limit is listed in `skipped` with the reason `too_large`, like any other file.
+
+### OS package databases
+
+bellu-scan reads the package databases of a root file system (an unpacked image, a `--rootfs`, or any directory that holds `var/lib/dpkg`, `lib/apk` and so on). The `os-release` file is read from the same root as the database, never from the machine that runs the scan. A symlink that points outside the scanned directory is not followed. If no `os-release` can be read, the packages get no `distro` qualifier, one warning says so, and the vuln engine reports that it could not check them. Nothing in the scanned tree is run.
+
+- rpm: `rpmdb.sqlite`, the Berkeley DB `Packages` file and the NDB `Packages.db` file are read with built-in readers. The imported signing keys (`gpg-pubkey`) are not listed. A SQLite database in WAL mode with a non-empty `-wal` file next to it gives a warning, because rows not yet written to the main file are not read. Berkeley DB btree files and encrypted files give a `sbom_parse_error` warning and no packages.
+- A stanza or entry without a name or a version is skipped and counted in one warning. A removed dpkg package (`config-files`) is not listed.
+- Dependencies between packages of the same database become dependency edges (dpkg `Depends`, apk `D:`, rpm requires and provides).
+- Databases are large. The default file size limit is 2 MiB, which is below the size of many `rpmdb.sqlite` and `Packages` files; raise `limits.file_size` for them, otherwise the Walker skips the file.
+- Not read: Nix store directories without a database, Homebrew casks, snap squashfs images, dpkg `info/*.list` and copyright files (dpkg packages have no licenses).
 
 ## What it reports
 
@@ -88,4 +124,9 @@ A file that does not exist, is not a regular file, cannot be read, is not valid 
 
 ## Rule catalogue
 
-The engine has one rule, `sbom.package`. Parsers are not rules, so `--rules` and `--exclude-rules` affect only that ID.
+The engine has one rule, `sbom.package`. Parsers are not rules, so `--rules` and `--exclude-rules` affect only that ID. The two checks `license.denied` and `license.not-allowed` run after this engine; see [license checks](/docs/bellu-scan/engines/license).
+## File inventory with `--hash-files`
+```bash
+bellu-scan . --engines sbom --format cyclonedx --hash-files --output bom.json
+```
+`--hash-files` adds the SHA-256 digest of every package file that the SBOM names (each lockfile or manifest once) to the document. In CycloneDX JSON each file is a component of type `file` with a `SHA-256` hash. In SPDX JSON each file is a `files` entry with `SHA1` and `SHA256` checksums (SPDX 2.3 requires SHA-1), linked from the document by a `CONTAINS` relationship. The flag works with `--format cyclonedx` and `--format spdx-json` only; any other format, `--template`, `--stream` or `--sbom` without a target directory exits with code `2`. A file that cannot be read (missing, larger than the file size limit, outside the target) is named on standard error and left out.

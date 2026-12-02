@@ -9,11 +9,11 @@ use std::sync::LazyLock;
 use bellu_scan_finding::{
     AdvisorySource, AiInventoryDetails, CodeDetails, DataClassificationDetails, Dependency,
     Details, Engine, EngineStatus, Finding, FingerprintSource, Kind, LineRange, MAX_EVIDENCE_CHARS,
-    MisconfigurationDetails, NewFinding, Package, REDACTION_MASK, RelPath, Relationship, Report,
-    SbomDetails, SecretDetails, Severity, SkipReason, Skipped, SuppressedFinding, Suppression,
-    SuppressionSource, TRUNCATION_MARKER, Tool, TraceStep, TraceStepKind, Verification,
-    VulnerabilityDetails, Warning, is_stable_id, output_schema, redact, redact_in, sort_findings,
-    truncate_evidence,
+    MisconfigurationDetails, NewFinding, Package, REDACTION_MASK, Reachable, RelPath, Relationship,
+    Report, SbomDetails, SecretDetails, Severity, SkipReason, Skipped, SuppressedFinding,
+    Suppression, SuppressionSource, TRUNCATION_MARKER, Tool, TraceStep, TraceStepKind,
+    Verification, VulnerabilityDetails, Warning, is_stable_id, output_schema, redact, redact_in,
+    sort_findings, truncate_evidence,
 };
 use proptest::collection::vec;
 use proptest::option;
@@ -155,12 +155,17 @@ fn details() -> impl Strategy<Value = Details> {
                 option::of(0.0f64..=1.0),
                 select(vec![AdvisorySource::Bskg, AdvisorySource::Osv]),
                 option::of(any::<bool>()),
+                option::of(select(vec![
+                    Reachable::Yes,
+                    Reachable::No,
+                    Reachable::Unknown
+                ])),
             ),
         )
             .prop_map(
                 |(
                     (advisory_id, aliases, purl, installed_version, fixed_version),
-                    (cvss, cvss_vector, kev, epss, source, ignore_expired),
+                    (cvss, cvss_vector, kev, epss, source, ignore_expired, reachable),
                 )| {
                     Details::Vulnerability(VulnerabilityDetails {
                         advisory_id,
@@ -174,6 +179,7 @@ fn details() -> impl Strategy<Value = Details> {
                         epss,
                         source,
                         ignore_expired,
+                        reachable,
                     })
                 }
             ),
@@ -203,7 +209,8 @@ fn details() -> impl Strategy<Value = Details> {
                 language,
                 cwe,
                 trace,
-                context
+                context,
+                fix: None,
             })
         ),
     ]

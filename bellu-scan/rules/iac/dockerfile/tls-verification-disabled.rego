@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [dockerfile]
+#   compliance: ["NIST-800-53:CM-6", "NIST-800-53:CM-7", "NIST-800-53:SC-13", "NIST-800-53:SC-8", "PCI-DSS:2.2", "PCI-DSS:4.2", "SOC2:CC6.7", "SOC2:CC7.1"]
 package bellu.iac.docker.tls_verification_disabled
 import rego.v1
 

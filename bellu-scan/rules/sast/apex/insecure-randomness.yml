@@ -1,0 +1,25 @@
+id: code.apex.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [apex]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "/(^|\\.)Math\\.random$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "public class C {\n  public void f(String host) {\n    String token = String.valueOf(Math.random());\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    Decimal otp = Math.random() * 1000000;\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String sessionId = '' + Math.random();\n  }\n}\n"
+  negative:
+    - "public class C {\n  public void f(String host) {\n    String token = EncodingUtil.base64Encode(Crypto.generateAesKey(128));\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    Integer n = Math.round(Math.random() * 6);\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    Integer otp = Crypto.getRandomInteger();\n  }\n}\n"

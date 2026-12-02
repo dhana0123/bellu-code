@@ -3,6 +3,8 @@ package belluscan
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -71,6 +73,12 @@ type Options struct {
 	DisableOSVFallback bool
 	// Offline passes --offline and starts no proxy.
 	Offline bool
+	// GitHistory passes --git-history on full and incremental runs of a root
+	// that is a git work tree (has .git) when git is on PATH, so the secrets
+	// engine also scans committed history (task 21.34, replaces the
+	// secretscan history scan). Other roots get a normal scan, since
+	// bellu-scan exits 2 for --git-history without git.
+	GitHistory bool
 	// Timeout and OutputCap default to 10 minutes and 64 MiB.
 	Timeout   time.Duration
 	OutputCap int64
@@ -84,6 +92,37 @@ type Options struct {
 	Logger     *slog.Logger
 
 	now func() time.Time
+}
+
+// Scan modes (Req 6.7, 6.11 to 6.16, 7 incremental scans).
+const (
+	ModeFull        = "full"
+	ModeIncremental = "incremental"
+	ModeDiff        = "diff"
+	ModeStaged      = "staged"
+)
+
+// ScanOptions choose what one bellu-scan run covers. The zero value is a full
+// scan.
+type ScanOptions struct {
+	// Force starts a new run even when a fresh report of the root is shared.
+	Force bool
+	// Mode is full (default), incremental, diff or staged. Incremental reuses
+	// the file cache of the root and reports the same findings as full. Diff
+	// and staged cover only the selected files.
+	Mode string
+	// Ref is the git ref of Mode diff.
+	Ref string
+	// Baseline is an absolute path of a Baseline_File; findings listed in it
+	// are omitted from the report.
+	Baseline string
+}
+
+// Partial reports whether the report of a run with these options leaves out
+// findings of files or findings that exist (diff, staged, baseline). Callers
+// must not close findings the report does not list.
+func (o ScanOptions) Partial() bool {
+	return o.Mode == ModeDiff || o.Mode == ModeStaged || o.Baseline != ""
 }
 
 // Coordinator runs bellu-scan once per project root at a time.
@@ -114,6 +153,7 @@ type flight struct {
 	rep     *Report
 	err     error
 	endedAt time.Time
+	opts    ScanOptions
 }
 
 // New returns a Coordinator.
@@ -202,6 +242,15 @@ func (c *Coordinator) Version() (tool, rulePack string, ok bool) {
 // A caller whose ctx ends stops waiting; the run is cancelled when no caller
 // is left.
 func (c *Coordinator) Scan(ctx context.Context, root string, force bool) (*Report, error) {
+	return c.ScanWith(ctx, root, ScanOptions{Force: force})
+}
+
+// ScanWith is Scan with options. A caller joins a run of the root that is in
+// progress or fresh whatever its options; the report says what that run
+// covered (Report.Partial), so a joined report is never read as wider than it
+// is. Force starts a new run.
+func (c *Coordinator) ScanWith(ctx context.Context, root string, opts ScanOptions) (*Report, error) {
+	force := opts.Force
 	key, err := cleanRoot(root)
 	if err != nil {
 		return nil, err
@@ -220,7 +269,7 @@ func (c *Coordinator) Scan(ctx context.Context, root string, force bool) (*Repor
 	}
 	if f == nil {
 		fctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-		f = &flight{done: make(chan struct{}), cancel: cancel}
+		f = &flight{done: make(chan struct{}), cancel: cancel, opts: opts}
 		c.flights[key] = f
 		go c.lead(fctx, key, f)
 	}
@@ -249,7 +298,7 @@ func (c *Coordinator) release(f *flight, abandon bool) {
 
 func (c *Coordinator) lead(ctx context.Context, key string, f *flight) {
 	defer f.cancel()
-	rep, err := c.run(ctx, key)
+	rep, err := c.run(ctx, key, f.opts)
 	c.mu.Lock()
 	f.rep, f.err, f.endedAt = rep, err, c.o.now()
 	close(f.done)
@@ -306,8 +355,18 @@ func (c *Coordinator) ensureProxy() (string, error) {
 	return p.Path, nil
 }
 
+// gitWorkTree reports whether root holds a .git directory or file (a
+// worktree or submodule) and git is on PATH.
+func gitWorkTree(root string) bool {
+	if _, err := os.Stat(filepath.Join(root, ".git")); err != nil {
+		return false
+	}
+	_, err := exec.LookPath("git")
+	return err == nil
+}
+
 // run executes bellu-scan for key and parses the report.
-func (c *Coordinator) run(ctx context.Context, root string) (*Report, error) {
+func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*Report, error) {
 	bin, err := c.o.Binary()
 	if err != nil {
 		return nil, &RunError{Reason: ReasonUnavailable, Msg: err.Error(), Err: ErrUnavailable}
@@ -319,9 +378,10 @@ func (c *Coordinator) run(ctx context.Context, root string) (*Report, error) {
 	if len(engines) == 0 {
 		return nil, &RunError{Reason: ReasonScannerError, Msg: "no scanner kind is enabled"}
 	}
-	useVuln := false
+	useVuln, useSecrets := false, false
 	for _, e := range engines {
 		useVuln = useVuln || e == EngineVuln
+		useSecrets = useSecrets || e == EngineSecrets
 	}
 	if err := os.MkdirAll(c.o.RunDir, 0o700); err != nil {
 		return nil, &RunError{Reason: ReasonScannerError, Msg: "run dir: " + err.Error()}
@@ -340,6 +400,21 @@ func (c *Coordinator) run(ctx context.Context, root string) (*Report, error) {
 		Binary: bin, Target: root, Engines: engines, HomeDir: home,
 		BSKGURL: c.o.BSKGURL, BSKGKey: key, Offline: c.o.Offline, NoOSVFall: c.o.DisableOSVFallback,
 	}
+	if opts.Mode != "" && opts.Mode != ModeFull && opts.Mode != ModeIncremental && opts.Mode != ModeDiff && opts.Mode != ModeStaged {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: "unknown scan mode"}
+	}
+	cacheHome, err := c.cacheHome(root)
+	if err != nil {
+		return nil, &RunError{Reason: ReasonScannerError, Msg: "cache dir: " + err.Error()}
+	}
+	p.CacheHome = cacheHome
+	p.Incremental = opts.Mode == ModeIncremental
+	p.Staged = opts.Mode == ModeStaged
+	if opts.Mode == ModeDiff {
+		p.Diff = opts.Ref
+	}
+	p.Baseline = opts.Baseline
+	p.GitHistory = c.o.GitHistory && useSecrets && (opts.Mode == "" || opts.Mode == ModeFull || opts.Mode == ModeIncremental) && gitWorkTree(root)
 	var warns []string
 	if useVuln && !c.o.Offline {
 		sock, err := c.ensureProxy()
@@ -437,7 +512,33 @@ func (c *Coordinator) run(ctx context.Context, root string) (*Report, error) {
 	for _, w := range warns {
 		rep.Warn(w)
 	}
+	rep.mode, rep.partial = opts.Mode, opts.Partial()
+	if rep.mode == "" {
+		rep.mode = ModeFull
+	}
 	return rep, nil
+}
+
+// cacheHome is the persistent HOME of bellu-scan runs for root, holding its
+// file cache. It is created on first use.
+func (c *Coordinator) cacheHome(root string) (string, error) {
+	d := c.cacheDir(root)
+	return d, os.MkdirAll(d, 0o700)
+}
+
+func (c *Coordinator) cacheDir(root string) string {
+	sum := sha256.Sum256([]byte(root))
+	return filepath.Join(c.o.RunDir, "cache", hex.EncodeToString(sum[:8]))
+}
+
+// Forget deletes the file cache of root, for example after the root was
+// removed. Stored findings are not touched (Req 34.8).
+func (c *Coordinator) Forget(root string) error {
+	key, err := cleanRoot(root)
+	if err != nil {
+		return err
+	}
+	return os.RemoveAll(c.cacheDir(key))
 }
 
 // excerpt scrubs the key and secrets and shortens the root path.

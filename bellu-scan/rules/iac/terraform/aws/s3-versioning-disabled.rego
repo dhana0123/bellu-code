@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["NIST-800-53:CM-6", "NIST-800-53:CM-7", "NIST-800-53:CP-10", "NIST-800-53:CP-9", "PCI-DSS:2.2", "SOC2:A1.2", "SOC2:CC7.1"]
 package bellu.iac.aws.s3_versioning_disabled
 import rego.v1
 

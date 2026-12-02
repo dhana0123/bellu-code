@@ -34,6 +34,7 @@ fn vuln(purl: &str, id: &str, aliases: &[&str]) -> Finding {
             epss: None,
             source: AdvisorySource::Bskg,
             ignore_expired: None,
+            reachable: None,
         }),
     })
     .unwrap()

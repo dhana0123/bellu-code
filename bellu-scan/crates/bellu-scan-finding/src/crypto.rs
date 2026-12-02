@@ -14,6 +14,9 @@ use crate::location::RelPath;
 pub const ALGORITHM_TAG_PREFIX: &str = "algorithm:";
 /// Tag prefix carrying the key size in bits, such as `key-bits:3072`.
 pub const KEY_BITS_TAG_PREFIX: &str = "key-bits:";
+/// Tag prefix carrying a parameter set that is not a bit size, such as
+/// `parameter-set:1024` for ML-KEM or `parameter-set:SHA2-128s` for SLH-DSA.
+pub const PARAMETER_SET_TAG_PREFIX: &str = "parameter-set:";
 
 /// What a certificate or key file held.
 #[derive(
@@ -62,6 +65,10 @@ pub struct CryptoAsset {
     /// Elliptic curve name, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub curve: Option<String>,
+    /// Parameter set of a post-quantum key, such as `1024` (ML-KEM-1024),
+    /// `87` (ML-DSA-87) or `SHA2-128s` (SLH-DSA).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parameter_set: Option<String>,
     /// Certificate signature algorithm, such as `sha256WithRSAEncryption`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature_algorithm: Option<String>,
@@ -92,11 +99,12 @@ impl CryptoAsset {
             .map(|o| format!("{}:{}", o.file.as_str(), o.line))
             .unwrap_or_default();
         format!(
-            "{:?}|{}|{}|{}|{}|{}|{}|{}|{}",
+            "{:?}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             self.kind,
             self.algorithm,
             self.key_bits.map(|b| b.to_string()).unwrap_or_default(),
             self.curve.as_deref().unwrap_or(""),
+            self.parameter_set.as_deref().unwrap_or(""),
             self.signature_oid.as_deref().unwrap_or(""),
             self.not_after.as_deref().unwrap_or(""),
             self.key_digest.as_deref().unwrap_or(""),
@@ -144,6 +152,9 @@ pub struct AlgorithmInfo {
     pub name: &'static str,
     /// Broken by a quantum computer (Shor's algorithm).
     pub quantum_vulnerable: bool,
+    /// A post-quantum algorithm standardized by NIST (FIPS 203, 204, 205,
+    /// SP 800-208).
+    pub post_quantum: bool,
     /// CycloneDX 1.6 `algorithmProperties.primitive` value.
     pub primitive: &'static str,
     /// Dotted OID of the algorithm, when it has one.
@@ -201,6 +212,7 @@ const fn qv(
     AlgorithmInfo {
         name,
         quantum_vulnerable: true,
+        post_quantum: false,
         primitive,
         oid,
         functions,
@@ -216,9 +228,26 @@ const fn classical(
     AlgorithmInfo {
         name,
         quantum_vulnerable: false,
+        post_quantum: false,
         primitive,
         oid: None,
         functions: &[],
+        standard,
+    }
+}
+const fn pq(
+    name: &'static str,
+    primitive: &'static str,
+    functions: &'static [&'static str],
+    standard: &'static str,
+) -> AlgorithmInfo {
+    AlgorithmInfo {
+        name,
+        quantum_vulnerable: false,
+        post_quantum: true,
+        primitive,
+        oid: None,
+        functions,
         standard,
     }
 }
@@ -285,6 +314,38 @@ pub const CRYPTO_ALGORITHMS: &[AlgorithmInfo] = &[
         &["keyderive"],
         STD_XDH,
     ),
+    // Post-quantum algorithms. The OID depends on the parameter set, so a row
+    // has none; a certificate or key carries its own.
+    pq(
+        "ML-KEM",
+        "kem",
+        &["keygen", "encapsulate", "decapsulate"],
+        "FIPS 203 (ML-KEM-512, -768, -1024)",
+    ),
+    pq(
+        "ML-DSA",
+        "signature",
+        &["keygen", "sign", "verify"],
+        "FIPS 204 (ML-DSA-44, -65, -87)",
+    ),
+    pq(
+        "SLH-DSA",
+        "signature",
+        &["keygen", "sign", "verify"],
+        "FIPS 205 (SLH-DSA, SHA2 and SHAKE parameter sets)",
+    ),
+    pq(
+        "LMS",
+        "signature",
+        &["sign", "verify"],
+        "NIST SP 800-208, RFC 8554 (stateful hash-based signatures)",
+    ),
+    pq(
+        "XMSS",
+        "signature",
+        &["sign", "verify"],
+        "NIST SP 800-208, RFC 8391 (stateful hash-based signatures)",
+    ),
     classical("MD5", "hash", "RFC 1321; broken, RFC 6151"),
     classical(
         "SHA-1",
@@ -302,4 +363,98 @@ pub const CRYPTO_ALGORITHMS: &[AlgorithmInfo] = &[
 /// The table row of a canonical algorithm name.
 pub fn algorithm_info(name: &str) -> Option<&'static AlgorithmInfo> {
     CRYPTO_ALGORITHMS.iter().find(|a| a.name == name)
+}
+
+/// Where an algorithm stands against the NSA Commercial National Security
+/// Algorithm Suite 2.0 (CNSA 2.0), "Commercial National Security Algorithm
+/// Suite 2.0 Cybersecurity Advisory" (NSA, Sept. 2022, updated with the FAQ
+/// of 2024 and 2025). The suite lists ML-KEM-1024 for key establishment,
+/// ML-DSA-87 for signatures and LMS or XMSS (NIST SP 800-208) for software and
+/// firmware signing. Traditional public-key algorithms are not in it. The
+/// transition runs from 2025 to 2033 by use case: software and firmware
+/// signing prefers CNSA 2.0 from 2025 and uses it exclusively by 2030, web
+/// browsers, servers and cloud services and operating systems by 2033.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cnsa2Status {
+    /// Named by CNSA 2.0 (ML-KEM-1024, ML-DSA-87, LMS, XMSS).
+    Approved,
+    /// A quantum-vulnerable public-key algorithm: not in the suite, to be
+    /// replaced.
+    Replace,
+    /// A post-quantum algorithm or parameter set that CNSA 2.0 does not name
+    /// (ML-KEM-512 and -768, ML-DSA-44 and -65, SLH-DSA).
+    NotApproved,
+}
+impl Cnsa2Status {
+    /// Value of the `bellu-scan:cnsa-2.0` CBOM property.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Cnsa2Status::Approved => "approved",
+            Cnsa2Status::Replace => "replace",
+            Cnsa2Status::NotApproved => "not-approved",
+        }
+    }
+}
+/// CNSA 2.0 status of an algorithm, with its parameter set when it has one
+/// (`1024` for ML-KEM, `87` for ML-DSA). `None` when the algorithm is outside
+/// the public-key question (hashes, symmetric ciphers) or the parameter set
+/// is needed and unknown: nothing is claimed then.
+pub fn cnsa2_status(name: &str, parameter_set: Option<&str>) -> Option<Cnsa2Status> {
+    let info = algorithm_info(name)?;
+    if info.quantum_vulnerable {
+        return Some(Cnsa2Status::Replace);
+    }
+    let named = |wanted: &str| {
+        parameter_set.map(|p| {
+            if p == wanted {
+                Cnsa2Status::Approved
+            } else {
+                Cnsa2Status::NotApproved
+            }
+        })
+    };
+    match name {
+        "ML-KEM" => named("1024"),
+        "ML-DSA" => named("87"),
+        "LMS" | "XMSS" => Some(Cnsa2Status::Approved),
+        "SLH-DSA" => Some(Cnsa2Status::NotApproved),
+        _ => None,
+    }
+}
+/// NIST security category (1 to 5) of a post-quantum parameter set, or 0 for a
+/// quantum-vulnerable algorithm, which is CycloneDX `nistQuantumSecurityLevel`.
+/// Sources: FIPS 203 Table 2, FIPS 204 Table 1, FIPS 205 Table 2.
+pub fn nist_quantum_level(name: &str, parameter_set: Option<&str>) -> Option<u8> {
+    let info = algorithm_info(name)?;
+    if info.quantum_vulnerable {
+        return Some(0);
+    }
+    let p = parameter_set?;
+    match (name, p) {
+        ("ML-KEM", "512") => Some(1),
+        ("ML-KEM", "768") => Some(3),
+        ("ML-KEM", "1024") => Some(5),
+        ("ML-DSA", "44") => Some(2),
+        ("ML-DSA", "65") => Some(3),
+        ("ML-DSA", "87") => Some(5),
+        ("SLH-DSA", p) if p.contains("128") => Some(1),
+        ("SLH-DSA", p) if p.contains("192") => Some(3),
+        ("SLH-DSA", p) if p.contains("256") => Some(5),
+        _ => None,
+    }
+}
+/// The CNSA 2.0 replacement a quantum-vulnerable algorithm points to, from its
+/// CycloneDX primitive: key establishment moves to ML-KEM-1024, signatures to
+/// ML-DSA-87 (LMS or XMSS for software and firmware signing).
+pub fn cnsa2_guidance(name: &str) -> Option<&'static str> {
+    let info = algorithm_info(name).filter(|i| i.quantum_vulnerable)?;
+    Some(match info.primitive {
+        "signature" => {
+            "CNSA 2.0 replaces it with ML-DSA-87 (LMS or XMSS for software and firmware signing)"
+        }
+        "key-agree" | "kem" => "CNSA 2.0 replaces it with ML-KEM-1024",
+        _ => {
+            "CNSA 2.0 replaces it with ML-KEM-1024 for key establishment and ML-DSA-87 for signatures"
+        }
+    })
 }

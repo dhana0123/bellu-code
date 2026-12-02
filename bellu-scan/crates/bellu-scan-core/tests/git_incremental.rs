@@ -96,6 +96,7 @@ impl Engine for Stub {
                 cwe: "CWE-1".into(),
                 trace: vec![],
                 context: None,
+                fix: None,
             });
             let f = Finding::new(NewFinding {
                 rule_id: "stub.rule".into(),

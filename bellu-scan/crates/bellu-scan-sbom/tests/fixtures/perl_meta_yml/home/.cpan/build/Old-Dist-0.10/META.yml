@@ -1,0 +1,5 @@
+---
+name: Old-Dist
+version: 0.10
+requires:
+  perl: 5.006

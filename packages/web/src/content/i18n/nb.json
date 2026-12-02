@@ -72,5 +72,6 @@
   "share.match_other": "treff",
   "share.result_one": "resultat",
   "share.result_other": "resultater",
-  "share.debug_key": "Nøkkel"
+  "share.debug_key": "Nøkkel",
+  "i18n.untranslatedContent": "Denne siden er ikke oversatt ennå. Den engelske versjonen vises."
 }

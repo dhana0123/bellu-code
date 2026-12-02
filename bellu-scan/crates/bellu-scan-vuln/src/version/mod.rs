@@ -4,19 +4,25 @@
 //! totally ordered. There is no constraint-expression parser and no fuzzy fallback:
 //! OSV and BSKG give range events, so only a total order is needed (Study_Note vuln.md).
 
+mod apk;
 mod composer;
+mod deb;
 mod maven;
 mod num;
 mod pep440;
+mod rpm;
 mod rubygems;
 mod semver;
 
 use std::cmp::Ordering;
 use std::fmt;
 
+use apk::Apk;
 use composer::Composer;
+use deb::Deb;
 use maven::Maven;
 use pep440::Pep440;
+use rpm::Rpm;
 use rubygems::Gem;
 use semver::{Options, Semver};
 
@@ -55,6 +61,12 @@ pub enum Scheme {
     NuGet,
     /// Composer: four-part normalization and PHP `version_compare` order.
     Packagist,
+    /// Debian and Ubuntu (dpkg order, epoch, upstream and revision).
+    Deb,
+    /// RPM family: Red Hat, AlmaLinux, Rocky Linux (`rpmvercmp`, epoch, release).
+    Rpm,
+    /// Alpine and the other apk distributions (Wolfi, Chainguard).
+    Apk,
 }
 
 /// Why a version string could not be parsed.
@@ -91,6 +103,9 @@ enum Inner {
     Maven(Maven),
     Gem(Gem),
     Composer(Composer),
+    Deb(Deb),
+    Rpm(Rpm),
+    Apk(Apk),
 }
 
 impl Scheme {
@@ -107,6 +122,9 @@ impl Scheme {
             "rubygems" => Scheme::RubyGems,
             "nuget" => Scheme::NuGet,
             "packagist" => Scheme::Packagist,
+            "debian" | "ubuntu" => Scheme::Deb,
+            "red hat" | "almalinux" | "rocky linux" => Scheme::Rpm,
+            "alpine" | "wolfi" | "chainguard" | "minimos" => Scheme::Apk,
             _ => return None,
         })
     }
@@ -134,8 +152,17 @@ impl Scheme {
             Scheme::Pep440 => Inner::Pep440(Pep440::parse(input).map_err(fail)?),
             Scheme::Maven => Inner::Maven(Maven::parse(input).map_err(fail)?),
             Scheme::RubyGems => Inner::Gem(Gem::parse(input).map_err(fail)?),
+            Scheme::Deb => Inner::Deb(Deb::parse(input).map_err(fail)?),
+            Scheme::Rpm => Inner::Rpm(Rpm::parse(input).map_err(fail)?),
+            Scheme::Apk => Inner::Apk(Apk::parse(input).map_err(fail)?),
         };
         Ok(Version(inner))
+    }
+
+    /// Whether this is an operating-system package scheme. Advisories for these are
+    /// selected by OS release as well as by package name (see [`crate::os`]).
+    pub fn is_os(self) -> bool {
+        matches!(self, Scheme::Deb | Scheme::Rpm | Scheme::Apk)
     }
 
     /// The scheme used for a `SEMVER` range: the package's own scheme when it is
@@ -168,6 +195,9 @@ impl Ord for Version {
             (Inner::Maven(a), Inner::Maven(b)) => a.cmp(b),
             (Inner::Gem(a), Inner::Gem(b)) => a.cmp(b),
             (Inner::Composer(a), Inner::Composer(b)) => a.cmp(b),
+            (Inner::Deb(a), Inner::Deb(b)) => a.cmp(b),
+            (Inner::Rpm(a), Inner::Rpm(b)) => a.cmp(b),
+            (Inner::Apk(a), Inner::Apk(b)) => a.cmp(b),
             // Different schemes are never compared by the matcher; keep the order total.
             (a, b) => rank(a).cmp(&rank(b)),
         }
@@ -187,6 +217,9 @@ fn rank(i: &Inner) -> u8 {
         Inner::Maven(_) => 2,
         Inner::Gem(_) => 3,
         Inner::Composer(_) => 4,
+        Inner::Deb(_) => 5,
+        Inner::Rpm(_) => 6,
+        Inner::Apk(_) => 7,
     }
 }
 

@@ -31,9 +31,15 @@ bellu-scan --version
 
 | Flag | Value | Default | Description |
 | ---- | ----- | ------- | ----------- |
-| `[TARGET]` | target | unset | Directory to scan |
+| `[TARGET]` | target | unset | Directory to scan, or a container image archive (`docker save` or OCI layout tarball, optionally gzip-compressed). An image is unpacked into a private scratch directory that is removed afterwards; nothing in it is executed |
+| `--image` | `REF` | unset | Scan this container image instead of a path. It is pulled from a registry (default) or exported from the local container daemon (--image-source daemon), unpacked like an image archive and removed afterwards. A registry pull sends no credentials unless they are in `BELLU_SCAN_REGISTRY_USER` and `BELLU_SCAN_REGISTRY_PASSWORD` or in the Docker config. With --offline a registry pull fails with exit code 3 |
+| `--image-source` | `SOURCE` | unset | Where --image comes from: `registry` (default) or `daemon` (the Docker socket; no container is started) |
+| `--platform` | `PLATFORM` | unset | With --image from a registry: the platform to scan when the image has several (os/arch or os/arch/variant). Default: linux and the architecture of this machine |
+| `--insecure-registry` | `HOSTS` | unset | With --image: allow plain HTTP to these registries (host or host:port, separated by commas). Credentials are never sent over plain HTTP |
+| `--rootfs` |  | off | Scan the target directory as a root file system (an unpacked image or a host): it does not follow mounts or symbolic links that leave it, reads no ignore, config or rule file from it and does not apply suppression comments found in it. The distribution comes from its own `/etc/os-release` |
 | `--engines` | `LIST` | unset | Engines to run, separated by commas: secrets, sbom, vuln, iac, code, crypto, ai |
 | `--format` | `FORMAT` | `table` | Output format: json, sarif, table, cyclonedx, cyclonedx-xml, spdx-json, spdx-tv, cbom |
+| `--template` | `FILE` | unset | Render the findings through this Jinja template file instead of --format. The template sees `report`, `findings` and `tool_version` |
 | `-o`, `--output` | `FILE` | unset | Write the result to this file instead of standard output |
 | `--severity` | `LEVEL` | unset | Report only findings at or above this severity: critical, high, medium, low, info |
 | `--fail-on` | `LEVEL` | unset | Exit with code 1 when a reported finding is at or above this severity |
@@ -46,13 +52,20 @@ bellu-scan --version
 | `--stream` |  | off | Write each finding to standard output as one JSON line while the scan runs. The final report is then written only when --output is given |
 | `--baseline` | `FILE` | unset | Omit findings whose stable_id is listed in this baseline file |
 | `--write-baseline` | `FILE` | unset | Write the stable_ids of all non-suppressed findings to this file |
+| `--vex` | `FILE` | unset | Suppress vulnerability findings that this OpenVEX or CycloneDX VEX file marks not_affected or fixed. The file is read locally; no network call is made for it |
+| `--compliance` | `FRAMEWORK` | unset | After the normal output, print a pass and fail table per control of this framework: cis, nist-800-53, pci-dss, soc2. Findings carry `<framework>:<control>` tags |
 | `--diff` | `REF` | unset | Scan only files added, modified or renamed between this git ref and the working tree |
 | `--staged` |  | off | Scan only files staged in git, using the staged content |
 | `--incremental` |  | off | Rescan only files whose content changed since the last scan of this target |
 | `--git-history` |  | off | Also scan the lines that every commit reachable from HEAD added, and report the commit, author and date of each secret. Needs git and a git repository |
+| `--verify-secrets` |  | off | Confirm each detected secret with a live call to the API host of its rule and set its verification to active, inactive or unknown. Active secrets become critical. This is the only network use of the secrets engine; without the flag no call is made |
 | `--no-osv-fallback` |  | off | Do not fall back to the OSV API when the primary source fails |
+| `--reachability` |  | off | For Go and Rust advisories that list vulnerable symbols, set `reachable` on each vulnerability finding from a source-level call graph of the project (true, false or "unknown"). Reads source files only; runs no project code and no build. Limited to 60 s |
+| `--fix-suggestions` |  | off | Print the lockfile edit that moves each vulnerable package to its lowest fixed version. With --format table the edits follow the table; with other formats they go to standard error |
+| `--apply-fixes` |  | off | Write the source-code fixes that code findings suggest (rule `fix` templates) into the files of the target. Only regular files below the target are written, symbolic links are never followed, a file that changed since the scan is skipped, each file is replaced atomically, and when two fixes overlap neither is applied and a warning names both rules. Without this flag no source file is modified. Not related to --fix-suggestions, which prints lockfile edits for vulnerable packages and writes nothing |
 | `--sbom` | `FILE` | unset | Use this CycloneDX (JSON, XML) or SPDX 2.x (JSON, tag-value) document as the package inventory instead of the lockfiles. Without a target directory no file is read |
 | `--sbom-merge` |  | off | With --sbom, also scan the lockfiles of the target and add their packages |
+| `--hash-files` |  | off | Add the SHA-256 digest of every package file to the SBOM as a file inventory. Needs --format cyclonedx or spdx-json and a target directory |
 
 ## Other flags
 
@@ -109,6 +122,9 @@ bellu-scan . --incremental
 | `BELLU_SCAN_BSKG_URL` | Base URL of BSKG. Must be `https://`, or `http://` for `localhost`, `127.0.0.1` or `[::1]`. No user info. |
 | `BELLU_SCAN_OFFLINE` | `1`, `true`, `0` or `false` (any letter case). Any other value exits with code `2`. |
 | `BELLU_SCAN_PROXY_UNIX` | Absolute path of a Unix socket. Vulnerability requests go through an HTTPS CONNECT tunnel on that socket. |
+| `BELLU_SCAN_REGISTRY_USER`, `BELLU_SCAN_REGISTRY_PASSWORD` | Credentials for the registry of an `--image` reference. Both must be set. Never sent over plain HTTP, never printed. See [images](/docs/bellu-scan/images#registry-images). |
+| `DOCKER_CONFIG` | Directory of the Docker config file `config.json`, whose `auths` give registry credentials (default `~/.docker`). |
+| `DOCKER_HOST` | With `--image-source daemon`: a `unix://` path of the daemon socket (default `/var/run/docker.sock`). |
 | `NO_COLOR` | Turns table colour off when set to a non-empty value. |
 
 There is no flag for the key, the URL or the proxy socket, so they never appear in a process list. For the order in which flags, environment, and files combine, see [Configuration](/docs/bellu-scan/configuration#precedence).
@@ -121,6 +137,7 @@ There is no flag for the key, the URL or the proxy socket, so they never appear 
 | `~/.config/bellu-scan/config.yml` | User configuration, under the project file in precedence |
 | `<target>/.bellu-scan-ignore` | [Ignore file](/docs/bellu-scan/configuration#ignore-file) |
 | `~/.cache/bellu-scan/` | File cache and advisory cache (`cache.dir`) |
+| `$DOCKER_CONFIG/config.json` or `~/.docker/config.json` | Registry credentials for `--image` (the `auths` entry of the registry only) |
 
 ## Examples
 

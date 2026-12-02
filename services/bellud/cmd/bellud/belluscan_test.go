@@ -55,24 +55,26 @@ func TestAttachBelluScanOffAndOn(t *testing.T) {
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	env := map[string]string{"BELLUCODE_SCANNERS_BELLUSCAN_SECRET": "true", "BELLUCODE_SCANNERS_BELLUSCAN_PATH": bin}
+	env := map[string]string{"BELLUCODE_SCANNERS_BELLUSCAN_SBOM": "true", "BELLUCODE_SCANNERS_BELLUSCAN_PATH": bin}
 	w.attachBelluScan(nopLog{}, func(k string) (string, bool) { v, ok := env[k]; return v, ok })
 	if w.projectSubmitter() == nil {
 		t.Fatal("project scans must start with a Kind enabled")
 	}
 	found := false
 	for _, a := range w.scannerList() {
-		if a.Info().Name == belluscan.Name && a.Kind() == scanners.KindSecret {
+		if a.Info().Name == belluscan.Name && a.Kind() == scanners.KindSBOM {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatal("bellu-scan secret adapter not registered")
+		t.Fatal("bellu-scan sbom adapter not registered")
 	}
 }
 
-// The retired Kinds (code, ai_inventory) register by default once a bellu-scan
-// binary resolves, and the code status then comes from bellu-scan (Req 38.3).
+// The retired Kinds (secret, code, misconfiguration, ai_inventory, posture)
+// register by default once a bellu-scan binary resolves, and the code status
+// then comes from bellu-scan (Req 38.3). sbom and vulnerability keep their
+// Legacy_Adapter and stay off.
 func TestAttachBelluScanRetiredKindsDefaultOn(t *testing.T) {
 	get, lookup := envOf("security_findings")
 	w := openFindings(nopLog{}, get, lookup, t.TempDir(), nil)
@@ -94,11 +96,13 @@ func TestAttachBelluScanRetiredKindsDefaultOn(t *testing.T) {
 	for _, a := range w.scannerList() {
 		kinds[a.Kind()] = a.Info().Name == belluscan.Name
 	}
-	if !kinds[scanners.KindCode] || !kinds[scanners.KindAIInventory] {
-		t.Fatalf("code and ai_inventory must be served by bellu-scan: %v", kinds)
+	for _, k := range []scanners.Kind{scanners.KindSecret, scanners.KindCode, scanners.KindMisconfiguration, scanners.KindAIInventory, scanners.KindPosture} {
+		if !kinds[k] {
+			t.Fatalf("%s must be served by bellu-scan: %v", k, kinds)
+		}
 	}
-	if kinds[scanners.KindSecret] {
-		t.Fatal("secret keeps its Legacy_Adapter and must stay off by default")
+	if kinds[scanners.KindSBOM] || kinds[scanners.KindVulnerability] {
+		t.Fatalf("sbom and vulnerability keep their Legacy_Adapter and must stay off by default: %v", kinds)
 	}
 	st, ok := w.codeStatus(context.Background())
 	if !ok || !st.BinaryFound || st.Version != "1.2.3" || !st.DeprecatedBinaryFound || st.DeprecatedVersion != "1.2.3" {

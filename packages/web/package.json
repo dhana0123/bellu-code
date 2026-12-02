@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "docs:bellu-scan": "bun script/bellu-scan-docs.mjs generate",
-    "docs:bellu-scan:check": "bun script/bellu-scan-docs.mjs all"
+    "docs:bellu-scan:check": "bun script/bellu-scan-docs.mjs all",
+    "docs:bellu-scan:versions": "bun script/bellu-scan-docs-versions.mjs check"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.1.4",

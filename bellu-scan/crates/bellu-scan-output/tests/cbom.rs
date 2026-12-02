@@ -55,6 +55,7 @@ fn asset(
         oid: Some("1.2.840.113549.1.1.1".to_owned()),
         key_bits: bits,
         curve: None,
+        parameter_set: None,
         signature_algorithm: cert.then(|| "sha256WithRSAEncryption".to_owned()),
         signature_oid: cert.then(|| "1.2.840.113549.1.1.11".to_owned()),
         not_after: cert.then(|| "2030-01-01T00:00:00Z".to_owned()),
@@ -92,6 +93,7 @@ fn inventory_finding(alg: &str, bits: Option<u32>, file: &str, line: u32) -> Fin
             cwe: "CWE-327".into(),
             trace: vec![],
             context: None,
+            fix: None,
         }),
     })
     .unwrap()
@@ -269,4 +271,72 @@ proptest! {
         refs.dedup();
         prop_assert_eq!(before, refs.len());
     }
+}
+#[test]
+fn post_quantum_and_cnsa_status_are_written_and_validate() {
+    let mut kem = asset(
+        CryptoAssetKind::PublicKey,
+        "ML-KEM",
+        None,
+        "keys/kem.pub",
+        1,
+    );
+    kem.oid = Some("2.16.840.1.101.3.4.4.3".into());
+    kem.parameter_set = Some("1024".into());
+    kem.quantum_vulnerable = false;
+    let mut dsa = asset(
+        CryptoAssetKind::PublicKey,
+        "ML-DSA",
+        None,
+        "keys/dsa.pub",
+        1,
+    );
+    dsa.oid = Some("2.16.840.1.101.3.4.3.18".into());
+    dsa.parameter_set = Some("65".into());
+    dsa.quantum_vulnerable = false;
+    let rsa = asset(
+        CryptoAssetKind::PublicKey,
+        "RSA",
+        Some(2048),
+        "keys/r.pub",
+        1,
+    );
+    let r = report(vec![kem, dsa, rsa], vec![]);
+    let doc: Value = serde_json::from_str(&text(&r)).unwrap();
+    assert_eq!(errors(&doc), Vec::<String>::new());
+    let comps = doc["components"].as_array().unwrap();
+    let find = |n: &str| comps.iter().find(|c| c["name"] == n).unwrap();
+    let prop = |c: &Value, k: &str| {
+        c["properties"]
+            .as_array()
+            .and_then(|p| p.iter().find(|x| x["name"] == k))
+            .map(|x| x["value"].clone())
+    };
+    let kem = find("ML-KEM-1024");
+    assert_eq!(
+        kem["cryptoProperties"]["algorithmProperties"]["nistQuantumSecurityLevel"],
+        5
+    );
+    assert_eq!(prop(kem, "bellu-scan:cnsa-2.0"), Some("approved".into()));
+    assert_eq!(prop(kem, "bellu-scan:post-quantum"), Some("true".into()));
+    assert_eq!(prop(kem, "bellu-scan:quantum-vulnerable"), None);
+    assert_eq!(
+        prop(find("ML-DSA-65"), "bellu-scan:cnsa-2.0"),
+        Some("not-approved".into())
+    );
+    assert_eq!(
+        prop(find("RSA-2048"), "bellu-scan:cnsa-2.0"),
+        Some("replace".into())
+    );
+    let summary = doc["metadata"]["properties"].as_array().unwrap();
+    let get = |k: &str| {
+        summary
+            .iter()
+            .find(|p| p["name"] == format!("bellu-scan:cbom:{k}"))
+            .map(|p| p["value"].clone())
+    };
+    assert_eq!(get("algorithms"), Some("3".into()));
+    assert_eq!(get("quantum-vulnerable-algorithms"), Some("1".into()));
+    assert_eq!(get("post-quantum-algorithms"), Some("2".into()));
+    assert_eq!(get("cnsa-2.0-approved-algorithms"), Some("1".into()));
 }

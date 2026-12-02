@@ -72,5 +72,6 @@
   "share.match_other": "dopasowania",
   "share.result_one": "wynik",
   "share.result_other": "wyniki",
-  "share.debug_key": "Klawisz"
+  "share.debug_key": "Klawisz",
+  "i18n.untranslatedContent": "Ta strona nie została jeszcze przetłumaczona. Wyświetlana jest wersja angielska."
 }

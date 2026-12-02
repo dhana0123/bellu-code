@@ -299,6 +299,13 @@ pub trait Engine: Send + Sync {
         &[]
     }
 
+    /// Whether `scan_file` output may be stored in and served from the file
+    /// cache. An Engine whose output depends on more than the file and the
+    /// rules (for example live network answers) returns false.
+    fn cacheable(&self) -> bool {
+        true
+    }
+
     fn wants(&self, meta: &FileMeta) -> Interest;
 
     /// Compiles rules and checks inputs. An error exits with code 2.

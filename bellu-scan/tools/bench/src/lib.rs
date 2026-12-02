@@ -9,14 +9,30 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 use std::fmt;
 
+pub mod prefill;
+
 /// The label space shared by bellu-scan and the reference tools.
 ///
 /// A location is a project-relative file and a 1-based line; a package is a
 /// name and version pair (SBOM comparison).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Key {
-    Loc { file: String, line: u32 },
-    Pkg { name: String, version: String },
+    Loc {
+        file: String,
+        line: u32,
+    },
+    Pkg {
+        name: String,
+        version: String,
+    },
+    /// A vulnerability of a package version. `ids` holds the advisory id and
+    /// its aliases (sorted), so tools that report the GHSA id and tools that
+    /// report the CVE id agree on one key.
+    Vuln {
+        name: String,
+        version: String,
+        ids: Vec<String>,
+    },
 }
 
 impl Key {
@@ -30,6 +46,36 @@ impl Key {
         Key::Pkg {
             name: name.to_owned(),
             version: version.to_owned(),
+        }
+    }
+    pub fn vuln<S: AsRef<str>>(name: &str, version: &str, ids: &[S]) -> Self {
+        let mut ids: Vec<String> = ids.iter().map(|i| i.as_ref().to_owned()).collect();
+        ids.sort();
+        ids.dedup();
+        Key::Vuln {
+            name: name.to_owned(),
+            version: version.to_owned(),
+            ids,
+        }
+    }
+    /// Whether two keys denote the same thing. Vulnerabilities match when the
+    /// package and version agree and the id sets overlap; every other key
+    /// matches only when equal.
+    pub fn matches(&self, other: &Key) -> bool {
+        match (self, other) {
+            (
+                Key::Vuln {
+                    name: n1,
+                    version: v1,
+                    ids: i1,
+                },
+                Key::Vuln {
+                    name: n2,
+                    version: v2,
+                    ids: i2,
+                },
+            ) => n1 == n2 && bare(v1) == bare(v2) && i1.iter().any(|i| i2.contains(i)),
+            _ => self == other,
         }
     }
     /// Prefix the file of a location with its project folder.
@@ -49,8 +95,14 @@ impl fmt::Display for Key {
         match self {
             Key::Loc { file, line } => write!(f, "{file}:{line}"),
             Key::Pkg { name, version } => write!(f, "{name}@{version}"),
+            Key::Vuln { name, version, ids } => write!(f, "{name}@{version} {}", ids.join("/")),
         }
     }
+}
+
+/// A version without a leading `v` (Go modules are written both ways).
+fn bare(v: &str) -> &str {
+    v.strip_prefix('v').unwrap_or(v)
 }
 
 /// Strip `./` prefixes and use `/` separators.
@@ -71,6 +123,8 @@ struct RawLabel {
     alt_lines: Vec<u32>,
     name: Option<String>,
     version: Option<String>,
+    #[serde(default)]
+    ids: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -103,7 +157,10 @@ pub fn parse_expected(text: &str, project: &str) -> Result<Vec<Label>, String> {
                     .chain(l.alt_lines.iter().copied())
                     .map(|n| Key::loc(file, n).in_project(project))
                     .collect(),
-                (None, None, Some(name), Some(version)) => vec![Key::pkg(name, version)],
+                (None, None, Some(name), Some(version)) if l.ids.is_empty() => {
+                    vec![Key::pkg(name, version)]
+                }
+                (None, None, Some(name), Some(version)) => vec![Key::vuln(name, version, &l.ids)],
                 _ => {
                     return Err(format!(
                         "label `{}` needs file+line or name+version",
@@ -154,7 +211,7 @@ pub fn score(labels: &[Label], found: &BTreeSet<Key>) -> Score {
         let hits: Vec<usize> = labels
             .iter()
             .enumerate()
-            .filter(|(_, l)| l.accepts.contains(k))
+            .filter(|(_, l)| l.accepts.iter().any(|a| a.matches(k)))
             .map(|(i, _)| i)
             .collect();
         if hits.is_empty() {
@@ -237,6 +294,20 @@ pub fn parse_ours(text: &str, engine: &str) -> Result<BTreeSet<Key>, String> {
                 out.insert(Key::pkg(n, ver));
             }
         }
+    } else if engine == "vuln" {
+        for f in v["findings"].as_array().into_iter().flatten() {
+            let d = &f["details"];
+            let (Some(id), Some(name), Some(ver)) = (
+                d["advisory_id"].as_str(),
+                purl_name(d["purl"].as_str().unwrap_or("")),
+                d["installed_version"].as_str(),
+            ) else {
+                continue;
+            };
+            let mut ids = vec![id.to_owned()];
+            ids.extend(strings(&d["aliases"]));
+            out.insert(Key::vuln(&name, ver, &ids));
+        }
     } else {
         for f in v["findings"].as_array().into_iter().flatten() {
             if let (Some(file), Some(line)) = (f["file"].as_str(), as_u32(&f["start_line"])) {
@@ -299,6 +370,159 @@ pub fn parse_semgrep(text: &str) -> Result<BTreeSet<Key>, String> {
         .flatten()
         .filter_map(|r| Some(Key::loc(r["path"].as_str()?, as_u32(&r["start"]["line"])?)))
         .collect())
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| s.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// The package name of a purl, with the namespace and without the version
+/// and qualifiers: `pkg:golang/golang.org/x/text@v0.3.7` gives
+/// `golang.org/x/text`. `%40` is read back as `@`.
+fn purl_name(purl: &str) -> Option<String> {
+    let rest = purl.strip_prefix("pkg:")?;
+    let rest = rest.split(['?', '#']).next()?;
+    let (path, _) = rest.rsplit_once('@')?;
+    let (_, name) = path.split_once('/')?;
+    Some(name.replace("%40", "@"))
+}
+
+/// grype `-o json`: `matches[]` with the artifact and the vulnerability,
+/// plus `relatedVulnerabilities` as aliases.
+pub fn parse_grype(text: &str) -> Result<BTreeSet<Key>, String> {
+    let v = parse(text)?;
+    Ok(v["matches"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| {
+            let mut ids = vec![m["vulnerability"]["id"].as_str()?.to_owned()];
+            for r in m["relatedVulnerabilities"].as_array().into_iter().flatten() {
+                ids.extend(r["id"].as_str().map(str::to_owned));
+            }
+            Some(Key::vuln(
+                m["artifact"]["name"].as_str()?,
+                m["artifact"]["version"].as_str()?,
+                &ids,
+            ))
+        })
+        .collect())
+}
+
+/// osv-scanner `--format json`: one key per group of aliased advisories of a
+/// package (`groups[].ids`, widened with the `aliases` of its records).
+pub fn parse_osv_scanner(text: &str) -> Result<BTreeSet<Key>, String> {
+    let v = parse(text)?;
+    let mut out = BTreeSet::new();
+    for r in v["results"].as_array().into_iter().flatten() {
+        for p in r["packages"].as_array().into_iter().flatten() {
+            let (Some(name), Some(ver)) = (
+                p["package"]["name"].as_str(),
+                p["package"]["version"].as_str(),
+            ) else {
+                continue;
+            };
+            let vulns = p["vulnerabilities"].as_array().cloned().unwrap_or_default();
+            let aliases_of = |id: &str| -> Vec<String> {
+                vulns
+                    .iter()
+                    .filter(|x| x["id"].as_str() == Some(id))
+                    .flat_map(|x| strings(&x["aliases"]))
+                    .collect()
+            };
+            let groups = p["groups"].as_array().cloned().unwrap_or_default();
+            if groups.is_empty() {
+                for x in &vulns {
+                    if let Some(id) = x["id"].as_str() {
+                        let mut ids = vec![id.to_owned()];
+                        ids.extend(strings(&x["aliases"]));
+                        out.insert(Key::vuln(name, ver, &ids));
+                    }
+                }
+            }
+            for g in &groups {
+                let mut ids = strings(&g["ids"]);
+                let extra: Vec<String> = ids.iter().flat_map(|i| aliases_of(i)).collect();
+                ids.extend(extra);
+                out.insert(Key::vuln(name, ver, &ids));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// trivy `fs --format json --list-all-pkgs`: `Results[].Packages[]`.
+pub fn parse_trivy_packages(text: &str) -> Result<BTreeSet<Key>, String> {
+    let v = parse(text)?;
+    Ok(v["Results"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|r| r["Packages"].as_array().into_iter().flatten())
+        .filter_map(|p| Some(Key::pkg(p["Name"].as_str()?, p["Version"].as_str()?)))
+        .collect())
+}
+
+/// Lowercase names with `_` and `.` read as `-`, and a leading `v` dropped
+/// from versions, so spelling conventions alone do not count as a difference.
+pub fn normalize_pkg(k: &Key) -> Key {
+    match k {
+        Key::Pkg { name, version } => Key::Pkg {
+            name: name.to_lowercase().replace(['_', '.'], "-"),
+            version: version.strip_prefix('v').unwrap_or(version).to_owned(),
+        },
+        other => other.clone(),
+    }
+}
+
+/// How much two package sets agree: `common / union`, as a percentage with
+/// one decimal. Two empty sets agree fully.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Agreement {
+    pub common: usize,
+    pub only_a: Vec<String>,
+    pub only_b: Vec<String>,
+    pub percent: f64,
+}
+
+pub fn agreement(a: &BTreeSet<Key>, b: &BTreeSet<Key>) -> Agreement {
+    let only_a: Vec<String> = a.difference(b).map(Key::to_string).collect();
+    let only_b: Vec<String> = b.difference(a).map(Key::to_string).collect();
+    let common = a.intersection(b).count();
+    let union = common + only_a.len() + only_b.len();
+    let percent = if union == 0 {
+        100.0
+    } else {
+        ((common as f64 / union as f64) * 1000.0).round() / 10.0
+    };
+    Agreement {
+        common,
+        only_a,
+        only_b,
+        percent,
+    }
+}
+
+/// The keys reported by exactly one tool, as `(tool, key)` pairs for manual
+/// review (Requirement 39.8). Vulnerability keys match by overlapping ids.
+pub fn single_tool(by_tool: &[(String, BTreeSet<Key>)]) -> Vec<(&str, &Key)> {
+    let mut out = Vec::new();
+    for (i, (tool, keys)) in by_tool.iter().enumerate() {
+        for k in keys {
+            let elsewhere = by_tool
+                .iter()
+                .enumerate()
+                .any(|(j, (_, other))| j != i && other.iter().any(|o| o.matches(k)));
+            if !elsewhere {
+                out.push((tool.as_str(), k));
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

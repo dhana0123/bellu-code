@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [terraform]
+#   compliance: ["NIST-800-53:AC-4", "NIST-800-53:AU-12", "NIST-800-53:AU-2", "NIST-800-53:SC-7", "PCI-DSS:1.3", "PCI-DSS:1.4", "PCI-DSS:10.2", "SOC2:CC6.6", "SOC2:CC7.2"]
 package bellu.iac.gcp.firewall_no_logging
 import rego.v1
 

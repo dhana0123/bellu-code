@@ -28,6 +28,19 @@ type Params struct {
 	ProxySock string // empty: no egress at all
 	Offline   bool
 	NoOSVFall bool
+	// CacheHome, when set, is HOME instead of HomeDir, so bellu-scan keeps its
+	// file cache (~/.cache/bellu-scan) between runs. TMPDIR stays HomeDir.
+	CacheHome string
+	// Incremental passes --incremental (Req 7 incremental scans).
+	Incremental bool
+	// Diff passes --diff=<ref>, Staged passes --staged (Req 6.11 to 6.16).
+	Diff   string
+	Staged bool
+	// Baseline passes --baseline <file> (Req 6.7).
+	Baseline string
+	// GitHistory passes --git-history: the secrets engine also scans the
+	// lines every commit reachable from HEAD added (Req 8.11, 9.5).
+	GitHistory bool
 	// Getenv reads the parent environment (default os.Getenv).
 	Getenv func(string) string
 }
@@ -47,7 +60,11 @@ func BuildEnv(p Params) (env, warnings []string) {
 	if lang == "" {
 		lang = "C.UTF-8"
 	}
-	env = []string{"PATH=" + path, "HOME=" + p.HomeDir, "TMPDIR=" + p.HomeDir, "LANG=" + lang, "NO_COLOR=1"}
+	home := p.HomeDir
+	if p.CacheHome != "" {
+		home = p.CacheHome
+	}
+	env = []string{"PATH=" + path, "HOME=" + home, "TMPDIR=" + p.HomeDir, "LANG=" + lang, "NO_COLOR=1"}
 	if p.BSKGURL != "" {
 		env = append(env, EnvBSKGURL+"="+p.BSKGURL)
 		if p.BSKGKey != "" {
@@ -80,6 +97,27 @@ func BuildArgs(p Params) ([]string, error) {
 	}
 	if p.Offline {
 		args = append(args, "--offline")
+	}
+	if p.Incremental {
+		args = append(args, "--incremental")
+	}
+	switch {
+	case p.Diff != "" && p.Staged:
+		return nil, errors.New("sandbox: --diff and --staged exclude each other")
+	case p.Diff != "":
+		// The "=" form keeps a ref that starts with '-' from being read as a flag.
+		if strings.HasPrefix(p.Diff, "-") {
+			return nil, errors.New("sandbox: diff ref must not start with '-'")
+		}
+		args = append(args, "--diff="+p.Diff)
+	case p.Staged:
+		args = append(args, "--staged")
+	}
+	if p.Baseline != "" {
+		args = append(args, "--baseline="+p.Baseline)
+	}
+	if p.GitHistory {
+		args = append(args, "--git-history")
 	}
 	args = append(args, "--", p.Target)
 	if p.BSKGKey != "" {

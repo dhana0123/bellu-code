@@ -1,0 +1,31 @@
+id: code.csharp.unsafe-reflection
+title: "Unsafe reflection from request data"
+languages: [csharp]
+message: "Request data selects the class, method or module that is loaded by reflection"
+severity: high
+cwe: [CWE-470]
+owasp: ["A03:2021"]
+tags: [unsafe-reflection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Map the request value to a fixed allow-list of names and look the target up in that list."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(Type\\.GetType|Activator\\.CreateInstance|Assembly\\.(Load|LoadFrom|LoadFile))$/"}
+    - {"method": "/^(GetMethod|GetProperty|GetField|InvokeMember)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var t = Type.GetType(Request.Query[\"type\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var o = Activator.CreateInstance(Type.GetType(Request.Form[\"t\"]));\n  }\n}\n"
+    - "class A {\n  void F() {\n    var m = target.GetType().GetMethod(Request.Query[\"m\"]);\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var t = Type.GetType(\"Example.Fixed\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var m = target.GetType().GetMethod(\"Run\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var s = Request.Query[\"n\"];\n    Console.WriteLine(1);\n  }\n}\n"
+    - "class A {\n  void F() {\n    other.Run(Request.Query[\"t\"]);\n  }\n}\n"

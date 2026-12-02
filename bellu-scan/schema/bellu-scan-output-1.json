@@ -32,6 +32,10 @@
         "cwe": {
           "type": "string"
         },
+        "fix": {
+          "$ref": "#/$defs/FixSuggestion",
+          "description": "[L] suggested replacement from the rule's `fix` template (Req 21.5)."
+        },
         "language": {
           "type": "string"
         },
@@ -89,6 +93,10 @@
         },
         "oid": {
           "description": "Dotted OID of the public-key algorithm.",
+          "type": "string"
+        },
+        "parameter_set": {
+          "description": "Parameter set of a post-quantum key, such as `1024` (ML-KEM-1024),\n`87` (ML-DSA-87) or `SHA2-128s` (SLH-DSA).",
           "type": "string"
         },
         "quantum_vulnerable": {
@@ -440,6 +448,38 @@
       ],
       "type": "object"
     },
+    "FixSuggestion": {
+      "description": "One suggested replacement of a byte range of the Finding's file.",
+      "properties": {
+        "end": {
+          "description": "Byte offset after the last replaced byte (`start..end`).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "replacement": {
+          "description": "The new text.",
+          "type": "string"
+        },
+        "source_sha256": {
+          "description": "Lower-case hex SHA-256 of the file content that `start` and `end`\nrefer to.",
+          "type": "string"
+        },
+        "start": {
+          "description": "Byte offset of the first replaced byte.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "replacement",
+        "source_sha256"
+      ],
+      "type": "object"
+    },
     "Kind": {
       "description": "The finding category. The eight values match the bellud kinds in\n`services/bellud/internal/scanners/types.go`.",
       "enum": [
@@ -515,6 +555,18 @@
         "source_file"
       ],
       "type": "object"
+    },
+    "Reachable": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "const": "unknown",
+          "type": "string"
+        }
+      ],
+      "description": "true, false or \"unknown\""
     },
     "RelPath": {
       "description": "Path relative to the Target with `/` separators; no leading `/`, no empty, `.` or `..` segment.",
@@ -846,6 +898,10 @@
         },
         "purl": {
           "type": "string"
+        },
+        "reachable": {
+          "$ref": "#/$defs/Reachable",
+          "description": "Symbol-level reachability (Requirement 16.8-16.10). Absent when the\nanalysis is off."
         },
         "source": {
           "$ref": "#/$defs/AdvisorySource"

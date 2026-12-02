@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [azure-pipelines]
+#   compliance: ["NIST-800-53:CM-2", "NIST-800-53:SI-2", "PCI-DSS:6.3", "SOC2:CC7.1"]
 package bellu.iac.ci.azure_script_macro_injection
 import rego.v1
 macro := `\$\((Build\.(SourceBranch|SourceBranchName|SourceVersionMessage|RequestedFor|RequestedForEmail)|System\.PullRequest\.(SourceBranch|SourceBranchName|TargetBranch|TargetBranchName))\)`

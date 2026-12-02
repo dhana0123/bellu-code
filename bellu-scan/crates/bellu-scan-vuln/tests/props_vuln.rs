@@ -534,7 +534,8 @@ proptest! {
 
         let reqs = fake.log.lock().unwrap().clone();
         prop_assert!(reqs.iter().any(|r| r.url.contains("bskg.test")));
-        prop_assert!(reqs.iter().any(|r| r.url.ends_with("/v1/querybatch")));
+        // A single purl is covered by BSKG (index 0 is "ok"), so OSV is only asked for n >= 2.
+        prop_assert!(n < 2 || reqs.iter().any(|r| r.url.ends_with("/v1/querybatch")));
         let mut bskg_purls = BTreeSet::new();
         for r in &reqs {
             let body = String::from_utf8_lossy(&r.body).into_owned();

@@ -1,0 +1,19 @@
+framework: express
+languages: [javascript, typescript]
+author: bellu-scan-maintainers
+source: bellu-code-team
+sources:
+  - match: {"attribute": "/(^|\\.)(req|request)\\.(query|body|params|headers|cookies|signedCookies|hostname|originalUrl|baseUrl|path|url|ip)$/"}
+  - match: {"call": "/(^|\\.)(req|request)\\.(get|header|param|acceptsLanguages)$/"}
+sinks:
+  - cwe: [CWE-601]
+    match: {"call": "/(^|\\.)(res|response)\\.(redirect|location)$/", "arg": 0}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)(res|response)\\.(sendFile|sendfile|download)$/", "arg": 0}
+sanitizers:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)(validator\\.escape|he\\.escape|he\\.encode|DOMPurify\\.sanitize|xss|sanitizeHtml)$/"}
+  - cwe: [CWE-89]
+    match: {"call": "/(^|\\.)(mysql|connection|pool|SqlString)\\.escape$/"}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)path\\.basename$/"}

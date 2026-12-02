@@ -25,6 +25,8 @@ Source rules give findings of kind `code` with the tag `crypto`. Certificate and
 | `crypto.x509.rsa-small-key` | `high` | An RSA key is shorter than 2048 bits. |
 | `crypto.x509.weak-curve` | `high` | An elliptic curve key uses a named curve of fewer than 224 bits, which gives less than 112 bits of security. |
 | `crypto.x509.inventory` | `info` | A quantum-vulnerable public-key algorithm is in use. |
+| `crypto.x509.pq-inventory` | `info` | A key or certificate uses ML-KEM, ML-DSA or SLH-DSA (OIDs of FIPS 203, 204, 205). The finding names the parameter set. |
+| `crypto.source.pq-inventory` | `info` | Source code names ML-KEM, ML-DSA, SLH-DSA, XMSS or LMS, or the older Kyber, Dilithium and SPHINCS+ names. Comment lines are skipped. A hybrid such as `X25519MLKEM768` is one ML-KEM use. |
 
 Inventory rules (`crypto.<language>.inventory`) have severity `info` and list the public-key algorithms that the code uses. A file that cannot be parsed gives the warning `crypto_parse_failed`.
 

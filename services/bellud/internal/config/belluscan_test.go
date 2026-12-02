@@ -15,10 +15,10 @@ func TestBelluScanKindsDefaults(t *testing.T) {
 		binaryOK bool
 		want     []string
 	}{
-		{"retired kinds on with a binary", nil, true, []string{"code", "ai_inventory"}},
+		{"retired kinds on with a binary", nil, true, []string{"secret", "code", "misconfiguration", "ai_inventory", "posture"}},
 		{"nothing without a binary", nil, false, nil},
-		{"retired kind can be switched off", map[string]string{"BELLUCODE_SCANNERS_BELLUSCAN_CODE": "false"}, true, []string{"ai_inventory"}},
-		{"kept kind needs its flag", map[string]string{"BELLUCODE_SCANNERS_BELLUSCAN_SECRET": "true"}, true, []string{"secret", "code", "ai_inventory"}},
+		{"retired kind can be switched off", map[string]string{"BELLUCODE_SCANNERS_BELLUSCAN_CODE": "false", "BELLUCODE_SCANNERS_BELLUSCAN_SECRET": "false"}, true, []string{"misconfiguration", "ai_inventory", "posture"}},
+		{"kept kind needs its flag", map[string]string{"BELLUCODE_SCANNERS_BELLUSCAN_SBOM": "true"}, true, []string{"secret", "code", "sbom", "misconfiguration", "ai_inventory", "posture"}},
 		{"explicit on works without a binary check", map[string]string{"BELLUCODE_SCANNERS_BELLUSCAN_SBOM": "true"}, false, []string{"sbom"}},
 	}
 	for _, c := range cases {

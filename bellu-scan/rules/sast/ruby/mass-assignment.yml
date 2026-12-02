@@ -1,0 +1,22 @@
+id: code.ruby.mass-assignment
+title: "Mass assignment from request data"
+languages: [ruby]
+message: "The whole request payload is assigned to a model, so a client can set fields it should not control"
+severity: high
+cwe: [CWE-915]
+owasp: ["A01:2021"]
+tags: [mass-assignment]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Copy an explicit list of fields from the request, or use the framework's allow-list feature."
+pattern: {"any": [{"method": {"name": "/^(new|create|create!|update|update!|update_attributes|assign_attributes)$/", "args": {"positional": ["params"]}}}, {"method": {"name": "/^(new|create|create!|update|update!|update_attributes|assign_attributes)$/", "args": {"positional": ["params[$K]"]}}}, {"method": {"name": "/^(new|create|create!|update|update!|update_attributes|assign_attributes)$/", "args": {"positional": ["params.to_unsafe_h"]}}}]}
+examples:
+  positive:
+    - "def f(params)\n  @user = User.new(params[:user])\nend\n"
+    - "def f(params)\n  @user.update(params)\nend\n"
+    - "def f(params)\n  User.create!(params[:user])\nend\n"
+  negative:
+    - "def f(params)\n  @user = User.new(params.require(:user).permit(:name, :email))\nend\n"
+    - "def f(params)\n  @user.update(user_params)\nend\n"
+    - "def f(params)\n  @user.update(name: params[:name])\nend\n"
+    - "def f(params)\n  puts params[:user]\nend\n"

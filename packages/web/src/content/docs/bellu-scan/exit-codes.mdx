@@ -36,9 +36,13 @@ Code `2` means the command line or a file you wrote is wrong. Examples:
 - a `BELLU_SCAN_OFFLINE` value that is not `1`, `true`, `0` or `false`;
 - a `--baseline` file that is missing or is not a valid baseline file;
 - a `--vex` file that is missing or is not a valid OpenVEX or CycloneDX VEX document;
+- a `--compliance` value that is not `cis`, `nist-800-53`, `pci-dss` or `soc2` (no engine runs, and the message lists the valid values);
 - a `--sbom` file that is missing, unreadable, invalid or in a format that is not recognized or supported;
 - `--git-history` when the target is not inside a git repository, or `git` is not installed;
 - `--diff` or `--staged` when the target is not inside a git repository or `git` is not installed, a `--diff` ref that does not name a commit or starts with `-`, or both flags together;
+- an image archive with a corrupt layer (the message names the layer digest), an archive that is no usable image, a layer in an unsupported format, or an image over the size, entry or layer limits; see [images](/docs/bellu-scan/images#corrupt-layers);
+- `--image` with a target, `--rootfs` or `--sbom`, an `--image` reference that is not valid, `--platform` that is not `os/arch[/variant]`, `--image-source`, `--platform` or `--insecure-registry` without `--image`, `--platform` with `--image-source daemon`, and a registry layer whose bytes do not match its digest (a corrupt layer);
+- `--rootfs` with a target that is not a directory, and `--diff`, `--staged`, `--incremental`, `--git-history` or `--apply-fixes` with an image archive or `--rootfs`;
 - `--incremental` together with `--no-cache`, or when the cache directory cannot be used;
 - an `--output` or `--write-baseline` file that cannot be written (this is found after the scan).
 
@@ -46,7 +50,7 @@ The message on standard error names the path, line, key or ID.
 
 ## Code 3
 
-Code `3` means bellu-scan itself failed, for example a write error on standard output, or `meta` failing to produce its JSON. No partial report is presented as a valid document.
+Code `3` means bellu-scan itself failed, for example a write error on standard output, or `meta` failing to produce its JSON. It is also the code of an image that could not be fetched: a failed registry pull (the message names the image reference and the reason, and `--offline` is one), and a local container daemon that is not reachable or does not have the image; see [images](/docs/bellu-scan/images#registry-images). No partial report is presented as a valid document.
 
 ## `rules test`
 

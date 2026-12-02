@@ -1,0 +1,34 @@
+id: code.c.path-traversal
+title: "Path traversal from external input"
+languages: [c]
+message: "External input flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)stdin$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"call": "/(^|\\.)(fopen|fopen64|freopen|open|open64|creat|opendir|unlink|remove|rename|rmdir|mkdir|chdir|chmod|chown|access|stat|lstat|readlink|realpath|truncate|utime)$/", "arg": 0}
+    - {"call": "/(^|\\.)(openat|unlinkat|fopen_s)$/", "arg": 1}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+    - {"call": "/(^|\\.)(basename)$/"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  char path[256];\n  snprintf(path, sizeof path, \"/var/data/%s\", argv[1]);\n  FILE *fp = fopen(path, \"r\");\n}\n"
+    - "void f(int argc, char **argv) {\n  char *name = getenv(\"FILE\");\n  int fd = open(name, 0);\n}\n"
+    - "void f(int argc, char **argv) {\n  char buf[200];\n  strcpy(buf, \"/tmp/\");\n  strcat(buf, argv[1]);\n  unlink(buf);\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  FILE *fp = fopen(\"/etc/hostname\", \"r\");\n}\n"
+    - "void f(int argc, char **argv) {\n  char *base = basename(argv[1]);\n  char path[256];\n  snprintf(path, sizeof path, \"/var/data/%s\", base);\n  fopen(path, \"r\");\n}\n"
+    - "void f(int argc, char **argv) {\n  char *name = getenv(\"FILE\");\n  name = \"/etc/hostname\";\n  open(name, 0);\n}\n"
+    - "void f(int argc, char **argv) {\n  int n = atoi(argv[1]);\n  char path[64];\n  snprintf(path, sizeof path, \"/var/%d.txt\", n);\n  fopen(path, \"r\");\n}\n"

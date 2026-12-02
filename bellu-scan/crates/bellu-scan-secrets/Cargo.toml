@@ -10,6 +10,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The production HTTPS transport for `--verify-secrets` (rustls with the ring
+# provider and the Mozilla root set). Without it only an injected transport works.
+default = ["https"]
+https = ["dep:rustls", "dep:webpki-roots"]
 [dependencies]
 bellu-scan-finding = { workspace = true }
 bellu-scan-config = { workspace = true }
@@ -19,6 +24,10 @@ bellu-scan-core = { workspace = true }
 aho-corasick = { workspace = true }
 globset = { workspace = true }
 regex = { workspace = true }
+sha2 = { workspace = true }
+miniz_oxide = { workspace = true }
+rustls = { workspace = true, optional = true }
+webpki-roots = { workspace = true, optional = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

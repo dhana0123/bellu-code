@@ -72,5 +72,6 @@
   "share.match_other": "corrispondenze",
   "share.result_one": "risultato",
   "share.result_other": "risultati",
-  "share.debug_key": "Chiave"
+  "share.debug_key": "Chiave",
+  "i18n.untranslatedContent": "Questa pagina non è ancora tradotta. Viene mostrata la versione inglese."
 }

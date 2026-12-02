@@ -1,0 +1,31 @@
+id: code.rust.ssti
+title: "Server-side template injection from external input"
+languages: [rust]
+message: "External input is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"call": "/(^|\\.)Tera\\.one_off$/", "arg": 0}
+    - {"method": "(render_template|render_str|render_template_string|template_from_str)", "arg": 0}
+    - {"method": "(add_raw_template|add_template)"}
+  sanitizers:
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let tpl = req.query_string();\n    let out = Tera::one_off(tpl, &ctx, true);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let t = req.match_info().get(\"t\").unwrap();\n    hb.render_template(t, &data);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let src = std::env::var(\"TEMPLATE\").unwrap();\n    env.render_str(&src, &ctx);\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    Tera::one_off(\"Hello {{ name }}\", &ctx, true);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let name = req.query_string();\n    tera.render(\"hello.html\", &ctx_with(name));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut t = req.query_string().to_string();\n    t = String::from(\"home\");\n    hb.render_template(&t, &data);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    hb.render_template(\"<p>{{x}}</p>\", &data);\n}\n"

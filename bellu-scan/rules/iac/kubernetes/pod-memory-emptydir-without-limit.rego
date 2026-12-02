@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [kubernetes]
+#   compliance: ["NIST-800-53:SC-6", "SOC2:A1.1"]
 package bellu.iac.k8s.pod_memory_emptydir_without_limit
 import rego.v1
 

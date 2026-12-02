@@ -1,0 +1,25 @@
+id: code.generic.shell-curl-pipe-sh
+title: "Remote script piped into a shell"
+languages: [generic]
+message: "A downloaded script runs in a shell without a checksum or signature check"
+severity: medium
+cwe: [CWE-494]
+owasp: ["A08:2021"]
+tags: [supply-chain]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Download the script to a file, verify a pinned checksum or signature, then run it."
+files: ["*.sh", "*.bash", "*.zsh"]
+generic:
+  not_regex: "^\\s*#"
+  regex: "\\b(curl|wget)\\b[^|#]*\\|\\s*(sudo\\s+(-\\S+\\s+)*)?(ba|z|da|k)?sh\\b"
+examples:
+  positive:
+    - "curl -fsSL https://example.com/install.sh | sh\n"
+    - "#!/bin/bash\nwget -qO- https://example.com/i | sudo bash\n"
+    - "  curl https://example.com/x.sh | sudo -E zsh -s -- --yes\n"
+  negative:
+    - "curl -fsSL https://example.com/install.sh -o install.sh\n"
+    - "# curl https://example.com/x | sh\n"
+    - "curl -s https://example.com/api | jq .\n"
+    - "sha256sum -c install.sh.sha256 && sh install.sh\n"

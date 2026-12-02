@@ -93,6 +93,60 @@ pub struct VulnerabilityDetails {
     pub source: AdvisorySource,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_expired: Option<bool>,
+    /// Symbol-level reachability (Requirement 16.8-16.10). Absent when the
+    /// analysis is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reachable: Option<Reachable>,
+}
+
+/// Whether project code can reach the vulnerable symbols of an advisory. It
+/// is written as JSON `true`, `false` or the string `"unknown"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Reachable {
+    Yes,
+    No,
+    Unknown,
+}
+
+impl Serialize for Reachable {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Reachable::Yes => s.serialize_bool(true),
+            Reachable::No => s.serialize_bool(false),
+            Reachable::Unknown => s.serialize_str("unknown"),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Reachable {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Raw {
+            Bool(bool),
+            Text(String),
+        }
+        match Raw::deserialize(d)? {
+            Raw::Bool(true) => Ok(Reachable::Yes),
+            Raw::Bool(false) => Ok(Reachable::No),
+            Raw::Text(t) if t == "unknown" => Ok(Reachable::Unknown),
+            Raw::Text(t) => Err(serde::de::Error::custom(format!(
+                "expected true, false or \"unknown\", found `{t}`"
+            ))),
+        }
+    }
+}
+
+impl JsonSchema for Reachable {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Reachable".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "true, false or \"unknown\"",
+            "anyOf": [{"type": "boolean"}, {"type": "string", "const": "unknown"}]
+        })
+    }
 }
 
 /// Fields shared by `misconfiguration` and `posture` Findings.
@@ -167,6 +221,9 @@ pub struct CodeDetails {
     /// [S] surrounding code context.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<String>,
+    /// [L] suggested replacement from the rule's `fix` template (Req 21.5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fix: Option<crate::fix::FixSuggestion>,
 }
 
 #[cfg(test)]
@@ -199,6 +256,7 @@ mod tests {
                 epss: None,
                 source: AdvisorySource::Osv,
                 ignore_expired: None,
+                reachable: None,
             }),
             Details::Misconfiguration(MisconfigurationDetails {
                 resource: None,
@@ -225,6 +283,7 @@ mod tests {
                 cwe: "CWE-89".into(),
                 trace: vec![],
                 context: None,
+                fix: None,
             }),
         ];
         for d in all {
@@ -232,6 +291,20 @@ mod tests {
             assert_eq!(v["type"], d.kind().as_str());
             assert_eq!(serde_json::from_value::<Details>(v).unwrap(), d);
         }
+    }
+
+    #[test]
+    fn reachable_is_a_bool_or_the_word_unknown() {
+        for (r, j) in [
+            (Reachable::Yes, json!(true)),
+            (Reachable::No, json!(false)),
+            (Reachable::Unknown, json!("unknown")),
+        ] {
+            assert_eq!(serde_json::to_value(r).unwrap(), j);
+            assert_eq!(serde_json::from_value::<Reachable>(j).unwrap(), r);
+        }
+        assert!(serde_json::from_value::<Reachable>(json!("maybe")).is_err());
+        assert!(serde_json::from_value::<Reachable>(json!(1)).is_err());
     }
 
     #[test]
@@ -248,6 +321,7 @@ mod tests {
             epss: None,
             source: AdvisorySource::Bskg,
             ignore_expired: None,
+            reachable: None,
         });
         assert_eq!(
             serde_json::to_value(&d).unwrap(),
@@ -291,6 +365,7 @@ mod tests {
                 },
             ],
             context: None,
+            fix: None,
         });
         let v = serde_json::to_value(&d).unwrap();
         assert_eq!(

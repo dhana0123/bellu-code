@@ -1,0 +1,36 @@
+id: code.kotlin.sql-injection
+title: "SQL injection from request data"
+languages: [kotlin]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"method": "(executeQuery|executeUpdate|execute|executeLargeUpdate|addBatch|createQuery|createNativeQuery|prepareStatement|prepareCall|queryForList|queryForObject|queryForMap|query|update|batchUpdate|rawQuery|execSQL)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+  propagators:
+    - {"method": "(append|insert|add|put)", "from": "arg", "to": "receiver"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val id = request.getParameter(\"id\")\n    stmt.executeQuery(\"SELECT * FROM users WHERE id = \" + id)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val name = request.getParameter(\"name\")\n    val q = \"SELECT * FROM t WHERE name = '$name'\"\n    jdbcTemplate.queryForList(q)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val sb = StringBuilder(\"SELECT * FROM t WHERE a = \")\n    sb.append(request.getParameter(\"a\"))\n    session.createNativeQuery(sb.toString())\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val id = request.getParameter(\"id\")\n    val ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = ?\")\n    ps.setString(1, id)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val id = request.getParameter(\"id\").toInt()\n    stmt.executeQuery(\"SELECT * FROM users WHERE id = $id\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var id = request.getParameter(\"id\")\n    id = \"7\"\n    stmt.executeQuery(\"SELECT * FROM users WHERE id = \" + id)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    stmt.executeQuery(\"SELECT 1\")\n  }\n}\n"

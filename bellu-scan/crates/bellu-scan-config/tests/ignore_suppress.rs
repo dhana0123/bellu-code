@@ -274,6 +274,7 @@ fn code(rule: &str, file: &str, line: u32, snippet: &str) -> Finding {
             cwe: "CWE-95".into(),
             trace: vec![],
             context: None,
+            fix: None,
         }),
     })
     .unwrap()
@@ -308,6 +309,7 @@ fn vuln(advisory: &str, aliases: &[&str]) -> Finding {
             epss: None,
             source: AdvisorySource::Osv,
             ignore_expired: None,
+            reachable: None,
         }),
     })
     .unwrap()

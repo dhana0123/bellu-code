@@ -9,6 +9,7 @@
 #   source: bellu-code-team
 #   kind: misconfiguration
 #   inputs: [github-actions]
+#   compliance: ["NIST-800-53:CM-2", "NIST-800-53:SC-13", "NIST-800-53:SC-8", "NIST-800-53:SI-2", "PCI-DSS:4.2", "PCI-DSS:6.3", "SOC2:CC6.7", "SOC2:CC7.1"]
 package bellu.iac.ci.gha_unsecure_commands
 import rego.v1
 deny contains res if {
