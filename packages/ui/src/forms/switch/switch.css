@@ -28,7 +28,7 @@
     height: 22px;
     flex-shrink: 0;
     border: var(--brand-border-width, 1px) solid var(--brand-ink);
-    border-radius: 0;
+    border-radius: var(--radius-sm);
     background: var(--brand-paper);
     box-shadow: none;
     transition:
@@ -53,7 +53,7 @@
     width: 14px;
     height: 14px;
     border: 0;
-    border-radius: 0;
+    border-radius: var(--radius-xs);
     background: var(--brand-ink);
     box-shadow: none;
     transform: translateX(0);

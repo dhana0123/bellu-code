@@ -513,7 +513,7 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--brand-radius);
   background: transparent;
   color: var(--brand-ink);
   font-size: 14px;
@@ -739,7 +739,7 @@
   height: 30px;
   padding: 0 12px;
   border: 1px solid var(--brand-ink);
-  border-radius: 0;
+  border-radius: var(--brand-radius);
   background: var(--brand-ink);
   color: var(--brand-paper);
   font-size: 12px;
@@ -775,7 +775,7 @@
   width: 26px;
   height: 26px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--brand-radius);
   background: transparent;
   color: var(--brand-ink);
   font-size: 11px;
@@ -796,7 +796,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--brand-radius);
   background: transparent;
   color: var(--brand-text-muted);
   text-align: start;
@@ -883,7 +883,7 @@
 
 [data-component="security-graph-page"] [data-slot="fixture-badge"] {
   border: 1px solid var(--sg-line);
-  border-radius: 0;
+  border-radius: var(--brand-radius);
   padding: 0 6px;
   font-size: 11px;
   line-height: var(--line-height-compact);

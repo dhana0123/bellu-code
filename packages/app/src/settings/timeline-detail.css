@@ -44,7 +44,7 @@
       width: var(--timeline-detail-progress);
       height: 100%;
       border-radius: inherit;
-      background: var(--brand-active-bg);
+      background: var(--v2-background-bg-accent);
     }
 
     span {
@@ -59,7 +59,7 @@
       background: var(--timeline-detail-marker-background);
 
       &[data-selected] {
-        background: var(--brand-active-bg);
+        background: var(--v2-background-bg-accent);
       }
 
       &:dir(rtl) {

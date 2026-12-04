@@ -721,7 +721,7 @@
 
 .settings-server-unavailable[data-state="error"] {
   border: 1px solid var(--v2-state-fg-danger);
-  border-radius: 0;
+  border-radius: var(--brand-radius);
 }
 .settings-server-unavailable-label {
   color: var(--v2-state-fg-danger);

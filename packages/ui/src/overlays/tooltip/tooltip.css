@@ -16,7 +16,7 @@
   gap: 6px;
 
   background: var(--v2-background-bg-layer-01);
-  border: var(--brand-border-width) solid color-mix(in srgb, var(--brand-active-text) 24%, var(--brand-active-bg));
+  border: var(--brand-border-width) solid color-mix(in srgb, var(--brand-tooltip-text) 24%, var(--brand-tooltip-bg));
   box-shadow: none;
   border-radius: var(--brand-radius);
 
@@ -25,7 +25,7 @@
   font-size: 11px;
   line-height: 12px;
   letter-spacing: 0.05px;
-  color: var(--brand-active-text);
+  color: var(--brand-tooltip-text);
   font-variant-numeric: tabular-nums;
   font-variation-settings: "slnt" 0;
 
@@ -44,10 +44,10 @@
   display: block;
   max-width: 320px;
   padding: 2px 8px;
-  border: var(--brand-border-width) solid color-mix(in srgb, var(--brand-active-text) 24%, var(--brand-active-bg));
+  border: var(--brand-border-width) solid color-mix(in srgb, var(--brand-tooltip-text) 24%, var(--brand-tooltip-bg));
   border-radius: var(--brand-radius);
-  background: var(--brand-active-bg);
-  color: var(--brand-active-text);
+  background: var(--brand-tooltip-bg);
+  color: var(--brand-tooltip-text);
   box-shadow: none;
   font-family: var(--font-family-sans);
   font-size: var(--font-size-small);
@@ -77,10 +77,10 @@
 [data-component="tooltip-v2"] [data-component="keybind-v2"] [data-slot="keybind-v2-key"] {
   background: transparent;
   border-radius: var(--brand-radius);
-  box-shadow: inset 0 0 0 1px var(--brand-active-text);
+  box-shadow: inset 0 0 0 1px var(--brand-tooltip-text);
 }
 [data-component="tooltip-v2"] [data-component="keybind-v2"] [data-slot="keybind-v2-label"] {
-  color: var(--brand-active-text);
+  color: var(--brand-tooltip-text);
 }
 @keyframes tooltipV2In {
   from {

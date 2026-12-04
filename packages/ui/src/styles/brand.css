@@ -3,7 +3,7 @@
    The logo orange is reserved for the logo and is not used in this layer. */
 :root {
   /* Structure */
-  --brand-radius: 0px;
+  --brand-radius: 4px;
   --brand-border-width: 1px;
   --brand-border-color: var(--v2-border-border-base);
   --brand-border-color-strong: var(--v2-border-border-strong);
@@ -12,8 +12,12 @@
   /* States */
   --brand-hover-bg: var(--v2-overlay-simple-overlay-hover);
   --brand-pressed-bg: var(--v2-overlay-simple-overlay-pressed);
-  --brand-active-bg: var(--v2-background-bg-contrast);
-  --brand-active-text: var(--v2-text-text-contrast);
+  /* Current/selected item: a soft tint (the same family as the session list's selected row), not an ink block */
+  --brand-active-bg: var(--v2-overlay-simple-overlay-pressed);
+  --brand-active-text: var(--v2-text-text-base);
+  /* Tooltips keep the high-contrast ink surface */
+  --brand-tooltip-bg: var(--v2-background-bg-contrast);
+  --brand-tooltip-text: var(--v2-text-text-contrast);
   --brand-focus-ring: 2px solid var(--v2-border-border-focus);
   --brand-disabled-opacity: 0.5;
   --brand-disabled-bg: color-mix(in srgb, var(--v2-text-text-base) 6%, var(--v2-background-bg-base) 94%);

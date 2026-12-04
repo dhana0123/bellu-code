@@ -16,11 +16,17 @@
   --landing-mint: var(--brand-pastel-mint);
   --landing-sky: var(--brand-pastel-sky);
   --landing-peach: var(--brand-pastel-peach);
+  /* Current item: the soft active tint from the brand layer (not an ink block) */
+  --landing-active-bg: var(--brand-active-bg);
+  --landing-active-text: var(--brand-active-text);
+  --landing-radius: var(--brand-radius);
+  /* Page body: the same base background as the home and session pages (the sidebar stays on paper) */
+  --landing-body: var(--v2-background-bg-base);
 }
 
-/* Settings: hairline sidebar, flat panel */
+/* Settings: hairline sidebar on paper, body on the page background used by home and session */
 :root .settings-screen {
-  background: var(--landing-paper);
+  background: var(--landing-body);
   border: 1px solid var(--landing-line);
   box-shadow: none;
 }
@@ -36,7 +42,8 @@
   --preview-stage: var(--landing-soft);
   width: 132px;
   border: 1px solid var(--landing-line);
-  border-radius: 0;
+  border-radius: var(--landing-radius);
+  overflow: hidden;
   background-color: var(--landing-paper);
   transition:
     border-color 150ms,
@@ -81,7 +88,7 @@
   font: 700 9px/1 var(--font-family-sans);
 }
 :root .settings-screen [data-slot="interface-mode-option"][data-checked]::after {
-  border-radius: 0;
+  border-radius: var(--landing-radius);
   box-shadow: inset 0 0 0 1px var(--landing-ink);
 }
 :root .settings-screen [data-slot="interface-mode-option"]:has(input:focus-visible) {
@@ -93,7 +100,7 @@
   margin: 0;
   padding: 14px 12px 0;
   border: 0;
-  border-radius: 0;
+  border-radius: calc(var(--landing-radius) - 1px) calc(var(--landing-radius) - 1px) 0 0;
   background: var(--preview-stage);
 }
 :root .settings-screen [data-slot="interface-mode-sketch"] > * {
@@ -138,8 +145,8 @@
 }
 :root .settings-screen [data-slot="interface-mode-option"][data-checked] [data-slot="interface-mode-name"] {
   border-top-color: var(--landing-ink);
-  background-color: var(--landing-ink);
-  color: var(--landing-paper);
+  background-color: var(--landing-active-bg);
+  color: var(--landing-active-text);
 }
 
 /* ───────────────────────── Whole settings page (landing style) ─────────────────────────
@@ -162,7 +169,7 @@
 }
 :root .settings-screen .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"] {
   height: 28px;
-  border-radius: 0;
+  border-radius: var(--landing-radius);
   color: var(--landing-ink);
   transition:
     background-color 150ms,
@@ -177,18 +184,18 @@
     background: var(--landing-soft);
   }
 }
-/* Selected page: solid ink block, like the landing's dark button */
+/* Selected page: soft active tint */
 :root .settings-screen .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) {
-  background: var(--landing-ink);
-  color: var(--landing-paper);
+  background: var(--landing-active-bg);
+  color: var(--landing-active-text);
 }
 :root .settings-screen .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) :is(svg, [data-slot="icon-svg"]) {
-  color: var(--landing-paper);
+  color: var(--landing-active-text);
 }
 :root .settings-screen .settings-back {
   height: 28px;
   padding-inline: 0;
-  border-radius: 0;
+  border-radius: var(--landing-radius);
   color: var(--landing-ink);
 }
 :root .settings-screen .settings-back:is(:hover, :focus-visible) {
@@ -227,8 +234,8 @@
 /* Lists and rows: flat paper card with a hairline frame */
 :root .settings-screen [data-component="settings-list"] {
   border: 1px solid var(--landing-line);
-  border-radius: 0;
-  background-color: var(--landing-paper);
+  border-radius: var(--landing-radius);
+  background-color: var(--landing-body);
   box-shadow: none;
 }
 :root .settings-screen .settings-interface-feature [data-component="settings-list"] {
@@ -360,7 +367,7 @@
 
 /* ───────────────────────── Home page and sessions sidebar (landing style) ─────────────────────────
    Same language as the settings page: paper surfaces, square corners, hairlines, a light grey-green hover and a
-   solid ink block for the current item. */
+   soft tint for the current item. */
 /* Hover and pressed rows use the soft tones in every theme. */
 :root :is([data-slot="home-panel"], [data-slot="vertical-tabs-sidebar"]) {
   --v2-overlay-simple-overlay-hover: var(--landing-soft);
@@ -392,17 +399,17 @@
 :root [data-slot="security-connectors"] .settings-tab-header::before {
   background: linear-gradient(to bottom, var(--brand-paper), transparent);
 }
-/* Projects/servers column rows: soft on hover, ink when selected */
+/* Projects/servers column rows: soft on hover, active tint when selected */
 :root [data-slot="home-panel"] [data-home-row] {
-  border-radius: 0;
+  border-radius: var(--landing-radius);
 }
 :root [data-slot="home-panel"] [data-home-row][data-selected] {
-  --home-row-surface: var(--landing-ink);
+  --home-row-surface: var(--landing-active-bg);
   --home-row-opacity: 100%;
-  color: var(--landing-paper);
+  color: var(--landing-active-text);
 }
 :root [data-slot="home-panel"] [data-home-row][data-selected] :is(span, button, [data-slot="icon-svg"]) {
-  color: var(--landing-paper);
+  color: var(--landing-active-text);
 }
 
 /* Sidebar: paper panel with a hairline divider instead of the grey well */
@@ -418,7 +425,7 @@
 }
 /* Nav items (Home, Search, Security, New session) and session rows */
 :root [data-slot="vertical-tabs-sidebar"] :is([data-titlebar-tab], [data-titlebar-tab-action]) {
-  border-radius: 0;
+  border-radius: var(--landing-radius);
 }
 :root [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action] {
   color: var(--landing-muted);
@@ -426,39 +433,39 @@
 :root [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action]:is(:hover, :focus-visible) {
   color: var(--landing-ink);
 }
-/* Current session: solid ink row with paper text, like the selected settings page */
+/* Current session: soft active tint, like the selected settings page */
 :root [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-active="true"] {
-  --tab-base: var(--landing-ink);
+  --tab-base: var(--landing-active-bg);
   --tab-overlay: transparent;
-  color: var(--landing-paper);
+  color: var(--landing-active-text);
 }
 :root [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-active="true"]
   :is([data-slot="tab-link"], [data-slot="tab-title"], [data-slot="tab-project"], [data-slot="tab-close"] button, [data-slot="icon-svg"]) {
-  color: var(--landing-paper);
+  color: var(--landing-active-text);
 }
 /* The project-group header rows in "organized by project" mode */
 :root [data-slot="vertical-tabs-sidebar"] .group\/project {
-  border-radius: 0;
+  border-radius: var(--landing-radius);
 }
 
-/* One "current item" look everywhere: a solid ink row with paper text, the same as the selected settings page and the
+/* One "current item" look everywhere: the soft active tint, the same as the selected settings page and the
    current session. Covers home nav buttons (All projects, server/project rows), the sidebar's Home button while on
    Home (aria-pressed) and the current Security page (aria-current). */
 :root [data-slot="home-panel"] button[data-selected],
 :root [data-slot="home-panel"] button[data-selected]:hover,
 :root [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action]:is([aria-pressed="true"], [aria-current="page"]) {
-  --tab-base: var(--landing-ink);
+  --tab-base: var(--landing-active-bg);
   --tab-overlay: transparent;
-  background: var(--landing-ink);
-  color: var(--landing-paper);
+  background: var(--landing-active-bg);
+  color: var(--landing-active-text);
 }
 :root [data-slot="home-panel"] button[data-selected] :is(span, [data-slot="icon-svg"]),
 :root [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action]:is([aria-pressed="true"], [aria-current="page"]) :is(span, [data-slot="icon-svg"]) {
-  color: var(--landing-paper);
+  color: var(--landing-active-text);
 }
 /* Home utility links (Settings, Help) and All projects use the logo-style icons; muted label, ink on hover. */
 :root [data-slot="home-panel"] button:has(> [data-component="settings-nav-icon"]) {
-  border-radius: 0;
+  border-radius: var(--landing-radius);
 }
 :root [data-slot="home-panel"] button:has(> [data-component="settings-nav-icon"]):not([data-selected]) {
   color: var(--landing-muted);
@@ -478,7 +485,8 @@
   background: var(--landing-soft);
 }
 :root [data-slot="titlebar-v2"] [data-component="icon-button-v2"][aria-pressed="true"] {
-  background: var(--landing-ink);
+  background: var(--landing-active-bg);
+  color: var(--landing-active-text);
   box-shadow: none;
 }
 /* Logo-style icons on any ink "current" block get a paper hairline so the pastel square reads as a separate mark,
@@ -580,9 +588,9 @@
   box-shadow: none;
 }
 
-/* The sticky page header uses the same paper as the page, so it has no lighter band behind the title. */
+/* The sticky page header uses the same background as the page body, so it has no band behind the title. */
 :root .settings-screen .settings-tab-header {
-  background: var(--landing-paper);
+  background: var(--landing-body);
 }
 
 /* Home sessions: the sticky search header and the sticky group headers use the page paper, so there is no lighter band
@@ -601,7 +609,7 @@
 }
 :root [data-slot="home-panel"] [data-component="home-session-search"] > label {
   border: 1px solid var(--landing-line);
-  border-radius: 0;
+  border-radius: var(--landing-radius);
   background: transparent;
   box-shadow: none;
 }

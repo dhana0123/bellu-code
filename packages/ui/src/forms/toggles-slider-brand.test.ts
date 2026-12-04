@@ -91,8 +91,8 @@ describe("timeline-detail.css outside the settings scope", () => {
     for (const h of ["&::-webkit-slider-runnable-track", "&::-moz-range-track"])
       expect(Math.max(...px(block(sliderRoot, `input[type="range"]`) && block(block(sliderRoot, `input[type="range"]`), h), "height"))).toBeLessThanOrEqual(2)
   })
-  test("knob has 0px radius and no box-shadow", () => {
-    expect(brandCss).toMatch(/--brand-radius:\s*0px/)
+  test("knob uses the small brand radius and no box-shadow", () => {
+    expect(brandCss).toMatch(/--brand-radius:\s*4px/)
     for (const thumb of thumbs) {
       expect(thumb).toMatch(/border-radius:\s*var\(--brand-radius\)/)
       expect(thumb).toMatch(/box-shadow:\s*none/)

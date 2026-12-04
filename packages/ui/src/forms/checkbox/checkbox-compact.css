@@ -63,7 +63,7 @@
     left: 0;
     width: 16px;
     height: 16px;
-    border-radius: 0;
+    border-radius: var(--radius-xs);
     color: var(--brand-paper);
     background: var(--brand-paper);
     border: 1px solid var(--brand-ink);

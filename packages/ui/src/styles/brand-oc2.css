@@ -8,8 +8,10 @@
   --brand-pressed-bg: #e1e6df;
   --brand-border-color: rgba(10, 10, 10, 0.12);
   --brand-border-color-strong: rgba(10, 10, 10, 0.4);
-  --brand-active-bg: #0a0a0a;
-  --brand-active-text: #ffffff;
+  --brand-active-bg: #e1e6df;
+  --brand-active-text: #0a0a0a;
+  --brand-tooltip-bg: #0a0a0a;
+  --brand-tooltip-text: #ffffff;
   --brand-pastel-lilac: #e4dbf8;
   --brand-pastel-mint: #d8f4de;
   --brand-pastel-sky: #d3e4ff;
@@ -23,8 +25,10 @@
   --brand-pressed-bg: #272a26;
   --brand-border-color: rgba(244, 244, 242, 0.14);
   --brand-border-color-strong: rgba(244, 244, 242, 0.4);
-  --brand-active-bg: #f4f4f2;
-  --brand-active-text: #0b0b0b;
+  --brand-active-bg: #272a26;
+  --brand-active-text: #f4f4f2;
+  --brand-tooltip-bg: #f4f4f2;
+  --brand-tooltip-text: #0b0b0b;
   --brand-pastel-lilac: #3b3158;
   --brand-pastel-mint: #1f3d29;
   --brand-pastel-sky: #1e2c44;

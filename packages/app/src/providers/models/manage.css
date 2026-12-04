@@ -33,7 +33,7 @@
 
 .settings-manage-models-dialog .provider-model-group-header {
   padding: 4px;
-  border-radius: 0;
+  border-radius: var(--brand-radius);
 }
 
 .settings-manage-models-dialog .provider-model-group-header:has(:focus-visible) {

@@ -58,11 +58,13 @@ function composite(fg: Rgba, bg: Rgba): HexColor {
 
 const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
 
-function ratioOf(v2: ResolvedV2Theme, fgValue: string, bgValue: string): number {
+/** Contrast of `fgValue` on `bgValue`; a translucent `bgValue` is composited over `backdrop` (default white). */
+function ratioOf(v2: ResolvedV2Theme, fgValue: string, bgValue: string, backdrop?: string): number {
   const bgRaw = resolveValue(v2, bgValue)
   const fgRaw = resolveValue(v2, fgValue)
   if (!bgRaw || !fgRaw) throw new Error(`cannot resolve ${fgValue} / ${bgValue}`)
-  const bgHex = composite(bgRaw, WHITE)
+  const under = backdrop ? parseHex(composite(resolveValue(v2, backdrop)!, WHITE))! : WHITE
+  const bgHex = composite(bgRaw, under)
   const bg = parseHex(bgHex)!
   return contrastRatio(composite(fgRaw, bg), bgHex)
 }
@@ -80,12 +82,16 @@ describe("Brand contrast compliance", () => {
         const { tokens } = resolveBrandTokens(v2, scheme)
         const failures: string[] = []
         const check = (fg: string, bg: string, min: number) => {
-          const ratio = ratioOf(v2, tokens[`--${fg}`]!, bg === "brand-active-bg" ? tokens["--brand-active-bg"]! : BASE_BG)
+          // Token backgrounds (the active tint is a translucent overlay) sit on the base background.
+          const ratio = bg.startsWith("brand-")
+            ? ratioOf(v2, tokens[`--${fg}`]!, tokens[`--${bg}`]!, BASE_BG)
+            : ratioOf(v2, tokens[`--${fg}`]!, BASE_BG)
           if (ratio < min) failures.push(`${fg} on ${bg}: ${ratio.toFixed(2)} < ${min}`)
         }
         check("brand-text", "bg-base", 4.5)
         check("brand-text-muted", "bg-base", 4.5)
         check("brand-active-text", "brand-active-bg", 4.5)
+        check("brand-tooltip-text", "brand-tooltip-bg", 4.5)
         check("brand-icon", "bg-base", 3)
         check("brand-control-boundary", "bg-base", 3)
         if (JSON.stringify(v2) !== before) failures.push("theme values were mutated")

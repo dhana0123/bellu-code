@@ -27,7 +27,7 @@
     aspect-ratio: 1;
     flex-shrink: 0;
     box-sizing: border-box;
-    border-radius: 0;
+    border-radius: var(--radius-xs);
     border: 1px solid var(--brand-ink);
     background-color: var(--brand-paper);
     transition:

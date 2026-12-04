@@ -196,8 +196,10 @@ export const BRAND_TOKEN_SPECS: BrandTokenSpec[] = [
   { name: "brand-elevation", sourceV2Keys: [], kind: "elevation" },
   { name: "brand-hover-bg", sourceV2Keys: ["v2-overlay-simple-overlay-hover"], kind: "state" },
   { name: "brand-pressed-bg", sourceV2Keys: ["v2-overlay-simple-overlay-pressed"], kind: "state" },
-  { name: "brand-active-bg", sourceV2Keys: ["v2-background-bg-contrast"], kind: "state" },
-  { name: "brand-active-text", sourceV2Keys: ["v2-text-text-contrast", "v2-background-bg-contrast"], kind: "text" },
+  { name: "brand-active-bg", sourceV2Keys: ["v2-overlay-simple-overlay-pressed"], kind: "state" },
+  { name: "brand-active-text", sourceV2Keys: [TEXT_BASE], kind: "text" },
+  { name: "brand-tooltip-bg", sourceV2Keys: ["v2-background-bg-contrast"], kind: "state" },
+  { name: "brand-tooltip-text", sourceV2Keys: ["v2-text-text-contrast", "v2-background-bg-contrast"], kind: "text" },
   { name: "brand-focus-ring", sourceV2Keys: ["v2-border-border-focus"], kind: "state" },
   { name: "brand-disabled-opacity", sourceV2Keys: [], kind: "state" },
   { name: "brand-disabled-bg", sourceV2Keys: [TEXT_BASE, BG_BASE], kind: "state" },
@@ -221,8 +223,10 @@ const OC2: Record<Scheme, Record<string, string>> = {
     "brand-border-color-strong": "rgba(10, 10, 10, 0.4)",
     "brand-hover-bg": "#eef1ec",
     "brand-pressed-bg": "#e1e6df",
-    "brand-active-bg": "#0a0a0a",
-    "brand-active-text": "#ffffff",
+    "brand-active-bg": "#e1e6df",
+    "brand-active-text": "#0a0a0a",
+    "brand-tooltip-bg": "#0a0a0a",
+    "brand-tooltip-text": "#ffffff",
     "brand-focus-ring": "2px solid #ff4a23",
     "brand-disabled-bg": "#f0f0f0",
     "brand-text": "#0a0a0a",
@@ -240,8 +244,10 @@ const OC2: Record<Scheme, Record<string, string>> = {
     "brand-border-color-strong": "rgba(244, 244, 242, 0.4)",
     "brand-hover-bg": "#1d1f1c",
     "brand-pressed-bg": "#272a26",
-    "brand-active-bg": "#f4f4f2",
-    "brand-active-text": "#0b0b0b",
+    "brand-active-bg": "#272a26",
+    "brand-active-text": "#f4f4f2",
+    "brand-tooltip-bg": "#f4f4f2",
+    "brand-tooltip-text": "#0b0b0b",
     "brand-focus-ring": "2px solid #ff7f5e",
     "brand-disabled-bg": "#1a1a1a",
     "brand-text": "#f4f4f2",
@@ -333,7 +339,7 @@ export function resolveBrandTokens(v2: ResolvedV2Theme, colorScheme: Scheme): Re
       tokens[`--${spec.name}`] = value
     }
     if (spec.sourceV2Keys.length === 0) {
-      if (spec.name === "brand-radius") out("0px")
+      if (spec.name === "brand-radius") out("4px")
       else if (spec.name === "brand-border-width") out("1px")
       else if (spec.name === "brand-elevation") out("0 0 0 1px var(--brand-border-color)")
       else if (spec.name === "brand-disabled-opacity") out("0.5")
@@ -362,12 +368,12 @@ export function resolveBrandTokens(v2: ResolvedV2Theme, colorScheme: Scheme): Re
       case "brand-pastel-pink":
         out(`color-mix(in srgb, ${ref(first)} 22%, ${ref(BG_BASE)} 78%)`)
         break
-      case "brand-active-text": {
-        // Active_Block pair: text on contrast background must meet 4.5:1, otherwise swap to base text on base background.
+      case "brand-tooltip-text": {
+        // Tooltip pair: text on contrast background must meet 4.5:1, otherwise swap to base text on base background.
         const r = ratio(v2, first, "v2-background-bg-contrast")
         const ok = r === undefined || r >= TEXT_MIN
         out(ok ? ref(first) : ref(BG_BASE))
-        tokens["--brand-active-bg"] = ok ? ref("v2-background-bg-contrast") : ref(TEXT_BASE)
+        tokens["--brand-tooltip-bg"] = ok ? ref("v2-background-bg-contrast") : ref(TEXT_BASE)
         break
       }
       case "brand-text-muted": {
