@@ -1,0 +1,48 @@
+---
+title: "Oversikt over bellu-scan"
+description: "bellu-scan er den lokale sikkerhetsskanneren i Bellu Code. Den finner hemmeligheter, sårbare avhengigheter, feilkonfigurert infrastruktur, svakheter i kode, kryptografiproblemer og AI-risikoer."
+---
+bellu-scan er et enkelt kommandolinjeprogram skrevet i Rust. Det skanner en mappe på maskinen din og skriver funnene som tabell, JSON, SARIF eller CycloneDX. Det trenger ingen server og lagrer ingen lokal kopi av en sårbarhetsdatabase.
+
+```bash
+bellu-scan . --format table
+```
+
+## Hva den skanner
+
+Sju motorer kjører som standard. Hver motor har sin egen side.
+
+| Motor | Finner | Side |
+| ------ | ----- | ---- |
+| `secrets` | Hardkodede legitimasjoner, private nøkler og kategorier av personopplysninger | [Secrets](/docs/nb/bellu-scan/engines/secrets) |
+| `sbom` | Pakkene som låsefilene og manifestene dine erklærer | [SBOM](/docs/nb/bellu-scan/engines/sbom) |
+| `vuln` | Kjente sårbarheter i disse pakkene | [Vulnerabilities](/docs/nb/bellu-scan/engines/vuln) |
+| `iac` | Feilkonfigurasjoner i Dockerfiler, Kubernetes-manifester og Terraform | [IaC](/docs/nb/bellu-scan/engines/iac) |
+| `code` | Injeksjon, path traversal, SSRF og lignende svakheter i Go, Java, JavaScript, TypeScript, Python, PHP, Ruby, C#, Kotlin, Rust, C og C++ | [Code](/docs/nb/bellu-scan/engines/code) |
+| `crypto` | Svake hasher, chiffer og nøkkelstørrelser, og sertifikatproblemer | [Crypto](/docs/nb/bellu-scan/engines/crypto) |
+| `ai` | Oversikt over AI-SDK-er og modeller, usikker agent- og MCP-konfigurasjon, risikabel prompt-bygging | [AI](/docs/nb/bellu-scan/engines/ai) |
+
+[Regelkatalogen](/docs/nb/bellu-scan/rules) lister hver innebygde regel. Noen få ekstra kontroller kjører i kode og har ingen regelfil.
+
+## Slik fungerer den
+
+1. Walkeren lister filene under målet. Den følger `.gitignore`, `.ignore` og [ignoreringsfilen](/docs/nb/bellu-scan/configuration#ignore-file), og hopper over mapper som `node_modules`, `vendor`, `target`, `dist`, `build` og `.git`.
+2. Hver motor leser filene den forstår og rapporterer funn. Ingenting i målet blir noen gang kjørt.
+3. bellu-scan fjerner duplikater, bruker [undertrykkelser](/docs/nb/bellu-scan/configuration#suppress-a-finding), filtrerer etter alvorlighet og sorterer resultatet.
+4. Skriveren skriver ut rapporten, og prosessen avsluttes med en [dokumentert avslutningskode](/docs/nb/bellu-scan/exit-codes).
+
+Funn inneholder aldri hemmelige verdier. Beviset for en hemmelighet viser høyst de fire første tegnene etterfulgt av `****`.
+
+## Hvor den kjører
+
+- På kommandolinjen, i en pre-commit-hook eller i CI.
+- Inne i Bellu Code. Tjenesten `bellud` kjører bellu-scan i en sandkasse når du åpner et prosjekt, og viser resultatene på siden Scanners. Se [Skanning ved åpning og siden Scanners](/docs/nb/bellu-scan/bellud-integration).
+
+## Veien videre
+
+- [Installasjon og hurtigstart](/docs/nb/bellu-scan/install)
+- [CLI-referanse](/docs/nb/bellu-scan/cli)
+- [Konfigurasjon, ignoreringsfil og undertrykkelser](/docs/nb/bellu-scan/configuration)
+- [Skrive egne regler](/docs/nb/bellu-scan/rule-authoring)
+- [Personvern og nettverk](/docs/nb/bellu-scan/privacy-network)
+- [Veikart](/docs/nb/bellu-scan/roadmap) og [clean-room-erklæring](/docs/nb/bellu-scan/clean-room)

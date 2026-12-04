@@ -1,0 +1,19 @@
+id: crypto.go.weak-hash
+title: Broken hash function
+languages: [go]
+message: MD5 or SHA-1 is used here. These hash functions have practical collision attacks.
+severity: medium
+cwe: [CWE-327, CWE-328]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use SHA-256 or stronger. For passwords use bcrypt, scrypt or argon2.
+pattern:
+  call: { callee: "(md5|sha1).(New|Sum)" }
+examples:
+  positive:
+    - "package a\nimport \"crypto/md5\"\nfunc f(b []byte) { _ = md5.Sum(b) }\n"
+    - "package a\nimport \"crypto/sha1\"\nfunc f() { _ = sha1.New() }\n"
+  negative:
+    - "package a\nimport \"crypto/sha256\"\nfunc f(b []byte) { _ = sha256.Sum256(b) }\n"

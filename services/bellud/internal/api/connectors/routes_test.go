@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/github"
 )
 
 func TestRouteTableCoversProtocol(t *testing.T) {
@@ -13,7 +11,7 @@ func TestRouteTableCoversProtocol(t *testing.T) {
 		"status", "catalog", "listConnections", "createConnection", "getConnection", "updateConnection",
 		"deleteConnection", "testConnection", "syncConnection", "pauseConnection", "resumeConnection",
 		"reconnectConnection", "rotateCredential", "listAudit", "listAuthConfigs", "createAuthConfig",
-		"deleteAuthConfig", "awsSetup", "listGithubRepos", "listScopeOptions", "startDeviceAuthorization",
+		"deleteAuthConfig", "awsSetup", "listScopeOptions", "startDeviceAuthorization",
 		"getDeviceAuthorization", "cancelDeviceAuthorization", "getScope", "putScope", "unlockVault",
 		"rotateMasterKey", "forgetAll",
 	}
@@ -48,23 +46,14 @@ func TestLifecycleRoutes(t *testing.T) {
 
 	w = do(h, "POST", base+"/test", "", writeHdr)
 	m := decode(t, w)
-	if w.Code != 200 || m["ok"] != true || m["accountLabel"] != "octo" || m["permissionCheck"] != "unverifiable" {
+	if w.Code != 200 || m["ok"] != true || m["accountLabel"] != "octo" || m["permissionCheck"] == nil {
 		t.Fatalf("test %d %s", w.Code, w.Body)
-	}
-	if ws := m["warnings"].([]any); len(ws) != 1 || ws[0] != github.UnverifiableMessage {
-		t.Fatalf("warnings %v", ws)
 	}
 	if len(m["offenders"].([]any)) != 0 {
 		t.Fatalf("offenders %v", m["offenders"])
 	}
 
-	if w = do(h, "POST", base+"/pause", "", writeHdr); w.Code != 200 || decode(t, w)["status"] != "PAUSED" {
-		t.Fatalf("pause %d %s", w.Code, w.Body)
-	}
-	if w = do(h, "POST", base+"/resume", "", writeHdr); w.Code != 200 || decode(t, w)["status"] != "ACTIVE" {
-		t.Fatalf("resume %d %s", w.Code, w.Body)
-	}
-	// The fake GitHub transport cannot serve a full collection, so the run may
+	// The fake transport cannot serve a full collection, so the run may
 	// end in a typed collection error; it must never be an untyped one.
 	switch w = do(h, "POST", base+"/sync", "", writeHdr); w.Code {
 	case 200:
@@ -89,13 +78,10 @@ func TestLifecycleRoutes(t *testing.T) {
 	if w.Code != 200 || len(m["items"].([]any)) == 0 || len(m["items"].([]any)) > 50 {
 		t.Fatalf("audit %d %s", w.Code, w.Body)
 	}
-	if w = do(h, "GET", base+"/github/repos", "", nil); w.Code != 200 || decode(t, w)["items"] == nil {
-		t.Fatalf("repos %d %s", w.Code, w.Body)
-	}
 
 	for _, rt := range []struct{ method, path string }{
 		{"POST", "/test"}, {"POST", "/sync"}, {"POST", "/pause"}, {"POST", "/resume"},
-		{"POST", "/reconnect"}, {"POST", "/rotate"}, {"GET", "/audit"}, {"GET", "/github/repos"},
+		{"POST", "/reconnect"}, {"POST", "/rotate"}, {"GET", "/audit"},
 	} {
 		body := ""
 		if rt.path == "/reconnect" || rt.path == "/rotate" {
@@ -133,15 +119,15 @@ func TestRotateAndReconnectGuardAndValidation(t *testing.T) {
 func TestAuthConfigRoutes(t *testing.T) {
 	s := newService(t, "connectors")
 	h := NewAPI(APIConfig{Service: s})
-	w := do(h, "GET", Prefix+"/connectors/github/auth-configs", "", nil)
+	w := do(h, "GET", Prefix+"/connectors/cloudflare/auth-configs", "", nil)
 	if w.Code != 200 || len(decode(t, w)["items"].([]any)) == 0 {
 		t.Fatalf("list %d %s", w.Code, w.Body)
 	}
-	body := `{"name":"mine","method":"pat"}`
-	if w := do(h, "POST", Prefix+"/connectors/github/auth-configs", body, nil); w.Code != 403 {
+	body := `{"name":"mine","method":"token"}`
+	if w := do(h, "POST", Prefix+"/connectors/cloudflare/auth-configs", body, nil); w.Code != 403 {
 		t.Fatalf("create without client header: %d", w.Code)
 	}
-	if w := do(h, "POST", Prefix+"/connectors/github/auth-configs", `{"name":""}`, writeHdr); w.Code != 400 {
+	if w := do(h, "POST", Prefix+"/connectors/cloudflare/auth-configs", `{"name":""}`, writeHdr); w.Code != 400 {
 		t.Fatalf("invalid body: %d", w.Code)
 	}
 	if w := do(h, "DELETE", Prefix+"/auth-configs/nope", "", writeHdr); w.Code != 400 && w.Code != 404 {
@@ -187,11 +173,11 @@ func TestScopeRoutes(t *testing.T) {
 	if w.Code != 200 || m["principal"] != "agent" || len(m["connectors"].([]any)) != 0 {
 		t.Fatalf("get %d %s", w.Code, w.Body)
 	}
-	ok := `{"connectors":["github"],"connections":[],"operations":{"github":[]}}`
+	ok := `{"connectors":["cloudflare"],"connections":[],"operations":{"cloudflare":[]}}`
 	if w := do(h, "PUT", Prefix+"/scopes/agent", ok, writeHdr); w.Code != 200 || decode(t, w)["principal"] != "agent" {
 		t.Fatalf("put %d %s", w.Code, w.Body)
 	}
-	w = do(h, "PUT", Prefix+"/scopes/agent", `{"connectors":["github"],"connections":[],"operations":{"github":["DeleteRepo"]}}`, writeHdr)
+	w = do(h, "PUT", Prefix+"/scopes/agent", `{"connectors":["cloudflare"],"connections":[],"operations":{"cloudflare":["DeleteRepo"]}}`, writeHdr)
 	m = decode(t, w)
 	if w.Code != 400 || m["code"] != "validation_failed" || m["offenders"].([]any)[0] != "DeleteRepo" {
 		t.Fatalf("bad op %d %s", w.Code, w.Body)

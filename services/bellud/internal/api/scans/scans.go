@@ -5,6 +5,7 @@
 package scans
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -29,6 +30,31 @@ const (
 type Deps struct {
 	Orch     scanners.Orchestrator
 	Adapters func() []scanners.Adapter
+	// CodeOn reports whether the code scan kind is available, which needs both
+	// the security_scanners and the findings flags (Requirement 12.13).
+	CodeOn bool
+	// CodeStatus reports the code scanner health (Requirement 13.7, 13.8). It
+	// returns false when there is no code scanner. It is called only when
+	// CodeOn is true, and must not fail when the scanner binary is missing.
+	CodeStatus func(context.Context) (CodeStatus, bool)
+	// Projects serves POST /api/experimental/scans/projects. Nil means
+	// bellu-scan is not enabled: the route answers 409 scanner_unavailable.
+	Projects ProjectSubmitter
+	// Roots serves the scan root list, add and remove routes. Nil means the
+	// list is empty and unavailable and add/remove answer 409.
+	Roots RootService
+}
+
+// CodeStatus is the code scanner section of the scanner list.
+type CodeStatus struct {
+	BinaryFound bool   `json:"scannerBinaryFound"`
+	Version     string `json:"scannerVersion"`
+	// DeprecatedBinaryFound and DeprecatedVersion repeat the two values under
+	// their Foxguard-era names for one release. Remove them in the next one.
+	DeprecatedBinaryFound bool   `json:"foxguardBinaryFound"`
+	DeprecatedVersion     string `json:"foxguardVersion"`
+	VerifierEnabled       bool   `json:"verifierEnabled"`
+	ProviderConfigured    bool   `json:"verifierProviderConfigured"`
 }
 
 type handler struct{ d Deps }
@@ -46,6 +72,8 @@ func Mount(mux *http.ServeMux, d Deps, enabled bool) {
 	pats := []string{
 		"POST " + Prefix, "GET " + Prefix, "GET " + Prefix + "/scanners",
 		"GET " + Prefix + "/{id}", "POST " + Prefix + "/{id}/cancel", "PUT " + Prefix + "/schedules/{id}",
+		"POST " + Prefix + "/projects", "GET " + Prefix + "/projects",
+		"POST " + Prefix + "/roots", "DELETE " + Prefix + "/roots",
 	}
 	if !enabled || d.Orch == nil {
 		for _, p := range pats {
@@ -60,6 +88,10 @@ func Mount(mux *http.ServeMux, d Deps, enabled bool) {
 	mux.HandleFunc(pats[3], h.get)
 	mux.HandleFunc(pats[4], h.cancel)
 	mux.HandleFunc(pats[5], h.schedule)
+	mux.HandleFunc(pats[6], h.project)
+	mux.HandleFunc(pats[7], h.roots)
+	mux.HandleFunc(pats[8], h.addRoot)
+	mux.HandleFunc(pats[9], h.removeRoot)
 }
 
 // ---- wire types ----
@@ -79,8 +111,21 @@ type wireJob struct {
 	Resolved        int               `json:"resolved"`
 	DurationMs      *int64            `json:"durationMs,omitempty"`
 	ScannerVersions map[string]string `json:"scannerVersions"`
+	// Code scan fields, set only for kind code (Requirement 12.9).
+	CostUSD         *float64 `json:"costUsd,omitempty"`
+	Reviewed        *int     `json:"reviewedCount,omitempty"`
+	Unverified      *int     `json:"unverifiedCount,omitempty"`
+	FoxguardVersion string   `json:"foxguardVersion,omitempty"`
 }
 
+// scannerPage is the scanner list; Unavailable names scan kinds that cannot run.
+type scannerPage struct {
+	Items       []wireScanner `json:"items"`
+	NextCursor  string        `json:"nextCursor,omitempty"`
+	Truncated   bool          `json:"truncated"`
+	Unavailable []string      `json:"unavailableKinds,omitempty"`
+	CodeScanner *CodeStatus   `json:"codeScanner,omitempty"`
+}
 type wireScanner struct {
 	Name      string            `json:"name"`
 	Kind      string            `json:"kind"`
@@ -98,6 +143,9 @@ func toWire(j scanners.Job) wireJob {
 		Updated: j.Updated, Resolved: j.Resolved, ScannerVersions: j.ScannerVersions}
 	if w.ScannerVersions == nil {
 		w.ScannerVersions = map[string]string{}
+	}
+	if j.Kind == scanners.KindCode {
+		w.CostUSD, w.Reviewed, w.Unverified, w.FoxguardVersion = &j.CostUSD, &j.Reviewed, &j.Unverified, j.FoxguardVersion
 	}
 	if j.StartedAt != nil {
 		w.StartedAt = ts(*j.StartedAt)
@@ -117,6 +165,7 @@ func toWire(j scanners.Job) wireJob {
 var kinds = map[scanners.Kind]bool{
 	scanners.KindSBOM: true, scanners.KindVulnerability: true, scanners.KindMisconfiguration: true,
 	scanners.KindSecret: true, scanners.KindPosture: true, scanners.KindDataClassification: true, scanners.KindAIInventory: true,
+	scanners.KindCode: true,
 }
 
 var targetTypes = map[scanners.TargetType]bool{
@@ -145,7 +194,7 @@ func target(w http.ResponseWriter, kind, typ, id string) (scanners.Kind, scanner
 	k, tt := scanners.Kind(kind), scanners.TargetType(typ)
 	switch {
 	case !kinds[k]:
-		invalid(w, "kind", "must be one of sbom, vulnerability, misconfiguration, secret, posture, data_classification, ai_inventory")
+		invalid(w, "kind", "must be one of sbom, vulnerability, misconfiguration, secret, posture, data_classification, ai_inventory, code")
 	case !targetTypes[tt]:
 		invalid(w, "targetType", "must be one of repository, image, host, cloud_account, cluster")
 	case strings.TrimSpace(id) == "" || len(id) > maxIDLen:
@@ -167,12 +216,29 @@ func (h *handler) enqueue(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if k == scanners.KindCode && !h.codeAllowed(w, t) {
+		return
+	}
 	j, err := h.d.Orch.Enqueue(r.Context(), k, t)
 	if err != nil {
 		fail(w, err)
 		return
 	}
 	writeJSON(w, http.StatusAccepted, toWire(j))
+}
+
+// codeAllowed rejects a code job while the kind is unavailable or the target is
+// not a repository, before anything is enqueued (Requirements 12.8, 12.14).
+func (h *handler) codeAllowed(w http.ResponseWriter, t scanners.Target) bool {
+	if !h.d.CodeOn {
+		invalid(w, "kind", "kind_unavailable: the code kind is unavailable because the security_scanners or findings feature is off")
+		return false
+	}
+	if t.Type != scanners.TargetRepository {
+		invalid(w, "targetType", "invalid target: the code kind needs a repository target")
+		return false
+	}
+	return true
 }
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {
@@ -241,12 +307,15 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) scanners(w http.ResponseWriter, r *http.Request) {
-	out := listquery.Page[wireScanner]{Items: []wireScanner{}}
+	out := scannerPage{Items: []wireScanner{}}
 	var as []scanners.Adapter
 	if h.d.Adapters != nil {
 		as = h.d.Adapters()
 	}
 	for _, a := range as {
+		if a.Kind() == scanners.KindCode && !h.d.CodeOn {
+			continue
+		}
 		info := a.Info()
 		s := wireScanner{Name: info.Name, Kind: string(a.Kind()), Version: info.Version, License: info.License, Libraries: info.Libraries}
 		jobs, err := h.d.Orch.List(r.Context(), scanners.JobQuery{Kind: a.Kind(), Limit: 1})
@@ -259,6 +328,12 @@ func (h *handler) scanners(w http.ResponseWriter, r *http.Request) {
 			s.LastRun = &j
 		}
 		out.Items = append(out.Items, s)
+	}
+	if h.d.CodeOn && h.d.CodeStatus != nil {
+		if cs, ok := h.d.CodeStatus(r.Context()); ok {
+			cs.DeprecatedBinaryFound, cs.DeprecatedVersion = cs.BinaryFound, cs.Version
+			out.CodeScanner = &cs
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -295,6 +370,9 @@ func (h *handler) schedule(w http.ResponseWriter, r *http.Request) {
 	}
 	if b.IntervalSeconds < 1 || b.IntervalSeconds > int64(scanners.MaxScheduleInterval/time.Second) {
 		invalid(w, "intervalSeconds", "must be 900 to 2592000 (15 minutes to 30 days)")
+		return
+	}
+	if k == scanners.KindCode && !h.codeAllowed(w, t) {
 		return
 	}
 	s := scanners.Schedule{Kind: k, Target: t, Interval: time.Duration(b.IntervalSeconds) * time.Second, Enabled: b.Enabled}

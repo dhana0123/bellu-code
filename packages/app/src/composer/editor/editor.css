@@ -94,3 +94,36 @@
   background: transparent !important;
   box-shadow: none !important;
 }
+/* Brand input surface: same tokens as text-input-v2. The dock draws its own border when it underlays the composer. */
+[data-component="composer"] {
+  border: 0 solid transparent;
+  border-radius: var(--brand-radius, 0px);
+  background: var(--brand-paper, var(--v2-background-bg-base));
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition:
+    border-color 85ms ease-out,
+    outline-color 85ms ease-out;
+}
+[data-component="composer"]:not([data-dock-border-underlay="true"]) {
+  border-width: var(--brand-border-width, 1px);
+  border-color: var(--brand-border-color, var(--v2-border-border-base));
+}
+@media (hover: hover) {
+  [data-component="composer"]:not([data-dock-border-underlay="true"], [data-disabled], [data-invalid]):not(
+      :focus-within
+    ):hover {
+    border-color: var(--brand-border-color-strong, var(--v2-border-border-strong));
+  }
+}
+[data-component="composer"]:not([data-dock-border-underlay="true"], [data-disabled], [data-invalid]):focus-within {
+  border-color: var(--brand-ink, var(--v2-text-text-base));
+  outline-color: var(--v2-border-border-focus);
+}
+[data-component="composer"][data-invalid]:not([data-dock-border-underlay="true"], [data-disabled]) {
+  border-color: var(--v2-state-fg-danger);
+}
+[data-component="composer"][data-disabled] {
+  background: var(--brand-disabled-bg, var(--v2-background-bg-base));
+  cursor: not-allowed;
+}

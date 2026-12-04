@@ -1,0 +1,26 @@
+id: crypto.python.weak-hash
+title: Broken hash function
+languages: [python]
+message: MD4, MD5 or SHA-1 is used here. These hash functions have practical collision attacks.
+severity: medium
+cwe: [CWE-327, CWE-328]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use SHA-256 or stronger (SHA-2, SHA-3, BLAKE2). For passwords use a password hash such as scrypt or argon2.
+pattern:
+  any:
+    - call: { callee: "hashlib.(md5|sha1)" }
+    - call: { callee: "hashlib.new", args: { positional: ["\"md5\""] } }
+    - call: { callee: "hashlib.new", args: { positional: ["'md5'"] } }
+    - call: { callee: "hashlib.new", args: { positional: ["\"sha1\""] } }
+    - call: { callee: "hashlib.new", args: { positional: ["'sha1'"] } }
+examples:
+  positive:
+    - "import hashlib\ndigest = hashlib.md5(data).hexdigest()\n"
+    - "from hashlib import sha1\nsha1(data)\n"
+    - "import hashlib\nh = hashlib.new('md5')\n"
+  negative:
+    - "import hashlib\ndigest = hashlib.sha256(data).hexdigest()\n"
+    - "import hashlib\nh = hashlib.new('sha256')\n"

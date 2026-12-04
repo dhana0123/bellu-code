@@ -1,0 +1,48 @@
+---
+title: "Überblick über bellu-scan"
+description: "bellu-scan ist der lokale Sicherheitsscanner von Bellu Code. Er findet Geheimnisse, verwundbare Abhängigkeiten, Fehlkonfigurationen der Infrastruktur, Schwachstellen im Code, Kryptografieprobleme und KI-Risiken."
+---
+bellu-scan ist ein einzelnes Kommandozeilenprogramm, geschrieben in Rust. Es scannt ein Verzeichnis auf deinem Rechner und gibt die Funde als Tabelle, JSON, SARIF oder CycloneDX aus. Es braucht keinen Server und hält keine lokale Kopie einer Schwachstellendatenbank.
+
+```bash
+bellu-scan . --format table
+```
+
+## Was gescannt wird
+
+Standardmäßig laufen sieben Engines. Jede Engine hat eine eigene Seite.
+
+| Engine | Findet | Seite |
+| ------ | ----- | ---- |
+| `secrets` | Fest eingetragene Zugangsdaten, private Schlüssel und Kategorien personenbezogener Daten | [Secrets](/docs/de/bellu-scan/engines/secrets) |
+| `sbom` | Die Pakete, die deine Lockfiles und Manifeste deklarieren | [SBOM](/docs/de/bellu-scan/engines/sbom) |
+| `vuln` | Bekannte Schwachstellen in diesen Paketen | [Vulnerabilities](/docs/de/bellu-scan/engines/vuln) |
+| `iac` | Fehlkonfigurationen in Dockerfiles, Kubernetes-Manifesten und Terraform | [IaC](/docs/de/bellu-scan/engines/iac) |
+| `code` | Injection, Path Traversal, SSRF und ähnliche Schwachstellen in Go, Java, JavaScript, TypeScript, Python, PHP, Ruby, C#, Kotlin, Rust, C und C++ | [Code](/docs/de/bellu-scan/engines/code) |
+| `crypto` | Schwache Hashes, Chiffren und Schlüssellängen sowie Zertifikatsprobleme | [Crypto](/docs/de/bellu-scan/engines/crypto) |
+| `ai` | Inventar von KI-SDKs und Modellen, unsichere Agenten- und MCP-Konfiguration, riskanter Prompt-Aufbau | [AI](/docs/de/bellu-scan/engines/ai) |
+
+Der [Regelkatalog](/docs/de/bellu-scan/rules) listet jede eingebaute Regel auf. Einige weitere Prüfungen laufen im Code und haben keine Regeldatei.
+
+## So funktioniert es
+
+1. Der Walker listet die Dateien unter dem Ziel auf. Er beachtet `.gitignore`, `.ignore` und die [Ignore-Datei](/docs/de/bellu-scan/configuration#ignore-file) und überspringt Verzeichnisse wie `node_modules`, `vendor`, `target`, `dist`, `build` und `.git`.
+2. Jede Engine liest die Dateien, die sie versteht, und meldet Funde. Nichts im Ziel wird jemals ausgeführt.
+3. bellu-scan entfernt Duplikate, wendet [Unterdrückungen](/docs/de/bellu-scan/configuration#suppress-a-finding) an, filtert nach Schweregrad und sortiert das Ergebnis.
+4. Der Writer gibt den Bericht aus, und der Prozess endet mit einem [dokumentierten Exit-Code](/docs/de/bellu-scan/exit-codes).
+
+Funde enthalten nie Geheimniswerte. Der Beleg für ein Geheimnis zeigt höchstens die ersten vier Zeichen, gefolgt von `****`.
+
+## Wo es läuft
+
+- Auf der Kommandozeile, in einem Pre-Commit-Hook oder in CI.
+- In Bellu Code. Der Dienst `bellud` führt bellu-scan in einer Sandbox aus, wenn du ein Projekt öffnest, und zeigt die Ergebnisse auf der Seite Scanners. Siehe [Scan beim Öffnen und die Seite Scanners](/docs/de/bellu-scan/bellud-integration).
+
+## Wie es weitergeht
+
+- [Installation und Schnellstart](/docs/de/bellu-scan/install)
+- [CLI-Referenz](/docs/de/bellu-scan/cli)
+- [Konfiguration, Ignore-Datei und Unterdrückungen](/docs/de/bellu-scan/configuration)
+- [Eigene Regeln schreiben](/docs/de/bellu-scan/rule-authoring)
+- [Datenschutz und Netzwerk](/docs/de/bellu-scan/privacy-network)
+- [Roadmap](/docs/de/bellu-scan/roadmap) und [Clean-Room-Erklärung](/docs/de/bellu-scan/clean-room)

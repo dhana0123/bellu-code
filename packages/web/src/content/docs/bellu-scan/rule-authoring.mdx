@@ -1,0 +1,274 @@
+---
+title: Writing custom rules
+description: Write Bellu YAML rules and Rego rules, load them with --rules-dir, and test them with bellu-scan rules test.
+---
+A rule is a file in a rules directory. Pass the directory with `--rules-dir`, or set `rules.dir` in [`.bellu-scan.yml`](/docs/bellu-scan/configuration). User rules load next to the built-in rule pack.
+
+```bash
+bellu-scan . --rules-dir ./team-rules
+```
+
+## Rules that every format shares
+
+| Field | Required | Meaning |
+| ----- | -------- | ------- |
+| `id` | yes | Two or more segments separated by `.`. A segment is lower-case letters, digits, `-` or `_`. The first segment names the engine: `secrets`, `code`, `crypto`, `ai` or `iac`. At most 128 characters. |
+| `severity` | yes | `critical`, `high`, `medium`, `low` or `info` |
+| `author` | yes | Who wrote the rule |
+| `source` | yes | Must be `bellu-code-team` |
+| `resolution` | recommended | How to fix a finding. Required in a Rego rule. |
+| `examples` | yes for YAML rules | `positive` snippets that must match, `negative` snippets that must not |
+
+Rule IDs are unique across built-in and user rules. A duplicate ID, a missing `author` or `source`, an unknown key, or an invalid regex stops the run with exit code `2`, before any engine runs. The message names the file, the line and the rule ID. Files can be `.yml`, `.yaml` or `.rego`. A file is at most 1 MiB. The schema is closed, so a misspelled key is an error.
+
+## Secrets rule
+
+A secrets rule finds a credential with a regular expression. A keyword prefilter decides which rules run on a file.
+
+```yaml
+id: secrets.exampleco.api-token
+title: Example Co API token
+severity: high
+author: jdoe
+source: bellu-code-team
+keywords: [exco_]
+regex: '\b(exco_[A-Za-z0-9]{32})\b'
+secret_group: 1
+entropy: 3.5
+tags: [CWE-798]
+resolution: Revoke the token in the Example Co console and load it from the environment.
+examples:
+  positive:
+    - 'token = "exco_9fK2mQ7xR1vB4nT8yL3wZ6pD0sH5jC2a"'
+  negative:
+    - 'token = "exco_EXAMPLE"'
+```
+
+- `keywords` are matched without regard to letter case. A rule runs its regex only on files that contain one of its keywords.
+- `secret_group` is the capture group that holds the secret. A group number that the regex does not have is a load error.
+- `entropy` is bits per character. A match is discarded when it is strictly below the value.
+- Regexes run in linear time. A rule that runs longer than `limits.regex_budget` on one file is stopped, with the warning `regex_timeout`.
+- An optional `allowlist` has `paths`, `stopwords`, `regexes` and `commits`. It must name at least one check. `commits` is a list of commit IDs (7 to 64 hexadecimal digits; a short ID matches every commit whose ID starts with it). With `--git-history`, a finding of the rule from a listed commit is dropped. Without that flag, `commits` has no effect.
+- `requires` makes a composite rule: a list of `{rule, within_lines}` entries. The match counts only when every named secrets rule also matches in the same file, within `within_lines` lines when that key is set. An unknown rule ID stops the run with exit code `2`. In `rules test`, a composite rule is checked on its own regex only.
+- `verify` is optional: `{host, method, path, auth}`. With `--verify-secrets`, the matched value is sent to `https://<host><path>` with `method` (`GET`, `POST` or `HEAD`) and an `Authorization` header (`auth: bearer` sends `Bearer <value>`, `auth: basic` sends the value as the user name with an empty password). `host` is a bare host name with no scheme, port or path; the value goes to that host and nowhere else. HTTP 200 sets `active`, 401 and 403 set `inactive`, and anything else sets `unknown`. Pick an endpoint that reads account details and changes nothing.
+- `file_paths` makes a path-only rule: a list of globs, with no `regex`, `keywords`, `secret_group`, `entropy` or `verify`. A text file whose path matches is reported at line 1. Its examples are file paths, one per line.
+
+## Code rule: pattern
+
+A code rule matches the syntax tree. `languages` is a list from `apex`, `bash`, `c`, `cpp`, `csharp`, `go`, `groovy`, `java`, `javascript`, `kotlin`, `php`, `python`, `ruby`, `rust`, `scala`, `solidity`, `swift` and `typescript`, plus `generic` for [generic mode](#code-rule-generic). A rule has either a `pattern` or a `taint` block, or uses [generic mode](#code-rule-generic).
+
+```yaml
+id: code.python.subprocess-shell-true-example
+title: subprocess called with shell=True
+languages: [python]
+message: subprocess is called with shell=True and a command that is not a literal
+severity: high
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+author: jdoe
+source: bellu-code-team
+resolution: Pass the command as a list and leave shell at its default of False.
+pattern:
+  all:
+    - call: { callee: "subprocess.$FN", args: { keyword: { shell: "True" } } }
+    - not: { call: { callee: "subprocess.$FN", args: { positional: [ { literal: string } ] } } }
+examples:
+  positive:
+    - "import subprocess\nsubprocess.run(cmd, shell=True)\n"
+  negative:
+    - "import subprocess\nsubprocess.run(['ls'], shell=False)\n"
+```
+
+Matcher nodes: `call` (with `callee` and `args`), `method`, `receiver_call`, `attribute`, `param`, `literal` (`string`, `number`, `bytes` or `any`), `assign`, `function` and a metavariable such as `$FN`. The operators `any`, `all`, `not` and `inside` nest freely. A metavariable keeps the same binding across an `all`.
+
+Optional fields: `title`, `cwe`, `owasp`, `tags`, `resolution`, `conditions`, `fix`, `fix_regex`.
+
+### Conditions on metavariables
+
+`conditions` keeps a match only when the source text a metavariable is bound to passes every listed test. Each entry has one key:
+
+{/* not-runnable */}
+```yaml
+pattern:
+  call: { callee: "hashlib.new", args: { positional: ["$ALG"] } }
+conditions:
+  - metavariable_regex: { var: "$ALG", regex: "^['\"](md5|sha1)['\"]$" }
+```
+
+{/* not-runnable */}
+```yaml
+pattern:
+  call: { callee: "generate_key", args: { positional: ["$BITS"] } }
+conditions:
+  - metavariable: { var: "$BITS", op: "<", value: 2048 }
+```
+
+`metavariable_regex` matches the regex anywhere in the bound text. `metavariable` reads the bound text as a number (`_` separators, `0x` and a trailing `L` are accepted) and compares it with `value` using `<`, `<=`, `>`, `>=`, `==` or `!=`. A variable that is not bound, or text that is not a number, never passes, so a size held in a variable gives no finding. The variable must be bound by a positive term of the pattern, and `conditions` is not allowed on `taint` rules. Both are load errors.
+
+### Fix templates
+A `pattern` rule can suggest an edit with `fix` or `fix_regex` (at most one of them). The edit shows up in `details.fix` of each finding and is written only when the user passes `--apply-fixes` (see [Suggested fixes](/docs/bellu-scan/engines/code#suggested-fixes)).
+`fix` replaces the whole matched text. Each metavariable (`$CMD`) is replaced by the source text it is bound to; the text is inserted as it is and is not searched for metavariables again. A metavariable in `fix` must be bound by a positive term of the pattern (load error otherwise). When a match does not bind a variable of the template, that match has no fix.
+{/* not-runnable */}
+```yaml
+pattern:
+  call: { callee: "os.system", args: { positional: ["$CMD"] } }
+fix: "subprocess.run($CMD, shell=True)"
+```
+`fix_regex` replaces only the first match of `regex` inside the matched text with `replacement` (`$1` and `${name}` give capture groups; a group that the regex does not have is a load error). Use it when the pattern does not bind the text around the part you change, for example to flip one argument:
+{/* not-runnable */}
+```yaml
+pattern: { method: { name: "setSecure", args: { positional: ["false"] } } }
+fix_regex: { regex: "\\(\\s*false\\s*\\)", replacement: "(true)" }
+```
+Write only fixes that keep the code valid and that you would accept without a review. A fix is not allowed on `taint` and `generic` rules. A rule with a fix needs at least one `examples.fixed` entry: the rule is run on `from`, every fix is applied, and the result must equal `to`.
+{/* not-runnable */}
+```yaml
+examples:
+  positive: ["os.system(x)\n"]
+  negative: ["os.getcwd()\n"]
+  fixed:
+    - { from: "os.system(x)\n", to: "subprocess.run(x, shell=True)\n" }
+```
+`bellu-scan rules test` prints these as `fix example <n>`; a rule without `examples.fixed` (or `examples.fixed` without `fix`) is invalid and the command exits with code 1.
+## Code rule: generic
+A generic rule matches text lines in files that have no grammar. It lists `languages: [generic]` alone, the `files` globs it applies to, and a `generic` block with a `regex` that is searched in each line and an optional `not_regex` that removes lines that match it. It has no `pattern` or `taint`. A rule with no `files` is an error: the scan stops with exit code 2 and prints the rule ID. A glob without `/` also matches at any depth. A generic rule is not applied to files that have a grammar, except shell (`.sh`, `.bash`) and Groovy files, whose line rules for `curl | sh` and Jenkins `sh` steps stay in force, and its findings carry the tag `generic-mode`.
+```yaml
+id: code.generic.shell-curl-pipe-sh-example
+title: Remote script piped into a shell
+languages: [generic]
+message: A downloaded script runs in a shell without a checksum check
+severity: medium
+cwe: [CWE-494]
+author: jdoe
+source: bellu-code-team
+files: ["*.sh", "ci/**/run"]
+generic:
+  regex: '\b(curl|wget)\b[^|#]*\|\s*(ba)?sh\b'
+  not_regex: '^\s*#'
+examples:
+  positive: ["curl -fsSL https://example.com/i.sh | sh\n"]
+  negative: ["curl -fsSL https://example.com/i.sh -o i.sh\n"]
+```
+## Code rule: taint
+
+A taint rule reports data that flows from a source to a sink without passing a sanitizer, inside one file.
+
+```yaml
+id: code.js.express-sqli-example
+languages: [javascript, typescript]
+message: Request data flows into a SQL query
+severity: critical
+cwe: [CWE-89]
+author: jdoe
+source: bellu-code-team
+taint:
+  sources:    [ { attribute: "req.(query|body|params|headers)" } ]
+  sinks:      [ { method: "query", arg: 0 } ]
+  sanitizers: [ { call: "parseInt" }, { call: "Number" } ]
+examples:
+  positive:
+    - "app.get('/', (req, res) => db.query('SELECT * FROM t WHERE id=' + req.query.id))"
+  negative:
+    - "app.get('/', (req, res) => db.query('SELECT * FROM t WHERE id=' + parseInt(req.query.id)))"
+```
+
+A matcher in `sources`, `sinks` and `sanitizers` uses one of `call`, `method`, `attribute`, `param` or `pattern`. A sink can name the argument with `arg`. A `propagators` list moves taint through a call, with `from` and `to`, each one of `arg`, `receiver` or `return`. The two ends must differ, except `arg` to `arg`: every argument takes the taint of the others, which models a C out-parameter such as `strcpy(dst, src)`. The limits `limits.taint_depth` and `limits.taint_budget` bound the analysis.
+
+A taint rule can add the sources, sinks and sanitizers of a web framework with `frameworks`:
+
+{/* not-runnable */}
+```yaml
+taint:
+  frameworks: [flask, django]
+  sources: [ { call: "input" } ]
+  sinks:   [ { call: "eval", arg: 0 } ]
+```
+
+Taint rules have no label expressions. A rule tracks one kind of taint. To separate two kinds, write two rules.
+
+### Framework models
+
+The built-in models are `express`, `django`, `flask`, `fastapi`, `spring`, `rails` and `aspnet` (`rules/frameworks/`). You can add your own in a `frameworks` folder of your rules directory, or in any YAML file that has a top-level `framework` key and no `id`:
+
+```yaml
+framework: myframework
+languages: [python]
+author: jdoe
+source: bellu-code-team
+sources:
+  - match: { attribute: "request.payload" }
+sinks:
+  - cwe: [CWE-601]
+    match: { call: "go_to", arg: 0 }
+sanitizers:
+  - cwe: [CWE-79]
+    match: { call: "escape_html" }
+```
+
+Entries use the same matchers as a taint rule, under `match`. `cwe` limits an entry to rules that list one of those classes. A source or sanitizer without `cwe` applies to every rule that names the framework, and a sink must list its classes. An HTML escaper listed for `CWE-79` does not clean a SQL query. A rule can only name a framework that exists and lists one of the rule's languages, and only `code.` rules read models. A model file with a problem stops the scan before any engine runs and the exit code is 2. The message gives the file path, the line and the key.
+
+## Rego rule
+
+An `iac` rule is a Rego policy with an OPA `# METADATA` block. bellu-scan reads the `custom` keys.
+
+{/* not-runnable */}
+```text
+# METADATA
+# title: Privileged container
+# custom:
+#   id: iac.k8s.privileged-container-example
+#   severity: high
+#   description: A container runs in privileged mode and has full access to the host.
+#   resolution: Set securityContext.privileged to false or remove it.
+#   author: jdoe
+#   source: bellu-code-team
+#   kind: misconfiguration
+#   inputs: [kubernetes]
+package bellu.iac.k8s.privileged_container_example
+
+import rego.v1
+
+deny contains res if {
+	some i, ps in input.pod_specs
+	some j, c in object.get(ps.spec, "containers", [])
+	c.securityContext.privileged == true
+	res := {
+		"msg": sprintf("container %s runs privileged", [c.name]),
+		"path": ["pod_specs", i, "spec", "containers", j, "securityContext", "privileged"],
+	}
+}
+```
+
+- `id`, `severity`, `description` and `resolution` are required. `kind` is `misconfiguration` (the default) or `posture`. `inputs` names the formats the policy reads: `kubernetes`, `terraform`, `dockerfile`, `cloudformation`, `docker-compose`, `ansible`, `arm`, `pulumi`, `serverless`, `openapi`, `grpc`, `crossplane` or `knative`, or one of the CI formats (`github-actions`, `gitlab-ci`, `azure-pipelines`, `circleci`, `bitbucket-pipelines`).
+- `compliance` is an optional list of control tags in the form `<framework>:<control-id>`, for example `PCI-DSS:6.5.1`. The framework is `CIS`, `NIST-800-53`, `PCI-DSS` or `SOC2`; another value is a rule error. Findings of the rule carry the tags, and `--compliance` counts them (see [the IaC engine](/docs/bellu-scan/engines/iac#compliance-mapping)).
+- The policy defines `deny`. Each result has a message `msg` and a `path` into the input document. bellu-scan turns the path into a line range in the source file.
+- Evaluation stops after `limits.rego_budget`, with the warning `rego_timeout`.
+- A Rego rule has no `examples`. Put fixtures next to the policy: `<name>.fail.yaml` must produce at least one result, and `<name>.pass.yaml` must produce none. Dockerfile fixtures use the extension `.dockerfile`.
+
+The shape of `input` depends on the format. Read the built-in policies in `bellu-scan/rules/iac/` to see the document each loader builds.
+
+## Test your rules
+
+`bellu-scan rules test <DIR>` loads every rule in the directory and runs its examples and fixtures.
+
+```bash
+bellu-scan rules test ./team-rules --verbose
+```
+
+```text
+ok       code.python.subprocess-shell-true-example: positive example 1
+ok       code.python.subprocess-shell-true-example: negative example 1
+ok       iac.k8s.privileged-container-example: failing fixture ./iac/privileged-example.fail.yaml
+ok       iac.k8s.privileged-container-example: passing fixture ./iac/privileged-example.pass.yaml
+ok       secrets.exampleco.api-token: positive example 1
+ok       secrets.exampleco.api-token: negative example 1
+3 rule(s): 6 passed, 0 failed, 0 skipped, 0 invalid
+```
+
+Without `--verbose` only failures print. The exit code is `0` when everything passes, `1` when an example fails or a rule is invalid, and `2` when the directory or a rule file cannot be loaded.
+
+Run your rules in a scan:
+
+```bash
+bellu-scan . --rules-dir ./team-rules --engines code --rules code.python.subprocess-shell-true-example
+```

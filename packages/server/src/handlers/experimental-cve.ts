@@ -14,5 +14,7 @@ export const ExperimentalCveHandler = HttpApiBuilder.group(Api, "server.cve", (h
     .handle("graph", notServed)
     .handle("status", notServed)
     .handle("setMode", notServed)
+    .handle("registerKey", notServed)
+    .handle("removeKey", notServed)
     .handle("get", notServed),
 )

@@ -1,0 +1,21 @@
+id: crypto.go.weak-cipher
+title: Broken or obsolete cipher
+languages: [go]
+message: DES, 3DES or RC4 is used here. These ciphers are broken or have too small a block size.
+severity: medium
+cwe: [CWE-327]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use AES-GCM or ChaCha20-Poly1305.
+pattern:
+  any:
+    - call: { callee: "des.(NewCipher|NewTripleDESCipher)" }
+    - call: { callee: "rc4.NewCipher" }
+examples:
+  positive:
+    - "package a\nimport \"crypto/des\"\nfunc f(k []byte) { des.NewCipher(k) }\n"
+    - "package a\nimport \"crypto/rc4\"\nfunc f(k []byte) { rc4.NewCipher(k) }\n"
+  negative:
+    - "package a\nimport \"crypto/aes\"\nfunc f(k []byte) { aes.NewCipher(k) }\n"

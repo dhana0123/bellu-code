@@ -1,0 +1,27 @@
+id: code.go.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [go]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "math.rand.(Int|Intn|Int31|Int31n|Int63|Int63n|Uint32|Uint64|Float32|Float64|Perm)"}
+    - {"call": "math.rand.v2.(Int|IntN|Int32|Int32N|Int64|Int64N|Uint32|Uint64|Float32|Float64|Perm)"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "package main\n\nimport \"math/rand\"\n\nfunc f() {\n\ttoken := fmt.Sprintf(\"%d\", rand.Int63())\n\t_ = token\n}\n"
+    - "package main\n\nimport \"math/rand\"\n\nfunc f() {\n\tpassword := strconv.Itoa(rand.Intn(1000000))\n\t_ = password\n}\n"
+    - "package main\n\nimport mrand \"math/rand\"\n\nfunc f() {\n\tsalt := mrand.Uint32()\n\t_ = salt\n}\n"
+  negative:
+    - "package main\n\nimport \"crypto/rand\"\n\nfunc f() {\n\ttoken, _ := rand.Int(rand.Reader, big.NewInt(100))\n\t_ = token\n}\n"
+    - "package main\n\nimport \"math/rand\"\n\nfunc f() {\n\tidx := rand.Intn(10)\n\t_ = idx\n}\n"
+    - "package main\n\nimport \"crypto/rand\"\n\nfunc f() {\n\tb := make([]byte, 16)\n\trand.Read(b)\n}\n"
+    - "package main\n\nfunc f() {\n\ttoken := \"fixed\"\n\t_ = token\n}\n"

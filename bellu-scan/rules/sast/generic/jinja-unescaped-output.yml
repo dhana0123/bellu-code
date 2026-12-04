@@ -1,0 +1,25 @@
+id: code.generic.jinja-unescaped-output
+title: "Jinja output marked safe"
+languages: [generic]
+message: "A Jinja template prints a variable through the safe filter, so HTML in its value is not escaped"
+severity: medium
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss, template]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove the safe filter, or sanitize the value with an HTML sanitizer before it is marked safe."
+files: ["*.j2", "*.jinja", "*.jinja2", "**/templates/**/*.html"]
+generic:
+  regex: "\\{\\{-?\\s*[A-Za-z_][^}]*\\|\\s*safe\\b"
+  not_regex: "\\|\\s*(e|escape|forceescape|tojson|striptags|urlencode)\\b[^}]*\\|\\s*safe\\b"
+examples:
+  positive:
+    - "<p>{{ comment.body|safe }}</p>\n"
+    - "<div>{{ request.args.get('q') | safe }}</div>\n"
+    - "  {{- user.bio|default('')|safe -}}\n"
+  negative:
+    - "<p>{{ comment.body }}</p>\n"
+    - "<p>{{ \"<b>static</b>\"|safe }}</p>\n"
+    - "<p>{{ comment.body|e|safe }}</p>\n"
+    - "<script>var d = {{ data|tojson|safe }};</script>\n"

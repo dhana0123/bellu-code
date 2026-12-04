@@ -1,0 +1,96 @@
+---
+const github = "https://github.com/dhana0123/bellu-code"
+---
+
+<div class="alpha-banner" id="alpha-banner" role="region" aria-label="Alpha release notice">
+  <span class="alpha-tag">Alpha</span>
+  <span class="alpha-text">Bellu Code is in alpha. Expect some bugs: we're fixing things actively.</span>
+  <a href={`${github}/issues`} target="_blank" rel="noopener noreferrer">Report a bug &#8599;</a>
+  <button class="alpha-close" type="button" aria-label="Dismiss alpha notice">&times;</button>
+</div>
+
+<script is:inline>
+  try {
+    if (localStorage.getItem("bellu-docs-alpha") === "closed") {
+      document.documentElement.style.setProperty("--banner-height", "0rem")
+      document.getElementById("alpha-banner").hidden = true
+    }
+  } catch (e) {}
+  document.querySelector(".alpha-close")?.addEventListener("click", () => {
+    document.documentElement.style.setProperty("--banner-height", "0rem")
+    document.getElementById("alpha-banner").hidden = true
+    try {
+      localStorage.setItem("bellu-docs-alpha", "closed")
+    } catch (e) {}
+  })
+</script>
+
+<style>
+  .alpha-banner {
+    position: fixed;
+    top: var(--sl-nav-height);
+    inset-inline: 0;
+    z-index: var(--sl-z-index-navbar);
+    box-sizing: border-box;
+    height: var(--banner-height);
+    display: flex;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 0 16px;
+    overflow: hidden;
+    background: #ffd9cc;
+    color: #0a0a0a;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .alpha-banner[hidden] {
+    display: none;
+  }
+
+  .alpha-tag {
+    padding: 2px 7px;
+    background: #0a0a0a;
+    color: #fff;
+    font: 500 10px/1.4 var(--sl-font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .alpha-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .alpha-banner a {
+    color: #0a0a0a !important;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .alpha-close {
+    margin-inline-start: auto;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: #0a0a0a;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .alpha-close:hover {
+    background: rgb(10 10 10 / 10%);
+  }
+
+  @media (max-width: 40rem) {
+    .alpha-text {
+      display: none;
+    }
+  }
+</style>

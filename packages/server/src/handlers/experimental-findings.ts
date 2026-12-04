@@ -9,5 +9,10 @@ import { Api } from "../api"
 const notServed = () => Effect.fail(new UnknownError({ message: "Findings routes are served by the Go server" }))
 
 export const ExperimentalFindingsHandler = HttpApiBuilder.group(Api, "server.findings", (handlers) =>
-  handlers.handle("list", notServed).handle("get", notServed).handle("setStatus", notServed),
+  handlers
+    .handle("list", notServed)
+    .handle("get", notServed)
+    .handle("setStatus", notServed)
+    .handle("confirm", notServed)
+    .handle("dismiss", notServed),
 )

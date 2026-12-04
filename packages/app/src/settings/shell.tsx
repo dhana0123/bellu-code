@@ -25,6 +25,7 @@ import { SettingsWorkspaces } from "./workspaces/workspaces"
 import { useWorkspacesPrefetch } from "./workspaces/queries"
 import { SettingsProjects } from "./workspaces/projects"
 import { SettingsExtensions } from "./providers/extensions"
+import { SettingsSecurityGraph } from "./security-graph/security-graph"
 import { SettingsAbout } from "./about/about"
 import { SettingsServerDataScope } from "./server-scope"
 import { SettingsNavigation, type SettingsNavGroup } from "./navigation"
@@ -47,6 +48,7 @@ const serverTabs = [
   { value: "providers", icon: pageIcons.providers, label: "settings.providers.title" },
   { value: "models", icon: pageIcons.models, label: "settings.models.title" },
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
+  { value: "security-graph", icon: pageIcons["security-graph"], label: "settings.tab.securityGraph" },
   { value: "projects", icon: pageIcons.projects, label: "settings.tab.projects" },
   { value: "workspaces", icon: pageIcons.workspaces, label: "settings.tab.workspaces" },
 ] as const
@@ -56,6 +58,7 @@ const serverPages = {
   providers: { title: "settings.providers.title", description: "settings.providers.description" },
   models: { title: "settings.models.title", description: "settings.models.description" },
   extensions: { title: "settings.tab.extensions", description: "settings.extensions.description" },
+  "security-graph": { title: "settings.tab.securityGraph", description: "settings.securityGraph.description" },
   projects: { title: "settings.projects.title", description: "settings.projects.description" },
   workspaces: { title: "settings.tab.workspaces", description: "settings.workspaces.description" },
 } as const
@@ -204,33 +207,55 @@ function RootSettings() {
       .filter((item) => item.value.group === group)
       .map((item) => ({ value: item.value.id, icon: item.value.icon ?? pageIcons.extensions, label: item.value.title }))
 
+  const serverTab = (value: (typeof serverTabs)[number]["value"]) => {
+    const item = serverTabs.find((tab) => tab.value === value)!
+    return {
+      ...item,
+      label: language.t(item.label),
+      onPrefetch: value === "workspaces" ? prefetchWorkspaces : undefined,
+    }
+  }
+  const clientTab = (value: (typeof rootClientTabs)[number]["value"]) => {
+    const item = rootClientTabs.find((tab) => tab.value === value)!
+    return { ...item, label: language.t(item.label) }
+  }
+
+  // Bellu order: security first, then AI, work, personal preferences and system pages.
   const groups = createMemo<SettingsNavGroup[]>(() => [
     {
+      label: language.t("settings.nav.group.security"),
+      items: [serverTab("security-graph"), serverTab("extensions")],
+    },
+    {
+      label: language.t("settings.nav.group.ai"),
+      items: [serverTab("models"), serverTab("providers")],
+    },
+    {
+      label: language.t("settings.nav.group.work"),
+      items: [serverTab("projects"), serverTab("workspaces")],
+    },
+    {
+      label: language.t("settings.nav.group.personal"),
       items: [
-        ...serverTabs.map((item) => ({
-          ...item,
-          label: language.t(item.label),
-          onPrefetch: item.value === "workspaces" ? prefetchWorkspaces : undefined,
-        })),
+        clientTab("appearance"),
+        clientTab("general"),
+        clientTab("shortcuts"),
+        clientTab("notifications"),
+        ...pluginTabs(),
       ],
     },
     {
+      label: language.t("settings.nav.group.system"),
       items: [
-        ...rootClientTabs.map((item) => ({ ...item, label: language.t(item.label) })),
-        ...pluginTabs(),
         {
           value: "servers",
           icon: pageIcons.servers,
           label: language.t(multiple() ? "settings.tab.servers" : pageLabels.servers),
         },
-      ],
-    },
-    {
-      items: [
-        ...pluginTabs("about"),
         ...(experimentalSettingsAvailable
           ? experimentalTab.map((item) => ({ ...item, label: language.t(item.label) }))
           : []),
+        ...pluginTabs("about"),
         ...aboutTab.map((item) => ({ ...item, label: language.t(item.label) })),
       ],
     },
@@ -319,6 +344,9 @@ function RootSettings() {
                 headerAction={<SettingsServerSwitcher />}
                 onSubtab={(value) => surface.subtab(value)}
               />
+            </Tabs.Content>
+            <Tabs.Content value="security-graph" class="settings-panel">
+              <SettingsSecurityGraph headerAction={<SettingsServerSwitcher />} />
             </Tabs.Content>
             <Tabs.Content value="projects" class="settings-panel">
               <SettingsProjects

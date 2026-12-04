@@ -166,6 +166,7 @@ type DB struct {
 	limit time.Duration
 	now   func() time.Time
 
+	cmu       sync.RWMutex // guards bskg
 	bskg      *bskg.Client
 	audit     *sqlite.Store
 	cache     *lruCache

@@ -15,7 +15,7 @@ const started = (attempt: number): SignInEvent => ({
   attempt,
   authorizationId: "a1",
   userCode: "ABCD-1234",
-  verificationUri: "https://github.com/login/device",
+  verificationUri: "https://microsoft.com/devicelogin",
   expiresAt: 10_000,
 })
 
@@ -26,14 +26,12 @@ const results = (attempt: number): readonly SignInEvent[] => [
   { type: "authorization.failed", attempt, error: "device_code_expired" },
   { type: "request.failed", attempt, error: "request_timeout" },
   { type: "expired", attempt },
-  { type: "repos.loaded", attempt, loadAttempt: 1, items: [{ fullName: "a/b", private: false }] },
-  { type: "repos.failed", attempt, loadAttempt: 1 },
-  { type: "repos.retried", attempt },
-  { type: "repo.toggled", attempt, fullName: "a/b" },
-  { type: "saved", attempt },
 ]
 
-const activations: readonly SignInEvent[] = [{ type: "signin.activated" }, { type: "signin.activated", reconnectId: "r1" }]
+const activations: readonly SignInEvent[] = [
+  { type: "signin.activated" },
+  { type: "signin.activated", reconnectId: "r1" },
+]
 const exits: readonly SignInEvent[] = [{ type: "cancelled" }, { type: "disposed" }]
 
 /** Events that can advance the machine: activations, exits and every result carrying the current attempt id. */
@@ -80,7 +78,9 @@ describe("signin-machine Property 4: attempt ids", () => {
           // Try again discards the previous error and Device_Authorization.
           tryAgain++
           expect(Object.keys(result.state).sort()).toEqual(
-            event.reconnectId === undefined ? ["attempt", "issued", "phase"] : ["attempt", "issued", "phase", "reconnectId"],
+            event.reconnectId === undefined
+              ? ["attempt", "issued", "phase"]
+              : ["attempt", "issued", "phase", "reconnectId"],
           )
         }
         visit(result.state, [...issuedIds, attempt], depth - 1)

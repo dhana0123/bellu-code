@@ -91,3 +91,54 @@ export const ExperimentalScansGroup = HttpApiGroup.make("server.scans")
       ),
     ),
   )
+  .add(
+    HttpApiEndpoint.post("project", "/api/experimental/scans/projects", {
+      payload: Scans.ProjectScanInput,
+      success: Scans.ProjectScanResult.pipe(HttpApiSchema.status(202)),
+      error: errors,
+    }).annotateMerge(
+      experimental(
+        "project",
+        "Scan project",
+        "Scan a project directory. Answers 202 with the scan id (the id of the scan already queued or running for the directory, if any), 200 with {skipped: true} when the content is unchanged since the last successful scan and force is not set (the generated client models one success status, so it reports the 200 as UnexpectedStatus 200), 400 for a relative path, a missing directory, a filesystem root or /etc, /proc, /sys, /dev, /boot, and 409 when bellu-scan is unavailable or the queue is full.",
+      ),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("projects", "/api/experimental/scans/projects", {
+      success: Scans.ProjectRootPage,
+      error: errors,
+    }).annotateMerge(
+      experimental(
+        "projects",
+        "List project scan roots",
+        "List the scan roots with the state of the latest project scan of each: status, times, tool and rule pack versions, per-engine status, data source, unresolved purls, severity counts and warnings. available is false when bellu-scan cannot run.",
+      ),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("addRoot", "/api/experimental/scans/roots", {
+      payload: Scans.RootInput,
+      success: Scans.ProjectRoot,
+      error: errors,
+    }).annotateMerge(
+      experimental(
+        "addRoot",
+        "Add scan root",
+        "Add a project directory to the scan roots without scanning it. Adding an existing root returns it unchanged. Answers 400 for a relative path, a missing directory, a filesystem root or /etc, /proc, /sys, /dev, /boot.",
+      ),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.delete("removeRoot", "/api/experimental/scans/roots", {
+      query: { path: Schema.String.annotate({ description: "Absolute path of the root to remove." }) },
+      success: Scans.RootRemoved,
+      error: errors,
+    }).annotateMerge(
+      experimental(
+        "removeRoot",
+        "Remove scan root",
+        "Remove a scan root. Stored findings are kept. Answers 404 for an unknown root and 409 for a root that comes from configuration.",
+      ),
+    ),
+  )

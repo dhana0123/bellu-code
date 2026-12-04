@@ -1,0 +1,21 @@
+id: code.swift.insecure-deserialization
+title: "Unsafe unarchiving"
+languages: [swift]
+message: "Data is unarchived without secure coding, so the archive chooses the classes that are built"
+severity: high
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+pattern: {"method": {"name": "(unarchiveObject|unarchiveTopLevelObjectWithData|unarchiveObjectWithData|unarchiveObjectWithFile)"}}
+examples:
+  positive:
+    - "func f(req: Request) {\n  let o = NSKeyedUnarchiver.unarchiveObject(with: data)\n}\n"
+    - "func f(req: Request) {\n  let o = NSKeyedUnarchiver.unarchiveObject(withFile: path)\n}\n"
+    - "func f(req: Request) {\n  let o = try NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(data)\n}\n"
+  negative:
+    - "func f(req: Request) {\n  let o = try NSKeyedUnarchiver.unarchivedObject(ofClass: Model.self, from: data)\n}\n"
+    - "func f(req: Request) {\n  let o = try JSONDecoder().decode(Model.self, from: data)\n}\n"
+    - "func f(req: Request) {\n  let o = try PropertyListDecoder().decode(Model.self, from: data)\n}\n"

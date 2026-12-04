@@ -1,0 +1,37 @@
+id: code.java.path-traversal
+title: "Path traversal from request data"
+languages: [java]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"call": "File"}
+    - {"call": "FileInputStream"}
+    - {"call": "FileOutputStream"}
+    - {"call": "FileReader"}
+    - {"call": "FileWriter"}
+    - {"call": "RandomAccessFile"}
+    - {"call": "Paths.get"}
+    - {"call": "Path.of"}
+    - {"call": "Files.(readAllBytes|readString|readAllLines|lines|newInputStream|newBufferedReader|delete|deleteIfExists|write|writeString|copy|move|newOutputStream|walk|list)", "arg": 0}
+  sanitizers:
+    - {"call": "FilenameUtils.(getName|getBaseName)"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    File f = new File(\"/data/\" + request.getParameter(\"f\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String n = request.getParameter(\"n\");\n    Files.readAllBytes(Paths.get(\"/srv\", n));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    new FileInputStream(request.getParameter(\"p\"));\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    File f = new File(\"/etc/app.conf\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String n = FilenameUtils.getName(request.getParameter(\"n\"));\n    File f = new File(\"/srv\", n);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Path p = Paths.get(\"/srv\", \"a.txt\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String n = request.getParameter(\"n\");\n    n = \"a.txt\";\n    new File(\"/srv\", n);\n  }\n}\n"

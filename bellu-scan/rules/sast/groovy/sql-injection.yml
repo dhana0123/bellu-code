@@ -1,0 +1,31 @@
+id: code.groovy.sql-injection
+title: "SQL injection from request data"
+languages: [groovy]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getInputStream|getReader)"}
+    - {"attribute": "/^(params|request\\.(queryString|parameters|JSON|XML))(\\.\\w+)?$/"}
+    - {"call": "/^(params|multiParams)$/"}
+  sinks:
+    - {"method": "(execute|executeQuery|executeUpdate|rows|firstRow|eachRow|query|createQuery|createNativeQuery|prepareStatement)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"method": "(toInteger|toLong|toBigDecimal|toDouble)"}
+examples:
+  positive:
+    - "def name = params.name\nsql.rows(\"SELECT * FROM u WHERE n = '\" + name + \"'\")\n"
+    - "def id = request.getParameter(\"id\")\nstmt.executeUpdate(\"DELETE FROM t WHERE id = \" + id)\n"
+    - "def col = params.sort\nsql.firstRow(\"SELECT * FROM t ORDER BY \" + col)\n"
+  negative:
+    - "sql.rows(\"SELECT 1\")\n"
+    - "def name = params.name\nsql.rows(\"SELECT * FROM u WHERE n = ?\", [name])\n"
+    - "def id = Integer.parseInt(params.id)\nstmt.executeUpdate(\"DELETE FROM t WHERE id = \" + id)\n"
+    - "def q = params.q\nq = \"x\"\nsql.rows(\"SELECT * FROM t WHERE a = \" + q)\n"

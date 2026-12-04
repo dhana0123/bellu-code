@@ -1,0 +1,32 @@
+id: code.csharp.redos
+title: "Regular expression built from request data"
+languages: [csharp]
+message: "Request data is used as a regular expression, which allows catastrophic backtracking"
+severity: medium
+cwe: [CWE-1333]
+owasp: ["A04:2021"]
+tags: [redos]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted text before it becomes part of a pattern, or match it with a linear-time engine and a length limit."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)Regex$/", "arg": 0}
+    - {"call": "/(^|\\.)Regex\\.(IsMatch|Match|Matches|Replace|Split)$/", "arg": 1}
+  sanitizers:
+    - {"call": "/(^|\\.)Regex\\.Escape$/"}
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var r = new Regex(Request.Query[\"q\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var ok = Regex.IsMatch(text, Request.Form[\"pattern\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var p = Request.Query[\"p\"];\n    var r = new Regex(\"(\" + p + \")+\");\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var r = new Regex(\"^[a-z]+$\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var r = new Regex(Regex.Escape(Request.Query[\"q\"]));\n  }\n}\n"
+    - "class A {\n  void F() {\n    var ok = Regex.IsMatch(Request.Form[\"text\"], \"abc\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var s = Request.Query[\"q\"];\n    Console.WriteLine(1);\n  }\n}\n"

@@ -1,0 +1,126 @@
+---
+title: Code engine
+description: Static analysis of Go, Java, JavaScript, TypeScript, Python, PHP, Ruby, C#, Kotlin, Rust, C, C++, Swift, Scala, Groovy, Bash, Solidity and Apex, and template checks, for injection and other weaknesses.
+---
+The `code` engine parses source files with tree-sitter and runs pattern and taint rules on the syntax tree. A file that does not fully parse is still scanned, as far as the parser could read it.
+
+```bash
+bellu-scan . --engines code
+```
+
+## What it supports
+
+| Language | Extensions |
+| -------- | ---------- |
+| JavaScript | `.js`, `.mjs`, `.cjs`, `.jsx` |
+| TypeScript | `.ts`, `.mts`, `.cts`, `.tsx` |
+| Python | `.py` |
+| Go | `.go` |
+| Java | `.java` |
+| PHP | `.php`, `.phtml` |
+| Ruby | `.rb`, `.rake`, `.gemspec`, `.ru` |
+| C# | `.cs` |
+| Kotlin | `.kt`, `.kts` |
+| Rust | `.rs` |
+| C | `.c`, `.h` |
+| C++ | `.cc`, `.cpp`, `.cxx`, `.c++`, `.hpp`, `.hh`, `.hxx`, `.h++`, `.ipp` |
+| Swift | `.swift` |
+| Scala | `.scala`, `.sc` |
+| Groovy | `.groovy`, `.gradle`, `.gvy`, `.gy` |
+| Bash | `.sh`, `.bash` |
+| Solidity | `.sol` |
+| Apex | `.cls`, `.trigger`, `.apex` |
+
+Import aliases are resolved before rules match, so `import os as o`, `from os import system as run`, `import {exec as run} from 'child_process'` and `h "net/http"` match the same rules as the unrenamed form. Only file-level imports are read: a name rebound inside a function, a dynamic import and Ruby `require` give no alias. Framework models for Express, Django, Flask, FastAPI, Spring, Rails and ASP.NET add request sources, sinks and sanitizers to the taint rules that list them (see [Rule authoring](/docs/bellu-scan/rule-authoring#framework-models)). Minified files are skipped. Taint tracking follows calls inside a file and, for nine languages, into other files of the scan (see [Cross-file taint](#cross-file-taint)). It is bounded by `limits.taint_depth` and `limits.taint_budget`. Taint analysis reads C# `using` aliases but not namespace imports, so C# rules name types such as `SqlCommand` without their namespace. A panic in the parser is caught, reported as the warning `parser_panic`, and the scan goes on.
+
+A few things differ by language. The Milestone 2 classes read the same request sources as the Milestone 1 classes. Mass assignment is reported only when the whole request payload is passed to a model call (`User.create(req.body)`, `User(**request.POST)`, `$user->fill($request->all())`, `@user.update(params[:user])`), because without type information a field list cannot be told from a safe copy. `missing-csrf` reports an explicit opt-out (`@csrf_exempt`, `http.csrf().disable()`, `skip_before_action :verify_authenticity_token`, `[IgnoreAntiforgeryToken]`); an application that never enables protection is not reported. Python configuration flags are covered by the separate rules `code.python.insecure-cookie-config` and `code.python.csrf-disabled-config`. An `attribute` pattern also matches a bare Python decorator, Java annotation or C# attribute name. A sink that reads only its receiver (Ruby `params[:t].constantize`) is not tracked, only the arguments of a call are. Go has `log-injection` only: its regexp engine runs in linear time, and no Go rule for the other Milestone 2 classes exists yet. Kotlin, Rust, C and C++ have no Milestone 2 class rules yet. A `.h` file is read as C, so a C++ header that uses classes parses with errors and is analyzed as far as it parsed. Rust macro arguments are token trees that the Rust grammar does not parse into expressions: a variable used in `format!("{}", x)` or `format!("{x}")` carries its taint into the result, but a call written inside the macro arguments is not seen as a call. Rust closures, Kotlin lambdas and C++ lambdas run with the variables of their enclosing function. Kotlin string templates such as `"$name"` and Rust format-string captures such as `{name}` carry taint. The Kotlin grammar cannot parse a call with explicit type arguments in an expression (`load<Any>(x)`), so such a call is not matched. C++ `Type name(a);` is read as a call of `Type` that declares `name`, which lets rules match `std::ifstream f(path);`. C and C++ functions that fill a buffer (`strcpy`, `snprintf`, `strcat`, `fgets` and similar) are modelled by rules with an `arg` to `arg` propagator, so the destination buffer takes the taint of the source.
+
+## Cross-file taint
+For Python, JavaScript, TypeScript, Go, Java, Ruby, PHP, C# and Kotlin, a taint rule also reports flows that pass through a function defined in another file of the scan. The function can take a tainted argument to a sink in its own file, return its argument, or return a source. After all files are scanned, the engine summarizes these functions and resolves calls to them by name:
+
+- an import: Python `from app.helpers import run`, `import pkg.util as u` and relative imports such as `from .util import run`; JavaScript and TypeScript `import { run } from './helpers'`, `import * as h from './h'` and `require('./h')`, including `index` files and a `.js` path that names a `.ts` file; Go package imports, matched by the directory of the package; Java, Kotlin and PHP imports of a class, and C# `using` aliases;
+- a call on a type or module name without an import, such as `Helper.run(x)`, matched against the file name (Ruby, PHP and C# compare file names without case and underscores, so `UserHelper` finds `user_helper.rb`);
+- a plain call of a function the file does not define, for Go, Java, Kotlin, C#, Ruby and PHP, among the files of the same directory.
+
+Helpers that call helpers in other files are followed for up to 5 hops, which also ends cycles between files. A finding is placed at the sink, in the file that holds it, and its `trace` lists the file of each step. Several callers that reach the same sink give one finding, with the shortest path. Rust, C and C++ have no cross-file taint.
+
+There is no type information, so a method called on a variable (`obj.run(x)`) is not resolved, and two functions with the same name and number of parameters in the files a call can reach are both assumed to be called. Files of different languages are never linked. A flow whose source and sink lie in the same file is reported by the per-file pass as before, so a sanitizer inside a helper in another file does not remove that finding. With `--diff` or `--staged`, only the files in the diff take part.
+
+## Generic mode
+A file whose extension has no grammar in the table above is not parsed. A rule with `languages: [generic]` matches such a file line by line with a regular expression. The rule lists the files it applies to in `files`, as globs relative to the scan root. A glob without `/` matches at any depth, so `*.sh` matches `ci/build.sh`. A rule with no `files` stops the scan before any engine runs, with exit code 2 and the rule ID in the message. A generic rule does not run on a file that has a grammar, with one exception: shell scripts and Groovy files also get the generic rules whose `files` match them, because the line rules for `curl | sh` and Jenkins `sh` steps describe constructs the syntax tree does not model. Findings of a generic rule carry the tag `generic-mode`, the language `generic` and the line that matched. `not_regex` removes lines that match it, for example comment lines.
+The built-in pack ships three generic rules for scripts: `code.generic.shell-curl-pipe-sh` and `code.generic.shell-eval-variable` for shell scripts, and `code.generic.groovy-sh-interpolation` for Jenkins pipelines.
+## Templates
+Four generic rules read template files for unescaped output and report each as CWE-79 with the tag `generic-mode`:
+| Rule | Files | Reports |
+| ---- | ----- | ------- |
+| `code.generic.jinja-unescaped-output` | `*.j2`, `*.jinja`, `*.jinja2`, `.html` files under a `templates` folder | a variable printed through the `safe` filter |
+| `code.generic.jinja-autoescape-off` | the same | `{% autoescape false %}` and `{% autoescape off %}` |
+| `code.generic.erb-unescaped-output` | `*.erb`, `*.rhtml` | `<%==`, `raw` and `.html_safe` on a variable |
+| `code.generic.handlebars-unescaped-output` | `*.hbs`, `*.handlebars`, `*.mustache` | `{{{ value }}}` and `{{& value }}` |
+
+These rules match one line at a time and cannot tell whether a variable holds untrusted data, so every variable printed without escaping is reported. A literal string (`{{ "<b>"|safe }}`, `<%= raw "<br>" %>`), a value that goes through an escape filter before `safe`, and a value passed to `sanitize` are not reported. An output tag that spans several lines is not matched. Django templates that live under a `templates` folder share the Jinja `safe` and `autoescape` syntax and are covered by the same rules.
+## Swift, Scala, Groovy, Bash, Solidity and Apex
+These languages have a grammar and a call, import and assignment reader, so pattern and taint rules work on them as on the others. Taint is followed inside a file; there is no cross-file taint for them. Limits that come from the grammars:
+- Groovy: the grammar does not read a double-quoted string as a template, so `"ls ${host}"` is one text and does not carry taint. Use the generic rule `code.generic.groovy-sh-interpolation` for Jenkins `sh` steps; concatenation (`"ls " + host`) is followed. A method with untyped parameters (`def run(x) { }`) is read with a syntax error, and the engine analyses the parts that parsed and adds a warning.
+- Bash: the taint rules are not written for shell. The four pattern rules read the arguments of a command: `bash -c "...$var..."`, `curl -k`, `chmod 777`, `mktemp -u`, plus hardcoded credentials in a quoted assignment.
+- Solidity: the rules read the contract's calls: `tx.origin` in `require`, `delegatecall`, `selfdestruct`, block attributes used as randomness, and hardcoded keys.
+- Swift: a label in a call (`URL(string: x)`) is a keyword argument and also a positional one. Vapor `req.query`, `req.parameters`, `req.content` and `CommandLine.arguments` are the sources.
+- Apex: request sources are `ApexPages.currentPage().getParameters()` and `RestContext.request`; `String.escapeSingleQuotes` is a sanitizer for dynamic SOQL.
+## Suggested fixes
+A rule can carry a `fix` template (or a `fix_regex`, see [Fix templates](/docs/bellu-scan/rule-authoring#fix-templates)). For each match of such a rule the finding gets `details.fix`: a byte range of the file (`start`, `end`), the new text (`replacement`) and the SHA-256 of the file content the range refers to (`source_sha256`). The file is the file of the finding. A scan changes no source file.
+`--apply-fixes` writes the suggestions into the target after the scan:
+- Only regular files below the target are written. A symbolic link is never followed: a path with a link on any component, or a link to a file, is skipped with the warning `fix_skipped`.
+- A file is skipped (`fix_skipped`) when its content is no longer the content that was scanned (the SHA-256 differs), or when it is not UTF-8 text. Nothing in a skipped file changes.
+- Each file is replaced as a whole: the new content is written to a temporary file in the same folder with the permissions of the original, flushed, checked against the scanned content once more, and renamed over the original. A reader sees the old file or the new one.
+- When two suggestions of one file overlap (they share a byte, or both insert at the same place), neither is applied and the warning `fix_overlap` names the file and both rule IDs. A suggestion that overlaps one other suggestion of a chain is dropped too. Suggestions that only touch are both applied.
+- Findings are reported as scanned. The exit code does not change after a fix, so run the scan again to see what is left.
+The files that were modified are listed after the normal output (`modified <path> (<number of fixes>)`): on standard output with `--format table`, otherwise on standard error, so JSON and SARIF stay valid. `--apply-fixes` needs a target directory (exit code 2 with `--sbom` alone).
+Findings with the same text on the same lines are merged first, like all findings, so when two rules match exactly the same text only the fix of the kept finding (smallest rule ID) is offered. Fixes change code, so read the diff: `git diff` after `--apply-fixes` shows every edit.
+`--apply-fixes` is not `--fix-suggestions`. `--fix-suggestions` belongs to the [vulnerability engine](/docs/bellu-scan/engines/vuln#fix-suggestions): it prints lockfile edits for vulnerable packages and writes nothing. `--apply-fixes` writes source files for code findings and prints no lockfile edit.
+These built-in rules offer a fix. Each one turns the insecure flag on and nothing else: `code.java.insecure-cookie`, `code.csharp.insecure-cookie`, `code.javascript.insecure-cookie`, `code.python.insecure-cookie`, `code.ruby.insecure-cookie`, `code.python.insecure-cookie-config`, `code.python.csrf-disabled-config`. A cookie call that disables both flags gets one fix per scan (the first flag); run the scan again for the second. Cookie flags can break plain-HTTP development setups, so these fixes are suggestions to review.
+## What it reports
+
+Findings of kind `code` with the CWE and OWASP mappings of the rule, the matched lines as evidence, and a resolution.
+
+Each code finding has a `context` field with the source lines around it: up to 10 lines before and 10 lines after the finding, and fewer at the start or end of the file. bellu-scan makes no model call and no network call for AI review.
+
+## Rule catalogue
+
+The built-in pack has 211 `code` rules: 48 `critical`, 103 `high` and 60 `medium`. IDs have the form `code.<language>.<class>`. PHP, Ruby, C# and Kotlin each have all 13 classes below, with at least 3 positive and 3 negative examples per rule. The Milestone 2 classes (`xpath-injection` to `missing-csrf` in the table) are present where the table says `yes`, plus `code.python.insecure-cookie-config`, `code.python.csrf-disabled-config` and the three `code.generic.*` rules. Rust has the classes that apply to it (11), C and C++ the classes that apply to native code (8 each). C and C++ read command-line arguments (`argv`), `getenv` and standard input as sources; Rust reads `std::env`, request query, path and header methods.
+| Class | Go | Java | JavaScript and TypeScript | Python | PHP | Ruby | C# | Kotlin | Rust | C | C++ |
+| ----- | -- | ---- | ------------------------- | ------ | --- | ---- | -- | ------ | ---- | - | --- |
+| `command-injection` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `sql-injection` | yes | yes | `express-sqli` | yes | yes | yes | yes | yes | yes | yes | yes |
+| `nosql-injection` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `ldap-injection` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `path-traversal` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `ssrf` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `open-redirect` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `ssti` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `xss` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `xxe` | no | yes | yes | yes | yes | yes | yes | yes | no | no | no |
+| `insecure-deserialization` | no | yes | yes | yes | yes | yes | yes | yes | no | no | no |
+| `insecure-randomness` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `hardcoded-credentials` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `subprocess-shell-true` | no | no | no | yes | no | no | no | no | no | no | no |
+| `xpath-injection` | no | yes | yes | yes | yes | yes | yes | no | no | no | no |
+| `log-injection` | yes | yes | yes | yes | yes | yes | yes | no | no | no | no |
+| `redos` | no | yes | yes | yes | yes | yes | yes | no | no | no | no |
+| `unsafe-reflection` | no | yes | yes | yes | yes | yes | yes | no | no | no | no |
+| `mass-assignment` | no | no | yes | yes | yes | yes | no | no | no | no | no |
+| `insecure-cookie` | no | yes | yes | yes | yes | yes | yes | no | no | no | no |
+| `missing-csrf` | no | yes | yes | yes | no | yes | yes | no | no | no | no |
+Swift, Scala, Groovy, Bash, Solidity and Apex have the rules in this table, each with at least 3 positive and 3 negative examples. The classes are those that apply to the language and its usual frameworks; a cell with `no` has no rule yet.
+| Class | Swift | Scala | Groovy | Bash | Solidity | Apex |
+| ----- | ----- | ----- | ------ | ---- | -------- | ---- |
+| `command-injection` | yes | yes | yes | `-c` with a variable | no | no |
+| `sql-injection` | yes | yes | yes | no | no | yes |
+| `path-traversal` | yes | yes | yes | no | no | no |
+| `ssrf` | yes | yes | no | no | no | yes |
+| `open-redirect` | no | no | no | no | no | yes |
+| `insecure-deserialization` | yes | yes | yes | no | no | no |
+| `code-injection` | no | no | yes | no | no | no |
+| `insecure-randomness` | yes | yes | no | no | no | yes |
+| `hardcoded-credentials` | yes | yes | yes | yes | yes | yes |
+| Language-specific | no | no | no | `insecure-tls`, `world-writable-permissions`, `insecure-temp-file` | `tx-origin-auth`, `delegatecall`, `selfdestruct`, `block-attribute-randomness` | no |
+Rules with a `*-example` suffix in this documentation are teaching examples, not part of the pack. The [generated catalogue](/docs/bellu-scan/rules/code) lists each rule with severity, description, CWE, OWASP and resolution. To write a rule, see [Writing custom rules](/docs/bellu-scan/rule-authoring#code-rule-pattern).

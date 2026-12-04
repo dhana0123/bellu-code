@@ -1,0 +1,21 @@
+id: code.solidity.delegatecall
+title: "delegatecall to a caller-supplied address"
+languages: [solidity]
+message: "delegatecall runs the code of another contract with this contract's storage, so a caller-chosen target can take over the contract"
+severity: high
+cwe: [CWE-829]
+owasp: ["A08:2021"]
+tags: [delegatecall]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Delegate only to a fixed, audited address stored at deployment, and never to an address or data that a caller passes in."
+pattern: {"method": {"name": "delegatecall"}}
+examples:
+  positive:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    a.delegatecall(data);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    (bool ok, ) = a.delegatecall(abi.encodeWithSignature(\"run()\"));\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    address(a).delegatecall(data);\n  }\n}\n"
+  negative:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    a.call(data);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    a.transfer(1);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    owner.staticcall(data);\n  }\n}\n"

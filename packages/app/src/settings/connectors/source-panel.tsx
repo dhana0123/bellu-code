@@ -22,7 +22,7 @@ type Key = Exclude<Extract<keyof typeof dict, string>, `${string}.${"zero" | "on
 export type SourcePanelConfig = {
   descriptor: SourceDescriptor
   connectorId: string
-  /** The product name shown in the sign-in text, such as "GitLab". */
+  /** The product name shown in the sign-in text, such as "Azure". */
   serviceName: string
   /** The `credential` record of createConnection from the paste fields. Field ids are the Go credential keys. */
   credential: (values: Readonly<Record<string, string>>) => Record<string, string>
@@ -88,7 +88,8 @@ export const SourcePanel: Component<SourcePanelProps> = (props) => {
 
   const manifest = () => data.cards().find((card) => card.manifest.id === props.config.connectorId)?.manifest
   const signinMethod = descriptor.methods.find((item) => item.kind === "signin")
-  const signInUnavailable = () => signinMethod !== undefined && manifest() !== undefined && !deviceSignInConfigured(manifest())
+  const signInUnavailable = () =>
+    signinMethod !== undefined && manifest() !== undefined && !deviceSignInConfigured(manifest())
   // Methods the manifest declares but does not enable (for example Azure's service principal) cannot be chosen.
   const manifestDisabled = (id: string) =>
     (manifest()?.auth_methods ?? []).some((item) => item.id === id && !item.enabled)
@@ -113,10 +114,10 @@ export const SourcePanel: Component<SourcePanelProps> = (props) => {
     else setScope("phase", "failed")
   }
 
-  // Sign-in ends in the machine's `repositories` phase, whatever the Source; the scope list is loaded here.
+  // A new sign-in ends in the machine's `connected` phase; the scope list is loaded here.
   const signedInId = createMemo(() => {
     const current = signin.state()
-    return current.phase === "repositories" ? current.github.connectionId : undefined
+    return current.phase === "connected" ? current.connectionId : undefined
   })
   createEffect(() => {
     const id = signedInId()
@@ -186,7 +187,7 @@ export const SourcePanel: Component<SourcePanelProps> = (props) => {
   const authorize = (
     <div class="flex flex-col gap-3">
       <Switch>
-        <Match when={selectPanel(signin.state()) === "starting" || selectPanel(signin.state()) === "installing"}>
+        <Match when={selectPanel(signin.state()) === "starting"}>
           <div class="flex items-center gap-2 text-13-regular text-v2-text-text-muted">
             <Loader class="size-4" aria-hidden="true" />
             {t("settings.connectors.wizard.signin.starting")}
@@ -312,7 +313,9 @@ export const SourcePanel: Component<SourcePanelProps> = (props) => {
         scope={scopeStep}
         backDisabled={wizard().step === "scope"}
         cancelOnScope
-        verifyDisabled={wizard().step === "scope" ? scope.phase !== "ready" || scope.selected.length === 0 : !pasteReady()}
+        verifyDisabled={
+          wizard().step === "scope" ? scope.phase !== "ready" || scope.selected.length === 0 : !pasteReady()
+        }
         connection={view.connected}
         onDone={() => props.onDone(view.connected)}
       />

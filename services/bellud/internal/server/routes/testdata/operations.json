@@ -287,13 +287,6 @@
     "stream": false
   },
   {
-    "method": "GET",
-    "path": "/api/experimental/connectors/connections/{id}/github/repos",
-    "operationId": "experimental.connectors.listGithubRepos",
-    "group": "experimental",
-    "stream": false
-  },
-  {
     "method": "POST",
     "path": "/api/experimental/connectors/connections/{id}/pause",
     "operationId": "experimental.connectors.pauseConnection",
@@ -427,6 +420,20 @@
     "stream": false
   },
   {
+    "method": "DELETE",
+    "path": "/api/experimental/cve/bskg/key",
+    "operationId": "experimental.cve.removeKey",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/cve/bskg/key",
+    "operationId": "experimental.cve.registerKey",
+    "group": "experimental",
+    "stream": false
+  },
+  {
     "method": "GET",
     "path": "/api/experimental/cve/graph",
     "operationId": "experimental.cve.graph",
@@ -479,6 +486,20 @@
     "method": "GET",
     "path": "/api/experimental/findings/{id}",
     "operationId": "experimental.findings.get",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/findings/{id}/confirm",
+    "operationId": "experimental.findings.confirm",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/findings/{id}/dismiss",
+    "operationId": "experimental.findings.dismiss",
     "group": "experimental",
     "stream": false
   },
@@ -864,6 +885,34 @@
     "method": "POST",
     "path": "/api/experimental/scans/{id}/cancel",
     "operationId": "experimental.scans.cancel",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/scans/projects",
+    "operationId": "experimental.scans.project",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/experimental/scans/projects",
+    "operationId": "experimental.scans.projects",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/scans/roots",
+    "operationId": "experimental.scans.addRoot",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/experimental/scans/roots",
+    "operationId": "experimental.scans.removeRoot",
     "group": "experimental",
     "stream": false
   },

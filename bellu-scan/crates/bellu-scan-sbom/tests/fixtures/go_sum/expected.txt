@@ -1,0 +1,2 @@
+main go.sum
+pkg a.io/x v1.0.0 unknown -

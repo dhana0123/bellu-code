@@ -35,6 +35,9 @@ export const ExperimentalFindingsGroup = HttpApiGroup.make("server.findings")
         type: Schema.optional(Schema.ArrayEnsure(Findings.Type)).annotate({
           description: "Only these finding types. Repeat the parameter to match any of several.",
         }),
+        verification_state: Schema.optional(Findings.VerificationState).annotate({
+          description: "Only code findings in this verification state.",
+        }),
         asset: Schema.optional(Schema.ArrayEnsure(Schema.String)).annotate({
           description: "Only findings on these asset ids. Repeat the parameter to match any of several.",
         }),
@@ -82,5 +85,23 @@ export const ExperimentalFindingsGroup = HttpApiGroup.make("server.findings")
         "Set finding status",
         "Change a finding status and return the updated finding with its history. Answers 409 when the lifecycle does not allow the change.",
       ),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("confirm", "/api/experimental/findings/:id/confirm", {
+      params: FindingParams,
+      success: Findings.Detail,
+      error: errors,
+    }).annotateMerge(
+      experimental("confirm", "Confirm code finding", "Record a human confirmation of a code finding and return it."),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("dismiss", "/api/experimental/findings/:id/dismiss", {
+      params: FindingParams,
+      success: Findings.Detail,
+      error: errors,
+    }).annotateMerge(
+      experimental("dismiss", "Dismiss code finding", "Record a human dismissal of a code finding and return it."),
     ),
   )

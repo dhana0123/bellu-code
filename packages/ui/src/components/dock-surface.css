@@ -1,25 +1,25 @@
 [data-dock-surface="shell"] {
-  background-color: var(--surface-raised-stronger-non-alpha);
-  box-shadow: var(--shadow-xs-border);
+  background-color: var(--brand-paper, var(--surface-raised-stronger-non-alpha));
+  box-shadow: var(--brand-elevation, var(--shadow-xs-border));
   position: relative;
   z-index: 10;
-  border-radius: var(--radius-xl);
+  border-radius: var(--brand-radius, var(--radius-xl));
   overflow: clip;
 }
 
 [data-dock-border-underlay] {
   /* Later shadows paint underneath, so this solid ring masks overlapping surfaces without changing border geometry. */
   box-shadow:
-    var(--v2-elevation-raised),
+    var(--brand-elevation, var(--v2-elevation-raised)),
     0 0 0 0.5px var(--v2-background-bg-base);
 }
 
 [data-dock-surface="tray"] {
-  background-color: var(--background-base);
-  border: 1px solid var(--v2-border-border-base);
+  background-color: var(--brand-paper, var(--background-base));
+  border: var(--brand-border-width, 1px) solid var(--brand-border-color, var(--v2-border-border-base));
   position: relative;
   z-index: 0;
-  border-radius: var(--radius-xl);
+  border-radius: var(--brand-radius, var(--radius-xl));
   overflow: clip;
 }
 

@@ -90,7 +90,7 @@ func TestRoundTripPersistsAcrossReopen(t *testing.T) {
 	dir, src, log := filepath.Join(t.TempDir(), "v"), newMemSource(), newLog(t)
 	s := openTest(t, dir, src, log)
 	secret := []byte("ghp_secret-value-1234")
-	if err := s.Put(context.Background(), ref, "github", append([]byte(nil), secret...), time.Time{}); err != nil {
+	if err := s.Put(context.Background(), ref, "cloudflare", append([]byte(nil), secret...), time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	s2 := openTest(t, dir, src, log)
@@ -138,7 +138,7 @@ func TestTamperAndAADBindingFailAndAudit(t *testing.T) {
 		"ciphertext": func(r *record) { r.Ciphertext[0] ^= 1 },
 		"nonce":      func(r *record) { r.Nonce[0] ^= 1 },
 		"wrapped":    func(r *record) { r.WrappedDEK[len(r.WrappedDEK)-1] ^= 1 },
-		"connector":  func(r *record) { r.ConnectorID = "github" },
+		"connector":  func(r *record) { r.ConnectorID = "cloudflare" },
 		"slot":       func(r *record) { r.Slot = "other" },
 		"version":    func(r *record) { r.Version++ },
 	}

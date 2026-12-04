@@ -96,7 +96,6 @@ func TestArchCollectorsDoNotImportHTTPOrAWSSDK(t *testing.T) {
 	files := parseModule(t)
 	for _, rel := range []string{
 		"internal/connectors/aws/collector.go",
-		"internal/connectors/github/collector.go",
 	} {
 		pf, ok := find(files, rel)
 		if !ok {
@@ -121,7 +120,7 @@ func TestArchCollectorsDoNotImportHTTPOrAWSSDK(t *testing.T) {
 //     (vault.Open) and reads its own non-credential slots (params,
 //     external-id) via Vault.Use when preparing auth config.
 //
-// Provider packages (aws, github), collectors, policy, store, etc. must not.
+// Provider packages (aws), collectors, policy, store, etc. must not.
 func TestArchVaultImportedOnlyByAllowedFiles(t *testing.T) {
 	allowed := map[string]bool{
 		"internal/connectors/service.go":              true,
@@ -177,11 +176,11 @@ func TestArchProvidersNeverOpenSecrets(t *testing.T) {
 }
 
 func isProviderFile(rel string) bool {
-	return strings.HasPrefix(rel, "internal/connectors/aws/") || strings.HasPrefix(rel, "internal/connectors/github/")
+	return strings.HasPrefix(rel, "internal/connectors/aws/")
 }
 
-// (c) Provider clients get their *http.Client from broker.HTTPClient; aws and
-// github non-test code must not construct or use ambient HTTP clients.
+// (c) Provider clients get their *http.Client from broker.HTTPClient; aws
+// non-test code must not construct or use ambient HTTP clients.
 func TestArchProviderClientsOnlyFromBroker(t *testing.T) {
 	banned := map[string]bool{
 		"DefaultClient": true, "DefaultTransport": true,
@@ -232,7 +231,7 @@ const (
 
 // (d) Schema layering (Requirements 11.3, 15.2).
 //   - Leaf ...schema packages import only the standard library and schema.
-//   - aws and github providers do not import bellugraph or ident.
+//   - the aws provider do not import bellugraph or ident.
 //   - lens does not import bge/ident.
 func TestArchSchemaLayering(t *testing.T) {
 	isStd := func(path string) bool { return !strings.Contains(strings.SplitN(path, "/", 2)[0], ".") }
@@ -258,7 +257,7 @@ func TestArchSchemaLayering(t *testing.T) {
 				t.Errorf("%s imports %q; leaf schema packages may import only the standard library and schema", pf.rel, path)
 			}
 			if isProviderFile(pf.rel) && (isBellugraph(path) || isIdent(path)) {
-				t.Errorf("%s imports %q; aws and github must not import bellugraph or ident", pf.rel, path)
+				t.Errorf("%s imports %q; aws must not import bellugraph or ident", pf.rel, path)
 			}
 			if strings.HasPrefix(pf.rel, "internal/lens/") && strings.HasSuffix(path, "/bge/ident") {
 				t.Errorf("%s imports %q; lens must not import bge/ident", pf.rel, path)

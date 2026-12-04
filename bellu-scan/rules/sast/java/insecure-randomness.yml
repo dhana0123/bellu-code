@@ -1,0 +1,30 @@
+id: code.java.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [java]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"call": "Random"}
+    - {"call": "java.util.Random"}
+    - {"call": "ThreadLocalRandom.current"}
+    - {"call": "Math.random"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String token = Long.toString(new Random().nextLong());\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    int otp = ThreadLocalRandom.current().nextInt(100000, 999999);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String password = String.valueOf(Math.random());\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String token = Long.toString(new SecureRandom().nextLong());\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    int n = new Random().nextInt(6);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    byte[] salt = new byte[16];\n    new SecureRandom().nextBytes(salt);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String token = UUID.randomUUID().toString();\n  }\n}\n"

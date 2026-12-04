@@ -1,0 +1,33 @@
+id: code.ruby.ssti
+title: "Server-side template injection from request data"
+languages: [ruby]
+message: "Request data is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(ERB\\.new|Liquid\\.Template\\.parse|Haml\\.Engine\\.new|Mustache\\.render|Slim\\.Template\\.new|Tilt\\.new)$/", "arg": 0}
+    - {"pattern": {"call": {"callee": "render", "args": {"keyword": {"inline": "$X"}}}}}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+examples:
+  positive:
+    - "def f(params)\n  t = ERB.new(params[:tpl])\n  t.result(binding)\nend\n"
+    - "def f(params)\n  render inline: params[:view]\nend\n"
+    - "def f(params)\n  Liquid::Template.parse(request.params[\"t\"]).render({})\nend\n"
+  negative:
+    - "def f(params)\n  ERB.new(\"Hello <%= name %>\").result(binding)\nend\n"
+    - "def f(params)\n  render template: \"items/show\"\nend\n"
+    - "def f(params)\n  tpl = params[:t]\n  tpl = \"Hi\"\n  ERB.new(tpl)\nend\n"
+    - "def f(params)\n  ERB.new(\"<%= #{params[:n].to_i} %>\")\nend\n"

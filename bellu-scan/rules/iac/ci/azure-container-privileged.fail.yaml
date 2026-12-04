@@ -1,0 +1,8 @@
+trigger: [main]
+resources:
+  containers:
+    - container: build
+      image: ubuntu:22.04
+      options: --privileged
+steps:
+  - script: echo hi

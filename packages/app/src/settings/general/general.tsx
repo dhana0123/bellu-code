@@ -251,15 +251,14 @@ export const SettingsGeneral: Component = () => {
     write: (checked) => platform.setSpellcheckEnabled?.(checked),
   })
 
-  const GeneralSection = () => (
+  // Bellu order: what the agent does first, then the conversation view, then the app's own interface.
+  const AgentSection = () => (
     <div class="settings-section">
-      <h3 class="settings-section-title">{language.t("settings.general.section.general")}</h3>
+      <h3 class="settings-section-title">{language.t("settings.general.section.agent")}</h3>
       <SettingsList>
-        <InterfaceModeSetting />
-        <LanguageSetting />
-
-        <WorkspaceDestinationSetting />
         <AutoApprovePermissionsSetting />
+        <FollowUpBehaviorSetting />
+        <WorkspaceDestinationSetting />
 
         <SettingsRow
           title={language.t("settings.general.row.showCustomAgents.title")}
@@ -272,29 +271,16 @@ export const SettingsGeneral: Component = () => {
             />
           </div>
         </SettingsRow>
+      </SettingsList>
+    </div>
+  )
 
-        <FollowUpBehaviorSetting />
-
-        <Show when={desktop()}>
-          <SettingsRow
-            title={language.t("settings.general.row.pinchZoom.title")}
-            description={language.t("settings.general.row.pinchZoom.description")}
-          >
-            <div data-action="settings-pinch-zoom">
-              <Switch checked={pinchZoom.value()} onChange={pinchZoom.select} />
-            </div>
-          </SettingsRow>
-          <SettingsRow
-            title={language.t("settings.general.row.spellcheck.title")}
-            description={language.t("settings.general.row.spellcheck.description")}
-          >
-            <div data-action="settings-spellcheck">
-              <Switch checked={spellcheck.value()} onChange={spellcheck.select} />
-            </div>
-          </SettingsRow>
-        </Show>
-
-        <PluginSettingsSections page="general" section="general" />
+  const InterfaceSection = () => (
+    <div class="settings-section">
+      <h3 class="settings-section-title">{language.t("settings.general.section.interface")}</h3>
+      <SettingsList>
+        <LanguageSetting />
+        <InterfaceModeSetting />
 
         <Show when={mobile()}>
           <SettingsRow
@@ -309,6 +295,27 @@ export const SettingsGeneral: Component = () => {
             </div>
           </SettingsRow>
         </Show>
+
+        <Show when={desktop()}>
+          <SettingsRow
+            title={language.t("settings.general.row.spellcheck.title")}
+            description={language.t("settings.general.row.spellcheck.description")}
+          >
+            <div data-action="settings-spellcheck">
+              <Switch checked={spellcheck.value()} onChange={spellcheck.select} />
+            </div>
+          </SettingsRow>
+          <SettingsRow
+            title={language.t("settings.general.row.pinchZoom.title")}
+            description={language.t("settings.general.row.pinchZoom.description")}
+          >
+            <div data-action="settings-pinch-zoom">
+              <Switch checked={pinchZoom.value()} onChange={pinchZoom.select} />
+            </div>
+          </SettingsRow>
+        </Show>
+
+        <PluginSettingsSections page="general" section="general" />
       </SettingsList>
     </div>
   )
@@ -326,7 +333,7 @@ export const SettingsGeneral: Component = () => {
         </div>
       </div>
       <div class="settings-tab-body settings-tab-body--sectioned">
-        <GeneralSection />
+        <AgentSection />
 
         <section class="settings-section" aria-label={language.t("settings.timeline.title")}>
           <h3 class="settings-section-title">{language.t("settings.timeline.title")}</h3>
@@ -337,8 +344,6 @@ export const SettingsGeneral: Component = () => {
                 onChange={settings.general.setTimelineDetail}
               />
             </div>
-            <TimelineWidthSetting />
-            <BackgroundActivitySetting />
             <SettingsRow
               title={language.t("settings.timeline.row.turnDiffs.title")}
               description={language.t("settings.timeline.row.turnDiffs.description")}
@@ -350,8 +355,12 @@ export const SettingsGeneral: Component = () => {
                 />
               </div>
             </SettingsRow>
+            <BackgroundActivitySetting />
+            <TimelineWidthSetting />
           </SettingsList>
         </section>
+
+        <InterfaceSection />
 
         <PluginSettingsSections page="general" />
       </div>

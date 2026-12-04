@@ -1,0 +1,33 @@
+{
+  "engines": {
+    "ai": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
+    },
+    "code": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
+    },
+    "crypto": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
+    },
+    "iac": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
+    },
+    "sbom": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
+    },
+    "secrets": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
+    },
+    "vuln": {
+      "min_precision": 1.0,
+      "min_recall": 1.0
+    }
+  },
+  "tolerance_points": 2.0
+}

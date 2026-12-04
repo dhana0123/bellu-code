@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "Bruk hvilken som helst modell",
   "app.lander.features.use_any_model.prefix": "Støtter 75+ LLM-leverandører gjennom",
   "app.lander.features.use_any_model.suffix": "inkludert lokale modeller.",
-  "app.lander.images.tui.caption": "bellucode TUI med tokyonight-temaet",
-  "app.lander.images.tui.alt": "bellucode TUI med tokyonight-temaet",
+  "app.lander.images.tui.caption": "bellucode TUI med dark-temaet",
+  "app.lander.images.tui.alt": "bellucode TUI med dark-temaet",
   "app.lander.images.vscode.caption": "bellucode i VS Code",
   "app.lander.images.vscode.alt": "bellucode i VS Code",
   "app.lander.images.github.caption": "bellucode i GitHub",
@@ -72,5 +72,6 @@
   "share.match_other": "treff",
   "share.result_one": "resultat",
   "share.result_other": "resultater",
-  "share.debug_key": "Nøkkel"
+  "share.debug_key": "Nøkkel",
+  "i18n.untranslatedContent": "Denne siden er ikke oversatt ennå. Den engelske versjonen vises."
 }

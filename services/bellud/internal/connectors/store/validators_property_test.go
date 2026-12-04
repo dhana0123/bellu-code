@@ -15,7 +15,7 @@ import (
 func genConnection(t *rapid.T, label, alias string) Connection {
 	c := Connection{
 		ID:                   rapid.StringN(1, 12, -1).Draw(t, label+"id"),
-		ConnectorID:          rapid.SampledFrom([]string{"aws", "github"}).Draw(t, label+"connector"),
+		ConnectorID:          rapid.SampledFrom([]string{"aws", "cloudflare"}).Draw(t, label+"connector"),
 		Alias:                alias,
 		AuthConfigID:         rapid.String().Draw(t, label+"auth"),
 		Method:               rapid.String().Draw(t, label+"method"),
@@ -105,7 +105,7 @@ func TestPropertyAccountAliasValidation(t *testing.T) {
 			rapid.StringOfN(rapid.SampledFrom([]rune("ab")), 0, 3, -1),
 			rapid.StringN(0, 60, -1),
 		).Draw(t, "alias")
-		connectors := []string{"aws", "github"}
+		connectors := []string{"aws", "cloudflare"}
 		existing := rapid.SliceOfN(rapid.Custom(func(t *rapid.T) Connection {
 			return Connection{
 				ID:          rapid.SampledFrom([]string{"c1", "c2", "c3", "c4"}).Draw(t, "id"),

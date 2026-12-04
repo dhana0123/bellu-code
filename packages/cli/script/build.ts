@@ -12,7 +12,7 @@ import pkg from "../package.json"
 import { discoverPluginRuntimeSpecifiers, pluginRuntimeLoaderCode } from "@bellucode/plugin/runtime-modules"
 import { buildAppArchive } from "./app-assets"
 import { verifyArtifact, verifySimulationGraph } from "./verify-artifact"
-import { resolveBellucodePty } from "./bellucode-pty"
+import { resolveBellucodeTerminal } from "./bellucode-terminal"
 import { NativeArch } from "../../../script/native-arch"
 import { bundledModelsSnapshot, modelsSnapshotPlugin } from "../../core/script/models-snapshot"
 
@@ -71,7 +71,7 @@ if (!targets.length) throw new Error(`Unknown build target: ${requestedTarget}`)
 
 // Bun 1.4.4 skips native packages for the other libc by default, but the musl targets need them.
 if (!skipInstall)
-  await $`bun install --os="*" --cpu="*" --libc="*" @opentui/core@${pkg.dependencies["@opentui/core"]} @opencode/pty@${pkg.dependencies["@opencode/pty"]}`
+  await $`bun install --os="*" --cpu="*" --libc="*" @opentui/core@${pkg.dependencies["@opentui/core"]}`
 const appArchive = path.join(dir, ".cache", "bun-app-archive.bin")
 await Bun.write(appArchive, await buildAppArchive(Script.channel, Script.version, { skipBuild: skipWebUi }))
 const appAssetsPlugin: BunPlugin = {
@@ -128,19 +128,19 @@ const wsReexportPlugin: BunPlugin = {
 }
 
 for (const item of targets) {
-  const bellucodePty = await resolveBellucodePty({
+  const bellucodeTerminal = await resolveBellucodeTerminal({
     platform: item.os,
     arch: item.arch,
     ...(item.os === "linux" ? { libc: item.abi ?? "glibc" } : {}),
   })
-  const bellucodePtyPlugin: BunPlugin = {
-    name: "bellucode-pty-binary",
+  const bellucodeTerminalPlugin: BunPlugin = {
+    name: "bellucode-terminal-binary",
     setup(build) {
       build.onLoad({ filter: /persistent-pty[/\\]pty-binding\.ts$/ }, () => ({
         loader: "js",
-        contents: bellucodePty
-          ? `import file from ${JSON.stringify(bellucodePty.source)} with { type: "file" }
-export default { path: file, version: ${JSON.stringify(bellucodePty.version)}, sha256: ${JSON.stringify(bellucodePty.sha256)} }`
+        contents: bellucodeTerminal
+          ? `import file from ${JSON.stringify(bellucodeTerminal.source)} with { type: "file" }
+export default { path: file, version: ${JSON.stringify(bellucodeTerminal.version)}, sha256: ${JSON.stringify(bellucodeTerminal.sha256)} }`
           : "export default undefined",
       }))
     },
@@ -176,7 +176,7 @@ export default { path: file, version: ${JSON.stringify(bellucodePty.version)}, s
       appAssetsPlugin,
       solidPlugin,
       parcelWatcherPlugin,
-      bellucodePtyPlugin,
+      bellucodeTerminalPlugin,
       pluginRuntimePlugin,
       wsReexportPlugin,
       simulationGraphPlugin,

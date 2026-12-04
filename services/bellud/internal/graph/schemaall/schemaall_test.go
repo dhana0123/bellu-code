@@ -13,11 +13,11 @@ func TestDefaultMergesAndKeepsIdentityOrder(t *testing.T) {
 	if r2, _ := Default(); r2 != r {
 		t.Fatal("Default must return the same registry")
 	}
-	k, ok := r.Kind("github_alert")
-	if !ok || !slices.Equal(k.Identity, []string{"connection", "repo", "alert_type", "number"}) {
-		t.Fatalf("github_alert = %+v, %v", k, ok)
+	k, ok := r.Kind("aws_sg_rule")
+	if !ok || !slices.Equal(k.Identity, []string{"connection", "sg", "rule_id"}) {
+		t.Fatalf("aws_sg_rule = %+v, %v", k, ok)
 	}
-	if len(r.Kinds()) != 59 || len(r.Relations()) != 115 {
+	if len(r.Kinds()) != 54 || len(r.Relations()) != 115 {
 		t.Fatalf("got %d kinds, %d relations", len(r.Kinds()), len(r.Relations()))
 	}
 }

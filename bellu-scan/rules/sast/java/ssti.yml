@@ -1,0 +1,30 @@
+id: code.java.ssti
+title: "Server-side template injection from request data"
+languages: [java]
+message: "Request data is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"call": "Velocity.evaluate"}
+    - {"call": "Template"}
+    - {"pattern": {"receiver_call": {"receiver": "(templateEngine|engine|springTemplateEngine)", "method": "process"}}}
+    - {"method": "getLiteralTemplate", "arg": 0}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Velocity.evaluate(ctx, writer, \"t\", request.getParameter(\"tpl\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String t = request.getParameter(\"t\");\n    Template tpl = new Template(\"x\", new StringReader(t), cfg);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    templateEngine.process(request.getParameter(\"view\"), ctx);\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Velocity.evaluate(ctx, writer, \"t\", \"Hello $name\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Template tpl = new Template(\"x\", new StringReader(\"hi\"), cfg);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    templateEngine.process(\"home\", ctx);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String t = request.getParameter(\"t\");\n    t = \"home\";\n    templateEngine.process(t, ctx);\n  }\n}\n"

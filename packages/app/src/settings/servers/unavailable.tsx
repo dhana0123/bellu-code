@@ -69,7 +69,8 @@ export function SettingsServerUnavailable(props: {
       </div>
       <div class="settings-tab-body">
         <SettingsList>
-          <div class="settings-server-unavailable" role="status">
+          <div class="settings-server-unavailable" data-state="error" role="status">
+            <div class="settings-server-unavailable-label">{language.t("common.error")}</div>
             <Icon name="outline-hexagonal-warning" class="settings-server-unavailable-icon" />
             <div class="settings-server-unavailable-title">
               {language.t("settings.server.unreachable.title", { server: props.entry.name })}

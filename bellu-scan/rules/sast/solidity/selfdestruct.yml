@@ -1,0 +1,21 @@
+id: code.solidity.selfdestruct
+title: "selfdestruct in a contract"
+languages: [solidity]
+message: "selfdestruct removes the contract and sends its balance to a chosen address, so any flaw in its access check lets one account destroy it"
+severity: medium
+cwe: [CWE-284]
+owasp: ["A01:2021"]
+tags: [selfdestruct]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove selfdestruct, or guard it with a strict owner or multi-signature check; the opcode is deprecated."
+pattern: {"call": {"callee": "/^(selfdestruct|suicide)$/"}}
+examples:
+  positive:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    selfdestruct(payable(msg.sender));\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    selfdestruct(payable(owner));\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    suicide(msg.sender);\n  }\n}\n"
+  negative:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    payable(owner).transfer(1);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    require(msg.sender == owner);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    a.call(data);\n  }\n}\n"

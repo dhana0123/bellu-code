@@ -1,0 +1,119 @@
+# Monorepo trigger for bellu-scan. GitHub reads workflows only from the root
+# .github/workflows, so this file mirrors bellu-scan/.github/workflows/bellu-scan.yml
+# with `working-directory: bellu-scan`. All logic lives in bellu-scan/scripts/ci.sh.
+name: bellu-scan
+
+on:
+  push:
+    branches: [dev]
+    paths: &paths
+      - bellu-scan/**
+      - .github/workflows/bellu-scan.yml
+  pull_request:
+    branches: [dev, beta]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ format('{0}-{1}', github.workflow, github.event.pull_request.number || github.ref) }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    working-directory: bellu-scan
+
+jobs:
+  lint-test:
+    name: fmt, clippy, build, test
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh fmt
+      - run: sh scripts/ci.sh clippy
+      - run: sh scripts/ci.sh build
+      - run: sh scripts/ci.sh test
+
+  boundary:
+    name: no path outside bellu-scan/
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh boundary
+
+  provenance:
+    name: clean-room provenance (names, copied code)
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      # The reference corpus is not in CI, so the copied-code part prints a
+      # notice and is skipped; the forbidden-name part always runs. Run
+      # `sh scripts/ci.sh provenance` locally with ~/scanner-ref present.
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh provenance
+  standalone:
+    name: standalone copy builds and tests
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # Only bellu-scan/ is needed; the step copies it out of the checkout.
+          sparse-checkout: bellu-scan
+          persist-credentials: false
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh standalone
+  release-script:
+    name: release script checksums
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    if: ${{ !github.event.pull_request.draft }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh release-test
+  ci-templates:
+    name: CI templates
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    if: ${{ !github.event.pull_request.draft }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh ci-templates
+  subtree:
+    name: subtree split check
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    if: ${{ !github.event.pull_request.draft }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # The split reads the whole history of bellu-scan/.
+          fetch-depth: 0
+          persist-credentials: false
+      # Throwaway clone, nothing is pushed and no branch of the checkout changes.
+      - run: sh scripts/ci.sh subtree

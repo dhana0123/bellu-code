@@ -1,0 +1,48 @@
+---
+title: "ภาพรวมของ bellu-scan"
+description: "bellu-scan คือเครื่องมือสแกนความปลอดภัยในเครื่องของ Bellu Code ใช้ค้นหาข้อมูลลับ ไลบรารีที่มีช่องโหว่ การตั้งค่าโครงสร้างพื้นฐานที่ผิดพลาด จุดอ่อนในโค้ด ปัญหาด้านการเข้ารหัส และความเสี่ยงด้าน AI"
+---
+bellu-scan เป็นโปรแกรมบรรทัดคำสั่งตัวเดียวที่เขียนด้วย Rust สแกนไดเรกทอรีบนเครื่องของคุณและเขียนผลลัพธ์เป็นตาราง JSON SARIF หรือ CycloneDX ไม่ต้องใช้เซิร์ฟเวอร์ และไม่เก็บสำเนาของฐานข้อมูลช่องโหว่ไว้ในเครื่อง
+
+```bash
+bellu-scan . --format table
+```
+
+## สิ่งที่สแกน
+
+โดยค่าเริ่มต้นจะรันเอนจิน 7 ตัว แต่ละเอนจินมีหน้าของตัวเอง
+
+| เอนจิน | สิ่งที่พบ | หน้า |
+| ------ | ----- | ---- |
+| `secrets` | ข้อมูลรับรองที่เขียนฝังในโค้ด คีย์ส่วนตัว และประเภทของข้อมูลส่วนบุคคล | [Secrets](/docs/th/bellu-scan/engines/secrets) |
+| `sbom` | แพ็กเกจที่ไฟล์ lockfile และ manifest ของคุณประกาศไว้ | [SBOM](/docs/th/bellu-scan/engines/sbom) |
+| `vuln` | ช่องโหว่ที่ทราบแล้วในแพ็กเกจเหล่านั้น | [Vulnerabilities](/docs/th/bellu-scan/engines/vuln) |
+| `iac` | การตั้งค่าที่ผิดพลาดใน Dockerfile, Kubernetes manifest และ Terraform | [IaC](/docs/th/bellu-scan/engines/iac) |
+| `code` | Injection, path traversal, SSRF และจุดอ่อนที่คล้ายกันใน Go, Java, JavaScript, TypeScript, Python, PHP, Ruby, C#, Kotlin, Rust, C และ C++ | [Code](/docs/th/bellu-scan/engines/code) |
+| `crypto` | แฮช อัลกอริทึมเข้ารหัส และขนาดคีย์ที่อ่อนแอ รวมถึงปัญหาของใบรับรอง | [Crypto](/docs/th/bellu-scan/engines/crypto) |
+| `ai` | รายการ AI SDK และโมเดล การตั้งค่าเอเจนต์และ MCP ที่ไม่ปลอดภัย การสร้างพรอมต์ที่เสี่ยง | [AI](/docs/th/bellu-scan/engines/ai) |
+
+[แคตตาล็อกกฎ](/docs/th/bellu-scan/rules)แสดงกฎในตัวทั้งหมด มีการตรวจสอบเพิ่มเติมอีกเล็กน้อยที่ทำงานในโค้ดและไม่มีไฟล์กฎ
+
+## วิธีการทำงาน
+
+1. walker แสดงรายการไฟล์ภายใต้เป้าหมาย โดยเคารพ `.gitignore`, `.ignore` และ[ไฟล์ละเว้น](/docs/th/bellu-scan/configuration#ignore-file) และข้ามไดเรกทอรีเช่น `node_modules`, `vendor`, `target`, `dist`, `build` และ `.git`
+2. แต่ละเอนจินอ่านไฟล์ที่ตนเข้าใจและรายงานผลที่พบ จะไม่มีการรันสิ่งใดในเป้าหมายเลย
+3. bellu-scan ลบรายการซ้ำ ใช้[การระงับ](/docs/th/bellu-scan/configuration#suppress-a-finding) กรองตามระดับความรุนแรง และจัดเรียงผลลัพธ์
+4. writer พิมพ์รายงาน และโปรเซสจบด้วย[รหัสออกที่มีเอกสารกำกับ](/docs/th/bellu-scan/exit-codes)
+
+ผลที่พบจะไม่มีค่าของข้อมูลลับเลย หลักฐานของข้อมูลลับแสดงอย่างมากสี่ตัวอักษรแรกตามด้วย `****`
+
+## ทำงานที่ไหน
+
+- บนบรรทัดคำสั่ง ใน pre-commit hook หรือใน CI
+- ภายใน Bellu Code บริการ `bellud` รัน bellu-scan ใน sandbox เมื่อคุณเปิดโปรเจกต์ และแสดงผลบนหน้า Scanners ดู[การสแกนเมื่อเปิดและหน้า Scanners](/docs/th/bellu-scan/bellud-integration)
+
+## อ่านต่อ
+
+- [การติดตั้งและเริ่มต้นอย่างรวดเร็ว](/docs/th/bellu-scan/install)
+- [เอกสารอ้างอิง CLI](/docs/th/bellu-scan/cli)
+- [การกำหนดค่า ไฟล์ละเว้น และการระงับ](/docs/th/bellu-scan/configuration)
+- [การเขียนกฎแบบกำหนดเอง](/docs/th/bellu-scan/rule-authoring)
+- [ความเป็นส่วนตัวและเครือข่าย](/docs/th/bellu-scan/privacy-network)
+- [แผนงาน](/docs/th/bellu-scan/roadmap) และ [แถลงการณ์ clean-room](/docs/th/bellu-scan/clean-room)

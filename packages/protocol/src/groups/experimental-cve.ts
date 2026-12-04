@@ -61,6 +61,20 @@ export const ExperimentalCveGroup = HttpApiGroup.make("server.cve")
     }).annotateMerge(experimental("setMode", "Set CVE mode", "Change the CVE data source mode and record the change in the audit log.")),
   )
   .add(
+    HttpApiEndpoint.post("registerKey", "/api/experimental/cve/bskg/key", {
+      success: Cve.KeyState,
+      error: errors,
+    }).annotateMerge(
+      experimental("registerKey", "Register BSKG key", "Request a per-install API key from the configured BSKG server and store it in the vault. Needs the security_cve_graph flag."),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.delete("removeKey", "/api/experimental/cve/bskg/key", {
+      success: Cve.KeyState,
+      error: errors,
+    }).annotateMerge(experimental("removeKey", "Remove BSKG key", "Delete the stored BSKG API key. Needs the security_cve_graph flag.")),
+  )
+  .add(
     HttpApiEndpoint.get("get", "/api/experimental/cve/:id", {
       params: { id: Cve.ID },
       query: { mode },

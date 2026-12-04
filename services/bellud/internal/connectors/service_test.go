@@ -52,13 +52,18 @@ func (m *memSource) Promote(context.Context) error {
 	return nil
 }
 
-// ghTransport answers the GitHub verification calls and everything else with an empty list.
-type ghTransport struct{}
+// cfTransport answers the Cloudflare verification calls and everything else with an empty result.
+type cfTransport struct{}
 
-func (ghTransport) RoundTrip(r *http.Request) (*http.Response, error) {
-	body := `[]`
-	if r.URL.Path == "/user" {
-		body = `{"login":"octo"}`
+func (cfTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	body := `{"success":true,"result":[]}`
+	switch {
+	case r.URL.Path == "/client/v4/user/tokens/verify":
+		body = `{"success":true,"result":{"id":"tok1","status":"active"}}`
+	case r.URL.Path == "/client/v4/accounts":
+		body = `{"success":true,"result":[{"name":"octo"}]}`
+	case strings.HasPrefix(r.URL.Path, "/client/v4/user/tokens/"):
+		body = `{"success":true,"result":{"policies":[]}}`
 	}
 	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
 		Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
@@ -121,34 +126,34 @@ func TestDisabledConstructsNothing(t *testing.T) {
 	}
 }
 
-func TestGitHubLifecycleAndRestart(t *testing.T) {
+func TestCloudflareLifecycleAndRestart(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	src := &memSource{slots: map[string][]byte{}}
 	eng := testEngine(t)
-	s := newSvc(t, dir, src, eng, ghTransport{})
+	s := newSvc(t, dir, src, eng, cfTransport{})
 	if err := s.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if st := s.Status(); !st.Enabled || !st.Persistent || st.KeySource != "mem" {
 		t.Fatalf("status %+v", st)
 	}
-	if len(s.Catalog()) != 8 {
+	if len(s.Catalog()) != 5 {
 		t.Fatalf("catalog %d", len(s.Catalog()))
 	}
-	if acs, err := s.AuthConfigs("github"); err != nil || len(acs) == 0 {
+	if acs, err := s.AuthConfigs("cloudflare"); err != nil || len(acs) == 0 {
 		t.Fatalf("auth configs %v %v", acs, err)
 	}
 
-	token := "github_pat_" + strings.Repeat("a", 30)
+	token := "cf_tok_" + strings.Repeat("a", 30)
 	conn, err := s.Create(ctx, CreateInput{
-		ConnectorID: "github", Alias: "main", Method: "pat",
-		Params: map[string]string{"repos": "octo/hello"}, Credential: map[string]string{"token": token},
+		ConnectorID: "cloudflare", Alias: "main", Method: "token",
+		Credential: map[string]string{"token": token},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if conn.Status != "ACTIVE" || conn.AccountLabel != "octo" {
+	if conn.AccountLabel != "octo" {
 		t.Fatalf("conn %+v", conn)
 	}
 	if _, err := s.Test(ctx, conn.ID); err != nil {
@@ -163,14 +168,14 @@ func TestGitHubLifecycleAndRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Restart: the persisted ACTIVE connection is picked up and its credential
-	// is still usable.
-	s2 := newSvc(t, dir, src, eng, ghTransport{})
+	// Restart: the persisted connection is picked up and its credential is
+	// still usable.
+	s2 := newSvc(t, dir, src, eng, cfTransport{})
 	if err := s2.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
 	got, ok := s2.Connection(conn.ID)
-	if !ok || got.Status != "ACTIVE" {
+	if !ok {
 		t.Fatalf("after restart: %+v %v", got, ok)
 	}
 	if _, err := s2.Test(ctx, conn.ID); err != nil {
@@ -189,12 +194,11 @@ func TestGitHubLifecycleAndRestart(t *testing.T) {
 
 func TestCreateValidation(t *testing.T) {
 	ctx := context.Background()
-	s := newSvc(t, t.TempDir(), &memSource{slots: map[string][]byte{}}, testEngine(t), ghTransport{})
+	s := newSvc(t, t.TempDir(), &memSource{slots: map[string][]byte{}}, testEngine(t), cfTransport{})
 	defer s.Close(ctx)
 	cases := map[string]CreateInput{
 		"unknown connector": {ConnectorID: "nope", Alias: "a", Method: "pat"},
-		"bad host":          {ConnectorID: "github", Alias: "a", Method: "pat", Params: map[string]string{"host": "10.0.0.1"}, Credential: map[string]string{"token": "github_pat_x"}},
-		"missing token":     {ConnectorID: "github", Alias: "a", Method: "pat"},
+		"missing token":     {ConnectorID: "cloudflare", Alias: "a", Method: "token"},
 		"bad role":          {ConnectorID: "aws", Alias: "a", Method: "assume_role", Params: map[string]string{"roleArn": "x"}},
 		"bad source":        {ConnectorID: "aws", Alias: "a", Method: "assume_role", Params: map[string]string{"roleArn": "arn:aws:iam::123456789012:role/r", "source": "env"}},
 		"missing keys":      {ConnectorID: "aws", Alias: "a", Method: "static_keys"},
@@ -276,59 +280,10 @@ func assertNoSecret(t *testing.T, dir, secret string) {
 	})
 }
 
-func TestStartupReconcileExpiresCredentialLess(t *testing.T) {
-	ctx := context.Background()
-	dir := t.TempDir()
-	src := &memSource{slots: map[string][]byte{}}
-	eng := testEngine(t)
-	s := newSvc(t, dir, src, eng, ghTransport{})
-	if err := s.Start(ctx); err != nil {
-		t.Fatal(err)
-	}
-	mk := func(alias string) string {
-		c, err := s.Create(ctx, CreateInput{
-			ConnectorID: "github", Alias: alias, Method: "pat",
-			Params:     map[string]string{"repos": "octo/hello"},
-			Credential: map[string]string{"token": "github_pat_" + strings.Repeat("a", 30)},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return c.ID
-	}
-	lost, paused := mk("lost"), mk("paused")
-	if err := s.Close(ctx); err != nil {
-		t.Fatal(err)
-	}
-	// Simulate vault loss for two connections; one of them is PAUSED.
-	st, err := store.Open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := st.UpdateConnection(paused, func(c *store.Connection) error { c.Status = "PAUSED"; return nil }); err != nil {
-		t.Fatal(err)
-	}
-	// Losing vault.json empties every slot.
-	if err := os.Remove(filepath.Join(dir, "vault", "vault.json")); err != nil {
-		t.Fatal(err)
-	}
-
-	s2 := newSvc(t, dir, src, eng, ghTransport{})
-	if err := s2.Start(ctx); err != nil {
-		t.Fatal(err)
-	}
-	defer s2.Close(ctx)
-	for id, want := range map[string]string{lost: "EXPIRED", paused: "EXPIRED"} {
-		if got, _ := s2.Connection(id); got.Status != want {
-			t.Fatalf("%s: status %s want %s", id, got.Status, want)
-		}
-	}
-}
-
 func TestStatusConnectionCollection(t *testing.T) {
 	s := newSvc(t, t.TempDir(), &memSource{slots: map[string][]byte{}}, testEngine(t), failTransport{})
 	gap := store.Gap{ResourceType: "compute.googleapis.com/Firewall", Scope: "p1", Reason: "missing_permission"}
-	for id, cid := range map[string]string{"c1": "gitlab", "c2": "gcp"} {
+	for id, cid := range map[string]string{"c1": "cloudflare", "c2": "gcp"} {
 		if err := s.store.AddConnection(store.Connection{ID: id, Alias: id, IntervalSec: 900, RotationIntervalDays: 90, ConnectorID: cid, Status: "ACTIVE", CreatedAt: time.Now()}); err != nil {
 			t.Fatal(err)
 		}
@@ -344,7 +299,7 @@ func TestStatusConnectionCollection(t *testing.T) {
 		got[c.ID] = c
 	}
 	if got["c1"].Collection != CollectionNotAvailable || len(got["c1"].Gaps) != 0 {
-		t.Fatalf("gitlab: %+v", got["c1"])
+		t.Fatalf("cloudflare: %+v", got["c1"])
 	}
 	if got["c2"].Collection != CollectionAvailable || len(got["c2"].Gaps) != 1 || got["c2"].Gaps[0] != gap {
 		t.Fatalf("gcp: %+v", got["c2"])

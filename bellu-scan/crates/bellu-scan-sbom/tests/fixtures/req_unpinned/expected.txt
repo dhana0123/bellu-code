@@ -1,0 +1,11 @@
+main requirements.txt
+pkg foo >=1.0 unknown unpinned
+pkg foo2 !=1.0 unknown unpinned
+pkg epoch 1!2.0 unknown -
+pkg plain - unknown unpinned
+pkg pin 2.0 unknown -
+pkg bar-baz 1.0 unknown -
+pkg wild ==1.* unknown unpinned
+pkg multi 3.1 unknown -
+pkg git-ref https://example.com/g.zip unknown unpinned
+pkg trailing 4.0 unknown -

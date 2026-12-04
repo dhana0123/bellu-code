@@ -1,0 +1,33 @@
+id: code.groovy.command-injection
+title: "OS command injection from request data"
+languages: [groovy]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getInputStream|getReader)"}
+    - {"attribute": "/^(params|request\\.(queryString|parameters|JSON|XML))(\\.\\w+)?$/"}
+    - {"call": "/^(params|multiParams)$/"}
+  sinks:
+    - {"method": "exec", "arg": 0}
+    - {"call": "/^(sh|bat|powershell|pwsh)$/", "arg": 0}
+    - {"call": "ProcessBuilder"}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"method": "(toInteger|toLong|toBigDecimal|toDouble)"}
+examples:
+  positive:
+    - "def host = request.getParameter(\"host\")\nRuntime.getRuntime().exec(\"ping \" + host)\n"
+    - "def d = params.dir\nsh(\"ls \" + d)\n"
+    - "def c = request.getHeader(\"X-Cmd\")\nnew ProcessBuilder(\"sh\", \"-c\", c).start()\n"
+  negative:
+    - "Runtime.getRuntime().exec(\"ls\")\n"
+    - "def n = Integer.parseInt(request.getParameter(\"n\"))\nRuntime.getRuntime().exec(\"sleep \" + n)\n"
+    - "def host = request.getParameter(\"host\")\nhost = \"localhost\"\nRuntime.getRuntime().exec(\"ping \" + host)\n"
+    - "sh \"make build\"\n"

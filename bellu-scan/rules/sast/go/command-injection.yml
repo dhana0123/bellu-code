@@ -1,0 +1,34 @@
+id: code.go.command-injection
+title: "OS command injection from request data"
+languages: [go]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"call": "exec.Command", "arg": 0}
+    - {"call": "exec.CommandContext", "arg": 1}
+    - {"pattern": {"call": {"callee": "exec.Command", "args": {"positional": ["\"sh\"", "\"-c\""]}}}}
+    - {"pattern": {"call": {"callee": "exec.Command", "args": {"positional": ["\"bash\"", "\"-c\""]}}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(Atoi|ParseInt|ParseUint|ParseFloat|Quote)$/"}
+examples:
+  positive:
+    - "package main\n\nimport \"os/exec\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tcmd := r.URL.Query().Get(\"c\")\n\texec.Command(cmd).Run()\n}\n"
+    - "package main\n\nimport \"os/exec\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\thost := r.FormValue(\"host\")\n\tout, _ := exec.Command(\"sh\", \"-c\", \"ping \"+host).Output()\n\t_ = out\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tname := c.Query(\"n\")\n\texec.CommandContext(ctx, name).Run()\n}\n"
+  negative:
+    - "package main\n\nimport \"os/exec\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\texec.Command(\"ls\", \"-l\").Run()\n}\n"
+    - "package main\n\nimport \"os/exec\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\thost := r.FormValue(\"host\")\n\texec.Command(\"ping\", \"-c\", \"1\", host).Run()\n}\n"
+    - "package main\n\nimport \"os/exec\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tn, _ := strconv.Atoi(r.FormValue(\"n\"))\n\texec.Command(\"sh\", \"-c\", \"sleep \"+strconv.Itoa(n)).Run()\n}\n"
+    - "package main\n\nimport \"os/exec\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\texec.Command(\"sh\", \"-c\", \"uptime\").Run()\n}\n"

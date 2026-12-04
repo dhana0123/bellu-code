@@ -143,7 +143,7 @@ func TestProperty16NoTokenExportAcrossRoutes(t *testing.T) {
 	}
 	rapid.Check(t, func(rt *rapid.T) {
 		tail := rapid.StringMatching(`[A-Za-z0-9]{40}`).Draw(rt, "tail")
-		cred := "github_pat_" + tail
+		cred := "cf_tok_" + tail
 		ctx := context.Background()
 
 		eng, err := graph.Open(ctx, graph.Config{
@@ -156,7 +156,7 @@ func TestProperty16NoTokenExportAcrossRoutes(t *testing.T) {
 		logs := &lockedLog{}
 		dir := t.TempDir()
 		s, err := svc.New(ctx, svc.Options{
-			Dir: dir, Engine: eng, Order: []keysource.Source{&apiKeys{slots: map[string][]byte{}}}, Transport: ghOK{},
+			Dir: dir, Engine: eng, Order: []keysource.Source{&apiKeys{slots: map[string][]byte{}}}, Transport: cfOK{},
 			Logger: logs,
 			Getenv: func(k string) string {
 				if k == "BELLUCODE_FLAGS" {
@@ -182,7 +182,7 @@ func TestProperty16NoTokenExportAcrossRoutes(t *testing.T) {
 			}
 		}
 		create := func(alias string) string {
-			body := `{"alias":"` + alias + `","connectorId":"github","method":"pat","params":{"repos":"octo/hello"},"credential":{"token":"` + cred + `"}}`
+			body := `{"alias":"` + alias + `","connectorId":"cloudflare","method":"token","credential":{"token":"` + cred + `"}}`
 			w := do(h, "POST", Prefix+"/connections", body, writeHdr)
 			record(w)
 			if w.Code != 200 {
@@ -213,12 +213,12 @@ func TestProperty16NoTokenExportAcrossRoutes(t *testing.T) {
 			}
 		}
 		validBody := map[string]string{
-			"createConnection":    `{"alias":"extra","connectorId":"github","method":"pat","params":{"repos":"octo/hello"},"credential":{"token":"` + cred + `"}}`,
+			"createConnection":    `{"alias":"extra","connectorId":"cloudflare","method":"token","credential":{"token":"` + cred + `"}}`,
 			"updateConnection":    `{"alias":"renamed","allowAgentLiveReads":true}`,
 			"reconnectConnection": `{"credential":{"token":"` + cred + `"}}`,
 			"rotateCredential":    `{"credential":{"token":"` + cred + `"}}`,
-			"createAuthConfig":    `{"connectorId":"github","name":"cfg","method":"pat","settings":{},"secrets":{"token":"` + cred + `"}}`,
-			"putScope":            `{"connectors":["github"],"connections":["` + id + `"],"operations":{"github":["GET /user"]}}`,
+			"createAuthConfig":    `{"connectorId":"cloudflare","name":"cfg","method":"token","settings":{},"secrets":{"token":"` + cred + `"}}`,
+			"putScope":            `{"connectors":["cloudflare"],"connections":["` + id + `"],"operations":{"cloudflare":["GET /client/v4/zones"]}}`,
 			"unlockVault":         `{"passphrase":"` + cred + `"}`,
 			"awsSetup":            `{}`,
 		}
@@ -291,8 +291,8 @@ func TestProperty16NoTokenExportAcrossRoutes(t *testing.T) {
 		if w := do(h, "PATCH", Prefix+"/connections/"+id, `{"allowAgentLiveReads":true}`, writeHdr); w.Code != 200 {
 			rt.Fatalf("enable live reads %d %s", w.Code, w.Body)
 		}
-		if err := s.Scope().Put(scope.Principal, store.Scope{Connectors: []string{"github"}, Connections: []string{id},
-			Operations: map[string][]string{"github": {"GET /user"}}}); err != nil {
+		if err := s.Scope().Put(scope.Principal, store.Scope{Connectors: []string{"cloudflare"}, Connections: []string{id},
+			Operations: map[string][]string{"cloudflare": {"GET /client/v4/zones"}}}); err != nil {
 			rt.Fatalf("scope: %v", err)
 		}
 		tok, err := mcptoken.New()
@@ -312,11 +312,11 @@ func TestProperty16NoTokenExportAcrossRoutes(t *testing.T) {
 		}
 		defer cs.Close()
 		for _, args := range []map[string]any{
-			{"connection": id, "operation": "GET /user"},
-			{"connection": id, "operation": "GET /user", "params": map[string]any{"reveal": true}},
+			{"connection": id, "operation": "GET /client/v4/zones"},
+			{"connection": id, "operation": "GET /client/v4/zones", "params": map[string]any{"reveal": true}},
 			{"connection": id, "operation": "DELETE /user"},
-			{"connection": id, "operation": "GET /user/repos"},
-			{"connection": "nope", "operation": "GET /user"},
+			{"connection": id, "operation": "GET /client/v4/zones"},
+			{"connection": "nope", "operation": "GET /client/v4/zones"},
 		} {
 			res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: ToolName, Arguments: args})
 			if err != nil {

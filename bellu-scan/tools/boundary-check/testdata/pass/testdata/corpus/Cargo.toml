@@ -1,0 +1,3 @@
+# Scanner corpus data: not scanned by boundary-check.
+[dependencies]
+x = { path = "../../../../../elsewhere" }

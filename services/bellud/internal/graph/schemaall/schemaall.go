@@ -8,7 +8,6 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/aws/awsschema"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/azure/azureschema"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/gcp/gcpschema"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/github/githubschema"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/kubernetes/k8sschema"
 	"github.com/bellu/bellucode/services/bellud/internal/correlate/corrschema"
 	"github.com/bellu/bellucode/services/bellud/internal/graph/schema"
@@ -22,7 +21,6 @@ import (
 func Sources() []schema.SourceDeclaration {
 	return []schema.SourceDeclaration{
 		coreschema.Declaration(),
-		githubschema.Declaration(),
 		awsschema.Declaration(),
 		corrschema.Declaration(),
 		codeschema.Declaration(),

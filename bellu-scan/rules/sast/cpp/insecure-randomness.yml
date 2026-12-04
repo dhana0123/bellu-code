@@ -1,0 +1,27 @@
+id: code.cpp.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [cpp]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(rand|random|rand_r|drand48|lrand48|mrand48|erand48|nrand48|jrand48|mt19937|mt19937_64|minstd_rand|minstd_rand0|default_random_engine|ranlux24|ranlux48|knuth_b|linear_congruential_engine|mersenne_twister_engine)$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  int token = std::rand();\n}\n"
+    - "void f(int argc, char **argv) {\n  std::mt19937 gen(42);\n  std::uniform_int_distribution<int> d(100000, 999999);\n  int otp = d(gen);\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string password;\n  for (int i = 0; i < 8; i++) password += 'a' + std::rand() % 26;\n}\n"
+    - "void f(int argc, char **argv) {\n  long nonce = lrand48();\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  int n = std::rand() % 6;\n}\n"
+    - "void f(int argc, char **argv) {\n  std::random_device rd;\n  unsigned token = rd();\n}\n"
+    - "void f(int argc, char **argv) {\n  unsigned char salt[16];\n  RAND_bytes(salt, sizeof salt);\n}\n"
+    - "void f(int argc, char **argv) {\n  int token = secure_random_int();\n}\n"

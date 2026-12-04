@@ -1,0 +1,31 @@
+id: code.groovy.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [groovy]
+message: "Request data is deserialized with a mechanism that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getInputStream|getReader)"}
+    - {"attribute": "/^(params|request\\.(queryString|parameters|JSON|XML))(\\.\\w+)?$/"}
+    - {"call": "/^(params|multiParams)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(ObjectInputStream|XMLDecoder)$/", "arg": 0}
+    - {"method": "fromXML", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"method": "(toInteger|toLong|toBigDecimal|toDouble)"}
+examples:
+  positive:
+    - "def input = request.getInputStream()\ndef o = new ObjectInputStream(input).readObject()\n"
+    - "def body = request.getParameter(\"data\")\ndef o = xstream.fromXML(body)\n"
+    - "def input = request.getInputStream()\ndef d = new XMLDecoder(input)\n"
+  negative:
+    - "def o = new ObjectInputStream(new FileInputStream(\"/etc/state.bin\"))\n"
+    - "def body = params.data\ndef o = new JsonSlurper().parseText(body)\n"
+    - "def d = new XMLDecoder(new FileInputStream(\"/etc/a.xml\"))\n"

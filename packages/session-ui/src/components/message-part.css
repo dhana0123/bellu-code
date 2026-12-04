@@ -175,12 +175,10 @@
     overflow: hidden;
     unicode-bidi: plaintext;
     background: var(--v2-background-bg-layer-02);
-    border: none;
-    padding: 8px 12px;
-    border-radius: var(--radius-xl);
-    /* Where two bubbles of a run meet, their trailing corners tighten to 4px. */
-    border-start-end-radius: calc(var(--radius-xl) - (var(--radius-xl) - var(--radius-sm)) * var(--user-run-top, 0));
-    border-end-end-radius: calc(var(--radius-xl) - (var(--radius-xl) - var(--radius-sm)) * var(--user-run-bottom, 0));
+    border: var(--brand-border-width, 1px) solid var(--brand-border-color, transparent);
+    padding: 7px 11px;
+    border-radius: var(--brand-radius, 0px);
+    box-shadow: none;
     transition:
       background-color 150ms ease-out,
       color 150ms ease-out;
@@ -1491,16 +1489,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background-color: var(--v2-background-bg-base);
-  border-radius: var(--radius-xl);
-  box-shadow:
-    var(--v2-elevation-raised),
-    0 0 0 0.5px var(--v2-background-bg-base);
+  background-color: var(--brand-paper, var(--v2-background-bg-base));
+  border-radius: var(--brand-radius, 0px);
+  box-shadow: var(--brand-elevation, var(--v2-elevation-raised));
   overflow: clip;
-
-  [data-color-scheme="dark"] & {
-    background-color: var(--v2-background-bg-layer-01);
-  }
 }
 
 [data-component="dock-prompt"][data-kind="permission"] {
@@ -1541,11 +1533,11 @@
   }
 
   [data-slot="permission-header-title"] {
-    font-family: var(--font-family-sans);
+    font-family: var(--brand-font-sans, var(--font-family-sans));
     font-size: 13px;
-    font-weight: var(--font-weight-medium);
+    font-weight: 400;
     line-height: var(--line-height-base);
-    color: var(--v2-text-text-base);
+    color: var(--brand-ink, var(--v2-text-text-base));
     min-width: 0;
   }
 
@@ -1625,8 +1617,8 @@
     justify-content: space-between;
     flex-shrink: 0;
     padding: 8px;
+    border-top: var(--brand-border-width, 1px) solid var(--brand-border-color, var(--v2-border-border-base));
   }
-
   [data-slot="permission-footer-actions"] {
     display: flex;
     align-items: center;

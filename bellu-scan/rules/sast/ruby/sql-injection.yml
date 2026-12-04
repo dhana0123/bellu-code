@@ -1,0 +1,34 @@
+id: code.ruby.sql-injection
+title: "SQL injection from request data"
+languages: [ruby]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"method": "/^(where|find_by_sql|exists\\?|order|group|having|joins|pluck|from|delete_all|update_all|select|count_by_sql|execute|exec_query|select_all|select_one|select_value|select_values|reorder|lock|not)$/", "arg": 0}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"method": "(quote|sanitize_sql|sanitize_sql_array|sanitize_sql_for_conditions|sanitize_sql_like|quote_string)"}
+examples:
+  positive:
+    - "def f(params)\n  id = params[:id]\n  User.where(\"id = #{id}\")\nend\n"
+    - "def f(params)\n  User.find_by_sql(\"SELECT * FROM users WHERE name = '\" + params[:name] + \"'\")\nend\n"
+    - "def f(params)\n  q = request.params[\"q\"]\n  ActiveRecord::Base.connection.execute(\"DELETE FROM t WHERE k = '#{q}'\")\nend\n"
+  negative:
+    - "def f(params)\n  User.where(\"id = ?\", params[:id])\nend\n"
+    - "def f(params)\n  User.where(id: params[:id])\nend\n"
+    - "def f(params)\n  id = params[:id]\n  id = 7\n  User.where(\"id = #{id}\")\nend\n"
+    - "def f(params)\n  User.where(\"id = #{params[:id].to_i}\")\nend\n"
+    - "def f(params)\n  User.where(\"active = true\")\nend\n"

@@ -27,7 +27,6 @@ const (
 
 // Kinds scanned by PlanSameAs.
 const (
-	kindRepo     = "github_repo"
 	kindResource = "aws_resource"
 )
 
@@ -181,10 +180,7 @@ func VulnEntityID(id string) (string, error) {
 //
 // A group of entities sharing a canonical key and spanning at least two
 // connections yields a same_as star: every member except the anchor (the
-// smallest Entity_ID) points at the anchor. Separately, an aws_resource whose
-// lowercase name equals a github_repo's repository name, from a different
-// connection and without a shared key, yields likely_same_as from the
-// resource to the repo. Relations carry no attributes.
+// smallest Entity_ID) points at the anchor. Relations carry no attributes.
 func PlanSameAs(ents []KeyedEntity) []batch.Relation {
 	var rels []batch.Relation
 
@@ -224,56 +220,5 @@ func PlanSameAs(ents []KeyedEntity) []batch.Relation {
 		}
 	}
 
-	return append(rels, likelySameAs(ents)...)
-}
-
-func likelySameAs(ents []KeyedEntity) []batch.Relation {
-	repos := map[string][]KeyedEntity{} // repo name -> repos
-	for _, e := range ents {
-		if e.ID == "" || e.Kind != kindRepo {
-			continue
-		}
-		if n := repoName(e.Name); n != "" {
-			repos[n] = append(repos[n], e)
-		}
-	}
-	var rels []batch.Relation
-	seen := map[[2]string]bool{}
-	for _, r := range ents {
-		if r.ID == "" || r.Kind != kindResource {
-			continue
-		}
-		n := strings.ToLower(strings.TrimSpace(r.Name))
-		for _, repo := range repos[n] {
-			if repo.Connection == r.Connection {
-				continue
-			}
-			if repo.Key != "" && repo.Key == r.Key {
-				continue
-			}
-			p := [2]string{r.ID, repo.ID}
-			if seen[p] {
-				continue
-			}
-			seen[p] = true
-			rels = append(rels, batch.Relation{Type: RelLikelySameAs, From: r.ID, To: repo.ID})
-		}
-	}
-	sort.Slice(rels, func(i, j int) bool {
-		if rels[i].From != rels[j].From {
-			return rels[i].From < rels[j].From
-		}
-		return rels[i].To < rels[j].To
-	})
 	return rels
-}
-
-// repoName returns the lowercase repository name: the segment after the last
-// slash of a full name such as "acme/Widget".
-func repoName(full string) string {
-	full = strings.TrimSpace(full)
-	if i := strings.LastIndexByte(full, '/'); i >= 0 {
-		full = full[i+1:]
-	}
-	return strings.ToLower(full)
 }

@@ -5,12 +5,10 @@ import { transition, type SignInEvent, type SignInState } from "./signin-machine
  * Property 3: transition is total, pure and identity-preserving.
  * **Validates: Requirements 15.1, 15.2, 15.3, 15.13**
  *
- * Exhaustive table over representative states of all six phases and one instance of every event type, with the
+ * Exhaustive table over representative states of all phases and one instance of every event type, with the
  * attempt id both matching and not matching the state's attempt.
  */
-const PHASES = ["idle", "starting", "awaiting", "installing", "repositories", "failed"] as const
-
-const repo = { fullName: "a/b", private: false }
+const PHASES = ["idle", "starting", "awaiting", "connected", "failed"] as const
 
 function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
@@ -20,21 +18,6 @@ function deepFreeze<T>(value: T): T {
   return value
 }
 
-const repositories = (repos: "loading" | "ready" | "failed"): SignInState => ({
-  phase: "repositories",
-  issued: 3,
-  attempt: 3,
-  authorizationId: "a1",
-  github: {
-    status: "repositories",
-    connectionId: "c1",
-    attempt: 2,
-    repos: repos === "ready" ? { phase: "ready", items: [repo] } : { phase: repos },
-    selected: repos === "ready" ? ["a/b"] : [],
-    touched: repos === "ready",
-  },
-})
-
 const awaiting = (reconnectId?: string): SignInState => ({
   phase: "awaiting",
   issued: 3,
@@ -42,7 +25,7 @@ const awaiting = (reconnectId?: string): SignInState => ({
   ...(reconnectId === undefined ? {} : { reconnectId }),
   authorizationId: "a1",
   userCode: "ABCD-1234",
-  verificationUri: "https://github.com/login/device",
+  verificationUri: "https://microsoft.com/devicelogin",
   expiresAt: 10_000,
 })
 
@@ -53,10 +36,7 @@ const states: readonly SignInState[] = [
   { phase: "starting", issued: 3, attempt: 3, reconnectId: "r1" },
   awaiting(),
   awaiting("r1"),
-  { phase: "installing", issued: 3, attempt: 3, authorizationId: "a1", connectionId: "c1" },
-  repositories("loading"),
-  repositories("ready"),
-  repositories("failed"),
+  { phase: "connected", issued: 3, attempt: 3, authorizationId: "a1", connectionId: "c1" },
   { phase: "failed", issued: 3, attempt: 3, error: "device_code_expired" },
   { phase: "failed", issued: 3, attempt: 3, error: "rate_limited", retryAfterSec: 30 },
 ]
@@ -69,7 +49,7 @@ const eventsFor = (attempt: number): readonly SignInEvent[] => [
     attempt,
     authorizationId: "a2",
     userCode: "WXYZ-9999",
-    verificationUri: "https://github.com/login/device",
+    verificationUri: "https://microsoft.com/devicelogin",
     expiresAt: 20_000,
   },
   { type: "authorization.connected", attempt, connectionId: "c2" },
@@ -77,27 +57,22 @@ const eventsFor = (attempt: number): readonly SignInEvent[] => [
   { type: "authorization.failed", attempt, error: "rate_limited", retryAfterSec: 10 },
   { type: "request.failed", attempt, error: "request_timeout" },
   { type: "expired", attempt },
-  { type: "repos.loaded", attempt, loadAttempt: 1, items: [repo] },
-  { type: "repos.loaded", attempt, loadAttempt: 2, items: [repo] },
-  { type: "repos.failed", attempt, loadAttempt: 1 },
-  { type: "repos.failed", attempt, loadAttempt: 2 },
-  { type: "repos.retried", attempt },
-  { type: "repo.toggled", attempt, fullName: "a/b" },
-  { type: "saved", attempt },
   { type: "cancelled" },
   { type: "disposed" },
 ]
 
 const attemptsOf = (state: SignInState) => (state.phase === "idle" ? [1] : [state.attempt, state.attempt + 100])
-const pairs = states.flatMap((state) => attemptsOf(state).flatMap((a) => eventsFor(a).map((event) => ({ state, event }))))
+const pairs = states.flatMap((state) =>
+  attemptsOf(state).flatMap((a) => eventsFor(a).map((event) => ({ state, event }))),
+)
 
 const label = (state: SignInState, event: SignInEvent) =>
   `${state.phase} + ${event.type}${"attempt" in event ? `#${event.attempt}` : ""}`
 
 describe("signin-machine property 3: transition is total, pure and identity-preserving", () => {
-  test("the table covers all six phases and every event type", () => {
+  test("the table covers all phases and every event type", () => {
     expect(new Set(states.map((s) => s.phase))).toEqual(new Set(PHASES))
-    expect(new Set(pairs.map((p) => p.event.type)).size).toBe(13)
+    expect(new Set(pairs.map((p) => p.event.type)).size).toBe(8)
   })
 
   test("never throws, never mutates frozen inputs, and returns a state of exactly one phase", () => {
@@ -109,7 +84,10 @@ describe("signin-machine property 3: transition is total, pure and identity-pres
       expect(() => (result = transition(frozenState, frozenEvent)), label(state, event)).not.toThrow()
       expect(JSON.stringify([frozenState, frozenEvent]), label(state, event)).toBe(before)
       const phase = result!.state.phase
-      expect(PHASES.filter((p) => p === phase), label(state, event)).toHaveLength(1)
+      expect(
+        PHASES.filter((p) => p === phase),
+        label(state, event),
+      ).toHaveLength(1)
       expect(Array.isArray(result!.effects)).toBe(true)
     }
   })

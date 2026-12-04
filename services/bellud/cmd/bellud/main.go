@@ -29,7 +29,6 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/docker"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/host"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors/iac"
-	"github.com/bellu/bellucode/services/bellud/internal/collectors/secrets"
 	"github.com/bellu/bellucode/services/bellud/internal/config"
 	"github.com/bellu/bellucode/services/bellud/internal/correlate"
 	"github.com/bellu/bellucode/services/bellud/internal/cveupdate"
@@ -138,6 +137,11 @@ func serve(args []string) error {
 	} else {
 		fnd = openFindings(logger, os.Getenv, os.LookupEnv, dd, roots)
 	}
+	if fnd != nil {
+		// The store holds the env roots plus the roots added at runtime and
+		// persisted by earlier runs (Requirement 33.10).
+		roots = fnd.roots.Roots()
+	}
 	engine, runner, intel := openGraph(logger, set, lensSvc, fnd.mcpExtras(os.Getenv), roots, fnd.collectorOptions()...)
 	fnd.project(engine)
 	fnd.attachScanners(logger, os.Getenv, os.LookupEnv, engine, intel)
@@ -155,6 +159,7 @@ func serve(args []string) error {
 
 	// Connectors need the open graph engine; nil while the flag is off.
 	conn := openConnectors(logger, engine, set, allowedHostsOf(cfg.Hostname), fnd)
+	fnd.finishBSKGKey(logger, conn)
 	// Overview needs the ready engine; findings are optional for it.
 	ov := openOverview(logger, os.Getenv, engine, fnd)
 	pw := openPosture(logger, os.Getenv, os.LookupEnv, engine, fnd)
@@ -367,7 +372,9 @@ func openGraph(logger *log.Logger, set mcptoken.Set, lensSvc *lens.Service, secu
 		docker.New(docker.WithInterval(30 * time.Second)),
 	}
 	if len(roots) > 0 {
-		cols = append(cols, codesec.New(roots...), iac.New(roots...), secrets.New(roots...))
+		// Secrets are scanned by the bellu-scan secret Kind; the gitleaks-based
+		// secrets collector was retired with secretscan (task 21.34).
+		cols = append(cols, codesec.New(roots...), iac.New(roots...))
 	}
 	// The Syncer is created before the Correlator, so its callback reaches the
 	// Correlator through a pointer set once the Correlator exists.

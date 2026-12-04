@@ -1,0 +1,32 @@
+id: code.groovy.path-traversal
+title: "Path traversal from request data"
+languages: [groovy]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getInputStream|getReader)"}
+    - {"attribute": "/^(params|request\\.(queryString|parameters|JSON|XML))(\\.\\w+)?$/"}
+    - {"call": "/^(params|multiParams)$/"}
+  sinks:
+    - {"call": "/^(File|FileInputStream|FileOutputStream|FileReader|FileWriter)$/", "arg": 0}
+    - {"call": "/(^|\\.)Paths\\.get$/", "arg": 0}
+    - {"call": "/^(readFile|writeFile|fileExists|dir)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"method": "(toInteger|toLong|toBigDecimal|toDouble)"}
+examples:
+  positive:
+    - "def name = params.file\ndef f = new File(\"/var/data/\" + name)\n"
+    - "def p = request.getParameter(\"p\")\ndef r = new FileInputStream(p)\n"
+    - "def p = params.path\nreadFile(\"workspace/\" + p)\n"
+  negative:
+    - "def f = new File(\"/etc/app.conf\")\n"
+    - "def n = Integer.parseInt(params.n)\ndef f = new File(\"/var/data/\" + n)\n"
+    - "def p = params.p\np = \"index.html\"\ndef f = new File(p)\n"

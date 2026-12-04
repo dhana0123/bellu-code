@@ -314,20 +314,7 @@ export const AwsSetup = Schema.Struct({
 }).annotate({ identifier: "Connectors.AwsSetup" })
 export interface AwsSetup extends Schema.Schema.Type<typeof AwsSetup> {}
 
-export const GithubRepo = Schema.Struct({
-  fullName: Schema.String,
-  private: Schema.Boolean,
-}).annotate({ identifier: "Connectors.GithubRepo" })
-export interface GithubRepo extends Schema.Schema.Type<typeof GithubRepo> {}
-
-export const GithubRepoList = Schema.Struct({
-  items: Schema.Array(GithubRepo),
-  installations: Schema.Int.annotate({ description: "Number of GitHub App installations reachable by the token." }),
-  installUrl: optional(Schema.String),
-}).annotate({ identifier: "Connectors.GithubRepoList" })
-export interface GithubRepoList extends Schema.Schema.Type<typeof GithubRepoList> {}
-
-/** One selectable item of a Source scope step: a GitLab project, Azure subscription, and so on. */
+/** One selectable item of a Source scope step: an Azure subscription, and so on. */
 export const ScopeOption = Schema.Struct({
   id: Text,
   name: Schema.String,
@@ -353,7 +340,13 @@ export const DeviceAuthorization = Schema.Struct({
   intervalSec: Schema.Int,
 }).annotate({ identifier: "Connectors.DeviceAuthorization" })
 export interface DeviceAuthorization extends Schema.Schema.Type<typeof DeviceAuthorization> {}
-export const DeviceAuthorizationStatusValue = Schema.Literals(["pending", "connected", "expired", "denied", "failed"]).annotate({
+export const DeviceAuthorizationStatusValue = Schema.Literals([
+  "pending",
+  "connected",
+  "expired",
+  "denied",
+  "failed",
+]).annotate({
   identifier: "Connectors.DeviceAuthorizationStatusValue",
 })
 export type DeviceAuthorizationStatusValue = typeof DeviceAuthorizationStatusValue.Type

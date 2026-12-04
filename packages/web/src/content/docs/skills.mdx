@@ -1,222 +1,99 @@
 ---
-title: "Agent Skills"
-description: "Define reusable behavior via SKILL.md definitions"
+title: Skills
+description: Write reusable instructions as skills that agents load on demand, and control where Bellu Code finds them.
 ---
 
-Agent skills let Bellu Code discover reusable instructions from your repo or home directory.
-Skills are loaded on-demand via the native `skill` tool—agents see available skills and can load the full content when needed.
+A skill is a Markdown file of instructions that an agent loads when a task needs it. Skills keep long, specialized guidance out of the prompt until it is useful. For example, a skill can describe how your team writes database migrations or how to cut a release.
 
----
+The agent sees each skill's name and description and loads the full text with the `skill` [tool](/docs/tools/). You can also open the skill selector in the TUI with `/skills`.
 
-## Place files
+## Create a skill
 
-Create one folder per skill name and put a `SKILL.md` inside it.
-Bellu Code searches these locations:
-
-- Project config: `.bellucode/skills/<name>/SKILL.md`
-- Global config: `~/.config/bellucode/skills/<name>/SKILL.md`
-- Project Claude-compatible: `.claude/skills/<name>/SKILL.md`
-- Global Claude-compatible: `~/.claude/skills/<name>/SKILL.md`
-- Project agent-compatible: `.agents/skills/<name>/SKILL.md`
-- Global agent-compatible: `~/.agents/skills/<name>/SKILL.md`
-
----
-
-## Understand discovery
-
-For project-local paths, Bellu Code walks up from your current working directory until it reaches the git worktree.
-It loads any matching `skills/*/SKILL.md` in `.bellucode/` and any matching `.claude/skills/*/SKILL.md` or `.agents/skills/*/SKILL.md` along the way.
-
-Global definitions are also loaded from `~/.config/bellucode/skills/*/SKILL.md`, `~/.claude/skills/*/SKILL.md`, and `~/.agents/skills/*/SKILL.md`.
-
----
-
-## Write frontmatter
-
-Each `SKILL.md` must start with YAML frontmatter.
-Use these Agent Skills fields:
-
-- `name` (required)
-- `description` (required)
-- `license` (optional)
-- `compatibility` (optional)
-- `metadata` (optional, string-to-string map)
-
-Unknown frontmatter fields are ignored. Bellu Code 1 does not use metadata to control slash commands or automatic skill selection.
-
----
-
-## Validate names
-
-`name` must:
-
-- Be 1–64 characters
-- Be lowercase alphanumeric with single hyphen separators
-- Not start or end with `-`
-- Not contain consecutive `--`
-- Match the directory name that contains `SKILL.md`
-
-Equivalent regex:
+A skill is a directory with a `SKILL.md` file. The directory name is the skill ID.
 
 ```text
-^[a-z0-9]+(-[a-z0-9]+)*$
+.bellucode/skills/
+└── database-migrations/
+    ├── SKILL.md
+    └── scripts/
+        └── check-migration.sh
 ```
 
+```markdown title=".bellucode/skills/database-migrations/SKILL.md"
+---
+name: database-migrations
+description: Write and review database migrations. Use when a task changes the schema.
 ---
 
-## Follow length rules
+# Database migrations
 
-`description` must be 1-1024 characters.
-Keep it specific enough for the agent to choose correctly.
-
----
-
-## Use an example
-
-Create `.bellucode/skills/git-release/SKILL.md` like this:
-
-```markdown
----
-name: git-release
-description: Create consistent releases and changelogs
-license: MIT
-compatibility: bellucode
-metadata:
-  audience: maintainers
-  workflow: github
----
-
-## What I do
-
-- Draft release notes from merged PRs
-- Propose a version bump
-- Provide a copy-pasteable `gh release create` command
-
-## When to use me
-
-Use this when you are preparing a tagged release.
-Ask clarifying questions if the target versioning scheme is unclear.
+1. Create a new file in `db/migrations/` named `YYYYMMDDHHMM_description.sql`.
+2. Make every migration reversible. Add a matching `down` section.
+3. Run `scripts/check-migration.sh` before you finish.
 ```
 
----
+Relative paths in a skill, such as `scripts/`, are relative to the skill's directory.
 
-## Recognize tool description
+A single Markdown file placed directly in a skills directory also works. Its file name, without `.md`, is the skill ID.
 
-Bellu Code lists available skills in the `skill` tool description.
-Each entry includes the skill name and description:
+### Frontmatter
 
-```xml
-<available_skills>
-  <skill>
-    <name>git-release</name>
-    <description>Create consistent releases and changelogs</description>
-  </skill>
-</available_skills>
-```
+| Field | Meaning |
+| ----- | ------- |
+| `name` | Display name. Defaults to the skill ID. |
+| `description` | When to use the skill. The agent reads this to decide whether to load it, so state the trigger clearly. |
+| `disable-model-invocation` | `true` marks the skill as not to be invoked automatically by the model. |
+| `metadata` | An optional block. Setting `bellucode/autoinvoke` inside it (for example `bellucode/autoinvoke: false`) has the same purpose as `disable-model-invocation` and wins when both are set. |
 
-The agent loads a skill by calling the tool:
+A file whose frontmatter is invalid is skipped, and the reason is written to the log at debug level.
 
-```
-skill({ name: "git-release" })
-```
+## Where skills are found
 
----
+Bellu Code looks in a `skills` directory (a `skill` directory also works) in these places:
 
-## Configure permissions
+| Location | Scope |
+| -------- | ----- |
+| `~/.config/bellucode/skills/` | All your projects. |
+| `.bellucode/skills/` in the project, and in parent directories up to the root | The project. |
+| `~/.claude/skills/` and `.claude/skills/` | Skills written for Claude Code. |
+| `~/.agents/skills/` and `.agents/skills/` | Skills in the shared `.agents` layout. |
 
-Control which skills agents can access using pattern-based permissions in `bellucode.json`:
+Set `BELLUCODE_DISABLE_CLAUDE_CODE=1` to ignore the `.claude` directories.
 
-```json
+Bellu Code searches each skills directory up to six levels deep and skips hidden directories. When it finds a `SKILL.md`, it does not search deeper inside that directory.
+
+### Extra locations in config
+
+The `skills` key adds more places, as paths or URLs.
+
+```json title="bellucode.json"
 {
-  "permission": {
-    "skill": {
-      "*": "allow",
-      "pr-review": "allow",
-      "internal-*": "deny",
-      "experimental-*": "ask"
-    }
-  }
+  "skills": [
+    "~/work/shared-skills",
+    "./tools/skills",
+    "https://skills.example.com/team/"
+  ]
 }
 ```
 
-| Permission | Behavior                                  |
-| ---------- | ----------------------------------------- |
-| `allow`    | Skill loads immediately                   |
-| `deny`     | Skill hidden from agent, access rejected  |
-| `ask`      | User prompted for approval before loading |
+Relative paths resolve from the project directory, and `~/` expands to your home directory. A URL must serve an `index.json` that lists the skills and their files. Bellu Code downloads them into its cache directory.
 
-Patterns support wildcards: `internal-*` matches `internal-docs`, `internal-tools`, etc.
+## Built-in skills
 
----
+Bellu Code includes two skills: `bellucode`, with guidance on configuring and extending Bellu Code, and `report`, which helps you file an issue with useful diagnostics.
 
-## Override per agent
+## Control access
 
-Give specific agents different permissions than the global defaults.
+Skills use the `skill` action in [permission rules](/docs/permissions/), and the skill ID is the resource. A skill that a rule denies is not offered to the agent.
 
-**For custom agents** (in agent frontmatter):
-
-```yaml
----
-permission:
-  skill:
-    "documents-*": "allow"
----
-```
-
-**For built-in agents** (in `bellucode.json`):
-
-```json
+```json title="bellucode.json"
 {
-  "agent": {
-    "plan": {
-      "permission": {
-        "skill": {
-          "internal-*": "allow"
-        }
-      }
-    }
-  }
+  "permissions": [
+    { "action": "skill", "resource": "*", "effect": "ask" },
+    { "action": "skill", "resource": "database-migrations", "effect": "allow" },
+    { "action": "skill", "resource": "release-*", "effect": "deny" }
+  ]
 }
 ```
 
----
-
-## Disable the skill tool
-
-Completely disable skills for agents that shouldn't use them:
-
-**For custom agents**:
-
-```yaml
----
-tools:
-  skill: false
----
-```
-
-**For built-in agents**:
-
-```json
-{
-  "agent": {
-    "plan": {
-      "tools": {
-        "skill": false
-      }
-    }
-  }
-}
-```
-
-When disabled, the `<available_skills>` section is omitted entirely.
-
----
-
-## Troubleshoot loading
-
-If a skill does not show up:
-
-1. Verify `SKILL.md` is spelled in all caps
-2. Check that frontmatter includes `name` and `description`
-3. Ensure skill names are unique across all locations
-4. Check permissions—skills with `deny` are hidden from agents
+To restrict skills for a whole organization, use the `skill.use` [policy](/docs/permissions/#policies).

@@ -444,8 +444,6 @@ export type ConnectorsAwsSetup = {
   quickCreateUrl?: string
 }
 
-export type ConnectorsGithubRepo = { fullName: string; private: boolean }
-
 export type ConnectorsScopeOption = { id: string; name: string }
 
 export type ConnectorsDeviceAuthorization = {
@@ -516,10 +514,22 @@ export type FindingsType =
   | "ai_risk"
   | "data_exposure"
   | "identity_risk"
+  | "code_vulnerability"
 
 export type FindingsStatus = "open" | "in_progress" | "resolved" | "ignored" | "accepted_risk"
 
 export type FindingsEvidence = { kind: string; ref: string; line?: number; excerpt?: string }
+
+export type FindingsVerificationState = "unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed"
+
+export type FindingsAIAssessment = {
+  label: string
+  verdict: string
+  reason: string
+  evidence: JsonValue
+  model: string
+  reviewedAt: string
+}
 
 export type ScansKind =
   | "sbom"
@@ -529,10 +539,38 @@ export type ScansKind =
   | "posture"
   | "data_classification"
   | "ai_inventory"
+  | "code"
 
 export type ScansTargetType = "repository" | "image" | "host" | "cloud_account" | "cluster"
 
 export type ScansStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged"
+
+export type ScansCodeScannerStatus = {
+  scannerBinaryFound: boolean
+  scannerVersion: string
+  foxguardBinaryFound?: boolean
+  foxguardVersion?: string
+  verifierEnabled: boolean
+  verifierProviderConfigured: boolean
+}
+
+export type ScansProjectScanAccepted = { scanId: string; directory: string }
+
+export type ScansProjectScanSkipped = { skipped: true }
+
+export type ScansRootStatus = "never" | "queued" | "running" | "succeeded" | "failed"
+
+export type ScansScanMode = "full" | "incremental" | "diff" | "staged"
+
+export type ScansEngineStatus = {
+  name: string
+  status: "ran" | "skipped" | "failed"
+  reason?: string
+  dataSource?: string
+  unresolvedPurls?: number
+}
+
+export type ScansRootRemoved = { removed: true }
 
 export type SbomSummary = {
   assetId: string
@@ -566,6 +604,8 @@ export type CveNode = { id: string; type: string; key: string; label: string; pr
 export type CveEdge = { id: string; source: string; target: string; type: string; viewID?: string }
 
 export type CveMode = "db" | "graph" | "both"
+
+export type CveKeyState = { configured: boolean; last4: string; persistent: boolean }
 
 export type CveRef = { id: string; type: string; key: string; label: string }
 
@@ -1412,12 +1452,6 @@ export type ConnectorsAuthConfig = {
   settings: { [x: string]: string }
 }
 
-export type ConnectorsGithubRepoList = {
-  items: Array<ConnectorsGithubRepo>
-  installations: number
-  installUrl?: string
-}
-
 export type ConnectorsScopeOptionList = { items: Array<ConnectorsScopeOption> }
 
 export type OverviewIssue = {
@@ -1457,6 +1491,12 @@ export type FindingsFinding = {
   riskScore?: number | "Infinity" | "-Infinity" | "NaN"
   unmappedSeverity?: boolean
   details?: JsonValue
+  file?: string
+  startLine?: number
+  endLine?: number
+  verificationState?: FindingsVerificationState
+  evidenceMethod?: string
+  aiAssessment?: FindingsAIAssessment
 }
 
 export type ScansSchedule = {
@@ -1482,6 +1522,32 @@ export type ScansJob = {
   resolved: number
   durationMs?: number
   scannerVersions: { [x: string]: string }
+  costUsd?: number | "Infinity" | "-Infinity" | "NaN"
+  reviewedCount?: number
+  unverifiedCount?: number
+  foxguardVersion?: string
+}
+
+export type ScansProjectScanResult = ScansProjectScanAccepted | ScansProjectScanSkipped
+
+export type ScansProjectRoot = {
+  path: string
+  source: "api" | "env" | "user"
+  addedAt: string
+  status: ScansRootStatus
+  scanId?: string
+  startedAt?: string
+  endedAt?: string
+  error?: string
+  toolVersion?: string
+  rulePackVersion?: string
+  dataSource?: string
+  unresolvedPurls?: number
+  mode?: ScansScanMode
+  partial?: boolean
+  engines: Array<ScansEngineStatus>
+  severity: { [x: string]: number }
+  warnings: Array<string>
 }
 
 export type SbomSummaryList = { items: Array<SbomSummary> }
@@ -1525,6 +1591,8 @@ export type CveGraph = {
   truncated: boolean
 }
 
+export type CveModeResult = { mode: CveMode }
+
 export type CveStatus = {
   mode: CveMode
   dbInstalled: boolean
@@ -1534,9 +1602,9 @@ export type CveStatus = {
   bskgReachable: boolean
   graphEnabled: boolean
   lastGap: CveGap | null
+  bskgUrl: string
+  bskgKey: CveKeyState
 }
-
-export type CveModeResult = { mode: CveMode }
 
 export type CveDetail = {
   id: string
@@ -2991,6 +3059,12 @@ export type FindingsDetail = {
   riskScore?: number | "Infinity" | "-Infinity" | "NaN"
   unmappedSeverity?: boolean
   details?: JsonValue
+  file?: string
+  startLine?: number
+  endLine?: number
+  verificationState?: FindingsVerificationState
+  evidenceMethod?: string
+  aiAssessment?: FindingsAIAssessment
   events: Array<FindingsEvent>
 }
 
@@ -3006,6 +3080,8 @@ export type ScansScanner = {
   libraries?: { [x: string]: string }
   lastRun?: ScansJob
 }
+
+export type ScansProjectRootPage = { items: Array<ScansProjectRoot>; available: boolean }
 
 export type CveLookupResult = {
   vulns: Array<CveVuln>
@@ -3469,7 +3545,13 @@ export type ConnectorsCatalog = { items: Array<ConnectorsManifest> }
 
 export type OverviewCategories = { revision: number; categories: Array<OverviewCategorySummary> }
 
-export type ScansScannerPage = { items: Array<ScansScanner>; nextCursor?: string; truncated: boolean }
+export type ScansScannerPage = {
+  items: Array<ScansScanner>
+  nextCursor?: string
+  truncated: boolean
+  unavailableKinds?: Array<ScansKind>
+  codeScanner?: ScansCodeScannerStatus
+}
 
 export type RulesComplianceResult = RulesBenchmarkList | RulesCompliance
 
@@ -5733,10 +5815,6 @@ export type ExperimentalConnectorsAwsSetupInput = { readonly alias?: string | un
 
 export type ExperimentalConnectorsAwsSetupOutput = ConnectorsAwsSetup
 
-export type ExperimentalConnectorsListGithubReposInput = { readonly id: string }
-
-export type ExperimentalConnectorsListGithubReposOutput = ConnectorsGithubRepoList
-
 export type ExperimentalConnectorsListScopeOptionsInput = { readonly id: string }
 
 export type ExperimentalConnectorsListScopeOptionsOutput = ConnectorsScopeOptionList
@@ -5807,8 +5885,10 @@ export type ExperimentalFindingsListInput = {
         | "ai_risk"
         | "data_exposure"
         | "identity_risk"
+        | "code_vulnerability"
       >
     | undefined
+  readonly verification_state?: ("unverified" | "ai_supports" | "ai_rejects" | "confirmed" | "dismissed") | undefined
   readonly asset?: ReadonlyArray<string> | undefined
   readonly source?: ReadonlyArray<string> | undefined
   readonly from?: string | undefined
@@ -5844,6 +5924,14 @@ export type ExperimentalFindingsSetStatusInput = {
 
 export type ExperimentalFindingsSetStatusOutput = FindingsDetail
 
+export type ExperimentalFindingsConfirmInput = { readonly id: string }
+
+export type ExperimentalFindingsConfirmOutput = FindingsDetail
+
+export type ExperimentalFindingsDismissInput = { readonly id: string }
+
+export type ExperimentalFindingsDismissOutput = FindingsDetail
+
 export type ExperimentalScansEnqueueInput = {
   readonly kind:
     | "sbom"
@@ -5853,6 +5941,7 @@ export type ExperimentalScansEnqueueInput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly targetId: string
 }
@@ -5862,7 +5951,16 @@ export type ExperimentalScansEnqueueOutput = ScansJob
 export type ExperimentalScansListInput = {
   readonly status?: ("queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped_unchanged") | undefined
   readonly kind?:
-    | ("sbom" | "vulnerability" | "misconfiguration" | "secret" | "posture" | "data_classification" | "ai_inventory")
+    | (
+        | "sbom"
+        | "vulnerability"
+        | "misconfiguration"
+        | "secret"
+        | "posture"
+        | "data_classification"
+        | "ai_inventory"
+        | "code"
+      )
     | undefined
   readonly limit?: number | undefined
 }
@@ -5889,12 +5987,33 @@ export type ExperimentalScansScheduleInput = {
     | "posture"
     | "data_classification"
     | "ai_inventory"
+    | "code"
   readonly targetType: "repository" | "image" | "host" | "cloud_account" | "cluster"
   readonly intervalSeconds: number
   readonly enabled: boolean
 }
 
 export type ExperimentalScansScheduleOutput = ScansSchedule
+
+export type ExperimentalScansProjectInput = {
+  readonly directory: string
+  readonly force?: boolean | undefined
+  readonly mode?: ("full" | "incremental" | "diff" | "staged") | undefined
+  readonly ref?: string | undefined
+  readonly baseline?: string | undefined
+}
+
+export type ExperimentalScansProjectOutput = ScansProjectScanResult
+
+export type ExperimentalScansProjectsOutput = ScansProjectRootPage
+
+export type ExperimentalScansAddRootInput = { readonly path: string }
+
+export type ExperimentalScansAddRootOutput = ScansProjectRoot
+
+export type ExperimentalScansRemoveRootInput = { readonly path: string }
+
+export type ExperimentalScansRemoveRootOutput = ScansRootRemoved
 
 export type ExperimentalSbomListOutput = SbomSummaryList
 
@@ -5939,6 +6058,10 @@ export type ExperimentalCveStatusOutput = CveStatus
 export type ExperimentalCveSetModeInput = { readonly mode: "db" | "graph" | "both" }
 
 export type ExperimentalCveSetModeOutput = CveModeResult
+
+export type ExperimentalCveRegisterKeyOutput = CveKeyState
+
+export type ExperimentalCveRemoveKeyOutput = CveKeyState
 
 export type ExperimentalCveGetInput = { readonly id: string; readonly mode?: ("db" | "graph" | "both") | undefined }
 
@@ -6523,12 +6646,6 @@ export type ConnectorsAwsSetupInput = ExperimentalConnectorsAwsSetupInput
 /** @deprecated Use `ExperimentalConnectorsAwsSetupOutput`. Removed in the next minor. */
 export type ConnectorsAwsSetupOutput = ExperimentalConnectorsAwsSetupOutput
 
-/** @deprecated Use `ExperimentalConnectorsListGithubReposInput`. Removed in the next minor. */
-export type ConnectorsListGithubReposInput = ExperimentalConnectorsListGithubReposInput
-
-/** @deprecated Use `ExperimentalConnectorsListGithubReposOutput`. Removed in the next minor. */
-export type ConnectorsListGithubReposOutput = ExperimentalConnectorsListGithubReposOutput
-
 /** @deprecated Use `ExperimentalConnectorsListScopeOptionsInput`. Removed in the next minor. */
 export type ConnectorsListScopeOptionsInput = ExperimentalConnectorsListScopeOptionsInput
 
@@ -6598,6 +6715,18 @@ export type FindingsSetStatusInput = ExperimentalFindingsSetStatusInput
 /** @deprecated Use `ExperimentalFindingsSetStatusOutput`. Removed in the next minor. */
 export type FindingsSetStatusOutput = ExperimentalFindingsSetStatusOutput
 
+/** @deprecated Use `ExperimentalFindingsConfirmInput`. Removed in the next minor. */
+export type FindingsConfirmInput = ExperimentalFindingsConfirmInput
+
+/** @deprecated Use `ExperimentalFindingsConfirmOutput`. Removed in the next minor. */
+export type FindingsConfirmOutput = ExperimentalFindingsConfirmOutput
+
+/** @deprecated Use `ExperimentalFindingsDismissInput`. Removed in the next minor. */
+export type FindingsDismissInput = ExperimentalFindingsDismissInput
+
+/** @deprecated Use `ExperimentalFindingsDismissOutput`. Removed in the next minor. */
+export type FindingsDismissOutput = ExperimentalFindingsDismissOutput
+
 /** @deprecated Use `ExperimentalScansEnqueueInput`. Removed in the next minor. */
 export type ScansEnqueueInput = ExperimentalScansEnqueueInput
 
@@ -6630,6 +6759,27 @@ export type ScansScheduleInput = ExperimentalScansScheduleInput
 
 /** @deprecated Use `ExperimentalScansScheduleOutput`. Removed in the next minor. */
 export type ScansScheduleOutput = ExperimentalScansScheduleOutput
+
+/** @deprecated Use `ExperimentalScansProjectInput`. Removed in the next minor. */
+export type ScansProjectInput = ExperimentalScansProjectInput
+
+/** @deprecated Use `ExperimentalScansProjectOutput`. Removed in the next minor. */
+export type ScansProjectOutput = ExperimentalScansProjectOutput
+
+/** @deprecated Use `ExperimentalScansProjectsOutput`. Removed in the next minor. */
+export type ScansProjectsOutput = ExperimentalScansProjectsOutput
+
+/** @deprecated Use `ExperimentalScansAddRootInput`. Removed in the next minor. */
+export type ScansAddRootInput = ExperimentalScansAddRootInput
+
+/** @deprecated Use `ExperimentalScansAddRootOutput`. Removed in the next minor. */
+export type ScansAddRootOutput = ExperimentalScansAddRootOutput
+
+/** @deprecated Use `ExperimentalScansRemoveRootInput`. Removed in the next minor. */
+export type ScansRemoveRootInput = ExperimentalScansRemoveRootInput
+
+/** @deprecated Use `ExperimentalScansRemoveRootOutput`. Removed in the next minor. */
+export type ScansRemoveRootOutput = ExperimentalScansRemoveRootOutput
 
 /** @deprecated Use `ExperimentalSbomListOutput`. Removed in the next minor. */
 export type SbomListOutput = ExperimentalSbomListOutput
@@ -6666,6 +6816,12 @@ export type CveSetModeInput = ExperimentalCveSetModeInput
 
 /** @deprecated Use `ExperimentalCveSetModeOutput`. Removed in the next minor. */
 export type CveSetModeOutput = ExperimentalCveSetModeOutput
+
+/** @deprecated Use `ExperimentalCveRegisterKeyOutput`. Removed in the next minor. */
+export type CveRegisterKeyOutput = ExperimentalCveRegisterKeyOutput
+
+/** @deprecated Use `ExperimentalCveRemoveKeyOutput`. Removed in the next minor. */
+export type CveRemoveKeyOutput = ExperimentalCveRemoveKeyOutput
 
 /** @deprecated Use `ExperimentalCveGetInput`. Removed in the next minor. */
 export type CveGetInput = ExperimentalCveGetInput

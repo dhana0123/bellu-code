@@ -1,0 +1,29 @@
+---
+title: CI templates
+description: Run bellu-scan in GitHub Actions, GitLab CI or Jenkins, with a SARIF report and a checked download.
+---
+The `ci-templates/` folder of the bellu-scan repository has one template for each CI system. All three run the same scan command and fail the build on the same condition.
+{/* not-runnable */}
+```bash
+bellu-scan . --format sarif --output bellu-scan.sarif --fail-on high
+```
+The command writes the report first, then exits with code 1 when a finding is at or above `--fail-on` (see [exit codes](/docs/bellu-scan/exit-codes)). Each template keeps the report even when the scan fails.
+| System | Template | Report |
+| --- | --- | --- |
+| GitHub Actions | `ci-templates/github-actions.yml` | Uploaded to code scanning |
+| GitLab CI | `ci-templates/gitlab-ci.yml` | Job artifact, kept for 30 days |
+| Jenkins | `ci-templates/Jenkinsfile` | Archived build artifact |
+## Settings
+Each template starts with four settings. Change them in the file.
+| Setting | Meaning |
+| --- | --- |
+| `VERSION` | The bellu-scan release to install, for example `0.1.0`. |
+| `RELEASE_URL` | The place that serves the release files. The template downloads `<RELEASE_URL>/v<VERSION>/bellu-scan-<VERSION>-<TARGET>.tar.gz` and `SHA256SUMS`. |
+| `TARGET` | The release target. The templates use `x86_64-unknown-linux-gnu`. |
+| `FAIL_ON` | The lowest severity that fails the build. The default is `high`. |
+## Checked download
+Each template downloads the archive and `SHA256SUMS`, and runs `sha256sum --check --ignore-missing SHA256SUMS` before it unpacks anything. A changed archive stops the job. No template pipes a download into a shell.
+## Pin versions
+Pin `VERSION` to a release. Pin the third-party actions of the GitHub template to a commit SHA in your repository, as the template comments say.
+## Tests
+The repository tests the templates with `scripts/ci.sh ci-templates`. The test runs the install steps of every template against a local fake release, checks that a tampered archive is refused before it is unpacked, and runs the scan command.

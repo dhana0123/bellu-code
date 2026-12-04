@@ -1,0 +1,85 @@
+---
+title: Seek
+description: The Seek subagent retrieves known CVEs and fix commits for the weaknesses a coding task is likely to introduce.
+---
+
+Seek is a built-in subagent. Before the build agent changes code, Seek predicts which weaknesses (CWEs) the task could introduce and asks bellud for real CVEs that show those weaknesses, with their fix commits. The build agent then uses that evidence as advice while it writes the change.
+
+## When the build agent calls Seek
+
+The default agent, Build, gets an extra instruction in its system prompt. It tells the agent to call `subagent(agent="seek")` in the foreground and wait for the answer before it edits anything, for a request to fix, change, refactor or add a feature.
+
+- Seek starts with no context, so the build agent puts the full task, the programming language and the relevant code in the prompt.
+- The build agent does not call Seek again for the same task.
+- If Seek says no augmentation applies, the build agent continues normally.
+- The build agent skips Seek for typo fixes, comment changes, docs-only changes, renames, tests-only changes and pure questions.
+
+Other agents do not get this instruction. For how subagents work, see [Agents](/docs/agents/).
+
+## What the Seek agent does
+
+Seek is a subagent named `Seek`. It runs for at most 4 steps. Its permissions deny everything except one tool, `bellu-graph_seek_retrieve`, and it cannot start other subagents. The prompt is in `packages/core/src/plugin/seek-prompt.ts` and the agent is defined in `packages/core/src/plugin/agent.ts`.
+
+It works in rounds.
+
+1. **Plan.** Seek reads the task and decides the language, or `unknown`. It predicts distinct CWE weaknesses for this specific task, at most 20. Each one has a `cwe_id` such as `CWE-79`, a `root_cause` that explains how the weakness would arise in this task, and a `code_snippet` that shows the vulnerable shape. If it cannot predict any weakness with confidence, it replies that no augmentation applies and does not call the tool.
+2. **Retrieve.** Seek calls the tool once with the plan.
+3. **Select.** For each weakness with candidates, Seek decides whether the weakness is sound and keeps a CVE only when its description shows the same pattern as the root cause.
+4. **Re-plan, at most once.** If a weakness is unsound, or the tool returned `unknown_cwe` or `no_candidates` for it, Seek makes one more call with replacement weaknesses. It makes at most 2 calls in total.
+5. **Answer.** Seek replies with a security context in plain text. For each kept CVE it gives the CVE ID, the CWE ID and name, one to three sentences of fixing guidance taken from that CVE's description and fix data, and the fix commit and repository when the tool returned them. It also lists the predicted and retained CWE IDs. Seek is told never to invent a CVE, CWE or commit, and to stay within 4000 characters (6000 when `top_k` is above 4).
+
+If the tool is not available or returns `cve_unavailable`, Seek stops and replies that no augmentation applies. The build agent then continues without it.
+
+## The retrieval tool
+
+`bellu-graph_seek_retrieve` is served by bellud on the `bellu-graph` MCP server. It is the tool `seek_retrieve` (`services/bellud/internal/seek`). It is read-only and deterministic. It plans nothing itself. It checks the plan, finds CVEs and ranks them.
+
+**Input**
+
+| Field | Meaning |
+| --- | --- |
+| `plan` | `{language, reasoning, weaknesses: [{cwe_id, root_cause, code_snippet}]}`. At most 20 weaknesses. `root_cause` is up to 1000 characters and `code_snippet` up to 2000. |
+| `top_k` | How many candidates to return in total, 1 to 10. Default 4. |
+
+A bad plan returns `invalid_plan` with the path and reason of each problem. A weakness that fails validation is dropped and listed under `rejected`, and the others still run.
+
+**How it searches.** For each predicted CWE, bellud searches the CWE itself and its children in the weakness hierarchy, up to 50 CWEs. When none of them has a candidate, it expands once to grandchildren. It never walks up to parents or sideways to siblings. It loads the CVEs listed under those CWEs and scores each one from the signals below, combined into a score from 0 to 1.
+
+| Signal | Weight |
+| --- | --- |
+| A word of the CVE description also appears in the plan's snippet or root cause | 0.30 |
+| Word overlap between the description and the root cause | 0.25 |
+| Listed in the CISA known-exploited catalog | 0.15 |
+| EPSS score | 0.10 |
+| CVSS v3 base score | 0.10 |
+| A fix commit exists | 0.10 |
+
+Candidates below the minimum relevance are dropped. The default is 0.20. The rest are allocated across the weaknesses up to `top_k`.
+
+**Output**
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `ok`, `cve_unavailable` or `invalid_plan`. Only `invalid_plan` is flagged as an error. |
+| `error` | A category (`unconfigured`, `unreachable`, `timeout` or `authentication`) and a message. It never contains URLs, keys or upstream bodies. |
+| `top_k` | The value used. |
+| `rejected` | Weaknesses dropped from the plan, with index and reason. |
+| `units` | One entry per accepted weakness. |
+
+Each unit has the `cwe_id`, a `status` (`ok`, `no_candidates`, `unknown_cwe` or `unavailable`), the CWE `scope` it searched, whether it was expanded to grandchildren, and the ranked `candidates`. A candidate has the `cve_id`, the CWE it was listed under and its name, the `score`, the description (cut to 800 characters), `kev`, and when known `epss`, `cvss`, `fix_commit` and `repository`.
+
+## Requirements
+
+- **bellud running, with the graph engine ready.** The tool lives on bellud's `bellu-graph` MCP server, which bellud adds to the child server's configuration only when the graph is ready. See [bellud](/docs/security/bellud/) and [Knowledge graph](/docs/security/knowledge-graph/).
+- **A BSKG server and key.** Seek reads CVE evidence from a Bellu Security Knowledge Graph server, not from the local snapshot. Set both variables in the environment bellud runs in.
+
+  | Variable | Meaning |
+  | --- | --- |
+  | `BELLUCODE_SEEK_BSKG_URL` | Base URL of the BSKG server. https, or http on a loopback host, with no credentials, query or fragment. |
+  | `BELLUCODE_SEEK_BSKG_KEY` | API key. It is never logged. |
+  | `BELLUCODE_SEEK_MIN_RELEVANCE` | Optional. A number from 0 to 1. Default `0.20`. |
+
+  When either variable is missing or invalid, bellud logs a warning that names the variable and does not register the tool. Seek then reports that the tool is not available, and the build agent continues without it. An invalid `BELLUCODE_SEEK_MIN_RELEVANCE` is reported as a configuration warning and also leaves the tool off.
+- **Network access from bellud** to the BSKG server.
+
+The local CVE snapshot from `bellud cve update` does not feed Seek. It serves scanner matching and the `security_query_cve` tool. See [Knowledge graph](/docs/security/knowledge-graph/#cve-data).

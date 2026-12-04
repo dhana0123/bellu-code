@@ -48,7 +48,6 @@ type Source string
 
 const (
 	SourceCore       Source = "core"
-	SourceGitHub     Source = "github"
 	SourceAWS        Source = "aws"
 	SourceCorrelator Source = "correlator"
 	SourceCode       Source = "code"

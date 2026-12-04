@@ -11,7 +11,7 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/audit"
 )
 
-// Feature: github-app-signin, Property 15: Device-flow request bodies contain
+// Feature: device-signin, Property 15: Device-flow request bodies contain
 // only allowed keys. The broker allows a body iff it parses, is within
 // MaxAuthBody, is non-empty and every key is in {client_id, device_code,
 // grant_type, scope}; anything else is blocked with zero bytes sent.

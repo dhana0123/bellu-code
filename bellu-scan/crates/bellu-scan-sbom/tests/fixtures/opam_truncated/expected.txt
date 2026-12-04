@@ -1,0 +1,3 @@
+main demo.opam
+pkg dune 3.6.1 direct -
+error

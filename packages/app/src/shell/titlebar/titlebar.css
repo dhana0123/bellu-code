@@ -184,3 +184,14 @@
     animation-range: calc(100% - 1.1px) calc(100% - 1px);
   }
 }
+
+/* Brand layer: square frame with a hairline under the strip and no shadow. Native OS controls are untouched. */
+[data-slot="titlebar-v2"] {
+  border-radius: var(--brand-radius);
+  box-shadow: none;
+  border-block-end: var(--brand-border-width) solid var(--brand-border-color);
+}
+[data-slot="titlebar-v2"].order-last {
+  border-block-end: 0;
+  border-block-start: var(--brand-border-width) solid var(--brand-border-color);
+}

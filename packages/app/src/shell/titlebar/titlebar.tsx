@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, Match, on, onCleanup, Show, Switch, untrack } from "solid-js"
+import { NavGlyph, SettingsNavIcon } from "@/settings/nav-icons"
 import { Portal } from "solid-js/web"
 import { useLocation } from "@solidjs/router"
 import { SecurityFlyout, SecuritySidebarNav } from "@/security/sidebar-nav"
@@ -11,6 +12,7 @@ import { Tooltip } from "@bellucode/ui/tooltip"
 
 import { useLayout } from "@/shell/state/layout"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useOpenExternal } from "@/runtime/platform/open-external"
 import { useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
@@ -71,6 +73,7 @@ const mobileTopClearance = "max(8px, min(16px, env(safe-area-inset-top, 0px) * 1
 
 export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
   const platform = usePlatform()
+  const openExternal = useOpenExternal(platform)
   const command = useCommand()
   const language = useLanguage()
   const settings = useSettings()
@@ -347,7 +350,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                       variant="ghost-muted"
                       size="large"
                       class="!w-9 shrink-0"
-                      icon={<Icon name="grid-plus" />}
+                      icon={<NavGlyph name="grid-plus" />}
                       state={layout.route().type === "home" ? "pressed" : undefined}
                       onClick={toggleHome}
                       aria-label={language.t("home.title")}
@@ -366,7 +369,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                   aria-label={language.t("home.title")}
                   aria-pressed={layout.route().type === "home"}
                 >
-                  <Icon name="grid-plus" class="shrink-0" />
+                  <NavGlyph name="grid-plus" />
                   <span class="min-w-0 truncate">{language.t("home.title")}</span>
                   <div class="ms-auto hidden shrink-0 group-hover:block group-focus-visible:block" aria-hidden="true">
                     <Keybind keys={command.keybindParts("home.toggle")} variant="neutral" dir="ltr" />
@@ -394,7 +397,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                       variant="ghost-muted"
                       size="large"
                       class="!w-9 shrink-0"
-                      icon={<Icon name="magnifying-glass" />}
+                      icon={<NavGlyph name="magnifying-glass" />}
                       onClick={() => command.trigger("sessions.search")}
                       aria-label={language.t("command.session.search")}
                     />
@@ -408,7 +411,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                   class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-[13px] leading-4 text-v2-text-text-faint hover:text-v2-text-text-base"
                   onClick={() => command.trigger("sessions.search")}
                 >
-                  <Icon name="magnifying-glass" class="shrink-0" />
+                  <NavGlyph name="magnifying-glass" />
                   <span class="min-w-0 truncate">{language.t("command.session.search")}</span>
                   <div class="ms-auto hidden shrink-0 group-hover:block group-focus-visible:block" aria-hidden="true">
                     <Keybind keys={command.keybindParts("sessions.search")} variant="neutral" dir="ltr" />
@@ -594,7 +597,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                         class="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-[13px] leading-4 text-v2-text-text-base focus-visible:outline-none [app-region:no-drag]"
                         aria-label={language.t("titlebar.tabs")}
                       >
-                        <Show when={currentTab()} fallback={<Icon name="grid-plus" class="shrink-0" />}>
+                        <Show when={currentTab()} fallback={<NavGlyph name="grid-plus" />}>
                           {(tab) => (
                             <span
                               data-slot="project-avatar-slot"
@@ -677,7 +680,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                 closeMobileTabs()
                               }}
                             >
-                              <Icon name="grid-plus" />
+                              <NavGlyph name="grid-plus" />
                               {language.t("home.title")}
                             </button>
                             <div class="flex items-center gap-1">
@@ -687,7 +690,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                 class="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-[13px] leading-4 text-v2-text-text-faint hover:bg-v2-background-bg-layer-02 focus-visible:outline-none focus-visible:bg-v2-background-bg-layer-02"
                                 onClick={() => dispatchMobileTabs({ type: "settings.requested" })}
                               >
-                                <Icon name="settings-gear" size="small" />
+                                <SettingsNavIcon name="settings-gear" />
                                 {language.t("sidebar.settings")}
                               </button>
                               <button
@@ -696,10 +699,10 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                 class="flex h-7 shrink-0 items-center gap-2 rounded-md px-2 text-[13px] leading-4 text-v2-text-text-faint hover:bg-v2-background-bg-layer-02 focus-visible:outline-none focus-visible:bg-v2-background-bg-layer-02"
                                 onClick={() => {
                                   closeMobileTabs()
-                                  platform.openExternal("https://opencode.ai/desktop-feedback")
+                                  openExternal("https://opencode.ai/desktop-feedback")
                                 }}
                               >
-                                <Icon name="help" size="small" />
+                                <SettingsNavIcon name="help" />
                                 {language.t("sidebar.help")}
                               </button>
                             </div>

@@ -3,8 +3,8 @@
  *
  * - AWS IAM role: choose, create, paste (ARN), scope (regions), done
  * - AWS keys:     choose, paste (keys), scope, done
- * - GitHub:       choose, sign-in, scope (repositories), done
- * - GitHub PAT:   choose, paste, scope, done
+ * - Azure sign-in: choose, sign-in, scope (subscriptions), done
+ * - Token:        choose, paste, scope, done
  *
  * The machine owns only the step, the method and the last failure. Requests and the device prompt live in the driver
  * and the sign-in machine; the driver reports their outcome as `verified` or `failed`.

@@ -1,0 +1,7 @@
+syntax = "proto3";
+package demo.v1;
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_ADMIN = 1;
+  ROLE_USER = 2;
+}

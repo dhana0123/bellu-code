@@ -1,0 +1,4 @@
+main nimble.lock
+pkg jester 0.5.0 unknown -
+pkg httpbeast 0.4.1 unknown -
+edge jester@0.5.0 httpbeast@0.4.1

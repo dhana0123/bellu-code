@@ -43,9 +43,6 @@ type AuthKind string
 const (
 	// AuthBearer injects "Authorization: Bearer <secret>" from the vault.
 	AuthBearer AuthKind = "bearer"
-	// AuthGitHubToken is the former name of AuthBearer, kept with the same
-	// value so existing call sites and stored connections keep working.
-	AuthGitHubToken = AuthBearer
 	// AuthBasic injects "Authorization: Basic base64(user:secret)". The vault
 	// slot holds "user\nsecret".
 	AuthBasic AuthKind = "basic"
@@ -82,8 +79,8 @@ type ConnectionRef struct {
 	Auth        AuthKind
 	// Credential is the vault slot used for injection (unused for ambient).
 	Credential vault.Ref
-	// APIHost and BasePath locate the REST API for Do (e.g. api.github.com,
-	// or a GHES host with "/api/v3"). Empty APIHost uses the operation host.
+	// APIHost and BasePath locate the REST API for Do (e.g. api.example.com,
+	// or a self-hosted host with a base path). Empty APIHost uses the operation host.
 	APIHost  string
 	BasePath string
 	// CACredential is the vault slot with the PEM CA bundle (AuthK8sBearer).
@@ -171,8 +168,8 @@ type Config struct {
 	// QueryValidators maps a connector id to a check that a request body of a
 	// Query operation (a POST read query such as GraphQL) is read-only. A
 	// Query operation of a connector without a validator is blocked (fail
-	// closed). The GitHub connector is wired with github.IsGraphQLRequestBody
-	// where the broker is constructed (task 10.1); the broker cannot import it.
+	// closed). Validators are wired where the broker is constructed; the broker
+	// cannot import the provider packages.
 	QueryValidators map[string]func(body []byte) bool
 	// AgentGate supplies the Session_Scope inputs for callers
 	// "agent:<principal>". It is consulted before every send, including after

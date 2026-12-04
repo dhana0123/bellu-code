@@ -1,0 +1,27 @@
+id: code.python.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [python]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"call": "random.(random|randint|randrange|choice|choices|getrandbits|sample|uniform|randbytes)"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "import random\ntoken = ''.join(random.choice('abc123') for _ in range(32))\n"
+    - "import random\notp = random.randint(100000, 999999)\n"
+    - "import random\napi_key = str(random.getrandbits(64))\n"
+  negative:
+    - "import secrets\ntoken = secrets.token_hex(16)\n"
+    - "import random\nn = random.randint(1, 6)\n"
+    - "import secrets\notp = secrets.randbelow(1000000)\n"
+    - "import random\nrandom.seed(1)\ntoken = 'fixed'\n"

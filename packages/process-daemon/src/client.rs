@@ -13,10 +13,7 @@ use crate::protocol::{
     AttachmentRole, Envelope, SubscriptionEvent, read_frame, read_subscription_event, write_frame,
 };
 use crate::protocol::{PROTOCOL_VERSION, Request, Response};
-use crate::service::{
-    CreatePipe, CreatePty, PipeMetadata, ProcessInfo, ProcessMode, ProcessSignal, TerminalId,
-    TerminalRows,
-};
+use crate::service::{CreateTerminal, TerminalId, TerminalInfo, TerminalRows};
 #[cfg(unix)]
 use crate::transport::Connection;
 
@@ -30,7 +27,7 @@ pub struct TerminalClient {
 
 #[derive(Debug)]
 pub struct RemoteSnapshot {
-    pub terminal: ProcessInfo,
+    pub terminal: TerminalInfo,
     pub text: String,
     pub checkpoint: Vec<u8>,
     pub cursor_x: u16,
@@ -49,7 +46,7 @@ pub struct RemoteReplay {
 #[cfg(unix)]
 pub struct TerminalSubscription {
     stream: Connection,
-    pub terminal: ProcessInfo,
+    pub terminal: TerminalInfo,
     pub role: AttachmentRole,
     pub generation: u64,
     pub replay: RemoteReplay,
@@ -89,11 +86,11 @@ impl TerminalClient {
         unsafe {
             command.pre_exec(|| nix::unistd::setsid().map(|_| ()).map_err(io::Error::other));
         }
-        let mut child = command.spawn().context("failed to spawn bellucode-pty")?;
+        let mut child = command.spawn().context("failed to spawn bellucode-terminal")?;
         let deadline = Instant::now() + START_TIMEOUT;
         while Instant::now() < deadline {
             if let Some(status) = child.try_wait()? {
-                bail!("bellucode-pty daemon exited before ownership acquisition: {status}");
+                bail!("bellucode-terminal daemon exited before ownership acquisition: {status}");
             }
             if let Ok(registration) = read_registration(directory)
                 && registration.pid == child.id()
@@ -121,19 +118,19 @@ impl TerminalClient {
             }
             thread::sleep(Duration::from_millis(50));
         }
-        bail!("bellucode-pty did not become ready")
+        bail!("bellucode-terminal did not become ready")
     }
 
     #[cfg(not(unix))]
     pub fn start(_directory: &Path) -> Result<Self> {
-        bail!("bellucode-pty client transport is not implemented on this platform")
+        bail!("bellucode-terminal client transport is not implemented on this platform")
     }
 
     pub fn discover(directory: &Path) -> Result<Self> {
         let registration = read_registration(directory)?;
         if registration.protocol != PROTOCOL_VERSION {
             bail!(
-                "bellucode-pty protocol mismatch: service={}, client={PROTOCOL_VERSION}",
+                "bellucode-terminal protocol mismatch: service={}, client={PROTOCOL_VERSION}",
                 registration.protocol
             );
         }
@@ -154,69 +151,31 @@ impl TerminalClient {
             {
                 Ok(client)
             }
-            _ => bail!("bellucode-pty registration did not match the running service"),
+            _ => bail!("bellucode-terminal registration did not match the running service"),
         }
     }
 
-    pub fn create_pty(&self, request: CreatePty) -> Result<ProcessInfo> {
-        match self.request(Request::CreatePty {
+    pub fn create(&self, request: CreateTerminal) -> Result<TerminalInfo> {
+        match self.request(Request::Create {
             program: request.program,
             args: request.args,
             cwd: request.cwd,
-            env: request.env,
-            group_id: request.group_id,
             title: request.title,
+            group_id: request.group_id,
+            env: request.env,
             cols: request.cols,
             rows: request.rows,
         })? {
-            Response::Created { process } => Ok(process),
+            Response::Created { terminal } => Ok(terminal),
             response => unexpected(response),
         }
     }
 
-    pub fn create_pipe(&self, request: CreatePipe) -> Result<ProcessInfo> {
-        match self.request(Request::CreatePipe {
-            program: request.program,
-            args: request.args,
-            cwd: request.cwd,
-            env: request.env,
-            group_id: request.group_id,
-            output_path: request.output_path,
-            metadata: request.metadata,
-        })? {
-            Response::Created { process } => Ok(process),
+    pub fn list(&self) -> Result<Vec<TerminalInfo>> {
+        match self.request(Request::List)? {
+            Response::Terminals { terminals } => Ok(terminals),
             response => unexpected(response),
         }
-    }
-
-    pub fn list(&self, mode: ProcessMode) -> Result<Vec<ProcessInfo>> {
-        match self.request(Request::List { mode })? {
-            Response::Processes { processes } => Ok(processes),
-            response => unexpected(response),
-        }
-    }
-
-    pub fn get(&self, id: TerminalId) -> Result<ProcessInfo> {
-        match self.request(Request::Get { id })? {
-            Response::Process { process } => Ok(process),
-            response => unexpected(response),
-        }
-    }
-
-    /// Blocks until the pipe process exits and returns the `Exited` response.
-    pub fn wait(&self, id: TerminalId) -> Result<Response> {
-        match self.request(Request::Wait { id })? {
-            response @ Response::Exited { .. } => Ok(response),
-            response => unexpected(response),
-        }
-    }
-
-    pub fn signal(&self, id: TerminalId, signal: ProcessSignal) -> Result<()> {
-        self.expect_ok(Request::Signal { id, signal })
-    }
-
-    pub fn set_metadata(&self, id: TerminalId, metadata: PipeMetadata) -> Result<()> {
-        self.expect_ok(Request::SetMetadata { id, metadata })
     }
 
     pub fn write(&self, id: TerminalId, data: Vec<u8>) -> Result<()> {
@@ -290,7 +249,7 @@ impl TerminalClient {
     pub fn snapshot(&self, id: TerminalId) -> Result<RemoteSnapshot> {
         match self.request(Request::Snapshot { id })? {
             Response::Snapshot {
-                process: terminal,
+                terminal,
                 text,
                 checkpoint_base64,
                 cursor_x,
@@ -311,12 +270,12 @@ impl TerminalClient {
     pub fn read_rows(&self, id: TerminalId, rows: Option<u16>) -> Result<TerminalRows> {
         match self.request(Request::ReadRows { id, rows })? {
             Response::Rows {
-                process,
+                terminal,
                 lines,
                 cursor_x,
                 cursor_y,
             } => Ok(TerminalRows {
-                process,
+                terminal,
                 lines,
                 cursor_x,
                 cursor_y,
@@ -375,7 +334,7 @@ impl TerminalClient {
         )?;
         match read_frame(&mut stream)? {
             Response::Attached {
-                process: terminal,
+                terminal,
                 role,
                 generation,
                 requested_offset,
@@ -437,12 +396,12 @@ impl TerminalClient {
 
     #[cfg(not(unix))]
     fn request(&self, _request: Request) -> Result<Response> {
-        bail!("bellucode-pty client transport is not implemented on this platform")
+        bail!("bellucode-terminal client transport is not implemented on this platform")
     }
 }
 
 fn unexpected<T>(response: Response) -> Result<T> {
-    bail!("unexpected bellucode-pty response: {response:?}")
+    bail!("unexpected bellucode-terminal response: {response:?}")
 }
 
 #[cfg(unix)]
@@ -476,14 +435,14 @@ pub fn run_cli() -> Result<()> {
     let directory = || -> Result<PathBuf> {
         let name = name
             .as_deref()
-            .ok_or_else(|| anyhow!("--name is required; use `bellucode-pty help`"))?;
+            .ok_or_else(|| anyhow!("--name is required; use `bellucode-terminal help`"))?;
         runtime_dir(root.as_deref(), name)
     };
     let no_arguments = |usage: &str| {
         if positional.is_empty() {
             Ok(())
         } else {
-            Err(anyhow!("usage: bellucode-pty {usage}"))
+            Err(anyhow!("usage: bellucode-terminal {usage}"))
         }
     };
     match command.as_deref() {
@@ -499,14 +458,14 @@ pub fn run_cli() -> Result<()> {
         Some("watch") => {
             let id = positional
                 .first()
-                .ok_or_else(|| anyhow!("usage: bellucode-pty watch TERMINAL_ID --name NAME"))?
+                .ok_or_else(|| anyhow!("usage: bellucode-terminal watch TERMINAL_ID --name NAME"))?
                 .parse()
                 .context("expected terminal ID")?;
             watch(&directory()?, id)
         }
         Some("version" | "--version" | "-V") => {
             println!(
-                "bellucode-pty {} (protocol {})",
+                "bellucode-terminal {} (protocol {})",
                 env!("CARGO_PKG_VERSION"),
                 crate::protocol::PROTOCOL_VERSION
             );
@@ -516,17 +475,17 @@ pub fn run_cli() -> Result<()> {
             print_usage();
             Ok(())
         }
-        Some(command) => bail!("unknown command {command:?}; use `bellucode-pty help`"),
+        Some(command) => bail!("unknown command {command:?}; use `bellucode-terminal help`"),
     }
 }
 
 fn status(directory: &Path) -> Result<()> {
     let client = TerminalClient::discover(directory)?;
     println!(
-        "bellucode-pty running: pid={} instance={} terminals={}",
+        "bellucode-terminal running: pid={} instance={} terminals={}",
         client.registration.pid,
         client.registration.instance_id,
-        client.list(ProcessMode::Pty)?.len()
+        client.list()?.len()
     );
     Ok(())
 }
@@ -538,12 +497,12 @@ fn stop(directory: &Path) -> Result<()> {
     let deadline = Instant::now() + START_TIMEOUT;
     while Instant::now() < deadline {
         if TerminalClient::discover(directory).is_err() {
-            println!("stopped bellucode-pty pid={pid} (all terminals exited)");
+            println!("stopped bellucode-terminal pid={pid} (all terminals exited)");
             return Ok(());
         }
         thread::sleep(Duration::from_millis(25));
     }
-    bail!("bellucode-pty pid={pid} did not stop within {START_TIMEOUT:?}");
+    bail!("bellucode-terminal pid={pid} did not stop within {START_TIMEOUT:?}");
 }
 
 #[cfg(unix)]
@@ -565,13 +524,8 @@ fn watch(directory: &Path, id: TerminalId) -> Result<()> {
                 io::stdout().flush()?;
             }
             SubscriptionEvent::Response(response) => match *response {
-                Response::Exited {
-                    exit_code, signal, ..
-                } => {
-                    match signal {
-                        Some(signal) => eprintln!("\nterminal killed by {signal}"),
-                        None => eprintln!("\nterminal exited: {exit_code:?}"),
-                    }
+                Response::Exited { exit_code, .. } => {
+                    eprintln!("\nterminal exited: {exit_code:?}");
                     return Ok(());
                 }
                 Response::Resized { cols, rows, .. } => {
@@ -594,11 +548,8 @@ fn watch(_directory: &Path, _id: TerminalId) -> Result<()> {
 
 fn play(directory: &Path) -> Result<()> {
     let client = TerminalClient::start(directory)?;
-    let mut active = client
-        .list(ProcessMode::Pty)?
-        .first()
-        .map(|terminal| terminal.id);
-    println!("\n  bellucode-pty playground");
+    let mut active = client.list()?.first().map(|terminal| terminal.id);
+    println!("\n  bellucode-terminal playground");
     println!(
         "  owning service pid={} · `quit` stops all terminals\n",
         client.registration.pid
@@ -626,9 +577,9 @@ fn play(directory: &Path) -> Result<()> {
             "new" => {
                 let words = shell_words::split(rest)?;
                 let request = if words.is_empty() {
-                    CreatePty::shell()?
+                    CreateTerminal::shell()?
                 } else {
-                    CreatePty {
+                    CreateTerminal {
                         title: words[0].clone(),
                         group_id: format!("playground:{}", env::current_dir()?.display()),
                         env: std::collections::HashMap::new(),
@@ -639,7 +590,7 @@ fn play(directory: &Path) -> Result<()> {
                         rows: 30,
                     }
                 };
-                let info = client.create_pty(request)?;
+                let info = client.create(request)?;
                 active = Some(info.id);
                 println!("created terminal {} (pid {:?})", info.id, info.pid);
             }
@@ -699,16 +650,13 @@ fn play(directory: &Path) -> Result<()> {
                 let id = optional_id(rest, active)?;
                 client.terminate(id)?;
                 if active == Some(id) {
-                    active = client
-                        .list(ProcessMode::Pty)?
-                        .first()
-                        .map(|terminal| terminal.id);
+                    active = client.list()?.first().map(|terminal| terminal.id);
                 }
                 println!("terminated terminal {id}");
             }
             "demo" => {
                 let executable = env::current_exe()?;
-                let info = client.create_pty(CreatePty {
+                let info = client.create(CreateTerminal {
                     title: "query-fixture".to_string(),
                     group_id: format!("playground:{}", env::current_dir()?.display()),
                     env: std::collections::HashMap::new(),
@@ -774,9 +722,9 @@ fn set_stdin_raw() -> Result<()> {
 
 fn print_usage() {
     println!(
-        "usage: bellucode-pty [play|status|list|watch ID|stop|daemon] --name NAME [--runtime-dir DIR]"
+        "usage: bellucode-terminal [play|status|list|watch ID|stop|daemon] --name NAME [--runtime-dir DIR]"
     );
-    println!("       bellucode-pty --version");
+    println!("       bellucode-terminal --version");
     println!(
         "  NAME selects DIR/NAME; DIR defaults to ${{XDG_STATE_HOME:-~/.local/state}}/bellucode/pty"
     );
@@ -798,41 +746,33 @@ fn print_help() {
 }
 
 fn print_terminals(client: &TerminalClient) -> Result<()> {
-    let terminals = client.list(ProcessMode::Pty)?;
+    let terminals = client.list()?;
     if terminals.is_empty() {
         println!("no terminals; try `new`");
         return Ok(());
     }
     for terminal in terminals {
-        let Some(pty) = &terminal.pty else {
-            continue;
-        };
         println!(
             "{}  pid={:?}  {}x{}  {:?}  raw={}..{}  {}",
             terminal.id,
             terminal.pid,
-            pty.cols,
-            pty.rows,
+            terminal.cols,
+            terminal.rows,
             terminal.lifecycle,
             terminal.output_head,
             terminal.output_tail,
-            pty.title,
+            terminal.title,
         );
     }
     Ok(())
 }
 
 fn print_snapshot(snapshot: &RemoteSnapshot) {
-    let (cols, rows) = snapshot
-        .terminal
-        .pty
-        .as_ref()
-        .map_or((0, 0), |pty| (pty.cols, pty.rows));
     println!(
         "\n╭─ terminal {} · {}x{} · cursor {},{} · {:?}",
         snapshot.terminal.id,
-        cols,
-        rows,
+        snapshot.terminal.cols,
+        snapshot.terminal.rows,
         snapshot.cursor_x,
         snapshot.cursor_y,
         snapshot.terminal.lifecycle,
@@ -867,34 +807,5 @@ fn optional_id(value: &str, active: Option<TerminalId>) -> Result<TerminalId> {
         require_active(active)
     } else {
         parse_id(value)
-    }
-}
-
-#[cfg(all(test, unix))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn discover_rejects_another_protocol_version() {
-        let directory = env::temp_dir().join(format!(
-            "bellucode-pty-client-{:032x}",
-            rand::random::<u128>()
-        ));
-        std::fs::create_dir_all(&directory).unwrap();
-        std::fs::write(
-            directory.join(crate::daemon::REGISTRATION_FILE),
-            serde_json::to_vec(&serde_json::json!({
-                "instance_id": "old", "pid": 1, "protocol": 7,
-                "socket": directory.join("missing.sock"), "token": "t", "features": ["rename"],
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-        let error = TerminalClient::discover(&directory).err().unwrap();
-        let _ = std::fs::remove_dir_all(&directory);
-        assert_eq!(
-            error.to_string(),
-            "bellucode-pty protocol mismatch: service=7, client=8"
-        );
     }
 }

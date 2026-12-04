@@ -6,8 +6,6 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/azure"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/broker"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/deviceflow"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/github"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/gitlab"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/lifecycle"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/policy"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/store"
@@ -46,12 +44,10 @@ func (s *Service) devicePreRef(connectorID, authID string) (broker.ConnectionRef
 // deviceHost is the host used by a connector's pre-connection policy.
 func deviceHost(connectorID string) string {
 	switch connectorID {
-	case gitlab.ConnectorID:
-		return gitlab.GitLabHost
 	case azure.ConnectorID:
 		return azure.LoginHost
 	}
-	return github.DefaultAPIHost
+	return ""
 }
 
 // deviceConnect turns a device-flow token into a new Connection (method

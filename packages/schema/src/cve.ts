@@ -96,6 +96,12 @@ export const Graph = Schema.Struct({
   ...meta,
 }).annotate({ identifier: "Cve.Graph" })
 export interface Graph extends Schema.Schema.Type<typeof Graph> {}
+export const KeyState = Schema.Struct({
+  configured: Schema.Boolean,
+  last4: Schema.String.annotate({ description: "Last four characters of the key; empty when no key or the key is short. The full key is never returned." }),
+  persistent: Schema.Boolean.annotate({ description: "True when the key is stored in the vault, false when it is kept in memory for this run." }),
+}).annotate({ identifier: "Cve.KeyState" })
+export interface KeyState extends Schema.Schema.Type<typeof KeyState> {}
 export const Status = Schema.Struct({
   mode: Mode,
   dbInstalled: Schema.Boolean,
@@ -105,6 +111,8 @@ export const Status = Schema.Struct({
   bskgReachable: Schema.Boolean,
   graphEnabled: Schema.Boolean,
   lastGap: Schema.NullOr(Gap),
+  bskgUrl: Schema.String.annotate({ description: "The configured cve.bskg_url, empty when unset." }),
+  bskgKey: KeyState,
 }).annotate({ identifier: "Cve.Status" })
 export interface Status extends Schema.Schema.Type<typeof Status> {}
 export const ModeInput = Schema.Struct({

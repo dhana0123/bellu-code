@@ -1,0 +1,2 @@
+main var/lib/flatpak/app/org.gnome.Calculator/x86_64/stable/0123abcd/export/share/metainfo/org.gnome.Calculator.metainfo.xml
+pkg org.gnome.Calculator 45.0 unknown -

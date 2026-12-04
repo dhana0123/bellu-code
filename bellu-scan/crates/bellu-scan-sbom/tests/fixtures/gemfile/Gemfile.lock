@@ -1,0 +1,22 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    nokogiri (1.15.4-x86_64-linux)
+      racc (~> 1.4)
+    racc (1.7.1)
+    rails (7.0.0)
+      nokogiri (>= 1.0)
+
+PATH
+  remote: .
+  specs:
+    mine (0.1.0)
+
+PLATFORMS
+  x86_64-linux
+
+DEPENDENCIES
+  rails (~> 7.0)
+
+BUNDLED WITH
+   2.4.0

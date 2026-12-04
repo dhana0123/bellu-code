@@ -258,10 +258,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
         ref={composer}
         data-component="composer"
         data-dock-border-underlay={props.borderUnderlay ? "true" : undefined}
-        class="group/composer relative w-full overflow-clip rounded-xl bg-v2-background-bg-base"
+        class="group/composer relative w-full overflow-clip rounded-none bg-v2-background-bg-base"
+        data-disabled={props.disabled ? "" : undefined}
         style={{ height: historyHeight() === undefined ? undefined : `${historyHeight()}px` }}
         classList={{
-          "shadow-[var(--v2-elevation-raised)]": !props.borderUnderlay,
           "flex flex-col": historyHeight() !== undefined,
         }}
         onSubmit={(event) => {
@@ -1317,7 +1317,7 @@ function ComposerEditorPopover(props: {
     <div
       ref={container}
       data-component="composer-suggestions"
-      class="absolute -top-2 z-40 sm:-inset-x-2 inset-x-0 flex -translate-y-full scroll-pb-[18px] flex-col rounded-xl bg-v2-background-bg-base p-1.5 shadow-[var(--v2-elevation-raised)] no-scrollbar"
+      class="absolute -top-2 z-40 sm:-inset-x-2 inset-x-0 flex -translate-y-full scroll-pb-[18px] flex-col rounded-none bg-v2-background-bg-base p-1.5 shadow-[var(--brand-elevation)] no-scrollbar"
       classList={{ "overflow-auto": !props.history, "overflow-hidden": !!props.history }}
       style={{ "max-height": `${store.maxHeight}px` }}
       onMouseDown={(event) => event.preventDefault()}

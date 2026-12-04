@@ -1,0 +1,5 @@
+trigger: [main]
+steps:
+  - script: echo "branch is $BRANCH"
+    env:
+      BRANCH: $(Build.SourceBranchName)

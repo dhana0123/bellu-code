@@ -47,12 +47,11 @@ type MethodSpec struct {
 	Secrets []string
 }
 
-// DefaultMethodSpecs covers the OAuth app, GitHub App and AWS role settings
+// DefaultMethodSpecs covers the OAuth app and AWS role settings
 // types of Req 13.2. Methods that are not listed need no settings.
 func DefaultMethodSpecs() map[string]MethodSpec {
 	return map[string]MethodSpec{
 		"oauth_app":   {Required: []string{"clientId"}, Secrets: []string{"clientSecret"}},
-		"github_app":  {Required: []string{"appId"}, Secrets: []string{"privateKey"}},
 		"assume_role": {Required: []string{"roleArn"}},
 	}
 }

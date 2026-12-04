@@ -3,6 +3,9 @@
 
 @layer components {
   [data-component="text-input-v2"] {
+    --text-input-border: var(--brand-border-color, var(--v2-border-border-base));
+    --text-input-ink: var(--brand-ink, var(--v2-text-text-base));
+    --text-input-error: var(--v2-state-fg-danger);
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
@@ -12,68 +15,70 @@
     gap: 8px;
     width: 280px;
     height: 28px;
-    border: 0;
-    border-radius: var(--radius-md);
-    outline: 1px solid transparent;
-    outline-offset: -1px;
-    background: var(--v2-background-bg-base);
-    box-shadow: var(--v2-elevation-input);
+    border: var(--brand-border-width, 1px) solid var(--text-input-border);
+    border-radius: var(--brand-radius, 0px);
+    outline: 2px solid transparent;
+    outline-offset: 1px;
+    background: var(--brand-paper, var(--v2-background-bg-base));
+    box-shadow: none;
     flex: none;
     align-self: stretch;
     transition:
       background 85ms ease-out,
-      outline-color 85ms ease-out,
-      box-shadow 85ms ease-out;
+      border-color 85ms ease-out,
+      outline-color 85ms ease-out;
   }
-
+  /* Small, large and inline differ only in height, padding and font size. */
   [data-component="text-input-v2"][data-appearance="small"] {
     height: 24px;
   }
-
   [data-component="text-input-v2"][data-appearance="large"] {
     height: 32px;
   }
-
+  [data-component="text-input-v2"][data-appearance="inline"] {
+    width: auto;
+    height: 24px;
+    padding-inline-end: 4px;
+  }
   [data-component="text-input-v2"][data-surface="layer-1"] {
     background: var(--v2-background-bg-layer-01);
   }
-
-  [data-component="text-input-v2"][data-surface="invisible"] {
+  /* Invisible surface and inline appearance stay borderless and transparent until focused. */
+  [data-component="text-input-v2"]:is([data-surface="invisible"], [data-appearance="inline"]) {
+    border-color: transparent;
     background: transparent;
-    box-shadow: none;
   }
-
   @media (hover: hover) {
-    [data-component="text-input-v2"]:where(:hover):not([data-disabled], [data-invalid], [data-surface="invisible"]):not(
-        :focus-within
-      ) {
-      box-shadow:
-        inset 0 0 0 100vmax var(--v2-overlay-simple-overlay-hover),
-        var(--v2-elevation-input);
+    [data-component="text-input-v2"]:where(:hover):not(
+        [data-disabled],
+        [data-invalid],
+        [data-surface="invisible"],
+        [data-appearance="inline"]
+      ):not(:focus-within) {
+      border-color: var(--brand-border-color-strong, var(--v2-border-border-strong));
     }
-
-    [data-component="text-input-v2"][data-surface="invisible"]:where(:hover):not([data-disabled], [data-invalid]):not(
-        :focus-within
-      ) {
-      background: var(--v2-overlay-simple-overlay-hover);
+    [data-component="text-input-v2"]:is([data-surface="invisible"], [data-appearance="inline"]):where(:hover):not(
+        [data-disabled],
+        [data-invalid]
+      ):not(:focus-within) {
+      background: var(--brand-hover-bg, var(--v2-overlay-simple-overlay-hover));
     }
   }
-
   [data-component="text-input-v2"]:where(:focus-within):not([data-disabled], [data-invalid]) {
+    border-color: var(--text-input-ink);
     outline-color: var(--v2-border-border-focus);
-    box-shadow: none;
   }
-
   [data-component="text-input-v2"]:where([data-invalid]):not([data-disabled]) {
-    outline-color: var(--v2-state-fg-danger);
-    box-shadow: none;
+    border-color: var(--text-input-error);
   }
-
+  [data-component="text-input-v2"]:where([data-invalid]:focus-within):not([data-disabled]) {
+    outline-color: var(--v2-border-border-focus);
+  }
   [data-component="text-input-v2"]:where([data-disabled]) {
-    opacity: 0.5;
+    background: var(--brand-disabled-bg, var(--v2-background-bg-base));
+    opacity: var(--brand-disabled-opacity, 0.5);
     cursor: not-allowed;
   }
-
   [data-component="text-input-v2"] [data-slot="text-input-v2-value"] {
     display: flex;
     flex-direction: row;
@@ -120,7 +125,7 @@
     font-size: 13px;
     line-height: var(--line-height-compact);
     letter-spacing: -0.04px;
-    color: var(--v2-text-text-base);
+    color: var(--text-input-ink);
     font-variation-settings: "slnt" 0;
   }
 
@@ -135,6 +140,9 @@
     display: none;
   }
 
+  [data-component="text-input-v2"][data-appearance="inline"] [data-slot="text-input-v2-input"] {
+    font-size: 12px;
+  }
   [data-component="text-input-v2"][data-numeric] [data-slot="text-input-v2-input"] {
     font-variant-numeric: tabular-nums;
   }
@@ -151,7 +159,7 @@
     padding: 2px;
     gap: 3px;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--brand-radius, 0px);
     background: transparent;
     color: var(--v2-icon-icon-muted);
     cursor: pointer;
@@ -160,12 +168,12 @@
 
   [data-component="text-input-v2"]
     [data-slot="text-input-v2-icon-button"]:is(:hover, [data-state="hover"]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-hover);
+    background-color: var(--brand-hover-bg, var(--v2-overlay-simple-overlay-hover));
   }
 
   [data-component="text-input-v2"]
     [data-slot="text-input-v2-icon-button"]:is(:active, [data-state="pressed"]):not(:disabled) {
-    background-color: var(--v2-overlay-simple-overlay-pressed);
+    background-color: var(--brand-pressed-bg, var(--v2-overlay-simple-overlay-pressed));
   }
 
   [data-component="text-input-v2"] [data-slot="text-input-v2-icon-button"]:focus {
@@ -173,7 +181,7 @@
   }
 
   [data-component="text-input-v2"] [data-slot="text-input-v2-icon-button"]:focus-visible {
-    outline: 2px solid var(--v2-border-border-focus);
+    outline: var(--brand-focus-ring, 2px solid var(--v2-border-border-focus));
     outline-offset: 1px;
   }
 
@@ -205,5 +213,13 @@
   [data-component="text-input-v2"][data-invalid]:not([data-disabled]) [data-slot="text-input-v2-input"]::placeholder {
     color: var(--v2-state-fg-danger);
     opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-component="text-input-v2"] {
+      transition: none;
+    }
+  }
+  :root[data-motion="reduce"] [data-component="text-input-v2"] {
+    transition: none;
   }
 }

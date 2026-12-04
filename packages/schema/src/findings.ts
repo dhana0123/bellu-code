@@ -28,6 +28,7 @@ export const Type = Schema.Literals([
   "ai_risk",
   "data_exposure",
   "identity_risk",
+  "code_vulnerability",
 ]).annotate({ identifier: "Findings.Type" })
 export type Type = typeof Type.Type
 
@@ -51,6 +52,21 @@ export const Evidence = Schema.Struct({
 }).annotate({ identifier: "Findings.Evidence" })
 export interface Evidence extends Schema.Schema.Type<typeof Evidence> {}
 
+export const VerificationState = Schema.Literals(["unverified", "ai_supports", "ai_rejects", "confirmed", "dismissed"]).annotate({
+  identifier: "Findings.VerificationState",
+})
+export type VerificationState = typeof VerificationState.Type
+
+export const AIAssessment = Schema.Struct({
+  label: Schema.String,
+  verdict: Schema.String,
+  reason: Schema.String,
+  evidence: Schema.Json,
+  model: Schema.String,
+  reviewedAt: Schema.String,
+}).annotate({ identifier: "Findings.AIAssessment" })
+export interface AIAssessment extends Schema.Schema.Type<typeof AIAssessment> {}
+
 export const Finding = Schema.Struct({
   id: ID,
   ruleId: Schema.String,
@@ -72,6 +88,12 @@ export const Finding = Schema.Struct({
   riskScore: optional(Schema.Number),
   unmappedSeverity: optional(Schema.Boolean),
   details: optional(Schema.Json),
+  file: optional(Schema.String),
+  startLine: optional(Schema.Int),
+  endLine: optional(Schema.Int),
+  verificationState: optional(VerificationState),
+  evidenceMethod: optional(Schema.String),
+  aiAssessment: optional(AIAssessment),
 }).annotate({ identifier: "Findings.Finding" })
 export interface Finding extends Schema.Schema.Type<typeof Finding> {}
 

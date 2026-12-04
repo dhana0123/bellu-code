@@ -1,0 +1,33 @@
+id: code.csharp.xxe
+title: "XML external entity processing of request data"
+languages: [csharp]
+message: "Request data is parsed as XML by a parser that may resolve entities"
+severity: high
+cwe: [CWE-611]
+owasp: ["A05:2021"]
+tags: [xxe]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Disable DTDs and external entity resolution in the XML parser, or use a parser that does so by default."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(XmlTextReader|XPathDocument|XmlReader\\.Create)$/", "arg": 0}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(doc|xml|document)/", "method": "(LoadXml|Load)"}}}
+    - {"method": "ReadXml", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+    - {"call": "/(^|\\.)(SecurityElement\\.Escape|XmlConvert\\.EncodeName|HttpUtility\\.HtmlEncode)$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var doc = new XmlDocument();\n    doc.LoadXml(Request.Form[\"xml\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var xml = Request.Query[\"feed\"];\n    var r = new XmlTextReader(new StringReader(xml));\n  }\n}\n"
+    - "class A {\n  void F() {\n    var ds = new DataSet();\n    ds.ReadXml(Request.Body);\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var doc = new XmlDocument();\n    doc.LoadXml(\"<a><b/></a>\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var x = Request.Form[\"xml\"];\n    x = \"<a/>\";\n    var doc = new XmlDocument();\n    doc.LoadXml(x);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var doc = XDocument.Parse(Request.Form[\"xml\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var doc = new XmlDocument();\n    doc.LoadXml(SecurityElement.Escape(Request.Form[\"x\"]));\n  }\n}\n"

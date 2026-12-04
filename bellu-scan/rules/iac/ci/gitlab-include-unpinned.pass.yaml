@@ -1,0 +1,9 @@
+include:
+  - project: group/templates
+    ref: 6f1c1ca5d9f2e2a8f9e0f0c8a8a3f1e7b9d4c5a2
+    file: /ci/build.yml
+stages: [build]
+build:
+  stage: build
+  script:
+    - make

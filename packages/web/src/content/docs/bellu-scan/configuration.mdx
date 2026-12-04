@@ -1,0 +1,128 @@
+---
+title: Configuration, ignore file and suppressions
+description: The .bellu-scan.yml keys, how settings combine, the ignore file, and inline suppressions.
+---
+## Configuration file
+
+bellu-scan reads `.bellu-scan.yml` from the root of the scan target. Every key is optional. The schema is closed: an unknown key is an error that names the file, the line and the key, and the run exits with code `2` before any engine starts.
+
+{/* not-runnable */}
+```yaml
+engines: [secrets, sbom, vuln, iac, code]
+severity: low
+exclude: ["**/fixtures/**"]
+include_dirs: [vendor]
+rules:
+  dir: ./rules
+  enable: []
+  disable: [code.go.hardcoded-credentials]
+limits:
+  file_size: 2MiB
+  file_count: 200000
+  taint_depth: 5
+  taint_budget: 5s
+  regex_budget: 1s
+  rego_budget: 5s
+cache:
+  dir: ~/.cache/bellu-scan
+vuln:
+  bskg_url: https://bskg.example/v1
+  cache_ttl: 24h
+  cache_max_mb: 100
+  osv_fallback: true
+```
+
+| Key | Type | Default | Meaning |
+| --- | ---- | ------- | ------- |
+| `engines` | list | all seven | Engines to run. |
+| `severity` | name | `info` | Report only findings at or above this severity. |
+| `include` | list of globs | none | When set, only files that match one of these globs are scanned. Same glob syntax as the ignore file; `*.rs` matches at any depth and `docs/` matches everything below `docs`. `exclude` and the ignore file still win. It does not re-add files that `.gitignore` or noise directories hide; use `include_dirs` for those. Lockfiles must match too, or `sbom` and `vuln` do not see them. |
+| `exclude` | list of globs | none | Files to skip. Same glob syntax as the ignore file. |
+| `include_dirs` | list | none | Directory names or target-relative paths to scan although they are noise directories (`node_modules`, `vendor`, `target`, `dist`, `build`, `.git`). |
+| `rules.dir` | path | none | Directory of user rules. Relative paths resolve against the file that sets them. `~` is expanded. |
+| `rules.enable` | list of rule IDs | all | Run only these rules. |
+| `rules.disable` | list of rule IDs | none | Do not run these rules. |
+| `limits.file_size` | size | `2MiB` | Larger files are skipped with reason `too_large`. |
+| `limits.file_count` | integer | `200000` | The walk stops at this count and the report has the warning `file_limit_reached`. |
+| `limits.taint_depth` | integer | `5` | Depth limit of taint tracking in the `code` engine. |
+| `limits.taint_budget` | duration | `5s` | Time budget for taint analysis. On expiry the engine keeps partial results. |
+| `limits.regex_budget` | duration | `1s` | Time per rule and file in the `secrets` engine. |
+| `limits.rego_budget` | duration | `5s` | Time budget for evaluating policies in the `iac` engine. |
+| `cache.dir` | path | `~/.cache/bellu-scan` | Location of the file cache, the advisory cache and the record of the last `--incremental` scan of each target. |
+| `vuln.bskg_url` | URL | none | BSKG base URL. |
+| `vuln.bskg_key` | string | none | BSKG key. Prefer `BELLU_SCAN_BSKG_KEY`; never commit a key. |
+| `vuln.cache_ttl` | duration | `24h` | Lifetime of an advisory cache entry. |
+| `vuln.cache_max_mb` | integer | `100` | Size bound of the advisory cache. |
+| `vuln.osv_fallback` | boolean | `true` | Allow the OSV API when BSKG cannot answer. |
+| `licenses.allow`, `licenses.deny` | lists of SPDX identifiers | none | Allow and deny lists for package licenses. See [license checks](/docs/bellu-scan/engines/license). |
+
+Value rules:
+
+- Sizes are an integer with one of the units `B`, `KiB`, `MiB`, `GiB`, `KB`, `MB`, `GB` (case-sensitive), or a bare integer for bytes.
+- Durations need a unit: `ms`, `s`, `m` or `h`, and may combine them, as in `1h30m`. A bare number is rejected.
+- Sizes, counts and durations of zero are rejected.
+- `vuln.bskg_url` must use `https://`. `http://` is allowed only for `localhost`, `127.0.0.1` and `[::1]`. A URL with user info is rejected.
+- Empty `vuln.bskg_url` and `vuln.bskg_key` count as not set.
+- Printing the key anywhere shows `****`.
+
+An error reads like this:
+
+```text
+error: ./.bellu-scan.yml:1:1: unknown key `engnes`: unknown field `engnes`, expected one of `engines`, `severity`, ...
+```
+
+## Precedence
+
+Settings combine in this order. A later layer wins.
+
+1. Built-in defaults.
+2. `~/.config/bellu-scan/config.yml`.
+3. `.bellu-scan.yml` in the target. Files merge key by key. A list replaces the list of the lower layer; it does not append.
+4. Environment variables `BELLU_SCAN_BSKG_KEY`, `BELLU_SCAN_BSKG_URL`, `BELLU_SCAN_OFFLINE` and `BELLU_SCAN_PROXY_UNIX`.
+5. Command line flags.
+
+## Ignore file
+
+`.bellu-scan-ignore` in the target root has one entry per line. Blank lines and full-line `#` comments are skipped. There are no trailing comments.
+
+{/* not-runnable */}
+```text
+# Paths: a glob, with or without the path: prefix
+path:**/testdata/**
+docs/examples/*.md
+
+# One finding, by its stable ID (64 hex characters)
+id:7e51c0867b32ff4c03192c00eb015e7dd42ce6fa8a73e4d5b7225dc8b969f752
+
+# A vulnerability, with an optional expiry and a required reason
+vuln:CVE-2024-12345 expires=2026-12-31 reason=Not reachable, tracked in TICKET-42
+```
+
+- A **path** entry stops matching files from being scanned. The syntax is that of `.gitignore` without `!`. Use `/` as the separator. A glob matches a file when it matches the file or one of its parent directories.
+- An **id** entry suppresses the finding with that `stable_id`. Stable IDs do not change when lines move.
+- A **vuln** entry suppresses a vulnerability finding by advisory ID, by any alias, or by rule ID, ignoring letter case. `expires=YYYY-MM-DD` must come before `reason=`. The reason takes the rest of the line. A `vuln:` entry needs a reason.
+- An entry is active through the day named in `expires`. After that day the finding is reported again, with the tag `ignore-expired`.
+
+Every bad line is an error with the path and the line, and the run exits with code `2`. This covers a missing reason, an impossible date, a bad glob, an unknown `key=` field, and an unknown `word:` prefix.
+
+## Suppress a finding
+
+Five things remove a finding from the report. A suppressed finding is not in `findings`, does not count towards `--fail-on`, and is listed in the `suppressed` array of the JSON report with its source and reason.
+
+| Source | How |
+| ------ | --- |
+| Inline comment | `bellu-scan:ignore <rule-id> [reason]` |
+| Ignore file path | `path:` or bare glob entry |
+| Ignore file ID | `id:` entry |
+| Ignore file vulnerability | `vuln:` entry |
+| VEX document | `--vex <file>`, see [the vulnerability engine](/docs/bellu-scan/engines/vuln#vex) |
+
+An inline comment must follow a comment opener (`//`, `#`, `--`, `/*`, `<!--`, `;`) with only spaces between. The rule ID must match exactly. The comment applies to its own line and to the next line.
+
+{/* not-runnable */}
+```python
+# bellu-scan:ignore crypto.python.weak-hash legacy checksum, not a security use
+digest = hashlib.md5(data).hexdigest()
+```
+
+A comment with no rule ID suppresses nothing. A marker inside a string literal does nothing.

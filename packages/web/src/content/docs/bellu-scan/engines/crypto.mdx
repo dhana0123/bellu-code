@@ -1,0 +1,61 @@
+---
+title: Crypto engine
+description: Weak algorithms and key sizes in source code, and problems in certificate and key files.
+---
+The `crypto` engine has two parts. One checks source code with the same matcher as the `code` engine. The other parses certificate and key files.
+
+```bash
+bellu-scan . --engines crypto
+```
+
+## What it supports
+
+**Source code:** Go, Java, JavaScript, TypeScript and Python files (see the [code engine](/docs/bellu-scan/engines/code) for extensions).
+
+**Certificates and keys:** files with the extensions `.pem`, `.crt`, `.cer`, `.der`, `.key` and `.pub`, up to 10 MiB. PEM and DER are both read. The check uses one clock for the whole run.
+
+## What it reports
+
+Source rules give findings of kind `code` with the tag `crypto`. Certificate and key checks give findings for these built-in checks:
+
+| Rule ID | Severity | Meaning |
+| ------- | -------- | ------- |
+| `crypto.x509.expired-certificate` | `medium` | A certificate is past its end date. |
+| `crypto.x509.weak-signature` | `medium` | A certificate is signed with a broken hash. |
+| `crypto.x509.rsa-small-key` | `high` | An RSA key is shorter than 2048 bits. |
+| `crypto.x509.weak-curve` | `high` | An elliptic curve key uses a named curve of fewer than 224 bits, which gives less than 112 bits of security. |
+| `crypto.x509.inventory` | `info` | A quantum-vulnerable public-key algorithm is in use. |
+| `crypto.x509.pq-inventory` | `info` | A key or certificate uses ML-KEM, ML-DSA or SLH-DSA (OIDs of FIPS 203, 204, 205). The finding names the parameter set. |
+| `crypto.source.pq-inventory` | `info` | Source code names ML-KEM, ML-DSA, SLH-DSA, XMSS or LMS, or the older Kyber, Dilithium and SPHINCS+ names. Comment lines are skipped. A hybrid such as `X25519MLKEM768` is one ML-KEM use. |
+
+Inventory rules (`crypto.<language>.inventory`) have severity `info` and list the public-key algorithms that the code uses. A file that cannot be parsed gives the warning `crypto_parse_failed`.
+
+Keys are never copied. For a private key the engine reads the algorithm and, for RSA, the modulus length, and nothing else. A certificate's subject, issuer and serial number are not read.
+
+## Quantum-vulnerable algorithms
+
+The inventory lists RSA, DSA, ECDSA, ECDH and Diffie-Hellman in source code, and also EC, Ed25519, Ed448, X25519 and X448 in certificate and key files. Shor's algorithm breaks all of them on a large quantum computer. NIST IR 8547 plans to deprecate them after 2030 and disallow them after 2035; FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) are the replacements. Where a literal is present, the evidence holds the key size. Findings from source code carry the tags `algorithm:<NAME>` and, when known, `key-bits:<N>`.
+
+## CBOM
+
+`--format cbom` writes a CycloneDX 1.6 cryptographic bill of materials from the crypto engine's results, one `cryptographic-asset` component for each distinct algorithm, certificate and key. See [output formats](/docs/bellu-scan/output-formats#cbom).
+
+```bash
+bellu-scan . --engines crypto --format cbom --offline
+```
+
+## Rule catalogue
+
+The built-in pack has 24 source rules: 11 `high`, 9 `medium` and 4 `info`.
+
+| Check | Go | Java | JavaScript and TypeScript | Python |
+| ----- | -- | ---- | ------------------------- | ------ |
+| `weak-hash` (MD4, MD5, SHA-1) | yes | yes | yes | yes |
+| `weak-cipher` or `weak-cipher-or-mode` | yes | yes | yes | yes |
+| `ecb-mode` | | | | yes |
+| `rsa-small-key` | yes | yes | yes | yes |
+| `hardcoded-iv-or-key` | yes | yes | yes | yes |
+| `weak-curve` (fewer than 224 bits) | | yes | yes | yes |
+| `inventory` | yes | yes | yes | yes |
+
+IDs have the form `crypto.<language>.<check>`. The [generated catalogue](/docs/bellu-scan/rules/crypto) lists each rule with severity, description, CWE and resolution.

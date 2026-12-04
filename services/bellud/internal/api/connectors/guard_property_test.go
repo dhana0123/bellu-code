@@ -47,7 +47,7 @@ func newPropEnv(t *testing.T) *propEnv {
 	t.Cleanup(func() { eng.Close(ctx) })
 	e := &propEnv{dir: t.TempDir(), role: RoleUser}
 	e.s, err = svc.New(ctx, svc.Options{
-		Dir: e.dir, Engine: eng, Order: []keysource.Source{&apiKeys{slots: map[string][]byte{}}}, Transport: ghOK{},
+		Dir: e.dir, Engine: eng, Order: []keysource.Source{&apiKeys{slots: map[string][]byte{}}}, Transport: cfOK{},
 		Getenv: func(k string) string {
 			if k == "BELLUCODE_FLAGS" {
 				return "connectors"
@@ -78,7 +78,7 @@ type snapshot struct {
 
 func (e *propEnv) snap(t testing.TB) snapshot {
 	t.Helper()
-	ac, err := e.s.AuthConfigs("github")
+	ac, err := e.s.AuthConfigs("cloudflare")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestProperty17CredentialWriteAuthorization(t *testing.T) {
 		body               func(secret string) string
 	}{
 		{"createConnection", "POST", "/connections", func(s string) string {
-			return fmt.Sprintf(`{"alias":"a%d","connectorId":"github","method":"pat","params":{"repos":"octo/hello"},"credential":{"token":%q}}`, e.seq.Add(1), s)
+			return fmt.Sprintf(`{"alias":"a%d","connectorId":"cloudflare","method":"token","credential":{"token":%q}}`, e.seq.Add(1), s)
 		}},
 		{"rotateCredential", "POST", "/connections/" + e.base + "/rotate", func(s string) string {
 			return fmt.Sprintf(`{"credential":{"token":%q}}`, s)
@@ -168,8 +168,8 @@ func TestProperty17CredentialWriteAuthorization(t *testing.T) {
 		{"reconnectConnection", "POST", "/connections/" + e.base + "/reconnect", func(s string) string {
 			return fmt.Sprintf(`{"credential":{"token":%q}}`, s)
 		}},
-		{"createAuthConfig", "POST", "/connectors/github/auth-configs", func(s string) string {
-			return fmt.Sprintf(`{"name":"n%d","method":"pat","secrets":{"token":%q}}`, e.seq.Add(1), s)
+		{"createAuthConfig", "POST", "/connectors/cloudflare/auth-configs", func(s string) string {
+			return fmt.Sprintf(`{"name":"n%d","method":"token","secrets":{"token":%q}}`, e.seq.Add(1), s)
 		}},
 	}
 	rapid.Check(t, func(rt *rapid.T) {
@@ -179,7 +179,7 @@ func TestProperty17CredentialWriteAuthorization(t *testing.T) {
 		hst := rapid.SampledFrom(hosts).Draw(rt, "host")
 		client := rapid.SampledFrom([]string{"", " ", "\t", "web", "x"}).Draw(rt, "client")
 		fetch := rapid.SampledFrom([]string{"", "same-origin", "same-site", "none", "cross-site", "Cross-Site", "CROSS-SITE"}).Draw(rt, "fetchSite")
-		secret := "github_pat_" + rapid.StringMatching(`[A-Za-z0-9]{30,40}`).Draw(rt, "secret")
+		secret := "cf_tok_" + rapid.StringMatching(`[A-Za-z0-9]{30,40}`).Draw(rt, "secret")
 
 		wantOK := role == RoleUser && rem.local && hst.allowed && strings.TrimSpace(client) != "" &&
 			!strings.EqualFold(fetch, "cross-site")
@@ -271,18 +271,18 @@ func bodyRoutes(e *propEnv) []bodyRoute {
 	return []bodyRoute{
 		{"createConnection", "POST", "/connections", []fieldSpec{
 			strField("alias", true, aliasMax, uniqueAlias),
-			strField("connectorId", true, 0, func(*propEnv, *rapid.T) any { return "github" }),
+			strField("connectorId", true, 0, func(*propEnv, *rapid.T) any { return "cloudflare" }),
 			strField("authConfigId", false, 0, nil),
-			strField("method", true, 0, func(*propEnv, *rapid.T) any { return "pat" }),
-			mapField("params", false, func(*propEnv, *rapid.T) any { return map[string]any{"repos": "octo/hello"} }),
+			strField("method", true, 0, func(*propEnv, *rapid.T) any { return "token" }),
+			mapField("params", false, func(*propEnv, *rapid.T) any { return map[string]any{} }),
 			mapField("credential", true, tok),
 			intField("intervalSec", intervalMin, intervalMax, 60),
 		}},
 		{"rotateCredential", "POST", "/connections/" + e.base + "/rotate", []fieldSpec{mapField("credential", true, tok)}},
 		{"reconnectConnection", "POST", "/connections/" + e.base + "/reconnect", []fieldSpec{mapField("credential", true, tok)}},
-		{"createAuthConfig", "POST", "/connectors/github/auth-configs", []fieldSpec{
+		{"createAuthConfig", "POST", "/connectors/cloudflare/auth-configs", []fieldSpec{
 			strField("name", true, authConfigNameMax, func(e *propEnv, t *rapid.T) any { return fmt.Sprintf("cfg%d", e.seq.Add(1)) }),
-			strField("method", true, 0, func(*propEnv, *rapid.T) any { return "pat" }),
+			strField("method", true, 0, func(*propEnv, *rapid.T) any { return "token" }),
 			{name: "scopes", invalid: []any{planted, 3, []any{1}, []any{planted, 2}, map[string]any{planted: planted}}},
 			mapField("settings", false, func(*propEnv, *rapid.T) any { return map[string]any{} }),
 			mapField("secrets", false, nil),

@@ -1,0 +1,21 @@
+id: code.solidity.tx-origin-auth
+title: "tx.origin used for authorization"
+languages: [solidity]
+message: "tx.origin is the first account of the call chain, so a malicious contract can act as the owner that calls it"
+severity: high
+cwe: [CWE-287]
+owasp: ["A07:2021"]
+tags: [authentication]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Check msg.sender instead of tx.origin."
+pattern: {"all": [{"attribute": "tx.origin"}, {"inside": {"call": {"callee": "/^(require|assert)$/"}}}]}
+examples:
+  positive:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    require(tx.origin == owner);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    require(owner == tx.origin, \"not owner\");\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    assert(tx.origin == msg.sender);\n  }\n}\n"
+  negative:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    require(msg.sender == owner);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    address o = tx.origin;\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    require(a != address(0));\n  }\n}\n"

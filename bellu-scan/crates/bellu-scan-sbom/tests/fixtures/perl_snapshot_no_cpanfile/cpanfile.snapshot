@@ -1,0 +1,10 @@
+DISTRIBUTIONS
+  Foo-Bar-v1.2.3
+    pathname: A/AU/AUTHOR/Foo-Bar-v1.2.3.tar.gz
+    provides:
+      Foo::Bar v1.2.3
+    requirements:
+      Baz 0
+  Baz-2.0
+    provides:
+      Baz 2.0

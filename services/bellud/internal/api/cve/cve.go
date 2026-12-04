@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/bellu/bellucode/services/bellud/internal/api/listquery"
+	"github.com/bellu/bellucode/services/bellud/internal/bskg"
+	"github.com/bellu/bellucode/services/bellud/internal/bskgkey"
 	"github.com/bellu/bellucode/services/bellud/internal/config"
 	"github.com/bellu/bellucode/services/bellud/internal/cvesource"
 	"github.com/bellu/bellucode/services/bellud/internal/graph"
@@ -42,10 +44,30 @@ type ModeSetter interface {
 	SetModeAudited(ctx context.Context, v, actor string) (cvesource.Mode, error)
 }
 
-// Deps are the handler dependencies. Modes may be nil, which makes PUT /mode answer 404.
+// KeyState is the non-secret state of the BSKG API key.
+type KeyState struct {
+	URL        string
+	Configured bool
+	Last4      string
+	Persistent bool
+}
+
+// KeyManager registers and removes the per-install BSKG key. The key itself
+// never crosses this interface. *bskgkey.Manager implements it through an
+// adapter in cmd/bellud.
+type KeyManager interface {
+	KeyState() KeyState
+	Register(ctx context.Context) error
+	Remove(ctx context.Context) error
+}
+
+// Deps are the handler dependencies. Modes may be nil, which makes PUT /mode
+// answer 404. Keys may be nil, which makes the key routes answer 404 and leaves
+// the key fields of the status empty.
 type Deps struct {
 	Source cvesource.Source
 	Modes  ModeSetter
+	Keys   KeyManager
 }
 
 // Flags are the gating flags.
@@ -71,8 +93,9 @@ func New(d Deps, f Flags) http.Handler {
 func Mount(mux *http.ServeMux, d Deps, f Flags) {
 	lookup, graphP, status := "GET "+Prefix+"/lookup", "GET "+Prefix+"/graph", "GET "+Prefix+"/status"
 	mode, detail := "PUT "+Prefix+"/mode", "GET "+Prefix+"/{id}"
+	keyReg, keyDel := "POST "+Prefix+"/bskg/key", "DELETE "+Prefix+"/bskg/key"
 	if !f.Scanners || d.Source == nil {
-		for _, p := range []string{lookup, graphP, status, mode, detail} {
+		for _, p := range []string{lookup, graphP, status, mode, detail, keyReg, keyDel} {
 			mux.HandleFunc(p, func(w http.ResponseWriter, _ *http.Request) { notFound(w, "cve is not enabled") })
 		}
 		return
@@ -82,6 +105,8 @@ func Mount(mux *http.ServeMux, d Deps, f Flags) {
 	mux.HandleFunc(graphP, h.graph)
 	mux.HandleFunc(status, h.status)
 	mux.HandleFunc(mode, h.setMode)
+	mux.HandleFunc(keyReg, h.registerKey)
+	mux.HandleFunc(keyDel, h.removeKey)
 	mux.HandleFunc(detail, h.detail)
 }
 
@@ -297,11 +322,64 @@ func (h *handler) status(w http.ResponseWriter, _ *http.Request) {
 		"mode": string(s.Mode), "dbInstalled": s.DBInstalled, "dataAgeHours": int(s.DBAge / time.Hour),
 		"stale": s.DBStale, "staleLimitHours": int(s.StaleLimit / time.Hour), "bskgReachable": s.BSKGReachable,
 		"graphEnabled": h.graphOn, "lastGap": nil,
+		"bskgUrl": "", "bskgKey": keyWire(KeyState{}),
+	}
+	if h.Keys != nil {
+		ks := h.Keys.KeyState()
+		out["bskgUrl"], out["bskgKey"] = ks.URL, keyWire(ks)
 	}
 	if s.LastGap != nil {
 		out["lastGap"] = wireGap{s.LastGap.Kind, s.LastGap.Cause}
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+func keyWire(k KeyState) map[string]any {
+	return map[string]any{"configured": k.Configured, "last4": k.Last4, "persistent": k.Persistent}
+}
+
+// keyRoute gates the key routes: the manager must exist and Graph_Mode must be
+// available, because the key is only used there.
+func (h *handler) keyRoute(w http.ResponseWriter) bool {
+	if h.Keys == nil {
+		notFound(w, "bskg key management is not available")
+		return false
+	}
+	if !h.graphOn {
+		invalid(w, "mode", "bskg keys need the security_cve_graph flag")
+		return false
+	}
+	return true
+}
+
+func (h *handler) registerKey(w http.ResponseWriter, r *http.Request) {
+	if !h.keyRoute(w) {
+		return
+	}
+	if err := h.Keys.Register(r.Context()); err != nil {
+		if errors.Is(err, bskgkey.ErrNotConfigured) {
+			invalid(w, "url", "cve.bskg_url is not set or is not an https URL")
+			return
+		}
+		cause := bskg.Cause(err)
+		if cause == "" {
+			cause = "internal"
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"_tag": "UnknownError", "code": cause, "message": "could not register a BSKG key: " + cause})
+		return
+	}
+	writeJSON(w, http.StatusOK, keyWire(h.Keys.KeyState()))
+}
+
+func (h *handler) removeKey(w http.ResponseWriter, r *http.Request) {
+	if !h.keyRoute(w) {
+		return
+	}
+	if err := h.Keys.Remove(r.Context()); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"_tag": "UnknownError", "message": "could not remove the BSKG key"})
+		return
+	}
+	writeJSON(w, http.StatusOK, keyWire(h.Keys.KeyState()))
 }
 
 func (h *handler) setMode(w http.ResponseWriter, r *http.Request) {

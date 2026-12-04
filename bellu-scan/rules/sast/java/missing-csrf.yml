@@ -1,0 +1,25 @@
+id: code.java.missing-csrf
+title: "CSRF protection turned off"
+languages: [java]
+message: "CSRF protection is disabled for a handler or for the whole application"
+severity: medium
+cwe: [CWE-352]
+owasp: ["A01:2021"]
+tags: [csrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Keep CSRF protection on for state-changing requests that use cookie authentication, and exempt only token-authenticated APIs."
+pattern: {"any": [{"all": [{"method": {"name": "disable"}}, {"metavar": "$X"}]}, {"all": [{"method": {"name": "csrf"}}, {"metavar": "$X"}]}]}
+conditions:
+  - {"metavariable_regex": {"var": "$X", "regex": "csrf\\(\\s*\\)\\s*\\.\\s*disable\\(|^[\\w.]*csrf\\(\\s*(\\w+\\s*->\\s*\\w+\\.disable\\(\\)|[\\w.]+::disable)\\s*\\)"}}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    http.csrf().disable();\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    http.csrf(c -> c.disable());\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    http.csrf(AbstractHttpConfigurer::disable);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    http.authorizeRequests().and().csrf().disable().cors();\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    http.csrf().csrfTokenRepository(repo);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    http.cors().disable();\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    http.csrf(Customizer.withDefaults());\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    other.disable();\n  }\n}\n"

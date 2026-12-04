@@ -1,0 +1,32 @@
+id: code.cpp.command-injection
+title: "OS command injection from external input"
+languages: [cpp]
+message: "External input flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)(cin|stdin)$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"call": "/(^|\\.)(system|popen|execl|execlp|execle|execv|execvp|execve|execvpe|_popen|WinExec|ShellExecute[AW]?|CreateProcess[AW]?)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  std::string host = std::getenv(\"HOST\");\n  std::string cmd = \"ping \" + host;\n  std::system(cmd.c_str());\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string arg = argv[1];\n  std::string cmd = \"tar xf \" + arg;\n  system(cmd.c_str());\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string line;\n  std::getline(std::cin, line);\n  popen(line.c_str(), \"r\");\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  std::system(\"ls -l\");\n}\n"
+    - "void f(int argc, char **argv) {\n  int n = std::stoi(argv[1]);\n  std::string cmd = \"sleep \" + std::to_string(n);\n  system(cmd.c_str());\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string h = std::getenv(\"H\");\n  h = \"localhost\";\n  system((\"ping \" + h).c_str());\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string cmd = \"ls\";\n  std::system(cmd.c_str());\n}\n"

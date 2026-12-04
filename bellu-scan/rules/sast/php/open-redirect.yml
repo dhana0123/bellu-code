@@ -1,0 +1,31 @@
+id: code.php.open-redirect
+title: "Open redirect from request data"
+languages: [php]
+message: "Request data selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(header|wp_redirect|redirect|Redirect\\.(to|away)|RedirectResponse|Response\\.redirectTo)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+    - {"call": "/^(urlencode|rawurlencode|route|action|wp_validate_redirect|basename)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  header(\"Location: \" . $_GET['next']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $_POST['url'];\n  return redirect($u);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $to = $request->input('to');\n  Redirect::away($to);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  header(\"Location: /home\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  header(\"Location: \" . route(\"home\"));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $_GET['u'];\n  $u = \"/dashboard\";\n  return redirect($u);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  header(\"Location: /item/\" . intval($_GET['id']));\n}\n"

@@ -328,3 +328,565 @@
 [data-slot="details-risk"] dd {
   margin: 0;
 }
+
+/* View toggle */
+[data-component="security-graph-view-toggle"] {
+  display: inline-flex;
+  align-items: stretch;
+  height: 24px;
+  border: var(--brand-border-width) solid var(--brand-border-color);
+  border-radius: var(--brand-radius);
+  background: var(--brand-paper);
+  overflow: hidden;
+}
+[data-component="security-graph-view-toggle"] [data-slot="option"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--brand-radius);
+  background: transparent;
+  color: var(--brand-text-muted);
+  font-family: var(--brand-font-sans);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+[data-component="security-graph-view-toggle"] [data-slot="option"] + [data-slot="option"] {
+  border-left: var(--brand-border-width) solid var(--brand-border-color);
+}
+[data-component="security-graph-view-toggle"] [data-slot="option"]:hover {
+  background: var(--brand-hover-bg);
+  color: var(--brand-text);
+}
+[data-component="security-graph-view-toggle"] [data-slot="option"]:active {
+  background: var(--brand-pressed-bg);
+}
+[data-component="security-graph-view-toggle"] [data-slot="option"][data-active="true"] {
+  background: var(--brand-active-bg);
+  color: var(--brand-active-text);
+}
+[data-component="security-graph-view-toggle"] [data-slot="option"]:focus-visible {
+  outline: 1px solid var(--brand-ink);
+  outline-offset: -3px;
+}
+
+/* Isometric view: a city of cubes on the page background. Drag, wheel, pinch and double-click move the camera. */
+[data-component="security-graph-isometric"] {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  overflow: hidden;
+  /* The land: the website's soft grey-green field instead of plain page white. */
+  background: var(--iso-field);
+  color: var(--brand-ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+[data-component="security-graph-isometric"][data-dragging] {
+  cursor: grabbing;
+}
+[data-component="security-graph-isometric"]:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--brand-ink);
+}
+[data-component="security-graph-isometric"] [data-slot="scene"] {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-component="security-graph-isometric"] [data-slot="ground"] {
+  pointer-events: none;
+}
+/* The grid lines live in the pattern (in <defs>), outside the ground group. */
+[data-component="security-graph-isometric"] [data-slot="ground-grid"] path {
+  fill: none;
+  stroke: var(--brand-ink);
+  stroke-opacity: var(--iso-grid-opacity);
+  stroke-width: 1;
+}
+[data-component="security-graph-isometric"] [data-slot="links"] path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+/* One solid, fully opaque ink line per link: links that share a grid line overlap exactly instead of stacking into a
+   blurred band. */
+[data-component="security-graph-isometric"] [data-slot="link-track"] {
+  display: none;
+}
+[data-component="security-graph-isometric"] [data-slot="link-line"] {
+  stroke: var(--brand-ink);
+  stroke-width: 1.5;
+  shape-rendering: geometricPrecision;
+}
+/* Paper dashes move from source to target over the ink line. */
+[data-component="security-graph-isometric"] [data-slot="link-flow"] {
+  stroke: var(--brand-paper);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 16;
+  animation: security-graph-iso-flow 0.9s linear infinite;
+}
+@keyframes security-graph-iso-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+[data-component="security-graph-isometric"] {
+  /* The cube's right face carries the logo; it stays light in dark themes, slightly off-white so it does not glare. */
+  --iso-face: #ffffff;
+  --iso-icon: #0a0a0a;
+  --iso-shadow: #000000;
+  --iso-shadow-opacity: 0.08;
+  --iso-grid-opacity: 0.14;
+  --iso-field: #eef1ec;
+}
+[data-color-scheme="dark"] [data-component="security-graph-isometric"] {
+  --iso-face: #ecece8;
+  --iso-shadow-opacity: 0.45;
+  --iso-grid-opacity: 0.12;
+  --iso-field: #1a1c19;
+}
+[data-component="security-graph-isometric"] [data-slot="shadow"] {
+  fill: var(--iso-shadow);
+  opacity: var(--iso-shadow-opacity);
+}
+[data-component="security-graph-isometric"] [data-slot="cube"] {
+  cursor: pointer;
+  outline: none;
+}
+[data-component="security-graph-isometric"][data-dragging] [data-slot="cube"] {
+  cursor: grabbing;
+}
+[data-component="security-graph-isometric"] [data-slot="body"] {
+  transition: transform 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+[data-component="security-graph-isometric"] [data-slot="cube"]:is(:hover, :focus-visible, [data-selected]) [data-slot="body"] {
+  transform: translateY(-5px);
+}
+[data-component="security-graph-isometric"] [data-face] {
+  stroke: none;
+}
+[data-component="security-graph-isometric"] [data-face="right"] {
+  fill: var(--iso-face);
+}
+[data-component="security-graph-isometric"] [data-slot="cube"]:is(:focus-visible, [data-selected]) [data-face] {
+  stroke: var(--brand-ink);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+[data-component="security-graph-isometric"] [data-slot="cube-icon"] {
+  /* The right face is always white, so the mono icons stay black in dark themes too. */
+  color: var(--iso-icon);
+  pointer-events: none;
+}
+[data-component="security-graph-isometric"] [data-slot="cube-label"] {
+  pointer-events: none;
+}
+[data-component="security-graph-isometric"] [data-slot="cube-label"] rect {
+  fill: var(--brand-paper);
+  stroke: var(--brand-border-color);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+[data-component="security-graph-isometric"] [data-slot="cube-label"] text {
+  fill: var(--brand-ink);
+  font-family: var(--brand-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+[data-component="security-graph-isometric"] [data-slot="zoom"] {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--brand-border-color);
+  background: var(--brand-paper);
+  cursor: default;
+}
+[data-component="security-graph-isometric"] [data-slot="zoom"] button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--brand-radius);
+  background: transparent;
+  color: var(--brand-ink);
+  font-size: 14px;
+  line-height: 1;
+}
+[data-component="security-graph-isometric"] [data-slot="zoom"] button + button {
+  border-top: 1px solid var(--brand-border-color);
+}
+[data-component="security-graph-isometric"] [data-slot="zoom"] button:hover {
+  background: var(--brand-hover-bg);
+}
+[data-component="security-graph-isometric"] [data-slot="zoom"] button:focus-visible {
+  outline: 1px solid var(--brand-ink);
+  outline-offset: -2px;
+}
+/* Attack path: the rest of the city dims, the path draws hop by hop in the danger color, an attacker cube runs each hop,
+   and every reached cube gets a ring on its roof. */
+[data-component="security-graph-isometric"] {
+  --iso-attack: var(--v2-state-fg-danger, #e5483b);
+}
+[data-component="security-graph-isometric"] [data-slot="cube"] {
+  transition: opacity 240ms ease;
+}
+/* Off-path cubes stay opaque under a veil, so links behind them stay hidden instead of showing through. */
+[data-component="security-graph-isometric"] [data-slot="attack-veil"] polygon {
+  fill: var(--iso-field);
+  fill-opacity: 0.72;
+  pointer-events: none;
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="dim"] :is([data-slot="cube-label"], [data-slot="shadow"]) {
+  opacity: 0.3;
+}
+[data-component="security-graph-isometric"][data-attack] [data-slot="links"] {
+  opacity: 0.3;
+  transition: opacity 240ms ease;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-links"] path {
+  fill: none;
+  stroke: var(--iso-attack);
+  stroke-width: 3;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-links"] path[data-state="active"] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: security-graph-iso-draw 1100ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes security-graph-iso-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+[data-component="security-graph-isometric"] [data-slot="attacker"] polygon {
+  stroke: none;
+}
+[data-component="security-graph-isometric"] [data-face="attacker-top"] {
+  fill: color-mix(in srgb, var(--iso-attack) 55%, #ffffff);
+}
+[data-component="security-graph-isometric"] [data-face="attacker-left"] {
+  fill: var(--iso-attack);
+}
+[data-component="security-graph-isometric"] [data-face="attacker-right"] {
+  fill: #ffffff;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-ring"] {
+  fill: none;
+  stroke: var(--iso-attack);
+  stroke-width: 2.5;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="current"] [data-slot="attack-ring"] {
+  animation: security-graph-iso-pulse 1.1s ease-in-out infinite;
+}
+@keyframes security-graph-iso-pulse {
+  50% {
+    stroke-width: 5;
+    stroke-opacity: 0.55;
+  }
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="current"] [data-slot="body"] {
+  transform: translateY(-6px);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-badge"] {
+  pointer-events: none;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-badge"] rect {
+  fill: var(--brand-paper);
+  stroke: var(--brand-ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+[data-component="security-graph-isometric"] [data-slot="cube"]:is([data-attack="reached"], [data-attack="current"]) [data-slot="attack-badge"] rect {
+  fill: var(--iso-attack);
+  stroke: var(--iso-attack);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-badge"] text {
+  fill: var(--brand-ink);
+  font-family: var(--brand-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+[data-component="security-graph-isometric"] [data-slot="cube"]:is([data-attack="reached"], [data-attack="current"]) [data-slot="attack-badge"] text {
+  fill: #ffffff;
+}
+
+/* A compromised cube takes the hit: when the attacker arrives it jolts, a ripple runs out across the ground and its roof
+   and side turn red. The hit lands as the attacker cube reaches it, after the hop has drawn. */
+/* Compromised cubes come forward: full, brighter color, a red outline around the whole cube and a red glow. */
+[data-component="security-graph-isometric"] [data-slot="cube"]:is([data-attack="reached"], [data-attack="current"], [data-attack="breached"]) [data-face] {
+  filter: saturate(1.25) brightness(1.08);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-outline"] {
+  fill: none;
+  stroke: var(--iso-attack);
+  stroke-width: 2;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px var(--iso-attack));
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="current"] [data-slot="attack-outline"] {
+  opacity: 0;
+  animation: security-graph-iso-tint 300ms ease-out 1000ms forwards;
+}
+@keyframes security-graph-iso-tint {
+  to {
+    opacity: 1;
+  }
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="current"] [data-slot="body"] {
+  animation: security-graph-iso-hit 520ms cubic-bezier(0.3, 0.7, 0.4, 1) 1000ms both;
+}
+@keyframes security-graph-iso-hit {
+  0% {
+    transform: translateY(-6px);
+  }
+  18% {
+    transform: translateY(3px) translateX(-2px);
+  }
+  36% {
+    transform: translateY(-9px) translateX(2px);
+  }
+  60% {
+    transform: translateY(-4px) translateX(-1px);
+  }
+  100% {
+    transform: translateY(-6px);
+  }
+}
+[data-component="security-graph-isometric"] [data-slot="attack-ripple"] {
+  fill: none;
+  stroke: var(--iso-attack);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+  animation: security-graph-iso-ripple 900ms ease-out 1000ms forwards;
+}
+@keyframes security-graph-iso-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+/* The target, once breached, stays red and keeps pulsing. */
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="breached"] [data-slot="attack-outline"] {
+  stroke-width: 2.5;
+  animation: security-graph-iso-glow 1.2s ease-in-out infinite;
+}
+@keyframes security-graph-iso-glow {
+  50% {
+    filter: drop-shadow(0 0 14px var(--iso-attack));
+  }
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="breached"] [data-slot="body"] {
+  transform: translateY(-6px);
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="breached"] [data-slot="attack-ring"] {
+  animation: security-graph-iso-pulse 0.9s ease-in-out infinite;
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="breached"] [data-slot="attack-badge"] rect {
+  fill: var(--iso-attack);
+  stroke: var(--iso-attack);
+}
+[data-component="security-graph-isometric"] [data-slot="cube"][data-attack="breached"] [data-slot="attack-badge"] text {
+  fill: #ffffff;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-badge"] text {
+  letter-spacing: 0.04em;
+  white-space: pre;
+}
+
+/* Attack panel, top left: a button while closed, the step list while open. */
+[data-component="security-graph-isometric"] [data-slot="attack"] {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-height: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+  font-family: var(--brand-font-sans);
+  color: var(--brand-ink);
+}
+[data-component="security-graph-isometric"] [data-slot="attack"][data-open] {
+  width: 280px;
+  border: 1px solid var(--brand-border-color);
+  background: var(--brand-paper);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-open"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--brand-ink);
+  border-radius: var(--brand-radius);
+  background: var(--brand-ink);
+  color: var(--brand-paper);
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-open"]:hover {
+  background: color-mix(in srgb, var(--brand-ink) 85%, var(--brand-paper));
+}
+[data-component="security-graph-isometric"] [data-slot="attack-dot"] {
+  width: 8px;
+  height: 8px;
+  background: var(--iso-attack);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-header"] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--brand-border-color);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-title"] {
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-progress"] {
+  flex: 1;
+  color: var(--brand-text-muted);
+  font-family: var(--brand-font-mono);
+  font-size: 10px;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-control"] {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--brand-radius);
+  background: transparent;
+  color: var(--brand-ink);
+  font-size: 11px;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-control"]:hover {
+  background: var(--brand-hover-bg);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--brand-radius);
+  background: transparent;
+  color: var(--brand-text-muted);
+  text-align: start;
+  transition: background-color 150ms, color 150ms;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button:hover {
+  background: var(--brand-hover-bg);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button[data-reached] {
+  color: var(--brand-ink);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button[data-current] {
+  background: var(--brand-active-bg);
+  color: var(--brand-active-text);
+}
+[data-component="security-graph-isometric"] [data-slot="attack-step-number"] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid currentColor;
+  font-family: var(--brand-font-mono);
+  font-size: 10px;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button[data-reached] [data-slot="attack-step-number"] {
+  border-color: var(--iso-attack);
+  background: var(--iso-attack);
+  color: #ffffff;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-step-text"] {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-step-role"] {
+  font-family: var(--brand-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button[data-role="exploit"] [data-slot="attack-step-role"],
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button[data-role="target"] [data-slot="attack-step-role"] {
+  color: var(--iso-attack);
+  opacity: 1;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-steps"] button[data-current] [data-slot="attack-step-role"] {
+  color: inherit;
+}
+[data-component="security-graph-isometric"] [data-slot="attack-step-name"] {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-component="security-graph-isometric"] [data-slot="body"] {
+    transition: none;
+  }
+  [data-component="security-graph-isometric"] [data-slot="cube"][data-attack="current"] [data-slot="attack-outline"],
+  [data-component="security-graph-isometric"] [data-slot="cube"][data-attack="breached"] [data-slot="attack-outline"],
+  [data-component="security-graph-isometric"] [data-slot="cube"][data-attack="current"] [data-slot="body"],
+  [data-component="security-graph-isometric"] [data-slot="cube"][data-attack="breached"] [data-slot="attack-ring"] {
+    animation: none;
+    opacity: 1;
+  }
+  [data-component="security-graph-isometric"] [data-slot="attack-ripple"] {
+    display: none;
+  }
+  [data-component="security-graph-isometric"] [data-slot="attack-links"] path[data-state="active"],
+  [data-component="security-graph-isometric"] [data-slot="cube"][data-attack="current"] [data-slot="attack-ring"] {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  [data-component="security-graph-isometric"] [data-slot="link-flow"] {
+    animation: none;
+    stroke-dasharray: none;
+    stroke: none;
+  }
+}
+
+[data-component="security-graph-page"] [data-slot="fixture-badge"] {
+  border: 1px solid var(--sg-line);
+  border-radius: var(--brand-radius);
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: var(--line-height-compact);
+  color: var(--sg-muted);
+  background: var(--sg-raised);
+}

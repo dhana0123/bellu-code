@@ -1,0 +1,33 @@
+id: code.python.unsafe-reflection
+title: "Unsafe reflection from request data"
+languages: [python]
+message: "Request data selects the class, method or module that is loaded by reflection"
+severity: high
+cwe: [CWE-470]
+owasp: ["A03:2021"]
+tags: [unsafe-reflection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Map the request value to a fixed allow-list of names and look the target up in that list."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "getattr", "arg": 1}
+    - {"call": "/^(__import__|importlib\\.import_module|import_module)$/", "arg": 0}
+  sanitizers:
+    - {"call": "(int|float)"}
+examples:
+  positive:
+    - "def h(request):\n    fn = getattr(handlers, request.args[\"action\"])\n"
+    - "def h(request):\n    mod = importlib.import_module(request.form[\"module\"])\n"
+    - "def h(request):\n    name = request.GET[\"m\"]\n    mod = __import__(name)\n"
+  negative:
+    - "def h(request):\n    fn = getattr(handlers, \"run\")\n"
+    - "def h(request):\n    mod = importlib.import_module(\"plugins.fixed\")\n"
+    - "def h(request):\n    getattr(request.args[\"o\"], \"run\")\n"
+    - "def h(request):\n    n = request.args[\"n\"]\n    return n\n"

@@ -1,0 +1,37 @@
+id: code.kotlin.ssti
+title: "Server-side template injection from request data"
+languages: [kotlin]
+message: "Request data is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"call": "Velocity.evaluate"}
+    - {"call": "Template"}
+    - {"call": "/(^|\\.)(templateEngine|engine|springTemplateEngine)\\.process$/", "arg": 0}
+    - {"method": "getLiteralTemplate", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val t = request.getParameter(\"t\")\n    Velocity.evaluate(ctx, writer, \"x\", t)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val src = request.getParameter(\"src\")\n    Template(\"t\", StringReader(src), cfg)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    templateEngine.process(request.getParameter(\"view\"), ctx)\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    Velocity.evaluate(ctx, writer, \"x\", \"Hello\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val n = request.getParameter(\"n\").toInt()\n    Velocity.evaluate(ctx, writer, \"x\", \"Row $n\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var t = request.getParameter(\"t\")\n    t = \"home\"\n    templateEngine.process(t, ctx)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    templateEngine.process(\"home\", ctx)\n  }\n}\n"

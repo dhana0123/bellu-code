@@ -1,0 +1,32 @@
+id: code.csharp.log-injection
+title: "Log injection from request data"
+languages: [csharp]
+message: "Request data is written to a log without removing line breaks"
+severity: medium
+cwe: [CWE-117]
+owasp: ["A09:2021"]
+tags: [log-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove or encode CR and LF characters in untrusted values before they are logged, or log them as structured fields."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^_?(logger|log)$/", "method": "(Log|LogInformation|LogWarning|LogError|LogDebug|LogTrace|LogCritical|Info|Warn|Error|Debug|Fatal)"}}}
+  sanitizers:
+    - {"method": "Replace"}
+    - {"call": "/(^|\\.)(WebUtility\\.HtmlEncode|HttpUtility\\.JavaScriptStringEncode)$/"}
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    _logger.LogInformation(\"login failed for \" + Request.Query[\"user\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var q = Request.Form[\"q\"];\n    logger.Warn($\"search {q}\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    log.Error(Request.Headers[\"X-User\"]);\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    _logger.LogInformation(\"login failed\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    _logger.LogInformation(\"u \" + Request.Query[\"u\"].Replace(\"\\n\", \"\"));\n  }\n}\n"
+    - "class A {\n  void F() {\n    _logger.LogInformation(\"id \" + int.Parse(Request.Query[\"id\"]));\n  }\n}\n"
+    - "class A {\n  void F() {\n    other.Run(Request.Query[\"u\"]);\n  }\n}\n"

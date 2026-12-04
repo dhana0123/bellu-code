@@ -1,0 +1,24 @@
+{
+  "originHash": "abc",
+  "pins": [
+    {
+      "identity": "swift-nio",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/apple/swift-nio.git",
+      "state": { "revision": "a1b2c3", "version": "2.62.0" }
+    },
+    {
+      "identity": "localthing",
+      "kind": "fileSystem",
+      "location": "/Users/me/localthing",
+      "state": {}
+    },
+    {
+      "identity": "nostate",
+      "kind": "remoteSourceControl",
+      "location": "https://example.com/org/nostate",
+      "state": {}
+    }
+  ],
+  "version": 3
+}

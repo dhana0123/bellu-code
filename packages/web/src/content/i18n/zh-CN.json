@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "使用任意模型",
   "app.lander.features.use_any_model.prefix": "通过以下方式支持 75+ LLM 提供商",
   "app.lander.features.use_any_model.suffix": "包括本地模型。",
-  "app.lander.images.tui.caption": "bellucode TUI（tokyonight 主题）",
-  "app.lander.images.tui.alt": "bellucode TUI（tokyonight 主题）",
+  "app.lander.images.tui.caption": "bellucode TUI（dark 主题）",
+  "app.lander.images.tui.alt": "bellucode TUI（dark 主题）",
   "app.lander.images.vscode.caption": "VS Code 中的 bellucode",
   "app.lander.images.vscode.alt": "VS Code 中的 bellucode",
   "app.lander.images.github.caption": "GitHub 中的 bellucode",
@@ -72,5 +72,6 @@
   "share.match_other": "匹配项",
   "share.result_one": "结果",
   "share.result_other": "结果",
-  "share.debug_key": "键"
+  "share.debug_key": "键",
+  "i18n.untranslatedContent": "此页面尚未翻译。正在显示英文版本。"
 }

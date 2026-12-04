@@ -1,0 +1,19 @@
+opam-version: "2.0"
+name: "demo"
+version: "0.1"
+synopsis: "contains \"depends: [\" in text"
+description: """
+depends: [ "not-a-dep" ]
+"""
+# depends: [ "commented" ]
+depends: [
+  "ocaml" {>= "4.08"}
+  "dune" {>= "2.8" & < "4.0"}
+  "fmt" {= "0.9.0"}
+  "alcotest" {with-test}
+  "odoc" {with-doc & >= "2.0"}
+  "cmdliner"
+  "lwt" {= version}
+]
+depopts: [ "optional" ]
+build: [["dune" "build"]]

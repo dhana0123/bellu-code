@@ -54,7 +54,7 @@ export const DevicePrompt: Component<DevicePromptProps> = (props) => {
     clearInterval(tick)
     clearTimeout(reset)
   })
-  // Best effort: put the code on the clipboard so the user only pastes it on GitHub. Silent when the browser refuses.
+  // Best effort: put the code on the clipboard so the user only pastes it at the provider. Silent when the browser refuses.
   const board = typeof navigator === "undefined" ? undefined : navigator.clipboard
   if (board)
     void Promise.try(() => board.writeText(props.userCode)).then(
@@ -68,7 +68,12 @@ export const DevicePrompt: Component<DevicePromptProps> = (props) => {
     clearTimeout(reset)
     // `navigator.clipboard` does not exist on plain HTTP origins; the code stays selectable for a manual copy.
     const board = typeof navigator === "undefined" ? undefined : navigator.clipboard
-    const written = board ? await Promise.try(() => board.writeText(props.userCode)).then(() => true, () => false) : false
+    const written = board
+      ? await Promise.try(() => board.writeText(props.userCode)).then(
+          () => true,
+          () => false,
+        )
+      : false
     if (written) props.onCopy?.()
     else if (codeElement) window.getSelection()?.selectAllChildren(codeElement)
     setView("copy", written ? "copied" : "failed")
@@ -77,7 +82,10 @@ export const DevicePrompt: Component<DevicePromptProps> = (props) => {
 
   return (
     <div class="flex flex-col gap-3" data-component="device-prompt">
-      <Show when={props.notice} fallback={<p class="m-0 text-13-regular text-v2-text-text-base">{props.labels.instructions}</p>}>
+      <Show
+        when={props.notice}
+        fallback={<p class="m-0 text-13-regular text-v2-text-text-base">{props.labels.instructions}</p>}
+      >
         {(notice) => <p class="m-0 text-13-regular text-v2-text-text-base">{notice()}</p>}
       </Show>
       <div class="flex flex-wrap items-center gap-3">

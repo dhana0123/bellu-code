@@ -324,8 +324,6 @@ import type {
   ExperimentalConnectorsDeleteAuthConfigOutput,
   ExperimentalConnectorsAwsSetupInput,
   ExperimentalConnectorsAwsSetupOutput,
-  ExperimentalConnectorsListGithubReposInput,
-  ExperimentalConnectorsListGithubReposOutput,
   ExperimentalConnectorsListScopeOptionsInput,
   ExperimentalConnectorsListScopeOptionsOutput,
   ExperimentalConnectorsStartDeviceAuthorizationInput,
@@ -349,6 +347,10 @@ import type {
   ExperimentalFindingsGetOutput,
   ExperimentalFindingsSetStatusInput,
   ExperimentalFindingsSetStatusOutput,
+  ExperimentalFindingsConfirmInput,
+  ExperimentalFindingsConfirmOutput,
+  ExperimentalFindingsDismissInput,
+  ExperimentalFindingsDismissOutput,
   ExperimentalScansEnqueueInput,
   ExperimentalScansEnqueueOutput,
   ExperimentalScansListInput,
@@ -360,6 +362,13 @@ import type {
   ExperimentalScansCancelOutput,
   ExperimentalScansScheduleInput,
   ExperimentalScansScheduleOutput,
+  ExperimentalScansProjectInput,
+  ExperimentalScansProjectOutput,
+  ExperimentalScansProjectsOutput,
+  ExperimentalScansAddRootInput,
+  ExperimentalScansAddRootOutput,
+  ExperimentalScansRemoveRootInput,
+  ExperimentalScansRemoveRootOutput,
   ExperimentalSbomListOutput,
   ExperimentalSbomGetInput,
   ExperimentalSbomGetOutput,
@@ -372,6 +381,8 @@ import type {
   ExperimentalCveStatusOutput,
   ExperimentalCveSetModeInput,
   ExperimentalCveSetModeOutput,
+  ExperimentalCveRegisterKeyOutput,
+  ExperimentalCveRemoveKeyOutput,
   ExperimentalCveGetInput,
   ExperimentalCveGetOutput,
   ExperimentalIdentityPathsInput,
@@ -2235,17 +2246,6 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
-        listGithubRepos: (input: ExperimentalConnectorsListGithubReposInput, requestOptions?: RequestOptions) =>
-          request<ExperimentalConnectorsListGithubReposOutput>(
-            {
-              method: "GET",
-              path: `/api/experimental/connectors/connections/${encodeURIComponent(input.id)}/github/repos`,
-              successStatus: 200,
-              declaredStatuses: [400, 401, 403, 404, 409, 413, 503],
-              empty: false,
-            },
-            requestOptions,
-          ),
         listScopeOptions: (input: ExperimentalConnectorsListScopeOptionsInput, requestOptions?: RequestOptions) =>
           request<ExperimentalConnectorsListScopeOptionsOutput>(
             {
@@ -2386,6 +2386,7 @@ export function make(options: ClientOptions) {
                 severity: input?.["severity"],
                 status: input?.["status"],
                 type: input?.["type"],
+                verification_state: input?.["verification_state"],
                 asset: input?.["asset"],
                 source: input?.["source"],
                 from: input?.["from"],
@@ -2417,6 +2418,28 @@ export function make(options: ClientOptions) {
               method: "POST",
               path: `/api/experimental/findings/${encodeURIComponent(input.id)}/status`,
               body: { status: input["status"], reason: input["reason"], until: input["until"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        confirm: (input: ExperimentalFindingsConfirmInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalFindingsConfirmOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/findings/${encodeURIComponent(input.id)}/confirm`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        dismiss: (input: ExperimentalFindingsDismissInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalFindingsDismissOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/findings/${encodeURIComponent(input.id)}/dismiss`,
               successStatus: 200,
               declaredStatuses: [400, 401, 404, 409, 500],
               empty: false,
@@ -2493,6 +2516,59 @@ export function make(options: ClientOptions) {
                 intervalSeconds: input["intervalSeconds"],
                 enabled: input["enabled"],
               },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        project: (input: ExperimentalScansProjectInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalScansProjectOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/scans/projects`,
+              body: {
+                directory: input["directory"],
+                force: input["force"],
+                mode: input["mode"],
+                ref: input["ref"],
+                baseline: input["baseline"],
+              },
+              successStatus: 202,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        projects: (requestOptions?: RequestOptions) =>
+          request<ExperimentalScansProjectsOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/scans/projects`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        addRoot: (input: ExperimentalScansAddRootInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalScansAddRootOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/scans/roots`,
+              body: { path: input["path"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        removeRoot: (input: ExperimentalScansRemoveRootInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalScansRemoveRootOutput>(
+            {
+              method: "DELETE",
+              path: `/api/experimental/scans/roots`,
+              query: { path: input["path"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404, 409, 500],
               empty: false,
@@ -2592,6 +2668,28 @@ export function make(options: ClientOptions) {
               method: "PUT",
               path: `/api/experimental/cve/mode`,
               body: { mode: input["mode"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        registerKey: (requestOptions?: RequestOptions) =>
+          request<ExperimentalCveRegisterKeyOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/cve/bskg/key`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 500],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        removeKey: (requestOptions?: RequestOptions) =>
+          request<ExperimentalCveRemoveKeyOutput>(
+            {
+              method: "DELETE",
+              path: `/api/experimental/cve/bskg/key`,
               successStatus: 200,
               declaredStatuses: [400, 401, 404, 500],
               empty: false,
@@ -4025,8 +4123,6 @@ export function make(options: ClientOptions) {
       deleteAuthConfig: client.experimental.connectors.deleteAuthConfig,
       /** @deprecated Use `client.experimental.connectors.awsSetup`. Removed in the next minor. */
       awsSetup: client.experimental.connectors.awsSetup,
-      /** @deprecated Use `client.experimental.connectors.listGithubRepos`. Removed in the next minor. */
-      listGithubRepos: client.experimental.connectors.listGithubRepos,
       /** @deprecated Use `client.experimental.connectors.listScopeOptions`. Removed in the next minor. */
       listScopeOptions: client.experimental.connectors.listScopeOptions,
       /** @deprecated Use `client.experimental.connectors.startDeviceAuthorization`. Removed in the next minor. */
@@ -4059,6 +4155,10 @@ export function make(options: ClientOptions) {
       get: client.experimental.findings.get,
       /** @deprecated Use `client.experimental.findings.setStatus`. Removed in the next minor. */
       setStatus: client.experimental.findings.setStatus,
+      /** @deprecated Use `client.experimental.findings.confirm`. Removed in the next minor. */
+      confirm: client.experimental.findings.confirm,
+      /** @deprecated Use `client.experimental.findings.dismiss`. Removed in the next minor. */
+      dismiss: client.experimental.findings.dismiss,
     },
     /** @deprecated Use `client.experimental.scans`. Removed in the next minor. */
     scans: {
@@ -4074,6 +4174,14 @@ export function make(options: ClientOptions) {
       cancel: client.experimental.scans.cancel,
       /** @deprecated Use `client.experimental.scans.schedule`. Removed in the next minor. */
       schedule: client.experimental.scans.schedule,
+      /** @deprecated Use `client.experimental.scans.project`. Removed in the next minor. */
+      project: client.experimental.scans.project,
+      /** @deprecated Use `client.experimental.scans.projects`. Removed in the next minor. */
+      projects: client.experimental.scans.projects,
+      /** @deprecated Use `client.experimental.scans.addRoot`. Removed in the next minor. */
+      addRoot: client.experimental.scans.addRoot,
+      /** @deprecated Use `client.experimental.scans.removeRoot`. Removed in the next minor. */
+      removeRoot: client.experimental.scans.removeRoot,
     },
     /** @deprecated Use `client.experimental.sbom`. Removed in the next minor. */
     sbom: {
@@ -4094,6 +4202,10 @@ export function make(options: ClientOptions) {
       status: client.experimental.cve.status,
       /** @deprecated Use `client.experimental.cve.setMode`. Removed in the next minor. */
       setMode: client.experimental.cve.setMode,
+      /** @deprecated Use `client.experimental.cve.registerKey`. Removed in the next minor. */
+      registerKey: client.experimental.cve.registerKey,
+      /** @deprecated Use `client.experimental.cve.removeKey`. Removed in the next minor. */
+      removeKey: client.experimental.cve.removeKey,
       /** @deprecated Use `client.experimental.cve.get`. Removed in the next minor. */
       get: client.experimental.cve.get,
     },

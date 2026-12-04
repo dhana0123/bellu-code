@@ -44,7 +44,9 @@ export const ExperimentalConnectorsGroup = HttpApiGroup.make("server.connectors"
     HttpApiEndpoint.get("status", "/api/experimental/connectors/status", {
       success: Connectors.ServiceStatus,
       error: errors,
-    }).annotateMerge(experimental("status", "Get connectors status", "Report the connectors flag, key source and warnings.")),
+    }).annotateMerge(
+      experimental("status", "Get connectors status", "Report the connectors flag, key source and warnings."),
+    ),
   )
   .add(
     HttpApiEndpoint.get("catalog", "/api/experimental/connectors/catalog", {
@@ -78,14 +80,22 @@ export const ExperimentalConnectorsGroup = HttpApiGroup.make("server.connectors"
       payload: Connectors.UpdateConnectionInput,
       success: Connectors.Connection,
       error: errors,
-    }).annotateMerge(experimental("updateConnection", "Update connection", "Change alias, interval, live reads, selection or rotation interval.")),
+    }).annotateMerge(
+      experimental(
+        "updateConnection",
+        "Update connection",
+        "Change alias, interval, live reads, selection or rotation interval.",
+      ),
+    ),
   )
   .add(
     HttpApiEndpoint.delete("deleteConnection", "/api/experimental/connectors/connections/:id", {
       params: ConnectionParams,
       success: Connectors.VaultResult,
       error: errors,
-    }).annotateMerge(experimental("deleteConnection", "Delete connection", "Disconnect and remove the stored credential.")),
+    }).annotateMerge(
+      experimental("deleteConnection", "Delete connection", "Disconnect and remove the stored credential."),
+    ),
   )
   .add(
     HttpApiEndpoint.post("testConnection", "/api/experimental/connectors/connections/:id/test", {
@@ -99,7 +109,13 @@ export const ExperimentalConnectorsGroup = HttpApiGroup.make("server.connectors"
       params: ConnectionParams,
       success: Connectors.SyncResult,
       error: errors,
-    }).annotateMerge(experimental("syncConnection", "Sync connection", "Start a manual collection run. Fails with 409 while one is running.")),
+    }).annotateMerge(
+      experimental(
+        "syncConnection",
+        "Sync connection",
+        "Start a manual collection run. Fails with 409 while one is running.",
+      ),
+    ),
   )
   .add(
     HttpApiEndpoint.post("pauseConnection", "/api/experimental/connectors/connections/:id/pause", {
@@ -121,7 +137,9 @@ export const ExperimentalConnectorsGroup = HttpApiGroup.make("server.connectors"
       payload: Connectors.ReplaceCredentialInput,
       success: Connectors.Connection,
       error: errors,
-    }).annotateMerge(experimental("reconnectConnection", "Reconnect connection", "Supply a new credential and verify it.")),
+    }).annotateMerge(
+      experimental("reconnectConnection", "Reconnect connection", "Supply a new credential and verify it."),
+    ),
   )
   .add(
     HttpApiEndpoint.post("rotateCredential", "/api/experimental/connectors/connections/:id/rotate", {
@@ -129,7 +147,13 @@ export const ExperimentalConnectorsGroup = HttpApiGroup.make("server.connectors"
       payload: Connectors.ReplaceCredentialInput,
       success: Connectors.Connection,
       error: errors,
-    }).annotateMerge(experimental("rotateCredential", "Rotate credential", "Verify a candidate credential, then replace the stored one.")),
+    }).annotateMerge(
+      experimental(
+        "rotateCredential",
+        "Rotate credential",
+        "Verify a candidate credential, then replace the stored one.",
+      ),
+    ),
   )
   .add(
     HttpApiEndpoint.get("listAudit", "/api/experimental/connectors/connections/:id/audit", {
@@ -152,56 +176,75 @@ export const ExperimentalConnectorsGroup = HttpApiGroup.make("server.connectors"
       payload: Connectors.CreateAuthConfigInput,
       success: Connectors.AuthConfig,
       error: errors,
-    }).annotateMerge(experimental("createAuthConfig", "Create auth config", "Create an auth configuration for a connector.")),
+    }).annotateMerge(
+      experimental("createAuthConfig", "Create auth config", "Create an auth configuration for a connector."),
+    ),
   )
   .add(
     HttpApiEndpoint.delete("deleteAuthConfig", "/api/experimental/connectors/auth-configs/:id", {
       params: { id: Connectors.AuthConfigID },
       success: Connectors.VaultResult,
       error: errors,
-    }).annotateMerge(experimental("deleteAuthConfig", "Delete auth config", "Delete an auth configuration that no connection uses.")),
+    }).annotateMerge(
+      experimental("deleteAuthConfig", "Delete auth config", "Delete an auth configuration that no connection uses."),
+    ),
   )
   .add(
     HttpApiEndpoint.post("awsSetup", "/api/experimental/connectors/aws/setup", {
       payload: Connectors.AwsSetupInput,
       success: Connectors.AwsSetup,
       error: errors,
-    }).annotateMerge(experimental("awsSetup", "Prepare AWS setup", "Generate an external id, CloudFormation and Terraform templates.")),
-  )
-  .add(
-    HttpApiEndpoint.get("listGithubRepos", "/api/experimental/connectors/connections/:id/github/repos", {
-      params: ConnectionParams,
-      success: Connectors.GithubRepoList,
-      error: errors,
-    }).annotateMerge(experimental("listGithubRepos", "List GitHub repositories", "List repositories the connection can access.")),
+    }).annotateMerge(
+      experimental("awsSetup", "Prepare AWS setup", "Generate an external id, CloudFormation and Terraform templates."),
+    ),
   )
   .add(
     HttpApiEndpoint.get("listScopeOptions", "/api/experimental/connectors/connections/:id/scope-options", {
       params: ConnectionParams,
       success: Connectors.ScopeOptionList,
       error: errors,
-    }).annotateMerge(experimental("listScopeOptions", "List scope options", "List the items a connection can select for its scope step. Never contains credentials.")),
+    }).annotateMerge(
+      experimental(
+        "listScopeOptions",
+        "List scope options",
+        "List the items a connection can select for its scope step. Never contains credentials.",
+      ),
+    ),
   )
   .add(
     HttpApiEndpoint.post("startDeviceAuthorization", "/api/experimental/connectors/device-authorizations", {
       payload: Connectors.StartDeviceAuthorizationInput,
       success: Connectors.DeviceAuthorization,
       error: errors,
-    }).annotateMerge(experimental("startDeviceAuthorization", "Start device authorization", "Start a device-flow sign-in. The response never contains the device code.")),
+    }).annotateMerge(
+      experimental(
+        "startDeviceAuthorization",
+        "Start device authorization",
+        "Start a device-flow sign-in. The response never contains the device code.",
+      ),
+    ),
   )
   .add(
     HttpApiEndpoint.get("getDeviceAuthorization", "/api/experimental/connectors/device-authorizations/:id", {
       params: { id: Schema.String },
       success: Connectors.DeviceAuthorizationStatus,
       error: errors,
-    }).annotateMerge(experimental("getDeviceAuthorization", "Get device authorization", "Get the status of a device authorization.")),
+    }).annotateMerge(
+      experimental("getDeviceAuthorization", "Get device authorization", "Get the status of a device authorization."),
+    ),
   )
   .add(
     HttpApiEndpoint.delete("cancelDeviceAuthorization", "/api/experimental/connectors/device-authorizations/:id", {
       params: { id: Schema.String },
       success: Connectors.VaultResult,
       error: errors,
-    }).annotateMerge(experimental("cancelDeviceAuthorization", "Cancel device authorization", "Cancel a pending device authorization.")),
+    }).annotateMerge(
+      experimental(
+        "cancelDeviceAuthorization",
+        "Cancel device authorization",
+        "Cancel a pending device authorization.",
+      ),
+    ),
   )
   .add(
     HttpApiEndpoint.get("getScope", "/api/experimental/connectors/scopes/:principal", {
@@ -229,11 +272,15 @@ export const ExperimentalConnectorsGroup = HttpApiGroup.make("server.connectors"
     HttpApiEndpoint.post("rotateMasterKey", "/api/experimental/connectors/vault/rotate", {
       success: Connectors.VaultResult,
       error: errors,
-    }).annotateMerge(experimental("rotateMasterKey", "Rotate master key", "Re-wrap all credentials under a new master key.")),
+    }).annotateMerge(
+      experimental("rotateMasterKey", "Rotate master key", "Re-wrap all credentials under a new master key."),
+    ),
   )
   .add(
     HttpApiEndpoint.post("forgetAll", "/api/experimental/connectors/vault/forget", {
       success: Connectors.VaultResult,
       error: errors,
-    }).annotateMerge(experimental("forgetAll", "Forget all connectors", "Delete every connection and stored credential.")),
+    }).annotateMerge(
+      experimental("forgetAll", "Forget all connectors", "Delete every connection and stored credential."),
+    ),
   )

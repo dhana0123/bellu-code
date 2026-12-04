@@ -72,13 +72,13 @@ export class MockPtyNotFound extends Schema.TaggedError<MockPtyNotFound>()("PtyN
   message: Schema.String,
 }) {}
 
-// The server's error when a service it needs, such as the bellucode-pty daemon, cannot run.
+// The server's error when a service it needs, such as the bellucode-terminal daemon, cannot run.
 export class MockServiceUnavailable extends Schema.TaggedError<MockServiceUnavailable>()("ServiceUnavailableError", {
   message: Schema.String,
   service: Schema.optional(Schema.String),
 }) {}
 
-// The server's error for a feature the connected bellucode-pty daemon lacks, such as `rename`.
+// The server's error for a feature the connected bellucode-terminal daemon lacks, such as `rename`.
 export class MockPtyFeatureUnsupported extends Schema.TaggedError<MockPtyFeatureUnsupported>()(
   "PtyFeatureUnsupportedError",
   { feature: Schema.String, message: Schema.String },

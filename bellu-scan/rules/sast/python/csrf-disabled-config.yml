@@ -1,0 +1,29 @@
+id: code.python.csrf-disabled-config
+title: "CSRF protection turned off in configuration"
+languages: [python]
+message: "CSRF protection is disabled for a handler or for the whole application"
+severity: medium
+cwe: [CWE-352]
+owasp: ["A01:2021"]
+tags: [csrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Keep CSRF protection on for state-changing requests that use cookie authentication, and exempt only token-authenticated APIs."
+pattern: {"assign": {"target": "/WTF_CSRF_(ENABLED|CHECK_DEFAULT)$/", "value": {"metavar": "$V"}}}
+conditions:
+  - {"metavariable_regex": {"var": "$V", "regex": "^(false|False|FALSE|0)$"}}
+fix_regex: {"regex": "(=\\s*)(?:False|FALSE|false|0)\\s*$", "replacement": "${1}True"}
+examples:
+  positive:
+    - "def h(request):\n    WTF_CSRF_ENABLED = False\n"
+    - "def h(request):\n    WTF_CSRF_CHECK_DEFAULT = False\n"
+    - "def h(request):\n    WTF_CSRF_ENABLED = 0\n"
+  negative:
+    - "def h(request):\n    WTF_CSRF_ENABLED = True\n"
+    - "def h(request):\n    WTF_CSRF_CHECK_DEFAULT = True\n"
+    - "def h(request):\n    OTHER_FLAG = False\n"
+    - "def h(request):\n    WTF_CSRF_TIME_LIMIT = 3600\n"
+  fixed:
+    - {"from": "def h(request):\n    WTF_CSRF_ENABLED = False\n", "to": "def h(request):\n    WTF_CSRF_ENABLED = True\n"}
+    - {"from": "def h(request):\n    WTF_CSRF_CHECK_DEFAULT = FALSE\n", "to": "def h(request):\n    WTF_CSRF_CHECK_DEFAULT = True\n"}
+    - {"from": "def h(request):\n    WTF_CSRF_ENABLED = 0\n", "to": "def h(request):\n    WTF_CSRF_ENABLED = True\n"}

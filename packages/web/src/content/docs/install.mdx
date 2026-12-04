@@ -1,0 +1,83 @@
+---
+title: Install
+description: Install the Bellu Code CLI and desktop app, or build Bellu Code from source.
+---
+
+Bellu Code ships as a command line program (`bellucode`) and as a desktop app. Both are available from [GitHub releases](https://github.com/dhana0123/bellu-code/releases). The CLI is also published to npm.
+
+## Install the CLI with npm
+
+```bash
+npm i -g @bellucode/cli
+```
+
+This installs the CLI only. It does not install the desktop app, `bellud`, or `bellu-scan`.
+
+Check that it works:
+
+```bash
+bellucode --help
+```
+
+The package provides the `bellucode` command.
+
+## Download from GitHub releases
+
+Open the [releases page](https://github.com/dhana0123/bellu-code/releases) and download the file for your system. Desktop builds are named `bellucode-desktop-<os>-<arch>.<ext>`.
+
+| System | Desktop package formats |
+| ------ | ----------------------- |
+| macOS | `dmg`, `zip` |
+| Windows | `nsis` installer |
+| Linux | `AppImage`, `deb`, `rpm` |
+
+The desktop app bundles the CLI, so you do not need a separate install. See [Desktop and web](/docs/desktop-web/).
+
+## Build from source
+
+You need [Bun](https://bun.sh) and Git.
+
+```bash
+git clone https://github.com/dhana0123/bellu-code.git
+cd bellu-code
+bun install
+```
+
+Then run one of the development entry points from the repository root:
+
+| Command | What it starts |
+| ------- | -------------- |
+| `bun dev [dir]` | The TUI, from source, in `dir` (default: the current directory). |
+| `bun dev:web` | The web app (`packages/app`) with the Vite dev server. |
+| `bun dev:desktop` | The Electron desktop app. |
+
+## Terminal requirements
+
+The TUI draws a full-screen interface, so use a modern terminal emulator with true color and good Unicode support. If colors or keys look wrong, see [Troubleshooting](/docs/troubleshooting/).
+
+## First run
+
+1. Connect a model provider with `bellucode auth login`. See [Providers](/docs/providers/).
+2. Open a project directory and run `bellucode`.
+3. Optionally create a [config file](/docs/config/).
+
+The first `bellucode` command starts a background server (the "service") that the TUI and other clients connect to. See [CLI](/docs/cli/#background-service).
+
+## Update
+
+```bash
+bellucode upgrade
+```
+
+Pass a version to install a specific release, for example `bellucode upgrade 2.2.5`. Use `--method` (`-m`) to choose how the upgrade is installed, for example `--method npm`.
+
+The `update` key in your [config](/docs/config/) controls automatic updates: `"disable"`, `"notify"`, or `"auto"`.
+
+## Uninstall
+
+```bash
+bellucode uninstall --dry-run
+bellucode uninstall
+```
+
+`uninstall` removes the program and keeps your session data, configuration, and state. `--dry-run` shows what would be removed. `--force` (`-f`) skips the confirmation prompts.

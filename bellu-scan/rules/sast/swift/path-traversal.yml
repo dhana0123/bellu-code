@@ -1,0 +1,31 @@
+id: code.swift.path-traversal
+title: "Path traversal from request data"
+languages: [swift]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(req|request)\\.(query|content|parameters|headers|cookies|body)(\\..*)?$/"}
+    - {"call": "readLine"}
+    - {"call": "CommandLine.arguments"}
+    - {"attribute": "CommandLine.arguments"}
+  sinks:
+    - {"method": "(contents|removeItem|createFile|copyItem|moveItem|contentsOfDirectory|createDirectory)", "arg": 0}
+    - {"call": "/^(fopen|open)$/", "arg": 0}
+    - {"pattern": {"call": {"callee": "/^(String|Data|NSData)$/", "args": {"keyword": {"contentsOfFile": "$P"}}}}}
+    - {"pattern": {"call": {"callee": "/^(String|Data|NSData)$/", "args": {"keyword": {"contentsOf": "$P"}}}}}
+examples:
+  positive:
+    - "func f(req: Request) {\n  let name = req.query[\"file\"]\n  FileManager.default.contents(atPath: name)\n}\n"
+    - "func f(req: Request) {\n  let f = req.parameters.get(\"f\")!\n  let s = try String(contentsOfFile: \"/var/data/\" + f)\n}\n"
+    - "func f(req: Request) {\n  let p = req.content[\"path\"]\n  try FileManager.default.removeItem(atPath: p)\n}\n"
+  negative:
+    - "func f(req: Request) {\n  FileManager.default.contents(atPath: \"/etc/app.conf\")\n}\n"
+    - "func f(req: Request) {\n  let name = req.query[\"file\"]\n  let base = URL(fileURLWithPath: \"/srv\")\n  print(name)\n}\n"
+    - "func f(req: Request) {\n  var f = req.query[\"f\"]\n  f = \"index.html\"\n  let s = try String(contentsOfFile: f)\n}\n"

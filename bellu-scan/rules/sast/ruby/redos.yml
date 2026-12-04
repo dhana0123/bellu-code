@@ -1,0 +1,33 @@
+id: code.ruby.redos
+title: "Regular expression built from request data"
+languages: [ruby]
+message: "Request data is used as a regular expression, which allows catastrophic backtracking"
+severity: medium
+cwe: [CWE-1333]
+owasp: ["A04:2021"]
+tags: [redos]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted text before it becomes part of a pattern, or match it with a linear-time engine and a length limit."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(Regexp\\.new|Regexp\\.union)$/"}
+  sanitizers:
+    - {"call": "/^Regexp\\.escape$/"}
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+examples:
+  positive:
+    - "def f(params)\n  rx = Regexp.new(params[:q])\nend\n"
+    - "def f(params)\n  rx = Regexp.new(\"(\" + params[:p] + \")+\")\nend\n"
+    - "def f(params)\n  p = params[:p]\n  rx = Regexp.new(\"^#{p}$\")\nend\n"
+  negative:
+    - "def f(params)\n  rx = Regexp.new('^[a-z]+$')\nend\n"
+    - "def f(params)\n  rx = Regexp.new(Regexp.escape(params[:q]))\nend\n"
+    - "def f(params)\n  rx = Regexp.new('abc').match(params[:text])\nend\n"
+    - "def f(params)\n  n = params[:q]\n  puts n\nend\n"

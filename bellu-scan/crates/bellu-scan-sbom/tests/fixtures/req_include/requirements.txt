@@ -1,0 +1,5 @@
+a==1.0
+-r sub/b.txt
+--requirement="sub/c.txt"
+-r ../outside.txt
+-r missing.txt

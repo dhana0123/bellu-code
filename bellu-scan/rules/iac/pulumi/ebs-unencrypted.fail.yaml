@@ -1,0 +1,9 @@
+name: demo
+runtime: yaml
+resources:
+  vol:
+    type: aws:ebs/volume:Volume
+    properties:
+      availabilityZone: eu-west-1a
+      size: 20
+      encrypted: false

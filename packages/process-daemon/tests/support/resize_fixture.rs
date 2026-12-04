@@ -5,9 +5,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use nix::sys::termios::{SetArg, cfmakeraw, tcgetattr, tcsetattr};
-use bellucode_pty::service::{CreatePty, TerminalId, TerminalService};
+use bellucode_terminal::service::{CreateTerminal, TerminalId, TerminalService};
 
-const CHILD: &str = "BELLUCODE_PTY_RESIZE_TEST_CHILD";
+const CHILD: &str = "BELLUCODE_TERMINAL_RESIZE_TEST_CHILD";
 
 pub struct ResizeFixture {
     pub service: TerminalService,
@@ -29,7 +29,7 @@ impl ResizeFixture {
         listener.set_nonblocking(true).unwrap();
         let service = TerminalService::default();
         let terminal = service
-            .create_pty(CreatePty {
+            .create(CreateTerminal {
                 program: env::current_exe().unwrap().to_string_lossy().into_owned(),
                 args: vec![
                     "--exact".into(),

@@ -23,7 +23,7 @@ const awaiting = {
   attempt: 1,
   authorizationId: "a1",
   userCode: "ABCD-1234",
-  verificationUri: "https://github.com/login/device",
+  verificationUri: "https://microsoft.com/devicelogin",
   expiresAt: 1_000_000,
 } as const
 
@@ -47,30 +47,16 @@ const states: SignInState[] = [
   { phase: "starting", issued: 1, attempt: 1, reconnectId: "c1" },
   awaiting,
   { ...awaiting, reconnectId: "c1" },
-  { phase: "installing", issued: 1, attempt: 1, authorizationId: "a1", connectionId: "c1" },
-  {
-    phase: "repositories",
-    issued: 1,
-    attempt: 1,
-    authorizationId: "a1",
-    github: { status: "repositories", connectionId: "c1", attempt: 1, repos: { phase: "loading" }, selected: [], touched: false },
-  },
-  {
-    phase: "repositories",
-    issued: 1,
-    attempt: 1,
-    authorizationId: "a1",
-    github: { status: "repositories", connectionId: "c1", attempt: 1, repos: { phase: "ready", items: [] }, selected: [], touched: true },
-  },
+  { phase: "connected", issued: 1, attempt: 1, authorizationId: "a1", connectionId: "c1" },
   ...failedStates,
 ]
 
-const panels = ["signin", "starting", "prompt", "installing", "repositories", "failed"]
+const panels = ["signin", "starting", "prompt", "connected", "failed"]
 const phaseOf = (s: SignInState) => s.phase
 
 describe("Property 5: signin selectors", () => {
   test("every phase is covered", () => {
-    expect(new Set(states.map(phaseOf))).toEqual(new Set(["idle", "starting", "awaiting", "installing", "repositories", "failed"]))
+    expect(new Set(states.map(phaseOf))).toEqual(new Set(["idle", "starting", "awaiting", "connected", "failed"]))
   })
 
   for (const state of states) {
@@ -96,8 +82,8 @@ describe("Property 5: signin selectors", () => {
       expect(state).toEqual(before)
       expect(selectPanel(frozen)).toBe(first.panel)
 
-      expect(first.busy).toBe(state.phase === "starting" || state.phase === "installing")
-      expect(first.disabled).toBe(state.phase === "starting" || state.phase === "awaiting" || state.phase === "installing")
+      expect(first.busy).toBe(state.phase === "starting")
+      expect(first.disabled).toBe(state.phase === "starting" || state.phase === "awaiting")
 
       // exactly one visible panel, from the closed set
       expect(panels.filter((p) => p === first.panel)).toHaveLength(1)
@@ -115,7 +101,7 @@ describe("Property 5: signin selectors", () => {
       else expect(first.prompt).toBeUndefined()
 
       // announcement: one value per phase, independent of the clock
-      expect(first.announcement).toBe(state.phase === "idle" ? undefined : first.panel as never)
+      expect(first.announcement).toBe(state.phase === "idle" ? undefined : (first.panel as never))
       for (const now of [0, 1, 999_999, 1_000_000, 5_000_000]) {
         expect(selectAnnouncement(state)).toBe(first.announcement)
         expect(selectRemaining(state, now)).toBeGreaterThanOrEqual(0)
@@ -126,8 +112,8 @@ describe("Property 5: signin selectors", () => {
 
   test("panels are distinct per phase", () => {
     const byPhase = new Map(states.map((s) => [s.phase, selectPanel(s)]))
-    expect(byPhase.size).toBe(6)
-    expect(new Set(byPhase.values()).size).toBe(6)
+    expect(byPhase.size).toBe(5)
+    expect(new Set(byPhase.values()).size).toBe(5)
   })
 
   test("device_flow_disabled is the only non-retryable failure", () => {

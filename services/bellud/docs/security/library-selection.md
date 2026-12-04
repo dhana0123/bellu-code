@@ -3,6 +3,8 @@
 Measured 2026-11-25 inside `services/bellud` with the real `go.mod`, Go 1.27.4, linux/amd64.
 Requirements: 19.6, 19.7, 19.8, 19.10, 19.12.
 
+Update (task 21.34): the misconfig and secretscan adapters and the secrets collector are retired in favour of bellu-scan, so `github.com/aquasecurity/trivy` (with trivy-checks) and `github.com/zricethezav/gitleaks/v8` are no longer in `go.mod`. Their rows below and the Trivy/Gitleaks parts of the size measurement are history. Syft, Grype and OSV-Scanner stay for the sbom and vulnerability adapters. With `-tags sizeprobe,osvmatch` the probe now measures 102,178,064 bytes, a delta of 100,670,576 bytes (96 MiB) over the baseline.
+
 ## Pinned versions
 
 Re-verified against each repository's `releases/latest` and license metadata on 2026-11-25. All matched the design's library table.

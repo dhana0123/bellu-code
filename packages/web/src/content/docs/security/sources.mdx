@@ -1,0 +1,152 @@
+---
+title: Sources
+description: Connect AWS, Azure, Google Cloud, Kubernetes and Cloudflare to Bellu Code with read-only access.
+---
+
+Sources are the cloud accounts and clusters that Bellu Code reads. Each one is a connector in bellud. A connector lists your resources and writes their metadata into the [knowledge graph](/docs/security/knowledge-graph/). Connectors only read.
+
+The Sources page needs the `connectors` feature flag and the graph engine. When the connector service is off, the page is hidden. See [Feature flags](/docs/security/overview/#feature-flags).
+
+## Available connectors
+
+| Source | Auth methods | Access to grant |
+| --- | --- | --- |
+| AWS | Role with external ID (`assume_role`), access keys (`static_keys`) | Managed policies `ReadOnlyAccess` and `SecurityAudit`. |
+| Microsoft Azure | Sign in with Microsoft (device flow) | Roles `Reader` and `Security Reader` on each subscription. |
+| Google Cloud | Service account key (JSON) | Roles `Viewer` and `Security Reviewer` on each project. |
+| Kubernetes | ServiceAccount token, kubeconfig | The built-in `view` ClusterRole. |
+| Cloudflare | API token | Read permissions for accounts, zones and the token itself. |
+
+AWS also lists IAM Identity Center (SSO), and Azure also lists a service principal method. Both are disabled and show as coming soon. GitHub, GitLab and Bitbucket are not sources.
+
+## Connect from the app
+
+1. Open Sources in the security sidebar. The same list is under Settings, Sources.
+2. Choose a source. The wizard lists its auth methods.
+3. Follow the steps for that method. Each step links to the setup guide.
+4. Pick the scope to include, such as AWS regions, Azure subscriptions, Google Cloud projects or Cloudflare zones.
+5. Verify. Bellu Code tests the credential and warns when it finds write permissions.
+
+After you connect, each connection has a status, an audit log, and actions to test, sync, pause, resume, reconnect, rotate its credential and disconnect.
+
+## AWS
+
+Bellu Code reads your AWS account with an IAM role. The role has the two AWS managed policies `ReadOnlyAccess` and `SecurityAudit`, which give read-only access to all AWS services. It also gets `iam:SimulatePrincipalPolicy` on itself so Bellu Code can check for write permissions.
+
+Kubernetes objects inside an EKS cluster are not covered. To read them, add an EKS access entry for the role with the `AmazonEKSViewPolicy` access policy, or connect the cluster as a Kubernetes source.
+
+**Role with external ID.** In the wizard, choose the IAM role method. Create the role with CloudFormation or Terraform. Both templates are in the wizard, and the CloudFormation one is also `docs/connectors/aws/bellu-code-role.yaml`. Copy the `RoleArn` output into the Role ARN field. If you create the role by hand, use the External ID that the wizard shows in the trust policy.
+
+Bellu Code needs an AWS identity to assume the role. Attach an IAM role with `sts:AssumeRole` to the machine that runs bellud, or use access keys.
+
+**Access keys.** Paste the keys of a read-only IAM user with the same two policies. The keys are long-lived, so prefer the role. Bellu Code can remind you to rotate them after 90 days.
+
+To show a "Launch stack" button, upload the template to S3 and set `BELLUCODE_AWS_TEMPLATE_URL` to its https URL. The host must end in `amazonaws.com`. `BELLUCODE_AWS_REGION` sets the console region and defaults to `us-east-1`.
+
+**Collected.** EC2 instances, security groups and their rules, VPCs, subnets, route tables, gateways, endpoints, peering and transit gateways, network interfaces, network ACLs and addresses. Load balancers, target groups and listeners. S3 bucket configuration (location, encryption, public access block, policy status, logging, versioning). IAM roles. Lambda functions. RDS instances. SageMaker endpoints and Bedrock agents with their tags.
+
+S3 object listing and reads are used only for data stores you opted in to sampling. See `BELLUCODE_DATA_SAMPLE_STORES` in [bellud](/docs/security/bellud/#environment-variables).
+
+## Microsoft Azure
+
+Bellu Code reads your Azure subscriptions as the signed-in user. The user needs `Reader` and `Security Reader` on each subscription to include. Use a user that has only those two roles. Bellu Code warns when the identity holds roles that can write, such as Contributor or Owner.
+
+Sign in with Microsoft uses the device flow. You approve a code at `microsoft.com/devicelogin`. Bellu Code asks for the delegated scope `https://management.azure.com/user_impersonation` and `offline_access`, so it can renew the token.
+
+The method appears only when a Client ID is set. Create a Microsoft Entra app registration that allows public client flows and has the delegated Azure Service Management `user_impersonation` permission. Then set its Application (client) ID in the environment bellud runs in, and restart bellud.
+
+```sh
+BELLUCODE_AZURE_CLIENT_ID=<application (client) id>
+```
+
+The Client ID is public, and no client secret is used.
+
+**Collected.** Subscriptions, resource groups and resources, storage accounts, Cognitive Services accounts and deployments, Machine Learning workspaces, role assignments and the signed-in identity's permissions.
+
+## Google Cloud
+
+Create a service account, grant it `Viewer` (`roles/viewer`) and `Security Reviewer` (`roles/iam.securityReviewer`), and download a JSON key. Paste the whole key in the wizard. It must have `type` set to `service_account`, plus `client_email` and `private_key`.
+
+Bellu Code exchanges the key for short-lived access tokens at `oauth2.googleapis.com`. It lists projects with the Resource Manager API and tests a fixed set of write permissions on the first active project, to warn you when the account holds any. That probe is the only POST besides the token exchange. Every other request is a GET. There is no sign-in option because no public client ID is available.
+
+The key is long-lived. Delete it in the Google Cloud console when you disconnect.
+
+**Collected.** Projects, Compute networks, firewalls, subnets and instances, GKE clusters, Cloud Storage buckets, Cloud SQL instances, service accounts and Vertex AI endpoints.
+
+## Kubernetes
+
+Create a ServiceAccount bound to the built-in `view` ClusterRole, then paste the API server URL, the token and the cluster CA certificate. You can paste a kubeconfig instead. Bellu Code converts it to the same three values. The current context must use inline `certificate-authority-data` and a static `token`. Paths, exec plugins, auth providers, `tokenFile` and client certificates are not supported.
+
+Apply this with `kubectl apply -f`:
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bellu-code
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: bellu-code-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: bellu-code
+    namespace: kube-system
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bellu-code-token
+  namespace: kube-system
+  annotations:
+    kubernetes.io/service-account.name: bellu-code
+type: kubernetes.io/service-account-token
+```
+
+Then read the token and CA:
+
+```sh
+kubectl -n kube-system get secret bellu-code-token -o jsonpath='{.data.token}' | base64 -d
+kubectl -n kube-system get secret bellu-code-token -o jsonpath='{.data.ca\.crt}' | base64 -d
+```
+
+The API server URL must be `https` with a DNS host name, such as `https://k8s.example.com:6443`. An IP address is not accepted. Bellu Code trusts only the CA you paste. Connections to private ranges (RFC 1918, 100.64.0.0/10 and IPv6 unique local addresses) are blocked unless the connection is allowed to use them. Allow them only for a cluster you control.
+
+**Collected.** Nodes, pods, deployments, StatefulSets, DaemonSets, ReplicaSets, jobs, CronJobs, services, ingresses, network policies, ServiceAccounts, roles, cluster roles and their bindings. Secrets and ConfigMaps are listed as metadata only, so their values are never read.
+
+## Cloudflare
+
+Create a custom API token at My Profile, API Tokens, with these read permissions:
+
+- Account, Account Settings, Read
+- Zone, Zone, Read
+- User, API Tokens, Read
+
+Do not add any Edit or Write group. Bellu Code reads the token's own policy and warns about any group with Edit or Write in its name. Scope the token's account and zone resources to what you want Bellu Code to see. Paste the token in the wizard. It must not contain whitespace.
+
+**Collected.** Accounts and zones.
+
+## How secrets are handled
+
+- **Vault.** Credentials are stored in a vault with envelope encryption. Each credential gets its own random 256-bit data key and is sealed with AES-256-GCM. The data key is wrapped under a master key that never lives in the vault directory.
+- **Master key sources.** bellud looks for the key in this order: the OS keyring, a systemd credential (`$CREDENTIALS_DIRECTORY/bellucode-master-key`), a key file (`BELLUCODE_MASTER_KEY_FILE`), and a passphrase (`BELLUCODE_VAULT_PASSPHRASE`). See [bellud](/docs/security/bellud/#install-with-systemd).
+- **No key source.** Credentials are kept in memory only and are lost when bellud stops. The Sources page shows a notice.
+- **Child server and agents.** The vault key variables are removed from the environment of the child server. The agent gets a separate MCP entry, `bellu-connectors`, with its own token. No credential, master key or passphrase reaches the child.
+- **Egress.** Each connector declares the hosts it may call and the operations it may run. Everything except sign-in and token exchange is a read.
+- **Audit.** Each connection has an audit log you can open from the app.
+
+## Troubleshooting
+
+| Message | Fix |
+| --- | --- |
+| Token is invalid, revoked or expired | Reconnect with a new credential. Tokens from `kubectl create token` expire. |
+| Token lacks the required read permissions | Grant the roles or permissions listed for that source. |
+| Write permissions warning | Remove the write roles or groups it names, or create a read-only credential. |
+| Sign in with Microsoft is missing | Set `BELLUCODE_AZURE_CLIENT_ID` and restart bellud. |
+| Provider rate limit reached | Wait and retry. |

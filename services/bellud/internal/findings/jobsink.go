@@ -16,6 +16,7 @@ type JobSink struct {
 
 	mu              sync.Mutex
 	seen            map[string]struct{}
+	resolved        []string
 	created, update int
 }
 
@@ -61,7 +62,18 @@ func (j *JobSink) ResolveMissing(ctx context.Context, asset, source string) (int
 		seen[id] = struct{}{}
 	}
 	j.mu.Unlock()
-	return j.store.ResolveMissing(ctx, j.scan, asset, source, seen)
+	n, ids, err := j.store.ResolveMissingIDs(ctx, j.scan, asset, source, seen)
+	j.mu.Lock()
+	j.resolved = append(j.resolved, ids...)
+	j.mu.Unlock()
+	return n, err
+}
+
+// ResolvedIDs returns the ids resolved by ResolveMissing so far.
+func (j *JobSink) ResolvedIDs() []string {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return append([]string(nil), j.resolved...)
 }
 
 // Counts returns findings created and updated (including reopened) so far.

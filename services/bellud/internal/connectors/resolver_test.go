@@ -8,7 +8,7 @@ import (
 )
 
 func TestResolverIDAliasAndAmbiguity(t *testing.T) {
-	s := newSvc(t, t.TempDir(), &memSource{slots: map[string][]byte{}}, testEngine(t), ghTransport{})
+	s := newSvc(t, t.TempDir(), &memSource{slots: map[string][]byte{}}, testEngine(t), cfTransport{})
 	add := func(id, connector, alias string) {
 		t.Helper()
 		err := s.store.Update(func(st *store.State) error {
@@ -21,8 +21,8 @@ func TestResolverIDAliasAndAmbiguity(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	add("c1", "github", "prod")
-	add("c2", "github", "dev")
+	add("c1", "cloudflare", "prod")
+	add("c2", "cloudflare", "dev")
 	add("c3", "aws", "dev")
 	r := NewResolver(s)
 	if got, ok := r.ResolveConnection("c1"); !ok || got.ID != "c1" {

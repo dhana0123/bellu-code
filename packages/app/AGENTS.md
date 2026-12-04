@@ -126,6 +126,12 @@ This section is the single source for scroll containers across `app`, `ui`, `ses
 - In translation review notes, name the corpora used and call out uncertain or region-specific terminology so native speakers can focus review where it matters.
 - Also use the relevant language authority or official dictionary for the locale (for example RAE/Fundéu, FranceTerme, Duden, TDK, Kotus/Kielitoimiston sanakirja, Språkrådet/Bokmålsordboka, Rada Języka Polskiego/PWN, the Russian and Arabic language academies, the Ukrainian Orthography, Taiwan MOE dictionaries, or the Royal Society of Thailand). Treat the English dictionary as the semantic source of truth and preserve placeholders, code identifiers, product names, and keyboard labels.
 
+## Branding
+
+- Read the [branding docs](../../docs/branding/README.md) before UI work.
+- Use the `--brand-*` tokens from `packages/ui/src/styles/brand.css` and the brand icons in `packages/ui/src/icons/brand-icons.ts`. Do not hardcode brand colors or add ad hoc logos.
+- Every UI change must work in every bundled theme.
+
 ## Tests
 
 A test must pay for its upkeep. Before adding one, answer three questions: which observable contract does it protect, which credible regression makes it fail, and why does no existing test already catch that regression. If any answer is missing, do not add the test.

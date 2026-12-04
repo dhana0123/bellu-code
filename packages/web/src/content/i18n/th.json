@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "ใช้ได้ทุกโมเดล",
   "app.lander.features.use_any_model.prefix": "รองรับผู้ให้บริการ LLM มากกว่า 75 รายผ่าน",
   "app.lander.features.use_any_model.suffix": "รวมถึงโมเดลภายในเครื่อง",
-  "app.lander.images.tui.caption": "bellucode TUI พร้อมธีม tokyonight",
-  "app.lander.images.tui.alt": "bellucode TUI พร้อมธีม tokyonight",
+  "app.lander.images.tui.caption": "bellucode TUI พร้อมธีม dark",
+  "app.lander.images.tui.alt": "bellucode TUI พร้อมธีม dark",
   "app.lander.images.vscode.caption": "bellucode ใน VS Code",
   "app.lander.images.vscode.alt": "bellucode ใน VS Code",
   "app.lander.images.github.caption": "bellucode ใน GitHub",
@@ -72,5 +72,6 @@
   "share.match_other": "รายการที่ตรงกัน",
   "share.result_one": "ผลลัพธ์",
   "share.result_other": "ผลลัพธ์",
-  "share.debug_key": "คีย์"
+  "share.debug_key": "คีย์",
+  "i18n.untranslatedContent": "หน้านี้ยังไม่ได้แปล กำลังแสดงเวอร์ชันภาษาอังกฤษ"
 }

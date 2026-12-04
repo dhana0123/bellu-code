@@ -1,0 +1,35 @@
+id: code.cpp.ssrf
+title: "Server-side request forgery from external input"
+languages: [cpp]
+message: "External input selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)(cin|stdin)$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"pattern": {"call": {"callee": "curl_easy_setopt", "args": {"positional": ["...", "CURLOPT_URL"]}}}}
+    - {"call": "/(^|\\.)(gethostbyname|gethostbyname2|getaddrinfo)$/", "arg": 0}
+    - {"call": "/(^|\\.)(httplib.Client|httplib.SSLClient)$/", "arg": 0}
+    - {"call": "/(^|\\.)(cpr.Get|cpr.Post|cpr.Put|cpr.Delete|cpr.Head|cpr.Patch|cpr.Options)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  std::string host = argv[1];\n  httplib::Client cli(host);\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string url = std::getenv(\"TARGET\");\n  auto r = cpr::Get(cpr::Url{url});\n}\n"
+    - "void f(int argc, char **argv) {\n  curl_easy_setopt(curl, CURLOPT_URL, argv[1]);\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  httplib::Client cli(\"example.com\");\n}\n"
+    - "void f(int argc, char **argv) {\n  curl_easy_setopt(c, CURLOPT_USERAGENT, argv[1]);\n}\n"
+    - "void f(int argc, char **argv) {\n  int p = std::stoi(argv[1]);\n  auto r = cpr::Get(cpr::Url{\"http://internal:\" + std::to_string(p)});\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string h = std::getenv(\"H\");\n  h = \"localhost\";\n  httplib::Client cli(h);\n}\n"

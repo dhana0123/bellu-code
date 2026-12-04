@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import { connectorsAvailable, connectorsConfigFlag } from "./enabled"
 
-const doc = (experimental: { connectors?: boolean; all_flags?: boolean }) => ({ type: "document", info: { experimental } })
+const doc = (experimental: { connectors?: boolean; all_flags?: boolean }) => ({
+  type: "document",
+  info: { experimental },
+})
 
 describe("connectors availability", () => {
   test("the highest-priority experimental document decides the flag", () => {

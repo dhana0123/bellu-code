@@ -1,0 +1,27 @@
+id: code.c.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [c]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(rand|random|rand_r|drand48|lrand48|mrand48|erand48|nrand48|jrand48)$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  int token = rand();\n}\n"
+    - "void f(int argc, char **argv) {\n  unsigned otp = random() % 1000000;\n}\n"
+    - "void f(int argc, char **argv) {\n  long nonce = lrand48();\n}\n"
+    - "void f(int argc, char **argv) {\n  char password[9];\n  for (int i = 0; i < 8; i++) password[i] = 'a' + rand() % 26;\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  int n = rand() % 6;\n}\n"
+    - "void f(int argc, char **argv) {\n  unsigned char salt[16];\n  RAND_bytes(salt, sizeof salt);\n}\n"
+    - "void f(int argc, char **argv) {\n  int token = secure_random_int();\n}\n"
+    - "void f(int argc, char **argv) {\n  unsigned char buf[8];\n  getrandom(buf, sizeof buf, 0);\n}\n"

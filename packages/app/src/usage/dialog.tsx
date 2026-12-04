@@ -19,6 +19,7 @@ import {
 } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useOpenExternal } from "@/runtime/platform/open-external"
 import { useData } from "@/runtime/server/current"
 import { useUsageFormat } from "./format"
 import {
@@ -178,6 +179,7 @@ export function UsageDialogContent(props: {
 }) {
   const language = useLanguage()
   const platform = usePlatform()
+  const openExternal = useOpenExternal(platform)
   const dialog = useDialog()
   const format = useUsageFormat()
   const view = () => usageView(props.info, { model: props.model, credits: props.credits })
@@ -330,7 +332,7 @@ export function UsageDialogContent(props: {
           <Button
             variant="ghost"
             class="text-v2-text-text-muted!"
-            onClick={() => platform.openExternal(props.info.workspace.usageURL)}
+            onClick={() => openExternal(props.info.workspace.usageURL)}
           >
             {language.t("usage.footer.details")}
           </Button>

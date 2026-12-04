@@ -2,14 +2,19 @@ import type { SourcePanelConfig } from "../source-panel"
 import type { SourceDescriptor } from "../wizard/descriptor"
 /** The connection method the service accepts. */
 export const CLOUDFLARE_METHOD = "token"
-export const CLOUDFLARE_DOCS_URL = "https://github.com/dhana0123/bellu-code/blob/bellu-graph-native/docs/connectors/cloudflare.md"
+export const CLOUDFLARE_DOCS_URL =
+  "https://github.com/dhana0123/bellu-code/blob/bellu-graph-native/docs/connectors/cloudflare.md"
 const docsLabelKey = "settings.connectors.wizard.docs"
 /** Cloudflare on the shared Wizard: choose, paste (API token, sent as a Bearer token), scope (accounts), done. */
 export const CLOUDFLARE_DESCRIPTOR: SourceDescriptor = {
   id: "cloudflare",
   stepsLabelKey: "settings.connectors.wizard.label",
   hideSigninNote: true,
-  choose: { instructionKey: "settings.connectors.cloudflare.wizard.choose", docsUrl: CLOUDFLARE_DOCS_URL, docsLabelKey },
+  choose: {
+    instructionKey: "settings.connectors.cloudflare.wizard.choose",
+    docsUrl: CLOUDFLARE_DOCS_URL,
+    docsLabelKey,
+  },
   methods: [
     {
       id: CLOUDFLARE_METHOD,

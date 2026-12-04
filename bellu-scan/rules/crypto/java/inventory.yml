@@ -1,0 +1,27 @@
+id: crypto.java.inventory
+title: Quantum-vulnerable public-key algorithm in use
+languages: [java]
+message: A public-key algorithm (RSA, DSA, ECDSA, ECDH or Diffie-Hellman) is requested here. It is listed for cryptographic inventory.
+severity: info
+cwe: [CWE-327]
+owasp: [A02:2021]
+tags: [crypto, pqc-inventory]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Record the use. Plan a move to post-quantum algorithms where the data must stay secret for many years.
+pattern:
+  any:
+    - call: { callee: "(KeyPairGenerator|KeyFactory|Signature|KeyAgreement|KeyGenerator|AlgorithmParameterGenerator|Cipher).getInstance", args: { positional: ["\"RSA\""] } }
+    - call: { callee: "(KeyPairGenerator|KeyFactory|Signature|KeyAgreement|KeyGenerator|AlgorithmParameterGenerator).getInstance", args: { positional: ["\"DSA\""] } }
+    - call: { callee: "(KeyPairGenerator|KeyFactory|KeyAgreement).getInstance", args: { positional: ["\"EC\""] } }
+    - call: { callee: "(KeyPairGenerator|KeyFactory|KeyAgreement).getInstance", args: { positional: ["\"ECDH\""] } }
+    - call: { callee: "(KeyPairGenerator|KeyFactory|KeyAgreement).getInstance", args: { positional: ["\"DH\""] } }
+    - call: { callee: "(KeyPairGenerator|KeyFactory|KeyAgreement).getInstance", args: { positional: ["\"DiffieHellman\""] } }
+    - call: { callee: "Signature.getInstance", args: { positional: ["\"SHA256withRSA\""] } }
+    - call: { callee: "Signature.getInstance", args: { positional: ["\"SHA256withECDSA\""] } }
+examples:
+  positive:
+    - "import java.security.KeyPairGenerator;\nclass A { void f() throws Exception { KeyPairGenerator.getInstance(\"RSA\"); } }\n"
+    - "import javax.crypto.KeyAgreement;\nclass A { void f() throws Exception { KeyAgreement.getInstance(\"ECDH\"); } }\n"
+  negative:
+    - "import java.security.KeyPairGenerator;\nclass A { void f() throws Exception { KeyPairGenerator.getInstance(\"Ed25519\"); } }\n"

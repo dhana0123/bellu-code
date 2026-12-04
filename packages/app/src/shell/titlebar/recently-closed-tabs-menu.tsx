@@ -1,3 +1,4 @@
+import { NavGlyph } from "@/settings/nav-icons"
 import { createMemo, For, Show, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
@@ -100,7 +101,7 @@ export function RecentlyClosedTabsMenu(props: {
               variant="ghost-muted"
               size="large"
               class="shrink-0"
-              icon={<Icon name="plus" />}
+              icon={<NavGlyph name="plus" />}
               onClick={props.onNewTab}
               aria-label={language.t("command.session.new")}
             />
@@ -116,7 +117,7 @@ export function RecentlyClosedTabsMenu(props: {
           onClick={props.onNewTab}
           aria-label={language.t("command.session.new")}
         >
-          <Icon name="edit" class="shrink-0" />
+          <NavGlyph name="edit" />
           <span class="min-w-0 truncate">{language.t("command.session.new")}</span>
           <div class="ms-auto hidden shrink-0 group-hover:block group-focus-visible:block" aria-hidden="true">
             <Keybind keys={props.keybind ?? []} variant="neutral" dir="ltr" />

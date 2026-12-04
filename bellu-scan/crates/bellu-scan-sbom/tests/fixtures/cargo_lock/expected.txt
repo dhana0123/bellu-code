@@ -1,0 +1,7 @@
+main Cargo.lock
+pkg a 1.0.0 direct -
+pkg b 1.0.0 direct -
+pkg b 2.0.0 transitive -
+pkg c 0.3.0 transitive -
+edge a@1.0.0 b@2.0.0
+edge a@1.0.0 c@0.3.0

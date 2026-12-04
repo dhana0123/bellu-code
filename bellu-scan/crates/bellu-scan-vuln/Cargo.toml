@@ -1,0 +1,36 @@
+[package]
+name = "bellu-scan-vuln"
+description = "Vulnerability advisory lookup and version matching for bellu-scan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The production HTTPS transport (rustls with the ring provider and the
+# Mozilla root set). Without it the Engine works with an injected Transport only.
+default = ["https"]
+https = ["dep:rustls", "dep:webpki-roots"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tree-sitter.workspace = true
+tree-sitter-go.workspace = true
+tree-sitter-rust.workspace = true
+bellu-scan-cache.workspace = true
+bellu-scan-core.workspace = true
+bellu-scan-finding.workspace = true
+bellu-scan-walker.workspace = true
+rustls = { workspace = true, optional = true }
+webpki-roots = { workspace = true, optional = true }
+
+[dev-dependencies]
+bellu-scan-config.workspace = true
+bellu-scan-rules.workspace = true
+proptest.workspace = true

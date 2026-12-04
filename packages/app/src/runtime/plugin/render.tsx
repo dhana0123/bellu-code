@@ -24,6 +24,9 @@ import {
 import { SourcesProvider } from "@bellucode/session-ui/context/sources"
 import { sourcesExperiment } from "@bellucode/session-ui/sources/experiment"
 import { useTheme } from "@bellucode/ui/theme/context"
+import { ThemeRegistrationError } from "@bellucode/ui/theme/validate"
+import { showToast } from "@/shell/notifications/toast"
+import { useLanguage } from "@/runtime/i18n/language"
 import type { DesktopTheme } from "@bellucode/ui/theme/types"
 import {
   CodeBlock,
@@ -114,6 +117,7 @@ export function PluginStyles() {
 export function PluginThemes(props: { loaded: () => boolean }) {
   const host = usePluginHost()
   const theme = useTheme()
+  const language = useLanguage()
 
   const settled = createMemo(
     () =>
@@ -138,7 +142,16 @@ export function PluginThemes(props: { loaded: () => boolean }) {
       {(item) => {
         // SAFETY: an SDK theme has the bundled themes' shape with colors typed as plain strings; the resolver parses
         // any string without throwing (a malformed color resolves to black), so the narrower color types add nothing.
-        onCleanup(theme.registerTheme({ ...item.value, id: `${item.plugin}:${item.value.id}` } as DesktopTheme))
+        try {
+          onCleanup(theme.registerTheme({ ...item.value, id: `${item.plugin}:${item.value.id}` } as DesktopTheme))
+        } catch (cause) {
+          if (!(cause instanceof ThemeRegistrationError)) throw cause
+          showToast({
+            variant: "error",
+            title: language.t("settings.plugins.error.themeInvalid"),
+            description: cause.missingEntries.join(", "),
+          })
+        }
 
         return null
       }}

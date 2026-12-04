@@ -1,0 +1,33 @@
+id: code.scala.command-injection
+title: "OS command injection from request data"
+languages: [scala]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getPathInfo|getInputStream|getReader)"}
+    - {"call": "/^(params|multiParams|queryString|param)$/"}
+    - {"call": "/(^|\\.)StdIn\\.(readLine|readLine[A-Za-z]*)$/"}
+    - {"attribute": "/(^|\\.)request\\.(body|queryString|headers|cookies)$/"}
+  sinks:
+    - {"method": "exec", "arg": 0}
+    - {"call": "/(^|\\.)(Process|ProcessBuilder)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|java\\.lang\\.Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"call": "/^(BigInt|BigDecimal)$/"}
+examples:
+  positive:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val host = request.getParameter(\"host\")\n    Runtime.getRuntime.exec(\"ping \" + host)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val d = request.getParameter(\"d\")\n    Process(s\"ls $d\").!\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val c = request.getHeader(\"X-Cmd\")\n    new ProcessBuilder(\"sh\", \"-c\", c).start()\n  }\n}\n"
+  negative:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    Runtime.getRuntime.exec(\"ls\")\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val n = Integer.parseInt(request.getParameter(\"n\"))\n    Runtime.getRuntime.exec(\"sleep \" + n)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    var host = request.getParameter(\"host\")\n    host = \"localhost\"\n    Runtime.getRuntime.exec(\"ping \" + host)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    new ProcessBuilder(\"ls\", \"-l\").start()\n  }\n}\n"

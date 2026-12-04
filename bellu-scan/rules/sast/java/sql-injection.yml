@@ -1,0 +1,35 @@
+id: code.java.sql-injection
+title: "SQL injection from request data"
+languages: [java]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"method": "(executeQuery|executeUpdate|execute|executeLargeUpdate|addBatch|createQuery|createNativeQuery|prepareStatement|prepareCall|queryForList|queryForObject|queryForMap|query|update|batchUpdate)", "arg": 0}
+  sanitizers:
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+    - {"call": "Long.valueOf"}
+    - {"call": "Double.parseDouble"}
+  propagators:
+    - {"method": "(append|insert|add|put)", "from": "arg", "to": "receiver"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String id = request.getParameter(\"id\");\n    stmt.executeQuery(\"SELECT * FROM users WHERE id = \" + id);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String name = request.getParameter(\"name\");\n    String q = String.format(\"SELECT * FROM t WHERE name = '%s'\", name);\n    jdbcTemplate.queryForList(q);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    StringBuilder sb = new StringBuilder(\"SELECT * FROM t WHERE a = \");\n    sb.append(request.getParameter(\"a\"));\n    session.createNativeQuery(sb.toString());\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String id = request.getParameter(\"id\");\n    PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = ?\");\n    ps.setString(1, id);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    int id = Integer.parseInt(request.getParameter(\"id\"));\n    stmt.executeQuery(\"SELECT * FROM users WHERE id = \" + id);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String id = request.getParameter(\"id\");\n    id = \"7\";\n    stmt.executeQuery(\"SELECT * FROM users WHERE id = \" + id);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    stmt.executeQuery(\"SELECT 1\");\n  }\n}\n"

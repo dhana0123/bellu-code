@@ -1,0 +1,6 @@
+main main.tf
+error
+pkg registry.terraform.io/hashicorp/aws ~> 5.0 direct terraform-provider,unpinned
+pkg registry.terraform.io/hashicorp/legacy ~> 2.0 direct terraform-provider,unpinned
+pkg registry.terraform.io/hashicorp/nosrc - direct terraform-provider,unpinned
+pkg registry.terraform.io/hashicorp/random 3.6.0 direct terraform-provider

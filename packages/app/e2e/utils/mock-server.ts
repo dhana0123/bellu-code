@@ -630,7 +630,7 @@ function mockHandlers(
   const persistentPtyEnabled = Effect.suspend(() =>
     state.persistentPty.capability !== false
       ? Effect.void
-      : Effect.fail(new MockServiceUnavailable({ message: "bellucode-pty is not available", service: "bellucode-pty" })),
+      : Effect.fail(new MockServiceUnavailable({ message: "bellucode-terminal is not available", service: "bellucode-terminal" })),
   )
 
   const findPersistentPty = (id: string) =>

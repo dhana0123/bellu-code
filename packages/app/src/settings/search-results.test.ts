@@ -74,7 +74,7 @@ describe("settings search index", () => {
         .filter((item) => item.title === "Agent")
         .map((item) => item.page),
     ).toEqual(["Desktop notifications", "Sound effects"])
-    expect(rankSettings("follow-up behavior", items)[0].page).toBe("Preferences / General")
+    expect(rankSettings("follow-up behavior", items)[0].page).toBe("Preferences / Agent")
     expect(rankSettings("new question UI", items)[0].view).toMatchObject({
       tab: "experimental",
       target: "settings-new-question-ui",

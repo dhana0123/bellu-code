@@ -1,0 +1,32 @@
+id: code.php.xxe
+title: "XML external entity processing of request data"
+languages: [php]
+message: "Request data is parsed as XML by a parser that may resolve entities"
+severity: high
+cwe: [CWE-611]
+owasp: ["A05:2021"]
+tags: [xxe]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Disable DTDs and external entity resolution in the XML parser, or use a parser that does so by default."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(simplexml_load_string|simplexml_load_file|xml_parse|xml_parse_into_struct|SimpleXMLElement|XMLReader\\.XML|XMLReader\\.open)$/", "arg": 0}
+    - {"method": "(loadXML|loadHTML)", "arg": 0}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+    - {"call": "/^(htmlspecialchars|htmlentities)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $x = simplexml_load_string($_POST['xml']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $doc = new DOMDocument();\n  $doc->loadXML($request->input('body'));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $s = new SimpleXMLElement($_GET['feed'], LIBXML_NOENT);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $x = simplexml_load_string(\"<a><b/></a>\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $doc = new DOMDocument();\n  $doc->loadXML(file_get_contents(\"/etc/app/config.xml\"));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $x = $_POST['xml'];\n  $x = \"<a/>\";\n  $doc = simplexml_load_string($x);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $d = json_decode($_POST['d'], true);\n}\n"

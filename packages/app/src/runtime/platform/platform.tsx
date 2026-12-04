@@ -39,8 +39,8 @@ type PlatformBase = {
   /** App version */
   version?: string
 
-  /** Open a web or mail URL in the default system application */
-  openExternal(url: string): void
+  /** Open a web or mail URL in the default system application; a rejection or throw means it could not be opened */
+  openExternal(url: string): void | Promise<void>
 
   /** Open an authentication page, reporting whether the browser could be launched. */
   openBrowser?(url: string): Promise<boolean>

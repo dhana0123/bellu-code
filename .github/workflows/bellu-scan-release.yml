@@ -1,0 +1,71 @@
+# Monorepo trigger for the bellu-scan release. GitHub reads workflows only from the root
+# .github/workflows, so this file mirrors bellu-scan/.github/workflows/release.yml with
+# `working-directory: bellu-scan`. All logic lives in bellu-scan/scripts/release.sh.
+# Tags look like bellu-scan-v0.2.0.
+name: bellu-scan-release
+on:
+  push:
+    tags: ["bellu-scan-v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+defaults:
+  run:
+    working-directory: bellu-scan
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+          - { target: x86_64-apple-darwin, os: macos-13 }
+          - { target: aarch64-apple-darwin, os: macos-14 }
+          - { target: x86_64-pc-windows-msvc, os: windows-2022 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh toolchain
+        shell: bash
+      - run: rustup target add ${{ matrix.target }}
+      - run: sh scripts/release.sh package ${{ matrix.target }} dist
+        shell: bash
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bellu-scan-${{ matrix.target }}
+          path: bellu-scan/dist/*
+          if-no-files-found: error
+  publish:
+    name: checksums and release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: bellu-scan/dist
+          merge-multiple: true
+      - run: sh scripts/release.sh checksums dist
+      - run: sh scripts/release.sh verify dist
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS --title "$GITHUB_REF_NAME" --generate-notes
+      - if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bellu-scan-release
+          path: bellu-scan/dist/*

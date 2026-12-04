@@ -91,7 +91,7 @@ func TestLegacyEncodersMatchCurrent(t *testing.T) {
 		t.Fatalf("RelationAdded bytes differ\n got %x\nwant %x", got, want)
 	}
 
-	rec := RelationRecord{Asserted: []string{"github", "aws"}, VTNS: 11, RTNS: 12, Seq: 13}
+	rec := RelationRecord{Asserted: []string{"gcp", "aws"}, VTNS: 11, RTNS: 12, Seq: 13}
 	if got, want := rec.Encode(), legacyEncodeRelationRecord(rec); !bytes.Equal(got, want) {
 		t.Fatalf("RelationRecord bytes differ\n got %x\nwant %x", got, want)
 	}

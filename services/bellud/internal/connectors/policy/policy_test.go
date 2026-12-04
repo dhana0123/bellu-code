@@ -11,12 +11,12 @@ func testManifest() manifest.Manifest {
 		ID: "x", Version: "1.0.0", Name: "X",
 		AuthMethods: []manifest.AuthMethod{{ID: "a", Name: "A", Enabled: true}},
 		Entities:    []string{"thing"},
-		Egress:      []string{"ec2.{region}.amazonaws.com", "sts.amazonaws.com", "api.github.com"},
+		Egress:      []string{"ec2.{region}.amazonaws.com", "sts.amazonaws.com", "api.example.com"},
 		Operations: []manifest.Operation{
 			{Name: "ec2:DescribeInstances", Class: manifest.ClassRead, Host: "ec2.{region}.amazonaws.com"},
 			{Name: "sts:GetCallerIdentity", Class: manifest.ClassAuth, Host: "sts.amazonaws.com"},
-			{Name: "GET /repos/{o}/{r}/pulls", Class: manifest.ClassRead, Method: "GET", Host: "api.github.com", Path: "/repos/{o}/{r}/pulls"},
-			{Name: "graphql", Class: manifest.ClassRead, Method: "POST", Host: "api.github.com", Path: "/graphql", Query: true},
+			{Name: "GET /repos/{o}/{r}/pulls", Class: manifest.ClassRead, Method: "GET", Host: "api.example.com", Path: "/repos/{o}/{r}/pulls"},
+			{Name: "graphql", Class: manifest.ClassRead, Method: "POST", Host: "api.example.com", Path: "/graphql", Query: true},
 		},
 	}
 }
@@ -44,16 +44,16 @@ func TestCheck(t *testing.T) {
 		{"delete", func(r *Request) { r.Method = "DELETE" }, ReasonNotReadOnly},
 		{"bad class", func(r *Request) { r.Class = "write" }, ReasonNotReadOnly},
 		{"rest get", func(r *Request) {
-			r.Method, r.Host, r.Operation, r.Path = "GET", "api.github.com", "GET /repos/{o}/{r}/pulls", "/repos/a/b/pulls"
+			r.Method, r.Host, r.Operation, r.Path = "GET", "api.example.com", "GET /repos/{o}/{r}/pulls", "/repos/a/b/pulls"
 		}, ReasonOK},
 		{"rest wrong path", func(r *Request) {
-			r.Method, r.Host, r.Operation, r.Path = "GET", "api.github.com", "GET /repos/{o}/{r}/pulls", "/repos/a/b/issues"
+			r.Method, r.Host, r.Operation, r.Path = "GET", "api.example.com", "GET /repos/{o}/{r}/pulls", "/repos/a/b/issues"
 		}, ReasonOpNotListed},
 		{"rest post on get op", func(r *Request) {
-			r.Method, r.Host, r.Operation, r.Path = "POST", "api.github.com", "GET /repos/{o}/{r}/pulls", "/repos/a/b/pulls"
+			r.Method, r.Host, r.Operation, r.Path = "POST", "api.example.com", "GET /repos/{o}/{r}/pulls", "/repos/a/b/pulls"
 		}, ReasonNotReadOnly},
 		{"graphql query", func(r *Request) {
-			r.Method, r.Host, r.Operation, r.Path = "POST", "api.github.com", "graphql", "/graphql"
+			r.Method, r.Host, r.Operation, r.Path = "POST", "api.example.com", "graphql", "/graphql"
 		}, ReasonOK},
 	}
 	for _, c := range cases {

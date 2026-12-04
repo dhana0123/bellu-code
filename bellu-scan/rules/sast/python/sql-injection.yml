@@ -1,0 +1,34 @@
+id: code.python.sql-injection
+title: "SQL injection from request data"
+languages: [python]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"method": "(execute|executemany|executescript|raw)", "arg": 0}
+    - {"call": "sqlalchemy.text", "arg": 0}
+  sanitizers:
+    - {"call": "(int|float|bool)"}
+    - {"call": "/(^|\\.)escape_string$/"}
+examples:
+  positive:
+    - "def h(request):\n    uid = request.args.get(\"id\")\n    cur = conn.cursor()\n    cur.execute(\"SELECT * FROM users WHERE id = \" + uid)\n"
+    - "def h(request):\n    name = request.GET[\"name\"]\n    query = f\"SELECT * FROM t WHERE name = '{name}'\"\n    cursor.execute(query)\n"
+    - "def h(request):\n    q = \"SELECT * FROM t WHERE a = {}\".format(request.POST[\"a\"])\n    return Item.objects.raw(q)\n"
+  negative:
+    - "def h(request):\n    uid = request.args.get(\"id\")\n    cur.execute(\"SELECT * FROM users WHERE id = %s\", (uid,))\n"
+    - "def h(request):\n    uid = int(request.args.get(\"id\"))\n    cur.execute(\"SELECT * FROM users WHERE id = \" + str(uid))\n"
+    - "def h(request):\n    uid = request.args.get(\"id\")\n    uid = \"7\"\n    cur.execute(\"SELECT * FROM users WHERE id = \" + uid)\n"
+    - "def h(request):\n    cur.execute(\"SELECT 1\")\n"

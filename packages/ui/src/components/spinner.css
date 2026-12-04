@@ -32,3 +32,20 @@
   /* Beats the inline animation each dot carries. */
   animation: none !important;
 }
+
+/* Square ends in ink; the frozen pose is already static, so the media query only has to stop the animation. */
+[data-component="spinner"] {
+  color: var(--brand-ink, inherit);
+}
+[data-slot="spinner-dots"] > svg,
+[data-slot="spinner-dots"] > svg * {
+  rx: 0;
+  ry: 0;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="spinner-dots"] > svg {
+    animation: none !important;
+  }
+}

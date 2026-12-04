@@ -1,0 +1,46 @@
+---
+title: Roadmap
+description: What ships in Milestone 1, what comes in Milestone 2, and what is planned for later.
+---
+Each item is documented in the release that ships it. Items below Milestone 1 are plans, not promises of a date.
+
+## Milestone 1: available now
+
+| Area | Content |
+| ---- | ------- |
+| CLI and output | `scan`, `rules test` and `meta`. Table, JSON, SARIF, CycloneDX (JSON and XML) and SPDX (JSON and tag-value) output. Exit codes `0` to `3`. |
+| Configuration | `.bellu-scan.yml`, the ignore file, inline suppressions, user configuration file |
+| Engines | `secrets`, `sbom`, `vuln`, `iac`, `code`, `crypto`, `ai` |
+| Vulnerability data | BSKG, OSV fallback, advisory cache, offline mode |
+| Rules | Bellu YAML and Rego rule formats, `rules test`, 768 built-in rules |
+| Baseline, stream and diff | `--baseline`, `--write-baseline`, `--stream`, `--diff <ref>`, `--staged`, `--incremental` |
+| `bellud` | Sandboxed runs, scan on project open, the Scanners page with versions, data source, unresolved package counts and scan root removal, incremental, diff, staged and baseline scans |
+| Documentation | This section, with generated CLI and rule catalogue pages |
+
+## Milestone 2: available now
+
+| Area | Content |
+| ---- | ------- |
+| CLI and output | `--format cbom`, `--sbom <file>` import of CycloneDX and SPDX documents |
+| SBOM | Dart, Swift, CocoaPods, Elixir, Erlang and more ecosystems, GitHub Actions, Terraform providers and modules, AI model files and Hugging Face references |
+| Vulnerabilities | EPSS, Composer, Dart and Hex comparers, `--vex`, malicious, deprecated and end-of-life packages |
+| Licenses | SPDX normalization and expressions, `licenses.allow` and `licenses.deny`, and classification of `LICENSE` and `COPYING` texts. See [license checks](/docs/bellu-scan/engines/license) |
+| Secrets | Nested decoders, composite rules, `--git-history`, `--verify-secrets`, weak and default credentials |
+| Code | PHP, Ruby, C#, Kotlin, Rust, C and C++, import aliases, framework models, cross-file taint, more bug classes, a `generic` mode, context lines around a finding |
+| IaC | Helm, Kustomize, CloudFormation, Terraform plans, CI pipeline rules, `--compliance` mapping, docker-compose, Ansible, ARM and Bicep, Pulumi, Serverless, OpenAPI, gRPC, Crossplane, Knative |
+| Crypto and AI | Post-quantum inventory, certificate and key checks, prompt-injection sinks, agent and MCP configuration checks, unpinned Hugging Face references |
+| Docs | Translated overview pages with an English fallback notice for every other page. See [Languages](#languages) |
+
+Swift, Scala, Groovy, Bash, Solidity and Apex code scanning and rules for Jinja, ERB and Handlebars templates arrive with Milestone 3. See the [code engine](/docs/bellu-scan/engines/code).
+
+## Languages
+
+The documentation has a bellu-scan page in each documentation language only where a translation exists. A page without a translation shows the English page with a notice that it is not translated yet. The search finds the bellu-scan pages in every language, because the English page is served under each language.
+
+## Milestone 3 and later: ideas
+
+Templates for output, autofix, hashes and operating system packages in the inventory, scanning of image archives and root file systems (see [images](/docs/bellu-scan/images)), pulling images from a registry or the local container daemon, and publishing `bellu-scan/` as its own repository.
+
+## Not planned
+
+bellu-scan does not scan other sources such as S3 buckets, Docker registries, Postman, Jenkins or Slack. It does not run live checks against model endpoints, implement CIS host benchmarks, provide a server or client mode, a TUI or an IDE extension, or keep a full local vulnerability database. A bellu-scan MCP server is not planned.

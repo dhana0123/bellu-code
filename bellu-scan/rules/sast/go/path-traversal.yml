@@ -1,0 +1,33 @@
+id: code.go.path-traversal
+title: "Path traversal from request data"
+languages: [go]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"call": "os.(Open|OpenFile|ReadFile|WriteFile|Create|Remove|RemoveAll|ReadDir|Mkdir|MkdirAll|Stat|Rename)", "arg": 0}
+    - {"call": "ioutil.(ReadFile|WriteFile|ReadDir)", "arg": 0}
+    - {"call": "http.ServeFile", "arg": 2}
+  sanitizers:
+    - {"call": "/(^|\\.)Base$/"}
+examples:
+  positive:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tf, _ := os.Open(\"/data/\" + r.URL.Query().Get(\"f\"))\n\t_ = f\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tname := r.FormValue(\"name\")\n\tb, _ := ioutil.ReadFile(filepath.Join(\"/srv\", name))\n\t_ = b\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\thttp.ServeFile(w, r, r.URL.Query().Get(\"p\"))\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tf, _ := os.Open(\"/etc/x\")\n\t_ = f\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tname := filepath.Base(r.FormValue(\"name\"))\n\tb, _ := ioutil.ReadFile(filepath.Join(\"/srv\", name))\n\t_ = b\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\thttp.ServeFile(w, r, \"index.html\")\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tname := r.FormValue(\"name\")\n\tname = \"a\"\n\tos.Remove(name)\n}\n"

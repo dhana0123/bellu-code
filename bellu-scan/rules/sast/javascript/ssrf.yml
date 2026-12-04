@@ -1,0 +1,30 @@
+id: code.javascript.ssrf
+title: "Server-side request forgery from request data"
+languages: [javascript, typescript]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  frameworks: [express]
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "(fetch|axios|got|request|needle|superagent|nodeFetch)", "arg": 0}
+    - {"call": "(axios|got|request|needle|superagent|http|https|undici).(get|post|put|patch|delete|head|request|fetch)", "arg": 0}
+  sanitizers:
+    - {"call": "(encodeURIComponent|parseInt|Number)"}
+examples:
+  positive:
+    - "const axios = require('axios');\napp.get('/x', (req, res) => {\n  axios.get(req.query.url);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const target = req.body.target;\n  fetch(target).then(r => r.text());\n});\n"
+    - "const http = require('http');\napp.get('/x', (req, res) => {\n  http.get(\"http://\" + req.query.host + \"/status\", cb);\n});\n"
+  negative:
+    - "const axios = require('axios');\napp.get('/x', (req, res) => {\n  axios.get(\"https://api.example.com/items\");\n});\n"
+    - "app.get('/x', (req, res) => {\n  fetch(\"https://api.example.com/users/\" + encodeURIComponent(req.params.id));\n});\n"
+    - "app.get('/x', (req, res) => {\n  let t = req.query.u;\n  t = \"https://example.com\";\n  fetch(t);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const u = req.query.u;\n  res.json({ u });\n});\n"

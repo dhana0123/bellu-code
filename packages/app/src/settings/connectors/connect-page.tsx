@@ -2,20 +2,29 @@ import type { Connectors } from "@bellucode/schema/connectors"
 import { Badge } from "@bellucode/ui/badge"
 import { Button } from "@bellucode/ui/button"
 import { ConnectorIcon } from "@bellucode/ui/connector-icon"
+import { Icon } from "@bellucode/ui/icon"
 import { TextField } from "@bellucode/ui/text-field"
-import { createResource, createSignal, createUniqueId, For, Match, onMount, Show, Switch, untrack, type JSX } from "solid-js"
+import {
+  createResource,
+  createSignal,
+  createUniqueId,
+  For,
+  Match,
+  onMount,
+  Show,
+  Switch,
+  untrack,
+  type JSX,
+} from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
 import { AwsPanel } from "./aws-panel"
 import { iconID, serviceKeys } from "./connector-card"
 import type { ConnectorsData } from "./data"
-import { GithubPanel } from "./github-panel"
 import { AZURE_SOURCE } from "./descriptors/azure"
-import { BITBUCKET_SOURCE } from "./descriptors/bitbucket"
 import { CLOUDFLARE_SOURCE } from "./descriptors/cloudflare"
 import { GCP_SOURCE } from "./descriptors/gcp"
-import { GITLAB_SOURCE } from "./descriptors/gitlab"
 import { KUBERNETES_SOURCE } from "./descriptors/kubernetes"
 import { SourcePanel, type SourcePanelConfig } from "./source-panel"
 import { defaultAlias, validateAlias } from "./machine"
@@ -51,17 +60,6 @@ const PANELS: Readonly<Record<string, (context: PanelContext) => JSX.Element>> =
       onCancel={context.close}
     />
   ),
-  github: (context) => (
-    <GithubPanel
-      alias={context.alias}
-      authConfigId={context.authConfigId}
-      data={context.data}
-      onDone={context.done}
-      onCancel={context.close}
-    />
-  ),
-  gitlab: sourcePanel(GITLAB_SOURCE),
-  bitbucket: sourcePanel(BITBUCKET_SOURCE),
   azure: sourcePanel(AZURE_SOURCE),
   gcp: sourcePanel(GCP_SOURCE),
   cloudflare: sourcePanel(CLOUDFLARE_SOURCE),
@@ -98,7 +96,7 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
   // Ids, not timestamps: the browser clock and the server clock need not agree.
   const known = new Set(untrack(() => props.data.connections().map((connection) => connection.id)))
   const earlier = () => props.data.connections().filter((connection) => known.has(connection.id))
-  // The name is optional: an empty field uses the next free default ("github", "github-2", ...).
+  // The name is optional: an empty field uses the next free default ("aws", "aws-2", ...).
   const fallbackAlias = () => defaultAlias(props.manifest.id, earlier())
   const alias = () => form.alias.trim() || fallbackAlias()
   const aliasError = () =>
@@ -144,7 +142,6 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
         </div>
       </header>
 
-
       <section data-slot="connect-page-section" aria-labelledby={hasWizard() ? undefined : `${id}-auth`}>
         <Show when={!hasWizard()}>
           <h2 id={`${id}-auth`} data-slot="connect-page-section-title">
@@ -187,7 +184,7 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
             {(panel) => (
               <div data-slot="connect-page-panel" ref={() => setShown(true)}>
                 {/* Built once, untracked: reading the name here would rebuild the panel whenever the Connection list
-                    changes (it does right after sign-in), which reset it to "Sign in with GitHub". Getters keep the
+                    changes (it does right after sign-in), which reset it to the sign-in method. Getters keep the
                     values live without that. */}
                 {untrack(() =>
                   panel()({
@@ -208,65 +205,78 @@ export function ConnectPage(props: { manifest: Connectors.Manifest; data: Connec
         </Switch>
       </section>
 
-      <details data-slot="connect-page-section" data-variant="options" open={aliasError() !== undefined}>
-        <summary data-slot="connect-page-section-title">{language.t("settings.connectors.page.options")}</summary>
-        <TextField
-          label={language.t("settings.connectors.page.name")}
-          description={language.t("settings.connectors.page.name.help", { alias: fallbackAlias() })}
-          placeholder={fallbackAlias()}
-          autocomplete="off"
-          spellcheck={false}
-          disabled={props.data.offline()}
-          value={form.alias}
-          validationState={aliasMessage() ? "invalid" : "valid"}
-          error={aliasMessage()}
-          onChange={(value) => setForm("alias", value)}
-        />
-        <div data-slot="connection-edit">
-          <label for={`${id}-auth-config`}>{language.t("settings.connectors.dialog.authConfig")}</label>
-          <select
-            id={`${id}-auth-config`}
-            aria-describedby={`${id}-auth-config-help`}
-            disabled={props.data.offline()}
-            value={form.authConfigId}
-            onChange={(event) => setForm("authConfigId", event.currentTarget.value)}
-          >
-            <option value="">{language.t("settings.connectors.dialog.authConfig.default")}</option>
-            <For each={options()}>{(config) => <option value={config.id}>{config.name}</option>}</For>
-          </select>
-          <p id={`${id}-auth-config-help`} data-slot="connection-note">
-            {language.t("settings.connectors.dialog.authConfig.help")}
-          </p>
-        </div>
-      </details>
+      <div data-slot="connect-page-more">
+        <details data-slot="connect-page-disclosure" data-variant="options" open={aliasError() !== undefined}>
+          <summary data-slot="connect-page-summary">
+            <span data-slot="connect-page-summary-text">{language.t("settings.connectors.page.options")}</span>
+            <Icon name="chevron-right" size="small" />
+          </summary>
+          <div data-slot="connect-page-disclosure-body">
+            <TextField
+              label={language.t("settings.connectors.page.name")}
+              description={language.t("settings.connectors.page.name.help", { alias: fallbackAlias() })}
+              placeholder={fallbackAlias()}
+              autocomplete="off"
+              spellcheck={false}
+              disabled={props.data.offline()}
+              value={form.alias}
+              validationState={aliasMessage() ? "invalid" : "valid"}
+              error={aliasMessage()}
+              onChange={(value) => setForm("alias", value)}
+            />
+            <div data-slot="connection-edit">
+              <label for={`${id}-auth-config`}>{language.t("settings.connectors.dialog.authConfig")}</label>
+              <select
+                id={`${id}-auth-config`}
+                aria-describedby={`${id}-auth-config-help`}
+                disabled={props.data.offline()}
+                value={form.authConfigId}
+                onChange={(event) => setForm("authConfigId", event.currentTarget.value)}
+              >
+                <option value="">{language.t("settings.connectors.dialog.authConfig.default")}</option>
+                <For each={options()}>{(config) => <option value={config.id}>{config.name}</option>}</For>
+              </select>
+              <p id={`${id}-auth-config-help`} data-slot="connection-note">
+                {language.t("settings.connectors.dialog.authConfig.help")}
+              </p>
+            </div>
+          </div>
+        </details>
 
-      <details data-slot="connect-page-section" data-variant="permissions">
-        <summary data-slot="connect-page-section-title">
-          {language.t("settings.connectors.page.permissions")}{" "}
-          <Badge variant="subtle">{language.t("settings.connectors.readOnly")}</Badge>
-        </summary>
-        <ul data-slot="connect-page-list">
-          <For each={props.manifest.permissions}>
-            {(permission) => (
-              <li>
-                {permission.name}
-                <Show when={permission.description}>
-                  {(description) => <span data-slot="connection-note"> {description()}</span>}
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
-      </details>
-
-      <Show when={props.manifest.egress.length > 0}>
-        <details data-slot="connect-page-section" data-variant="hosts">
-          <summary data-slot="connect-page-section-title">{language.t("settings.connectors.dialog.hosts")}</summary>
+        <details data-slot="connect-page-disclosure" data-variant="permissions">
+          <summary data-slot="connect-page-summary">
+            <span data-slot="connect-page-summary-text">
+              {language.t("settings.connectors.page.permissions")}
+              <Badge variant="subtle">{language.t("settings.connectors.readOnly")}</Badge>
+            </span>
+            <Icon name="chevron-right" size="small" />
+          </summary>
           <ul data-slot="connect-page-list">
-            <For each={props.manifest.egress}>{(host) => <li class="font-mono">{host}</li>}</For>
+            <For each={props.manifest.permissions}>
+              {(permission) => (
+                <li>
+                  {permission.name}
+                  <Show when={permission.description}>
+                    {(description) => <span data-slot="connection-note"> {description()}</span>}
+                  </Show>
+                </li>
+              )}
+            </For>
           </ul>
         </details>
-      </Show>
+
+        <Show when={props.manifest.egress.length > 0}>
+          <details data-slot="connect-page-disclosure" data-variant="hosts">
+            <summary data-slot="connect-page-summary">
+              <span data-slot="connect-page-summary-text">{language.t("settings.connectors.dialog.hosts")}</span>
+              <Icon name="chevron-right" size="small" />
+            </summary>
+            <ul data-slot="connect-page-list">
+              <For each={props.manifest.egress}>{(host) => <li class="font-mono">{host}</li>}</For>
+            </ul>
+          </details>
+        </Show>
+      </div>
     </div>
   )
 }

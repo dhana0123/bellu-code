@@ -1,0 +1,116 @@
+---
+title: Install and quick start
+description: Build bellu-scan, run your first scan, and gate a build on severity.
+---
+## Install
+
+### Prebuilt binary
+
+Each release publishes one archive per platform and a `SHA256SUMS` file. The archive name is `bellu-scan-<version>-<target>`, with `.tar.gz` on Linux and macOS and `.zip` on Windows.
+
+| Platform | Target |
+| -------- | ------ |
+| Linux x86_64 | `x86_64-unknown-linux-gnu` |
+| Linux aarch64 | `aarch64-unknown-linux-gnu` |
+| macOS x86_64 | `x86_64-apple-darwin` |
+| macOS aarch64 | `aarch64-apple-darwin` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` |
+
+Download the archive and `SHA256SUMS` from the release page, check the archive, then unpack it:
+
+{/* not-runnable */}
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf bellu-scan-<version>-x86_64-unknown-linux-gnu.tar.gz
+```
+
+On macOS use `shasum -a 256 --check --ignore-missing SHA256SUMS`. On Windows use `Get-FileHash -Algorithm SHA256` and compare the value with the line in `SHA256SUMS`. Each folder holds the `bellu-scan` binary, `LICENSE`, `README.md` and `CHANGELOG.md`. Copy the binary to a directory on your `PATH`.
+
+The Linux binary needs only the system C library at run time. The release process builds, packs and checksums every archive from the `bellu-scan/` folder alone, with `scripts/release.sh`.
+
+### Build from source
+
+bellu-scan is a Cargo workspace in the `bellu-scan/` folder of the Bellu Code repository. The toolchain is pinned to Rust 1.90.0 by `rust-toolchain.toml`, so `rustup` installs it on first use.
+
+{/* not-runnable */}
+```bash
+cd bellu-scan
+cargo build --release -p bellu-scan-cli
+./target/release/bellu-scan --version
+```
+
+`sh scripts/release.sh package <target>` builds and packs one target the same way the release does.
+
+### With bellud
+
+`bellud` finds the binary by the `scanners.belluscan.path` setting, or in the directory of the `bellud` executable. A `bellud` build made with the `belluscan_embed` tag carries the binary of the same release inside the executable, so no separate install is needed. To make that build, unpack the release archives and `SHA256SUMS` into one folder and run:
+
+{/* not-runnable */}
+```bash
+services/bellud/script/embed-belluscan.sh <archive-dir> x86_64-unknown-linux-gnu
+bun run build:embed-scan
+```
+
+The script refuses an archive whose checksum differs from `SHA256SUMS`, and `bellud` checks the SHA-256 of the embedded bytes again before it runs them.
+
+Check the install:
+
+```bash
+bellu-scan --version
+```
+
+The output has the tool version and the rule pack version, for example `bellu-scan 0.1.0 (rule pack 2025.1.0)`. The command makes no network call.
+
+## Quick start
+
+Scan the current directory and print a table:
+
+```bash
+bellu-scan .
+```
+
+The target is the only required argument. `bellu-scan scan .` does the same.
+
+:::caution
+By default the `vuln` engine sends package URLs to BSKG or to the OSV API. Use `--offline` or `--engines` without `vuln` to keep the scan fully local. See [Privacy and network](/docs/bellu-scan/privacy-network).
+:::
+
+Limit the engines and the severity:
+
+```bash
+bellu-scan . --engines secrets,iac,code --severity medium
+```
+
+Write a JSON report to a file:
+
+```bash
+bellu-scan . --format json --output report.json
+```
+
+Fail a build when a high or critical finding is present:
+
+```bash
+bellu-scan . --fail-on high
+```
+
+The report is written first. The exit code is `1` when a reported finding is at or above the threshold. See [exit codes](/docs/bellu-scan/exit-codes).
+
+Scan without any network call:
+
+```bash
+bellu-scan . --offline
+```
+
+With `--offline` the `vuln` engine uses only fresh entries of the [advisory cache](/docs/bellu-scan/vulnerability-data#advisory-cache). See [vulnerability data](/docs/bellu-scan/vulnerability-data).
+
+## Read the table
+
+| Column | Meaning |
+| ------ | ------- |
+| Severity | `critical`, `high`, `medium`, `low` or `info` |
+| Rule | The rule ID, for example `crypto.python.weak-hash` |
+| File | Path relative to the target, with `/` separators |
+| Line | First line of the finding |
+| Title | Short description |
+
+The table has one row per finding, and prints `No findings` when the report is empty. Colour appears only when standard output is a terminal and `NO_COLOR` is unset or empty.

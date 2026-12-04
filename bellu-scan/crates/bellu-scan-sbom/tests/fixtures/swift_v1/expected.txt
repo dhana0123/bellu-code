@@ -1,0 +1,3 @@
+main Package.resolved
+pkg github.com/apple/swift-argument-parser 1.2.0 unknown -
+pkg github.com/example/Branchy 2222222222222222222222222222222222222222 unknown -

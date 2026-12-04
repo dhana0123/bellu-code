@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "任意のモデルを使う",
   "app.lander.features.use_any_model.prefix": "75以上のLLMプロバイダーをサポート",
   "app.lander.features.use_any_model.suffix": "ローカルモデルを含みます。",
-  "app.lander.images.tui.caption": "tokyonightテーマのbellucode TUI",
-  "app.lander.images.tui.alt": "tokyonightテーマのbellucode TUI",
+  "app.lander.images.tui.caption": "darkテーマのbellucode TUI",
+  "app.lander.images.tui.alt": "darkテーマのbellucode TUI",
   "app.lander.images.vscode.caption": "VS Codeでのbellucode",
   "app.lander.images.vscode.alt": "VS Codeでのbellucode",
   "app.lander.images.github.caption": "GitHubでのbellucode",
@@ -72,5 +72,6 @@
   "share.match_other": "一致",
   "share.result_one": "結果",
   "share.result_other": "結果",
-  "share.debug_key": "キー"
+  "share.debug_key": "キー",
+  "i18n.untranslatedContent": "このページはまだ翻訳されていません。英語版を表示しています。"
 }

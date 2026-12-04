@@ -116,7 +116,7 @@ func (p *mgrProvider) Collector(store.Connection, broker.ConnectionRef) collecto
 	return nil
 }
 func (p *mgrProvider) Describe(store.Connection) Descriptor {
-	return Descriptor{Auth: broker.AuthGitHubToken, APIHost: "api.example.com"}
+	return Descriptor{Auth: broker.AuthBearer, APIHost: "api.example.com"}
 }
 
 type mgrSup struct {

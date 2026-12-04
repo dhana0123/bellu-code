@@ -1,0 +1,23 @@
+id: crypto.go.inventory
+title: Quantum-vulnerable public-key algorithm in use
+languages: [go]
+message: A public-key algorithm (RSA, DSA, ECDSA, ECDH or Diffie-Hellman) is used here. It is listed for cryptographic inventory.
+severity: info
+cwe: [CWE-327]
+owasp: [A02:2021]
+tags: [crypto, pqc-inventory]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Record the use. Plan a move to post-quantum algorithms where the data must stay secret for many years.
+pattern:
+  any:
+    - call: { callee: "rsa.(GenerateKey|GenerateMultiPrimeKey|SignPKCS1v15|SignPSS|EncryptOAEP|EncryptPKCS1v15)" }
+    - call: { callee: "dsa.(GenerateKey|GenerateParameters)" }
+    - call: { callee: "ecdsa.(GenerateKey|Sign|SignASN1)" }
+    - call: { callee: "ecdh.(P256|P384|P521|X25519)" }
+examples:
+  positive:
+    - "package a\nimport \"crypto/rsa\"\nfunc f() { rsa.GenerateKey(r, 3072) }\n"
+    - "package a\nimport \"crypto/ecdsa\"\nfunc f() { ecdsa.GenerateKey(c, r) }\n"
+  negative:
+    - "package a\nimport \"crypto/ed25519\"\nfunc f() { ed25519.GenerateKey(r) }\n"

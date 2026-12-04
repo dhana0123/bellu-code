@@ -47,7 +47,7 @@ func deviceManifestGen() *rapid.Generator[Manifest] {
 	})
 }
 
-// Feature: github-app-signin, Property 36: Device manifests are validated
+// Feature: device-signin, Property 36: Device manifests are validated
 // Validates: Requirements 16.2, 16.3
 //
 // A valid device manifest is accepted and round trips through Marshal and
@@ -79,7 +79,7 @@ func TestPropertyDeviceManifestAcceptedAndRoundTrips(t *testing.T) {
 	})
 }
 
-// Feature: github-app-signin, Property 36: Device manifests are validated
+// Feature: device-signin, Property 36: Device manifests are validated
 // Validates: Requirements 16.2, 16.3
 //
 // A device method with an empty or non-https URL, an empty client id, a URL

@@ -1,0 +1,27 @@
+id: code.python.insecure-cookie
+title: "Cookie without Secure or HttpOnly"
+languages: [python]
+message: "A cookie is set with the Secure or HttpOnly flag turned off"
+severity: medium
+cwe: [CWE-614]
+owasp: ["A05:2021"]
+tags: [insecure-cookie]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Set Secure and HttpOnly on session and authentication cookies, and SameSite where the browser supports it."
+pattern: {"any": [{"method": {"name": "set_cookie", "args": {"keyword": {"secure": "False"}}}}, {"method": {"name": "set_cookie", "args": {"keyword": {"httponly": "False"}}}}]}
+fix_regex: {"regex": "([,(]\\s*)(secure|httponly)(\\s*=\\s*)False\\b", "replacement": "${1}${2}${3}True"}
+examples:
+  positive:
+    - "def h(request):\n    resp.set_cookie(\"sid\", token, secure=False)\n"
+    - "def h(request):\n    resp.set_cookie(\"sid\", token, httponly=False)\n"
+    - "def h(request):\n    resp.set_cookie(\"sid\", token, max_age=60, secure=False, httponly=True)\n"
+  negative:
+    - "def h(request):\n    resp.set_cookie(\"sid\", token, secure=True, httponly=True)\n"
+    - "def h(request):\n    resp.set_cookie(\"theme\", \"dark\")\n"
+    - "def h(request):\n    resp.delete_cookie(\"sid\")\n"
+    - "def h(request):\n    other.set_value(\"sid\", secure=True)\n"
+  fixed:
+    - {"from": "def h(request):\n    resp.set_cookie(\"sid\", token, secure=False)\n", "to": "def h(request):\n    resp.set_cookie(\"sid\", token, secure=True)\n"}
+    - {"from": "def h(request):\n    resp.set_cookie(\"sid\", token, max_age=60, httponly = False)\n", "to": "def h(request):\n    resp.set_cookie(\"sid\", token, max_age=60, httponly = True)\n"}
+    - {"from": "def h(request):\n    resp.set_cookie(\"sid\", token, secure=False, httponly=True)\n", "to": "def h(request):\n    resp.set_cookie(\"sid\", token, secure=True, httponly=True)\n"}

@@ -1,0 +1,5 @@
+stages: [build]
+build:
+  stage: build
+  script:
+    - eval "make release-$CI_COMMIT_BRANCH"

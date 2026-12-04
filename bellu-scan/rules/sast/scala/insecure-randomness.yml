@@ -1,0 +1,28 @@
+id: code.scala.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [scala]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(Random|java\\.util\\.Random|scala\\.util\\.Random)$/"}
+    - {"call": "/(^|\\.)(Math\\.random|ThreadLocalRandom\\.current)$/"}
+    - {"call": "/(^|\\.)Random\\.next[A-Za-z]*$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val token = new Random().nextLong().toString\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val otp = ThreadLocalRandom.current().nextInt(100000, 999999)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val password = Math.random().toString\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val sessionId = Random.nextInt().toString\n  }\n}\n"
+  negative:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val token = new SecureRandom().nextLong().toString\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val n = new Random().nextInt(6)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val token = UUID.randomUUID().toString\n  }\n}\n"

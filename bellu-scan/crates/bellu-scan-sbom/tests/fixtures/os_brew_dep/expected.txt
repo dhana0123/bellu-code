@@ -1,0 +1,2 @@
+main home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.1.4/INSTALL_RECEIPT.json
+pkg openssl@3 3.1.4 transitive -

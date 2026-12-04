@@ -1,0 +1,84 @@
+---
+title: Container images and root file systems
+description: Scan an image tarball, a registry image, an image in the local container daemon, or an unpacked root file system with the same engines as a project.
+---
+bellu-scan scans a container image (an archive, a registry image or an image in the local container daemon), or a directory that holds a root file system, with the `sbom`, `vuln`, `secrets` and `iac` engines (and the others you select). A finding names a path inside the image, and for an image archive also the layer that wrote that file.
+{/* not-runnable */}
+```bash
+docker save myapp:1.4 -o myapp.tar
+bellu-scan myapp.tar --format sarif --output image.sarif
+```
+{/* not-runnable */}
+```bash
+bellu-scan --rootfs /var/lib/machines/build-root --fail-on high
+```
+{/* not-runnable */}
+```bash
+bellu-scan --image ghcr.io/example/app:1.4 --platform linux/arm64
+bellu-scan --image myapp:1.4 --image-source daemon
+```
+## Registry images
+`--image <reference>` pulls the image and scans it as an image archive. A reference is `[registry/]repository[:tag][@digest]`. A name without a registry is on Docker Hub (`nginx` is `docker.io/library/nginx:latest`). Only letters, digits and `. _ - / : @` are accepted. Nothing is written to the target directory, and no `<target>` is given with `--image`.
+- **Protocol:** the OCI distribution API over HTTPS (TLS 1.2 and 1.3 with the built-in Mozilla root certificates). Image manifests in OCI and Docker schema 2 format are read; the old Docker schema 1 format is not and exits with code `3`.
+- **Platform:** an image index is resolved to one image: `--platform os/arch[/variant]` (for example `linux/arm64/v8`), by default `linux` and the CPU of the machine. When the index has no such entry the error lists the platforms it has. Attestation entries are never chosen.
+- **Authentication:** the first request is anonymous. On `401` bellu-scan answers the registry's challenge: a bearer token from the token service the registry names (the Docker Hub flow, anonymous when there are no credentials) or Basic credentials. The token and credentials are sent only to the registry's own host: a redirect (registries send blobs to a CDN) drops them.
+- **Credentials** come only from these places, in this order: `BELLU_SCAN_REGISTRY_USER` and `BELLU_SCAN_REGISTRY_PASSWORD` (both set; used for the registry of the `--image` reference only), then the `auths` entries of the Docker config file (`$DOCKER_CONFIG/config.json`, else `~/.docker/config.json`; the `auth`, or `username` and `password`, of the entry for that registry). Credential helpers (`credsStore`, `credHelpers`) are programs and are not run: the report then has the warning `registry_credentials` and the pull is anonymous. Credentials are never printed, logged, put in the report or sent over plain HTTP.
+- **Digests:** the manifest (when the reference has a digest), every child manifest of an index, the config and every layer are checked against their sha256 digest while they are downloaded, and the size of each layer against the manifest. A layer that does not match is a corrupt layer: exit code `2` and `corrupt image layer sha256:<digest>: <reason>`. Other digest algorithms cannot be verified and exit with code `3`.
+- **Limits:** the layers of one image may add up to 4 GiB (compressed), and an image has at most 256 layers, as for an archive; then the unpacking limits below apply. A manifest or config larger than 8 MiB is refused.
+- **Plain HTTP:** only for a registry you name in `--insecure-registry host[:port]` (comma separated). Redirects and token services over HTTP are allowed only to those hosts. Without the option every request is HTTPS, and a redirect or token service that is not HTTPS is refused.
+- **Proxy:** with `BELLU_SCAN_PROXY_UNIX` the HTTPS requests go through a CONNECT tunnel on that socket, as for the vulnerability engine.
+- **Offline:** with `--offline` or `BELLU_SCAN_OFFLINE=1` nothing is pulled: the message says so, and the exit code is `3`.
+- **Failure:** a failed pull (unknown image, no access, network, bad answer) prints `cannot pull image <reference>: <reason>` and exits with code `3`.
+The blobs are written into one archive in a private scratch directory (under `TMPDIR`, mode `0700`), unpacked like any image archive, and removed right after unpacking, also when the run fails.
+## Images in the local container daemon
+`--image <name> --image-source daemon` asks the local Docker (or Podman, through its Docker-compatible socket) daemon for the image. Name an image the daemon has (`myapp:1.4`, an image ID or `repo@sha256:…`).
+- bellu-scan sends exactly one request, `GET /images/<name>/get` (what `docker save` uses), to the Unix socket `/var/run/docker.sock`, or to the path of a `unix://` `DOCKER_HOST`. It never creates, starts or runs a container, and it starts no process (no `docker` binary). A `DOCKER_HOST` with another scheme (`tcp://`, `ssh://`) is refused.
+- The answer is written to a private scratch file (at most 4 GiB, at most 15 minutes) and unpacked like an image archive, so a daemon is not trusted more than a file. The scratch directory is removed afterwards.
+- A daemon that is not running or not reachable, or an image it does not have, prints `cannot export image <name> from the container daemon: <reason>` and exits with code `3`.
+- `--platform` and `--insecure-registry` do not apply and exit with code `2`. `--offline` does not stop an export: the daemon is local.
+## Base image update
+An image can say which image it was built on. When it does, bellu-scan reports a newer tag of that base image in a finding with severity `info`. It is shown only when both parts can be shown. This is what triggers it, exactly:
+1. The image config has the label `org.opencontainers.image.base.name` (a reference with a tag, for example `docker.io/library/debian:12-slim`). `org.opencontainers.image.base.digest` is shown in the finding when it is present. No other source names a base image: the build history of an image records the steps, not the `FROM` line, so it is not used to guess one. Most images do not have the label; then nothing is reported and nothing is said. This works for archives, registry images and daemon images.
+2. The `vuln` engine is selected. This is the engine that already uses the network.
+3. The scan is online and the registry of the base image is a public host name served over HTTPS on port 443. An address, `localhost`, a name ending in `.local` or `.internal`, or a registry with a port is never asked, because the label comes from the scanned image.
+4. The registry lists tags (`GET /v2/<repository>/tags/list`, at most 20 pages and 50,000 tags; Docker config credentials for that registry are used when present).
+5. The tag of the label has a number in it (`12-slim`, `3.18`, `bookworm-20240101`), and the registry lists a tag with the same form and a larger number. Same form means the same text around the numbers and the same count of numbers: `12-slim` is followed by `13-slim` but not by `12.4-slim` or `13`, and `3.18` by `3.19` but not by `3.18.4`. The largest such tag is reported.
+The finding has the rule ID `vuln.base-image-update`, kind `posture`, file `image-config` (it is about the image config, not a file inside the image), the base image as `resource` and the resolution `Rebuild the image on <repository>:<tag>`. It does not say that the newer tag fixes anything in your image.
+Known limits: a newer tag of the same form can belong to a pre-release line; a base that moved to a new tag form is not found; the label is the image author's claim and is not checked against the layers.
+When the base image is named but the answer cannot be shown, the report has the warning `base_image_update_unknown` and the reason: offline, a tag without a number (`latest`), a base named by digest only, a registry that is not asked, or a failed lookup. With `--engines` without `vuln` nothing is looked up and nothing is said.
+## Image archives
+A target that is a file is opened as an image archive when it is a `docker save` archive (`manifest.json`) or an OCI image layout (`oci-layout` and `index.json`), as a plain tar file or gzip-compressed. Any other file is not treated as an image. A layer may be a plain tar or gzip. zstd and bzip2 layers are not supported and exit with code `2`.
+bellu-scan unpacks the layers in order into a private scratch directory under `TMPDIR` (the system temporary directory), scans the merged file system, and deletes the directory when the run ends, also when it fails. A run that is killed by a signal can leave the directory behind; its name starts with `bellu-scan-image-`.
+- Whiteout files (`.wh.<name>`) and opaque directories (`.wh..wh..opq`) remove what lower layers added, and only that.
+- Hard links are kept, and a symbolic link that an absolute path names (`/usr/lib/os-release`) becomes a relative link inside the image root, so the scan never reads the host's file.
+- An image with several manifests (a multi-platform index) scans the one for `linux` and the CPU of the machine, or else the first, and a warning says so. A `docker save` archive of several images scans the first.
+### Limits
+Unpacking stops with exit code `2` when an image has more than 4 GiB of layer data, 1,000,000 entries or 256 layers. An entry with a path deeper than 128 components is skipped with a warning. The scratch directory needs about as much space as the image holds.
+### What is never done
+- Nothing from the image is run. Files are written and read, never executed.
+- A file name that is absolute, has a `..` component or is not valid UTF-8, and a link that leaves the image root, is skipped with a warning (`image_entry_skipped`) and nothing is written for it. Entries below a link that would lead out of the root cannot be written outside it either.
+- Device files, FIFOs and sockets are not created.
+- File modes of the image are not applied: files are `0644` and directories `0755`, so no setuid, setgid or sticky bit exists in the scratch directory.
+- Every digest the image gives is checked while unpacking: the blob digest of an OCI layer, the `diff_ids` of the image config. A mismatch is a corrupt layer.
+### Corrupt layers
+A layer that is cut off, has a damaged gzip stream or tar header, or does not match its digest stops the run before any engine starts. bellu-scan prints `corrupt image layer sha256:<digest>: <reason>` on standard error, writes no report, and exits with code `2`. The digest is the one from the image config (`diff_ids`); an archive without it names the layer by its file name.
+## Root file systems
+`--rootfs <directory>` scans an already unpacked file system, for example one made by `docker export` or a mounted disk image, as a host file system.
+- The walk stays on the file system of the directory, so mounts such as `/proc` are not entered.
+- A symbolic link that points outside the directory is not followed. It is listed as skipped with the reason `symlink_outside_target`.
+- Directories such as `node_modules`, `vendor` and `build` are walked and their files are marked vendored or generated. `.git` directories are not walked.
+## What an image or root file system does not control
+Configuration comes from the current directory and the user configuration file, never from the scanned system:
+- `.bellu-scan.yml`, `.bellu-scan-ignore` and rule directories inside it are not read;
+- `.gitignore` and `.ignore` files inside it hide nothing;
+- `bellu-scan:ignore` comments inside it suppress nothing.
+These options do not apply and exit with code `2`: `--diff`, `--staged`, `--incremental`, `--git-history` and `--apply-fixes`. `--image` cannot be combined with a target, `--rootfs` or `--sbom`, and `--image-source`, `--platform` and `--insecure-registry` need `--image`. A scanned image or root file system is never modified.
+## Distribution and OS packages
+The distribution comes from the image's own `/etc/os-release`, with `/usr/lib/os-release` as the second choice. It selects the OS advisories for the `deb`, `rpm` and `apk` packages found in the package databases of the image. See [SBOM engine](/docs/bellu-scan/engines/sbom) and [Vulnerability engine](/docs/bellu-scan/engines/vuln#os-packages).
+If neither file can be read, OS package matching is skipped and the report has the warning `os_release_missing`. Language packages and the other engines still run.
+## In the report
+- `target` is the path or the `--image` reference you gave, not the scratch directory.
+- `file` of a finding is the path inside the image, such as `app/.env`.
+- For an image archive, a finding has the tag `image-layer:sha256:<digest>`: the layer that last wrote the file. With `--stream` the lines carry no layer tag.
+- Warnings are in `warnings`: `image_entry_skipped`, `image_manifest`, `os_release_missing`, `registry_credentials` and `base_image_update_unknown`.
+The file size limit of the scan (2 MiB by default) also applies to files inside an image. RPM databases are often larger, so raise `limits.file_size` when you scan an RPM based image.

@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "Используйте любую модель",
   "app.lander.features.use_any_model.prefix": "Поддерживает 75+ провайдеров LLM через",
   "app.lander.features.use_any_model.suffix": "включая локальные модели.",
-  "app.lander.images.tui.caption": "bellucode TUI с темой tokyonight",
-  "app.lander.images.tui.alt": "bellucode TUI с темой tokyonight",
+  "app.lander.images.tui.caption": "bellucode TUI с темой dark",
+  "app.lander.images.tui.alt": "bellucode TUI с темой dark",
   "app.lander.images.vscode.caption": "bellucode в VS Code",
   "app.lander.images.vscode.alt": "bellucode в VS Code",
   "app.lander.images.github.caption": "bellucode в GitHub",
@@ -72,5 +72,6 @@
   "share.match_other": "совпадений",
   "share.result_one": "результат",
   "share.result_other": "результатов",
-  "share.debug_key": "Ключ"
+  "share.debug_key": "Ключ",
+  "i18n.untranslatedContent": "Эта страница ещё не переведена. Показана английская версия."
 }

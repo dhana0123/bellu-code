@@ -57,7 +57,9 @@ export const ScopePanel: Component<ScopePanelProps> = (props) => {
   const toggleConnection = (id: string, on: boolean) => {
     save.dismiss()
     setDraft("saved", false)
-    setDraft("connections", (current) => (on ? [...current.filter((item) => item !== id), id] : current.filter((item) => item !== id)))
+    setDraft("connections", (current) =>
+      on ? [...current.filter((item) => item !== id), id] : current.filter((item) => item !== id),
+    )
   }
   const toggleOperation = (connectorId: string, name: string, on: boolean) => {
     save.dismiss()
@@ -74,7 +76,10 @@ export const ScopePanel: Component<ScopePanelProps> = (props) => {
     const operations = Object.fromEntries(Object.entries(draft.operations).filter(([, ops]) => ops.length > 0))
     const connectors = [
       ...new Set([
-        ...data.connections().filter((connection) => connections.includes(connection.id)).map((c) => c.connectorId),
+        ...data
+          .connections()
+          .filter((connection) => connections.includes(connection.id))
+          .map((c) => c.connectorId),
         ...Object.keys(operations),
       ]),
     ]
@@ -97,7 +102,11 @@ export const ScopePanel: Component<ScopePanelProps> = (props) => {
   }
 
   return (
-    <section class="flex flex-col gap-4" data-component="connectors-scope-panel" aria-labelledby="connectors-scope-title">
+    <section
+      class="flex flex-col gap-4"
+      data-component="connectors-scope-panel"
+      aria-labelledby="connectors-scope-title"
+    >
       <div class="flex flex-col gap-1">
         <h3 id="connectors-scope-title" class="m-0 text-13-medium text-v2-text-text-base">
           {language.t("settings.connectors.scope.title")}
@@ -125,14 +134,19 @@ export const ScopePanel: Component<ScopePanelProps> = (props) => {
         <Match when={draft.phase === "ready"}>
           <Show
             when={cards().length > 0}
-            fallback={<p class="m-0 text-13-regular text-v2-text-text-muted">{language.t("settings.connectors.scope.empty")}</p>}
+            fallback={
+              <p class="m-0 text-13-regular text-v2-text-text-muted">{language.t("settings.connectors.scope.empty")}</p>
+            }
           >
             <div class="flex flex-col gap-4">
               <For each={cards()}>
                 {(card) => (
                   <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
                     <legend class="mb-2 p-0 text-13-medium text-v2-text-text-base">{card.manifest.name}</legend>
-                    <ul class="m-0 flex list-none flex-col gap-2 p-0" aria-label={language.t("settings.connectors.scope.connections")}>
+                    <ul
+                      class="m-0 flex list-none flex-col gap-2 p-0"
+                      aria-label={language.t("settings.connectors.scope.connections")}
+                    >
                       <For each={card.connections}>
                         {(connection) => (
                           <li class="flex flex-wrap items-center justify-between gap-3">

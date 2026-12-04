@@ -1,0 +1,32 @@
+id: code.python.ldap-injection
+title: "LDAP injection from request data"
+languages: [python]
+message: "Request data flows into an LDAP search or bind"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "(conn|connection|ldap_conn|l|ld|server|ldap)", "method": "(search|search_s|search_st|search_ext|search_ext_s|simple_bind_s|bind_s|modify_s|compare_s|delete_s)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(escape_filter_chars|escape_dn_chars|escape_filter|filter_format|escape_rdn)$/"}
+examples:
+  positive:
+    - "def h(request):\n    conn.search(\"dc=ex,dc=com\", \"(uid=\" + request.args[\"u\"] + \")\")\n"
+    - "def h(request):\n    flt = f\"(&(cn={request.form['cn']})(objectClass=person))\"\n    l.search_s(base, ldap.SCOPE_SUBTREE, flt)\n"
+    - "def h(request):\n    u = request.GET[\"u\"]\n    conn.simple_bind_s(\"uid=%s,ou=p\" % u, pw)\n"
+  negative:
+    - "def h(request):\n    conn.search(\"dc=ex\", \"(uid=\" + escape_filter_chars(request.args[\"u\"]) + \")\")\n"
+    - "def h(request):\n    conn.search(base, \"(uid=admin)\")\n"
+    - "def h(request):\n    u = request.args[\"u\"]\n    u = \"admin\"\n    conn.search(base, \"(uid=\" + u + \")\")\n"
+    - "def h(request):\n    u = request.args[\"u\"]\n    print(u)\n"

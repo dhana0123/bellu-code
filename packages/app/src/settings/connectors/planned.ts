@@ -26,5 +26,9 @@ export function withPlannedCards(cards: readonly ConnectorCard[]): readonly Conn
       state: "coming-soon",
     }),
   )
-  return [...cards.filter((card) => card.state !== "coming-soon"), ...cards.filter((card) => card.state === "coming-soon"), ...planned]
+  return [
+    ...cards.filter((card) => card.state !== "coming-soon"),
+    ...cards.filter((card) => card.state === "coming-soon"),
+    ...planned,
+  ]
 }

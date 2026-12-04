@@ -1,0 +1,30 @@
+id: code.csharp.ssti
+title: "Server-side template injection from request data"
+languages: [csharp]
+message: "Request data is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(Razor\\.Parse|Razor\\.Compile|Engine\\.Razor\\.RunCompile|Engine\\.Razor\\.Compile|Template\\.Parse|Template\\.ParseLiquid|Handlebars\\.Compile|Render\\.StringToString|Mustachio\\.Parse)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var t = Template.Parse(Request.Query[\"tpl\"]);\n    var html = t.Render();\n  }\n}\n"
+    - "class A {\n  void F() {\n    var f = Handlebars.Compile(Request.Form[\"t\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var tpl = \"Hello \" + Request.Query[\"n\"];\n    Engine.Razor.RunCompile(tpl, \"key\");\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var t = Template.Parse(\"Hello {{ name }}\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var tpl = Request.Query[\"t\"];\n    tpl = \"Hi\";\n    var f = Handlebars.Compile(tpl);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var f = Handlebars.Compile(\"{{a}}\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var n = int.Parse(Request.Query[\"n\"]);\n    Template.Parse(\"Row \" + n);\n  }\n}\n"

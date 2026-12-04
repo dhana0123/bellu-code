@@ -1,0 +1,7 @@
+name: demo
+runtime: yaml
+resources:
+  site:
+    type: aws:s3/bucket:Bucket
+    properties:
+      acl: public-read

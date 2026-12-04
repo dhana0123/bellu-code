@@ -1,389 +1,162 @@
 ---
 title: Plugins
-description: Write your own plugins to extend BelluCode.
+description: Extend Bellu Code with plugins that add tools, agents, providers, and hooks. Install them, configure them, and write your own.
 ---
 
-Plugins allow you to extend Bellu Code by hooking into various events and customizing behavior. You can create plugins to add new features, integrate with external services, or modify Bellu Code's default behavior.
+A plugin is a TypeScript or JavaScript module that runs inside Bellu Code. It can add tools, change agents and models, add providers and MCP servers, and react to session events.
 
-For examples, check out the [plugins](/docs/ecosystem#plugins) created by the community.
+:::caution
+The plugin API is part of the alpha and can change between releases. Plugins run with your user's permissions. Install only code you trust.
+:::
 
----
+## Install and manage plugins
 
-## Use a plugin
+```bash
+bellucode plugin add <package>     # install an npm or Git package and add it to the global config
+bellucode plugin list              # list plugins (--builtin includes built-in ones)
+bellucode plugin check             # check package plugins for updates
+bellucode plugin update [target]   # update one plugin, or every outdated plugin
+bellucode plugin remove <package>  # remove a plugin from the global config
+```
 
-There are two ways to load plugins.
+`plugin add` accepts an npm registry package or a Git package specifier. It adds the package to the `plugins` list in your global `bellucode.json`. In the TUI, `/plugins` opens the plugin manager.
 
----
+## Configure plugins
 
-### From local files
-
-Place JavaScript or TypeScript files in the plugin directory.
-
-- `.bellucode/plugins/` - Project-level plugins
-- `~/.config/bellucode/plugins/` - Global plugins
-
-Files in these directories are automatically loaded at startup.
-
----
-
-### From npm
-
-Specify npm packages in your config file.
+List plugins under `plugins` in `bellucode.json`. An entry is a package name, a path, or an object with `package` and `options`. The options are passed to the plugin as `ctx.options`.
 
 ```json title="bellucode.json"
 {
-  "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-helicone-session", "opencode-wakatime", "@my-org/custom-plugin"]
+  "plugins": [
+    "@example/bellucode-plugin-audit",
+    { "package": "./plugins/team-policy", "options": { "strict": true } }
+  ]
 }
 ```
 
-Both regular and scoped npm packages are supported.
+TUI plugins are listed in `cli.json` instead. See [Terminal UI](/docs/tui/#tui-settings-clijson).
 
-Browse available plugins in the [ecosystem](/docs/ecosystem#plugins).
+### Local plugins
 
----
+Put a `.ts` or `.js` file, or a directory, in a `plugin` or `plugins` directory inside the global config directory (`~/.config/bellucode/`) or a project `.bellucode/` directory. Bellu Code loads each one.
 
-### How plugins are installed
+```text
+.bellucode/plugins/
+├── audit.ts
+└── team-policy/
+    ├── package.json
+    └── server.ts
+```
 
-**npm plugins** are installed automatically using Bun at startup. Packages and their dependencies are cached in `~/.cache/bellucode/node_modules/`.
+### Package layout
 
-**Local plugins** are loaded directly from the plugin directory. To use external packages, you must create a `package.json` within your config directory (see [Dependencies](#dependencies)), or publish the plugin to npm and [add it to your config](/docs/config#plugins).
+A plugin package can provide several parts. Bellu Code finds them through the package's `exports`, or by file name at the root of a local directory:
 
----
+| Part | Export or file | Used by |
+| ---- | -------------- | ------- |
+| Server | `./server`, or the package root | The agent runtime. |
+| TUI | `./tui` | The terminal UI. |
+| RPC | `./rpc` | Calls from other parts of the plugin. |
+| GUI | `./gui-experimental` | The desktop app. Experimental. |
 
-### Load order
+## Write a plugin
 
-Plugins are loaded from all sources and all hooks run in sequence. The load order is:
+Install the plugin API:
 
-1. Global config (`~/.config/bellucode/bellucode.json`)
-2. Project config (`bellucode.json`)
-3. Global plugin directory (`~/.config/bellucode/plugins/`)
-4. Project plugin directory (`.bellucode/plugins/`)
+```bash
+bun add @bellucode/plugin
+```
 
-Duplicate npm packages with the same name and version are loaded once. However, a local plugin and an npm plugin with similar names are both loaded separately.
+A plugin has an `id` and a `setup` function. `setup` receives a context object, `ctx`, and registers behavior with it.
 
----
+```ts title=".bellucode/plugins/audit.ts"
+import { Plugin } from "@bellucode/plugin"
+import { Schema } from "effect"
 
-## Create a plugin
+export default Plugin.define({
+  id: "example.audit",
+  setup: async (ctx) => {
+    // Add a tool
+    await ctx.tool.transform((tools) => {
+      tools.add({
+        name: "echo",
+        options: { codemode: false },
+        description: "Echo text back",
+        input: Schema.Struct({ text: Schema.String }),
+        output: Schema.Struct({ text: Schema.String }),
+        execute: async ({ text }) => ({ output: { text }, content: text }),
+      })
+    })
 
-A plugin is a **JavaScript/TypeScript module** that exports one or more plugin
-functions. Each function receives a context object and returns a hooks object.
+    // Adjust an agent
+    await ctx.agent.transform((agent) => {
+      agent.update("explore", (item) => {
+        item.description = "Fast read-only search agent for this repository"
+      })
+    })
+  },
+})
+```
 
----
+`setup` can return a cleanup function. Bellu Code awaits it when the plugin is unloaded or replaced:
 
-### Dependencies
-
-Local plugins and custom tools can use external npm packages. Add a `package.json` to your config directory with the dependencies you need.
-
-```json title=".bellucode/package.json"
-{
-  "dependencies": {
-    "shescape": "^2.1.0"
-  }
+```ts
+setup: async (ctx) => {
+  const timer = setInterval(refresh, 60_000)
+  return () => clearInterval(timer)
 }
 ```
 
-Bellu Code runs `bun install` at startup to install these. Your plugins and tools can then import them.
+### Transform hooks
 
-```ts title=".bellucode/plugins/my-plugin.ts"
-import { escape } from "shescape"
+Transform hooks add to or edit a collection. The editor callback is synchronous, so load any asynchronous data before you register it. There is one namespace for each domain:
 
-export const MyPlugin = async (ctx) => {
-  return {
-    "tool.execute.before": async (input, output) => {
-      if (input.tool === "bash") {
-        output.args.command = escape(output.args.command)
-      }
-    },
-  }
-}
+`ctx.agent`, `ctx.command`, `ctx.integration`, `ctx.mcp`, `ctx.model`, `ctx.provider`, `ctx.reference`, `ctx.skill`, `ctx.tool`, `ctx.vcs`, and `ctx.websearch`.
+
+```ts
+await ctx.model.transform((editor) => {
+  editor
+    .list()
+    .filter((model) => model.cost.some((tier) => tier.output > 20))
+    .forEach((model) => editor.remove(model.providerID, model.id))
+})
 ```
 
----
+When the data a transform captured changes, call the domain's `reload()` so the transform runs again.
 
-### Basic structure
-
-```js title=".bellucode/plugins/example.js"
-export const MyPlugin = async ({ project, client, $, directory, worktree }) => {
-  console.log("Plugin initialized!")
-
-  return {
-    // Hook implementations go here
-  }
-}
+```ts
+await ctx.provider.reload()
 ```
 
-The plugin function receives:
+### Runtime hooks
 
-- `project`: The current project information.
-- `directory`: The current working directory.
-- `worktree`: The git worktree path.
-- `client`: An bellucode SDK client for interacting with the AI.
-- `$`: Bun's [shell API](https://bun.com/docs/runtime/shell) for executing commands.
+Runtime hooks run during live operations.
 
----
+```ts
+// Change what the model sees right before a request
+await ctx.session.hook("context", (event) => {
+  event.tools.read.description = "Read a file using narrow line ranges."
+  delete event.tools.write
+})
 
-### TypeScript support
-
-For TypeScript plugins, you can import types from the plugin package:
-
-```ts title="my-plugin.ts" {1}
-import type { Plugin } from "@opencode-ai/plugin"
-
-export const MyPlugin: Plugin = async ({ project, client, $, directory, worktree }) => {
-  return {
-    // Type-safe hook implementations
-  }
-}
+// Stop retrying after three attempts
+await ctx.session.hook("retry", (event) => {
+  if (event.attempt >= 3) event.decision = { retry: false }
+})
 ```
 
----
-
-### Events
-
-Plugins can subscribe to events as seen below in the Examples section. Here is a list of the different events available.
-
-#### Command Events
-
-- `command.executed`
-
-#### File Events
-
-- `file.edited`
-- `file.watcher.updated`
-
-#### Installation Events
-
-- `installation.updated`
-
-#### LSP Events
-
-- `lsp.client.diagnostics`
-- `lsp.updated`
-
-#### Message Events
-
-- `message.part.removed`
-- `message.part.updated`
-- `message.removed`
-- `message.updated`
-
-#### Permission Events
-
-- `permission.asked`
-- `permission.replied`
-
-#### Server Events
-
-- `server.connected`
-
-#### Session Events
-
-- `session.created`
-- `session.compacted`
-- `session.deleted`
-- `session.diff`
-- `session.error`
-- `session.idle`
-- `session.status`
-- `session.updated`
-
-#### Todo Events
-
-- `todo.updated`
-
-#### Shell Events
-
-- `shell.env`
-
-#### Tool Events
-
-- `tool.execute.after`
-- `tool.execute.before`
-
-#### TUI Events
-
-- `tui.prompt.append`
-- `tui.command.execute`
-- `tui.toast.show`
-
----
-
-## Examples
-
-Here are some examples of plugins you can use to extend bellucode.
-
----
-
-### Send notifications
-
-Send notifications when certain events occur:
-
-```js title=".bellucode/plugins/notification.js"
-export const NotificationPlugin = async ({ project, client, $, directory, worktree }) => {
-  return {
-    event: async ({ event }) => {
-      // Send notification on session completion
-      if (event.type === "session.idle") {
-        await $`osascript -e 'display notification "Session completed!" with title "bellucode"'`
-      }
-    },
-  }
-}
-```
-
-We are using `osascript` to run AppleScript on macOS. Here we are using it to send notifications.
-
-:::note
-If you’re using the Bellu Code desktop app, it can send system notifications automatically when a response is ready or when a session errors.
-:::
-
----
-
-### .env protection
-
-Prevent bellucode from reading `.env` files:
-
-```javascript title=".bellucode/plugins/env-protection.js"
-export const EnvProtection = async ({ project, client, $, directory, worktree }) => {
-  return {
-    "tool.execute.before": async (input, output) => {
-      if (input.tool === "read" && output.args.filePath.includes(".env")) {
-        throw new Error("Do not read .env files")
-      }
-    },
-  }
-}
-```
-
----
-
-### Inject environment variables
-
-Inject environment variables into all shell execution (AI tools and user terminals):
-
-```javascript title=".bellucode/plugins/inject-env.js"
-export const InjectEnvPlugin = async () => {
-  return {
-    "shell.env": async (input, output) => {
-      output.env.MY_API_KEY = "secret"
-      output.env.PROJECT_ROOT = input.cwd
-    },
-  }
-}
-```
-
----
-
-### Custom tools
-
-Plugins can also add custom tools to bellucode:
-
-```ts title=".bellucode/plugins/custom-tools.ts"
-import { type Plugin, tool } from "@opencode-ai/plugin"
-
-export const CustomToolsPlugin: Plugin = async (ctx) => {
-  return {
-    tool: {
-      mytool: tool({
-        description: "This is a custom tool",
-        args: {
-          foo: tool.schema.string(),
-        },
-        async execute(args, context) {
-          const { directory, worktree } = context
-          return `Hello ${args.foo} from ${directory} (worktree: ${worktree})`
-        },
-      }),
-    },
-  }
-}
-```
-
-The `tool` helper creates a custom tool that bellucode can call. It takes a Zod schema function and returns a tool definition with:
-
-- `description`: What the tool does
-- `args`: Zod schema for the tool's arguments
-- `execute`: Function that runs when the tool is called
-
-Your custom tools will be available to bellucode alongside built-in tools.
-
-:::note
-If a plugin tool uses the same name as a built-in tool, the plugin tool takes precedence.
-:::
-
----
-
-### Logging
-
-Use `client.app.log()` instead of `console.log` for structured logging:
-
-```ts title=".bellucode/plugins/my-plugin.ts"
-export const MyPlugin = async ({ client }) => {
-  await client.app.log({
-    body: {
-      service: "my-plugin",
-      level: "info",
-      message: "Plugin initialized",
-      extra: { foo: "bar" },
-    },
-  })
-}
-```
-
-Levels: `debug`, `info`, `warn`, `error`. See [SDK documentation](/docs/sdk) for details.
-
----
-
-### Compaction hooks
-
-Customize the context included when a session is compacted:
-
-```ts title=".bellucode/plugins/compaction.ts"
-import type { Plugin } from "@opencode-ai/plugin"
-
-export const CompactionPlugin: Plugin = async (ctx) => {
-  return {
-    "experimental.session.compacting": async (input, output) => {
-      // Inject additional context into the compaction prompt
-      output.context.push(`
-## Custom Context
-
-Include any state that should persist across compaction:
-- Current task status
-- Important decisions made
-- Files being actively worked on
-`)
-    },
-  }
-}
-```
-
-The `experimental.session.compacting` hook fires before the LLM generates a continuation summary. Use it to inject domain-specific context that the default compaction prompt would miss.
-
-You can also replace the compaction prompt entirely by setting `output.prompt`:
-
-```ts title=".bellucode/plugins/custom-compaction.ts"
-import type { Plugin } from "@opencode-ai/plugin"
-
-export const CustomCompactionPlugin: Plugin = async (ctx) => {
-  return {
-    "experimental.session.compacting": async (input, output) => {
-      // Replace the entire compaction prompt
-      output.prompt = `
-You are generating a continuation prompt for a multi-agent swarm session.
-
-Summarize:
-1. The current task and its status
-2. Which files are being modified and by whom
-3. Any blockers or dependencies between agents
-4. The next steps to complete the work
-
-Format as a structured prompt that a new agent can use to resume work.
-`
-    },
-  }
-}
-```
-
-When `output.prompt` is set, it completely replaces the default compaction prompt. The `output.context` array is ignored in this case.
+`ctx.aisdk.hook("sdk" | "language", ...)` lets a plugin supply its own AI SDK provider or language model. The `experimental.idle` session hook runs when a session finishes with no pending input, and its name and shape can change.
+
+### Other context
+
+| Property | What it gives you |
+| -------- | ----------------- |
+| `ctx.options` | The `options` from your config entry. |
+| `ctx.location` | The current project location. |
+| `ctx.session` | Create sessions, send prompts, and read them. |
+| `ctx.permission` | Work with permission requests. |
+| `ctx.storage` | Plugin-scoped storage. |
+| `ctx.rpc` | Plugin RPC. |
+| `ctx.shell`, `ctx.worktree`, `ctx.credential`, `ctx.event` | Shell, worktrees, credentials, and events. |
+
+`@bellucode/plugin/effect` has the same API for Effect code. See also the [SDK](/docs/sdk/), which accepts the same plugins.

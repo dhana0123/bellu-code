@@ -265,7 +265,7 @@ impl Connection {
         if pid != server_pid {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "named pipe server is not the registered bellucode-pty daemon",
+                "named pipe server is not the registered bellucode-terminal daemon",
             ));
         }
         Ok(connection)
@@ -286,7 +286,7 @@ impl Connection {
         Ok(Cancellation(Arc::clone(&self.pipe)))
     }
 
-    /// The protocol has an explicit response/final event, not a pipe half-close.
+    /// Protocol 7 has an explicit response/final event, not a pipe half-close.
     /// Retain the pipe until the client reads that frame and closes its end.
     /// An uncooperative peer is cancelled after a bounded grace period.
     pub(crate) fn finish_response(&mut self) -> io::Result<()> {
@@ -563,7 +563,7 @@ fn cancelled() -> io::Error {
 
 fn endpoint_name(endpoint: &Path) -> io::Result<Vec<u16>> {
     let value = endpoint.as_os_str().encode_wide().collect::<Vec<_>>();
-    let prefix = r"\\.\pipe\bellucode-pty-".encode_utf16().collect::<Vec<_>>();
+    let prefix = r"\\.\pipe\bellucode-terminal-".encode_utf16().collect::<Vec<_>>();
     if !value.starts_with(&prefix)
         || value.len() == prefix.len()
         || value[prefix.len()..]
@@ -572,7 +572,7 @@ fn endpoint_name(endpoint: &Path) -> io::Result<Vec<u16>> {
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "expected a local bellucode-pty named-pipe endpoint",
+            "expected a local bellucode-terminal named-pipe endpoint",
         ));
     }
     Ok(value.into_iter().chain([0]).collect())
@@ -586,7 +586,7 @@ mod tests {
 
     fn endpoint() -> PathBuf {
         PathBuf::from(format!(
-            r"\\.\pipe\bellucode-pty-{:032x}",
+            r"\\.\pipe\bellucode-terminal-{:032x}",
             rand::random::<u128>()
         ))
     }
@@ -703,11 +703,7 @@ mod tests {
                 &mut server,
                 &Response::Exited {
                     exit_code: Some(0),
-                    signal: None,
                     final_offset: 123,
-                    output_lines: None,
-                    output_error: None,
-                    exited_at: 1,
                 },
             )
             .unwrap();
@@ -770,9 +766,9 @@ mod tests {
     #[test]
     fn remote_and_non_pipe_endpoints_are_rejected() {
         for endpoint in [
-            r"\\remote\pipe\bellucode-pty-test",
+            r"\\remote\pipe\bellucode-terminal-test",
             r"C:\tmp\pipe",
-            r"\\.\pipe\bellucode-pty-test\nested",
+            r"\\.\pipe\bellucode-terminal-test\nested",
         ] {
             assert!(Connection::connect(Path::new(endpoint)).is_err());
             assert!(Listener::bind(Path::new(endpoint)).is_err());

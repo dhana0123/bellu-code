@@ -1,0 +1,12 @@
+{
+  "graph_lock": {
+    "nodes": {
+      "0": { "ref": "app/1.0@", "requires": ["1", "2"] },
+      "1": { "ref": "zlib/1.2.13@_/_#abc123", "package_id": "x", "context": "host", "requires": [] },
+      "2": { "ref": "openssl/3.1.0", "package_id": "y", "context": "host", "requires": ["1"] }
+    },
+    "revisions_enabled": true
+  },
+  "version": "0.4",
+  "profile_host": "[settings]\n"
+}

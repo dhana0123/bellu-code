@@ -1,928 +1,161 @@
 ---
 title: Config
-description: Using the Bellu Code JSON config.
+description: Configure Bellu Code with bellucode.json. File locations, precedence, environment variables, and every top-level key.
 ---
 
-You can configure Bellu Code using a JSON config file.
+Bellu Code reads JSON or JSONC (JSON with comments and trailing commas) files named `bellucode.json` or `bellucode.jsonc`. Every key is optional.
 
----
-
-## Format
-
-Bellu Code supports both **JSON** and **JSONC** (JSON with Comments) formats.
-
-```jsonc title="bellucode.jsonc"
+```jsonc title="bellucode.json"
 {
-  "$schema": "https://opencode.ai/config.json",
-  "model": "anthropic/claude-sonnet-5-5",
-  "autoupdate": true,
-  "server": {
-    "port": 4096,
+  // Default model: provider/model, optionally with #variant
+  "model": "provider/model",
+  "default_agent": "build",
+  "update": "notify",
+
+  "permissions": [
+    { "action": "shell", "resource": "git *", "effect": "allow" },
+    { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" }
+  ],
+
+  "agents": {
+    "explore": { "model": "provider/small-model" }
   },
-}
-```
 
----
-
-## Locations
-
-You can place your config in a couple of different locations and they have a
-different order of precedence.
-
-:::note
-Configuration files are **merged together**, not replaced.
-:::
-
-Configuration files are merged together, not replaced. Settings from the following config locations are combined. Later configs override earlier ones only for conflicting keys. Non-conflicting settings from all configs are preserved.
-
-For example, if your global config sets `autoupdate: true` and your project config sets `model: "anthropic/claude-sonnet-5-5"`, the final configuration will include both settings.
-
----
-
-### Precedence order
-
-Config sources are loaded in this order (later sources override earlier ones):
-
-1. **Remote config** (from `.well-known/bellucode`) - organizational defaults
-2. **Global config** (`~/.config/bellucode/bellucode.json`) - user preferences
-3. **Custom config** (`BELLUCODE_CONFIG` env var) - custom overrides
-4. **Project config** (`bellucode.json` in project) - project-specific settings
-5. **`.bellucode` directories** - agents, commands, plugins
-6. **Inline config** (`BELLUCODE_CONFIG_CONTENT` env var) - runtime overrides
-7. **Managed config files** (`/Library/Application Support/bellucode/` on macOS) - admin-controlled
-8. **macOS managed preferences** (`.mobileconfig` via MDM) - highest priority, not user-overridable
-
-This means project configs can override global defaults, and global configs can override remote organizational defaults. Managed settings override everything.
-
-:::note
-The `.bellucode` and `~/.config/bellucode` directories use **plural names** for subdirectories: `agents/`, `commands/`, `modes/`, `plugins/`, `skills/`, `tools/`, and `themes/`. Singular names (e.g., `agent/`) are also supported for backwards compatibility.
-:::
-
----
-
-### Remote
-
-Organizations can provide default configuration via the `.well-known/bellucode` endpoint. This is fetched automatically when you authenticate with a provider that supports it.
-
-Remote config is loaded first, serving as the base layer. All other config sources (global, project) can override these defaults.
-
-For example, if your organization provides MCP servers that are disabled by default:
-
-```json title="Remote config from .well-known/bellucode"
-{
   "mcp": {
-    "jira": {
-      "type": "remote",
-      "url": "https://jira.example.com/mcp",
-      "enabled": false
+    "servers": {
+      "docs": { "type": "remote", "url": "https://example.com/mcp" }
     }
-  }
-}
-```
-
-You can enable specific servers in your local config:
-
-```json title="bellucode.json"
-{
-  "mcp": {
-    "jira": {
-      "type": "remote",
-      "url": "https://jira.example.com/mcp",
-      "enabled": true
-    }
-  }
-}
-```
-
----
-
-### Global
-
-Place your global Bellu Code config in `~/.config/bellucode/bellucode.json`. Use global config for user-wide server/runtime preferences like providers, models, and permissions.
-
-For TUI-specific settings, use `~/.config/bellucode/tui.json`.
-
-Global config overrides remote organizational defaults.
-
----
-
-### Per project
-
-Add `bellucode.json` in your project root. Project config has the highest precedence among standard config files - it overrides both global and remote configs.
-
-For project-specific TUI settings, add `tui.json` alongside it.
-
-:::tip
-Place project specific config in the root of your project.
-:::
-
-When Bellu Code starts up, it first looks for a config file in the current directory, then traverses up to the nearest Git directory.
-
-This is also safe to be checked into Git and uses the same schema as the global one.
-
----
-
-### Custom path
-
-Specify a custom config file path using the `BELLUCODE_CONFIG` environment variable.
-
-```bash
-export BELLUCODE_CONFIG=/path/to/my/custom-config.json
-bellucode run "Hello world"
-```
-
-Custom config is loaded between global and project configs in the precedence order.
-
----
-
-### Custom directory
-
-Specify a custom config directory using the `BELLUCODE_CONFIG_DIR`
-environment variable. This directory will be searched for agents, commands,
-modes, and plugins just like the standard `.bellucode` directory, and should
-follow the same structure.
-
-```bash
-export BELLUCODE_CONFIG_DIR=/path/to/my/config-directory
-bellucode run "Hello world"
-```
-
-The custom directory is loaded after the global config and `.bellucode` directories, so it **can override** their settings.
-
----
-
-### Managed settings
-
-Organizations can enforce configuration that users cannot override. Managed settings are loaded at the highest priority tier.
-
-#### File-based
-
-Drop an `bellucode.json` or `bellucode.jsonc` file in the system managed config directory:
-
-| Platform | Path                                     |
-| -------- | ---------------------------------------- |
-| macOS    | `/Library/Application Support/bellucode/` |
-| Linux    | `/etc/bellucode/`                         |
-| Windows  | `%ProgramData%\bellucode`                 |
-
-These directories require admin/root access to write, so users cannot modify them.
-
-#### macOS managed preferences
-
-On macOS, Bellu Code reads managed preferences from the `ai.bellucode.managed` preference domain. Deploy a `.mobileconfig` via MDM (Jamf, Kandji, FleetDM) and the settings are enforced automatically.
-
-Bellu Code checks these paths:
-
-1. `/Library/Managed Preferences/<user>/ai.bellucode.managed.plist`
-2. `/Library/Managed Preferences/ai.bellucode.managed.plist`
-
-The plist keys map directly to `bellucode.json` fields. MDM metadata keys (`PayloadUUID`, `PayloadType`, etc.) are stripped automatically.
-
-**Creating a `.mobileconfig`**
-
-Use the `ai.bellucode.managed` PayloadType. The Bellu Code config keys go directly in the payload dict:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>PayloadContent</key>
-  <array>
-    <dict>
-      <key>PayloadType</key>
-      <string>ai.bellucode.managed</string>
-      <key>PayloadIdentifier</key>
-      <string>com.example.bellucode.config</string>
-      <key>PayloadUUID</key>
-      <string>GENERATE-YOUR-OWN-UUID</string>
-      <key>PayloadVersion</key>
-      <integer>1</integer>
-      <key>server</key>
-      <dict>
-        <key>hostname</key>
-        <string>127.0.0.1</string>
-      </dict>
-      <key>permission</key>
-      <dict>
-        <key>*</key>
-        <string>ask</string>
-        <key>bash</key>
-        <dict>
-          <key>*</key>
-          <string>ask</string>
-          <key>rm -rf *</key>
-          <string>deny</string>
-        </dict>
-      </dict>
-    </dict>
-  </array>
-  <key>PayloadType</key>
-  <string>Configuration</string>
-  <key>PayloadIdentifier</key>
-  <string>com.example.bellucode</string>
-  <key>PayloadUUID</key>
-  <string>GENERATE-YOUR-OWN-UUID</string>
-  <key>PayloadVersion</key>
-  <integer>1</integer>
-</dict>
-</plist>
-```
-
-Generate unique UUIDs with `uuidgen`. Customize the settings to match your organization's requirements.
-
-**Deploying via MDM**
-
-- **Jamf Pro:** Computers > Configuration Profiles > Upload > scope to target devices or smart groups
-- **FleetDM:** Add the `.mobileconfig` to your gitops repo under `mdm.macos_settings.custom_settings` and run `fleetctl apply`
-
-**Verifying on a device**
-
-Double-click the `.mobileconfig` to install locally for testing (shows in System Settings > Privacy & Security > Profiles), then run:
-
-```bash
-bellucode debug config
-```
-
-All managed preference keys appear in the resolved config and cannot be overridden by user or project configuration.
-
----
-
-## Schema
-
-The server/runtime config schema is defined in [**`opencode.ai/config.json`**](https://opencode.ai/config.json).
-
-TUI config uses [**`opencode.ai/tui.json`**](https://opencode.ai/tui.json).
-
-Your editor should be able to validate and autocomplete based on the schema.
-
----
-
-### TUI
-
-Use a dedicated `tui.json` (or `tui.jsonc`) file for TUI-specific settings.
-
-```json title="tui.json"
-{
-  "$schema": "https://opencode.ai/tui.json",
-  "scroll_speed": 3,
-  "scroll_acceleration": {
-    "enabled": true
   },
-  "diff_style": "auto",
-  "cursor": {
-    "style": "block",
-    "blinking": true
-  },
-  "mouse": true,
-  "attention": {
-    "enabled": true,
-    "notifications": true,
-    "sound": true,
-    "volume": 0.4
-  }
+
+  "formatter": true,
+  "instructions": ["docs/ai-guidelines.md"],
+  "compaction": { "auto": true, "buffer": "20%" }
 }
 ```
 
-Use `BELLUCODE_TUI_CONFIG` to point to a custom TUI config file.
-
-When `cursor.style` is `"default"`, the terminal default cursor is restored, so `cursor.blinking` has no effect.
-
-Set `attention.enabled` to turn on TUI desktop notifications and sounds. See [TUI attention](/docs/tui#attention).
-
-Legacy `theme`, `keybinds`, and `tui` keys in `bellucode.json` are deprecated and automatically migrated when possible.
-
----
-
-### Server
-
-You can configure server settings for the `bellucode serve` and `bellucode web` commands through the `server` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "server": {
-    "port": 4096,
-    "hostname": "0.0.0.0",
-    "mdns": true,
-    "mdnsDomain": "myproject.local",
-    "cors": ["http://localhost:5173"]
-  }
-}
-```
-
-Available options:
-
-- `port` - Port to listen on.
-- `hostname` - Hostname to listen on. When `mdns` is enabled and no hostname is set, defaults to `0.0.0.0`.
-- `mdns` - Enable mDNS service discovery. This allows other devices on the network to discover your Bellu Code server.
-- `mdnsDomain` - Custom domain name for mDNS service. Defaults to `bellucode.local`. Useful for running multiple instances on the same network.
-- `cors` - Additional origins to allow for CORS when using the HTTP server from a browser-based client. Values must be full origins (scheme + host + optional port), eg `https://app.example.com`.
-
-[Learn more about the server here](/docs/server).
-
----
-
-### Shell
-
-You can configure the shell used for the interactive terminal using the `shell` option. Compatible shells are also used for agent tool calls.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "shell": "pwsh"
-}
-```
-
-If not specified, Bellu Code will automatically discover and use a sensible default based on your operating system (e.g. `pwsh` or `cmd.exe` on Windows, `/bin/zsh` or `/bin/bash` on macOS/Linux). You can provide an absolute path or a short name.
-
----
-
-### Tools
-
-You can manage the tools an LLM can use through the `tools` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "tools": {
-    "write": false,
-    "bash": false
-  }
-}
-```
-
-[Learn more about tools here](/docs/tools).
-
----
-
-### Models
-
-You can configure the providers and models you want to use in your Bellu Code config through the `provider`, `model` and `small_model` options.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "provider": {},
-  "model": "anthropic/claude-sonnet-5-5",
-  "small_model": "anthropic/claude-haiku-5-5"
-}
-```
-
-The `small_model` option configures a separate model for lightweight tasks like title generation. By default, Bellu Code tries to use a cheaper model if one is available from your provider, otherwise it falls back to your main model.
-
-Provider options can include `timeout`, `headerTimeout`, `chunkTimeout`, and `setCacheKey`:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "provider": {
-    "anthropic": {
-      "options": {
-        "timeout": 600000,
-        "chunkTimeout": 30000,
-        "setCacheKey": true
-      }
-    }
-  }
-}
-```
-
-- `timeout` - Overall request timeout in milliseconds (disabled by default).
-- `headerTimeout` - Timeout in milliseconds to wait for response headers (default: 300000, or 5 minutes). This timer stops once headers arrive and does not limit the streamed response body. Set to `false` to disable.
-- `chunkTimeout` - Timeout in milliseconds between streamed response chunks (default: 300000, or 5 minutes). If no chunk arrives in time, the request is aborted. Set to `false` to disable.
-- `setCacheKey` - Ensure a cache key is always set for designated provider.
-
-You can also configure [local models](/docs/models#local). [Learn more](/docs/models).
-
----
-
-### Policies
-
-The `experimental.policies` feature requires Bellu Code 2 and isn't enforced in Bellu Code 1. In Bellu Code 1, use [`disabled_providers`](#disabled-providers) or [`enabled_providers`](#enabled-providers) to control provider availability.
-
-The following example applies to Bellu Code 2 only:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "experimental": {
-    "policies": [
-      {
-        "effect": "deny",
-        "action": "provider.use",
-        "resource": "openai"
-      }
-    ]
-  }
-}
-```
-
-[Learn more about policies here](/docs/policies).
-
----
-
-### Image attachments
-
-Bellu Code normalizes image attachments before sending them to the model. By default, images are resized when they exceed `2000x2000` pixels or `5242880` base64 bytes.
-
-Configure image attachment limits with the `attachment.image` option:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "attachment": {
-    "image": {
-      "auto_resize": true,
-      "max_width": 2000,
-      "max_height": 2000,
-      "max_base64_bytes": 5242880
-    }
-  }
-}
-```
-
-- `auto_resize` - Resize images that exceed the configured limits before provider requests. Set to `false` to reject oversized images instead.
-- `max_width` - Maximum image width in pixels before resizing or rejection.
-- `max_height` - Maximum image height in pixels before resizing or rejection.
-- `max_base64_bytes` - Maximum encoded image payload size. This is the base64 payload size, not the original file size.
-
-If an image still cannot fit after resizing, Bellu Code omits oversized tool-result images or fails oversized user-provided images with an image size error.
-
----
-
-#### Provider-Specific Options
-
-Some providers support additional configuration options beyond the generic `timeout` and `apiKey` settings.
-
-##### Amazon Bedrock
-
-Amazon Bedrock supports AWS-specific configuration:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "provider": {
-    "amazon-bedrock": {
-      "options": {
-        "region": "us-east-1",
-        "profile": "my-aws-profile",
-        "endpoint": "https://bedrock-runtime.us-east-1.vpce-xxxxx.amazonaws.com"
-      }
-    }
-  }
-}
-```
-
-- `region` - AWS region for Bedrock (defaults to `AWS_REGION` env var or `us-east-1`)
-- `profile` - AWS named profile from `~/.aws/credentials` (defaults to `AWS_PROFILE` env var)
-- `endpoint` - Custom endpoint URL for VPC endpoints. This is an alias for the generic `baseURL` option using AWS-specific terminology. If both are specified, `endpoint` takes precedence.
+This page lists every top-level key. Longer topics have their own pages: [Agents](/docs/agents/), [Commands](/docs/commands/), [Providers](/docs/providers/), [Permissions](/docs/permissions/), [MCP servers](/docs/mcp-servers/), [Formatters and LSP](/docs/lsp/), [Skills](/docs/skills/), [Rules](/docs/rules/), and [Plugins](/docs/plugins/).
 
 :::note
-Bearer tokens (`AWS_BEARER_TOKEN_BEDROCK` or `/connect`) take precedence over profile-based authentication. See [authentication precedence](/docs/providers#authentication-precedence) for details.
+TUI settings such as themes and keybinds are not in this file. They live in `cli.json`. See [Terminal UI](/docs/tui/#tui-settings-clijson).
 :::
 
-[Learn more about Amazon Bedrock configuration](/docs/providers#amazon-bedrock).
+## Locations and precedence
 
----
+Bellu Code merges every file it finds. Later sources override earlier ones. From lowest to highest priority:
 
-### Themes
+1. Configuration delivered by connected integrations, such as an organization's well-known config.
+2. The global directory: `~/.config/bellucode/` (or `$XDG_CONFIG_HOME/bellucode/`).
+3. The file named by `BELLUCODE_CONFIG`.
+4. `bellucode.json` or `bellucode.jsonc` in the project directory or any parent directory. Files closer to your working directory win.
+5. A `.bellucode/` directory in the project, which can hold `bellucode.json` plus `agents/`, `commands/`, `skills/`, and `plugins/` subdirectories.
+6. The JSON in `BELLUCODE_CONFIG_CONTENT`.
+7. The system directory, for managed installations: `/etc/bellucode` on Linux, `/Library/Application Support/bellucode` on macOS, and `%ProgramData%\bellucode` on Windows. On macOS, managed preferences (`ai.bellucode.managed`) rank above that.
 
-Set your UI theme in `tui.json`.
+The `permissions` lists from every source are combined in this order, and the last matching rule wins. See [Permissions](/docs/permissions/).
 
-```json title="tui.json"
+Edits to config files are picked up while Bellu Code runs. `bellucode reload` forces a reload, and `bellucode debug config` shows which sources were loaded.
+
+### Environment variables
+
+| Variable | Effect |
+| -------- | ------ |
+| `BELLUCODE_CONFIG` | Path to an extra config file. |
+| `BELLUCODE_CONFIG_DIR` | Replaces the global config directory. |
+| `BELLUCODE_CONFIG_CONTENT` | Inline JSON, applied above project files. |
+| `BELLUCODE_DISABLE_PROJECT_CONFIG` | Ignore project config files and `.bellucode/` directories. |
+| `BELLUCODE_DISABLE_CLAUDE_CODE` | Do not read skills from `.claude` directories. |
+| `BELLUCODE_FLAGS` | Turn experimental flags on or off. See [`experimental`](#experimental). |
+
+### Variables in config files
+
+Config text can include `{env:NAME}`, which is replaced with the value of an environment variable (empty if unset), and `{file:path}`, which is replaced with the contents of a file. Relative file paths resolve from the directory of the config file.
+
+```json
 {
-  "$schema": "https://opencode.ai/tui.json",
-  "theme": "tokyonight"
-}
-```
-
-[Learn more here](/docs/themes).
-
----
-
-### Agents
-
-You can configure specialized agents for specific tasks through the `agent` option.
-
-```jsonc title="bellucode.jsonc"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "agent": {
-    "code-reviewer": {
-      "description": "Reviews code for best practices and potential issues",
-      "model": "anthropic/claude-sonnet-5-5",
-      "prompt": "You are a code reviewer. Focus on security, performance, and maintainability.",
-      "tools": {
-        // Disable file modification tools for review-only agent
-        "write": false,
-        "edit": false,
-      },
-    },
-  },
-}
-```
-
-You can also define agents using markdown files in `~/.config/bellucode/agents/` or `.bellucode/agents/`. [Learn more here](/docs/agents).
-
----
-
-### Default agent
-
-You can set the default agent using the `default_agent` option. This determines which agent is used when none is explicitly specified.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "default_agent": "plan"
-}
-```
-
-The default agent must be a primary agent (not a subagent). This can be a built-in agent like `"build"` or `"plan"`, or a [custom agent](/docs/agents) you've defined. If the specified agent doesn't exist or is a subagent, Bellu Code will fall back to `"build"` with a warning.
-
-This setting applies across all interfaces: TUI, CLI (`bellucode run`), desktop app, and GitHub Action.
-
----
-
-### Subagent depth
-
-You can control how deeply subagents can invoke other subagents using the `subagent_depth` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "subagent_depth": 2
-}
-```
-
-The default is `1`, which allows primary agents to launch subagents but prevents those subagents from launching additional subagents. Set it to `2` to allow one additional level of nested subagents, or `0` to prevent all subagent launches.
-
----
-
-### Commands
-
-You can configure custom commands for repetitive tasks through the `command` option.
-
-```jsonc title="bellucode.jsonc"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "command": {
-    "test": {
-      "template": "Run the full test suite with coverage report and show any failures.\nFocus on the failing tests and suggest fixes.",
-      "description": "Run tests with coverage",
-      "agent": "build",
-      "model": "anthropic/claude-haiku-5-5",
-    },
-    "component": {
-      "template": "Create a new React component named $ARGUMENTS with TypeScript support.\nInclude proper typing and basic structure.",
-      "description": "Create a new component",
-    },
-  },
-}
-```
-
-You can also define commands using markdown files in `~/.config/bellucode/commands/` or `.bellucode/commands/`. [Learn more here](/docs/commands).
-
----
-
-### Keybinds
-
-Customize TUI keyboard shortcuts in `tui.json` with `keybinds`.
-
-```json title="tui.json"
-{
-  "$schema": "https://opencode.ai/tui.json",
-  "keybinds": {
-    "command_list": "ctrl+p"
-  }
-}
-```
-
-`keybinds` is merged with built-in defaults, so you only need to configure the shortcuts you want to change.
-
-[Learn more here](/docs/keybinds).
-
----
-
-### Snapshot
-
-Bellu Code uses snapshots to track file changes during agent operations, enabling you to undo and revert changes within a session. Snapshots are enabled by default.
-
-For large repositories or projects with many submodules, the snapshot system can cause slow indexing and significant disk usage as it tracks all changes using an internal git repository. You can disable snapshots using the `snapshot` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "snapshot": false
-}
-```
-
-Note that disabling snapshots means changes made by the agent cannot be rolled back through the UI.
-
----
-
-### Autoupdate
-
-Bellu Code checks for new versions and shows a notice when one is available. Updates are never installed automatically. Run [`/update`](/docs/tui#update) in the TUI or [`bellucode upgrade`](/docs/cli#upgrade) to install one.
-
-You can turn off update checks and notices with the `autoupdate` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "autoupdate": false
-}
-```
-
-Setting `autoupdate` to `true` or `"notify"` keeps the default behavior: you're notified, but nothing is installed until you choose to update.
-
----
-
-### Formatters
-
-You can enable and configure code formatters through the `formatter` option. Omit it to keep formatters disabled.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "formatter": true
-}
-```
-
-Use an object to keep built-ins enabled while configuring overrides or custom formatters.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "formatter": {
-    "prettier": {
-      "disabled": true
-    },
-    "custom-prettier": {
-      "command": ["npx", "prettier", "--write", "$FILE"],
-      "environment": {
-        "NODE_ENV": "development"
-      },
-      "extensions": [".js", ".ts", ".jsx", ".tsx"]
+  "providers": {
+    "internal": {
+      "settings": { "apiKey": "{env:INTERNAL_API_KEY}" }
     }
   }
 }
 ```
 
-[Learn more about formatters here](/docs/formatters).
+## Keys
 
----
+### General
 
-### LSP Servers
+| Key | Type | Meaning |
+| --- | ---- | ------- |
+| `model` | `provider/model` or `provider/model#variant`, or `{ "providerID", "model", "variant" }` | Default model when neither the session nor the agent picks one. |
+| `default_agent` | string | Primary agent for new sessions. See [Agents](/docs/agents/). |
+| `shell` | string | Shell used by the terminal and the `shell` tool. |
+| `update` | `disable`, `notify`, `auto` | Disable updates, notify when one exists, or install automatically. |
+| `username` | string | Name shown in conversations. |
+| `timezone` | IANA zone, such as `America/Los_Angeles` | Time zone for schedules. Defaults to the server's zone. |
+| `snapshots` | boolean | Keep snapshots used for undo and revert. |
+| `warming` | boolean, or `{ prompt, interval, duration }` | Keep recently active sessions warm with small model requests. Off by default. `interval` defaults to `4 minutes` (or `auto`), `duration` to `30 minutes`. |
 
-You can enable and configure LSP servers through the `lsp` option. Omit it to keep LSP disabled.
+### Agents, commands, skills, rules
 
-```json title="bellucode.json"
+| Key | Type | Meaning |
+| --- | ---- | ------- |
+| `agents` | object of agent definitions | Override built-in agents or add your own. See [Agents](/docs/agents/). |
+| `commands` | object of command definitions | Custom slash commands. See [Commands](/docs/commands/). |
+| `skills` | array of paths or URLs | Extra places to find skills. See [Skills](/docs/skills/). |
+| `instructions` | array of paths, globs, or URLs | Extra instruction files. See [Rules](/docs/rules/). |
+| `plugins` | array of strings or `{ "package", "options" }` | Plugins to load. See [Plugins](/docs/plugins/). |
+| `references` | object | Named local directories or Git repositories the agent can use as context (see below). |
+
+`references` entries are a path or URL string, `{ "path", "description", "hidden" }` for a local directory, or `{ "repository", "branch", "description", "hidden" }` for a Git repository:
+
+```json
 {
-  "$schema": "https://opencode.ai/config.json",
-  "lsp": true
-}
-```
-
-Use an object to keep built-ins enabled while configuring overrides or custom LSP servers.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "lsp": {
-    "typescript": {
-      "disabled": true
-    }
+  "references": {
+    "design-system": { "path": "../design-system", "description": "Shared UI components" },
+    "sdk": { "repository": "https://github.com/example/sdk.git", "branch": "main" }
   }
 }
 ```
 
-[Learn more about LSP servers here](/docs/lsp).
-
----
-
-### Permissions
-
-By default, bellucode allows most operations without requiring explicit approval. Some operations, including reading `.env` files and accessing external directories, require approval. You can change these [defaults](/docs/permissions#defaults) using the `permission` option.
-
-For example, to ensure that the `edit` and `bash` tools require user approval:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "edit": "ask",
-    "bash": "ask"
-  }
-}
-```
-
-[Learn more about permissions here](/docs/permissions).
-
----
-
-### Compaction
-
-You can control context compaction behavior through the `compaction` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "compaction": {
-    "auto": true,
-    "prune": false,
-    "reserved": 10000
-  }
-}
-```
-
-- `auto` - Automatically compact the session when context is full (default: `true`).
-- `prune` - Remove old tool outputs to save tokens (default: `false`). Set to `true` to enable pruning.
-- `reserved` - Token buffer for compaction. Leaves enough window to avoid overflow during compaction.
-
----
-
-### Watcher
-
-You can configure file watcher ignore patterns through the `watcher` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "watcher": {
-    "ignore": ["**/generated/**"]
-  }
-}
-```
-
-Patterns follow glob syntax. Use explicit recursive patterns, as above, for directories you want to ignore at any depth.
-
----
-
-### MCP servers
-
-You can configure MCP servers you want to use through the `mcp` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {}
-}
-```
-
-[Learn more here](/docs/mcp-servers).
-
----
-
-### Plugins
-
-[Plugins](/docs/plugins) extend Bellu Code with custom tools, hooks, and integrations.
-
-Place plugin files in `.bellucode/plugins/` or `~/.config/bellucode/plugins/`. You can also load plugins from npm through the `plugin` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-helicone-session", "@my-org/custom-plugin"]
-}
-```
-
-[Learn more here](/docs/plugins).
-
----
-
-### Instructions
-
-You can configure the instructions for the model you're using through the `instructions` option.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "instructions": ["CONTRIBUTING.md", "docs/guidelines.md", ".cursor/rules/*.md"]
-}
-```
-
-This takes an array of paths and glob patterns to instruction files. [Learn more
-about rules here](/docs/rules).
-
----
-
-### Disabled providers
-
-You can disable providers that are loaded automatically through the `disabled_providers` option. This is useful when you want to prevent certain providers from being loaded even if their credentials are available.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "disabled_providers": ["openai", "gemini"]
-}
-```
-
-:::note
-The `disabled_providers` takes priority over `enabled_providers`.
-:::
-
-The `disabled_providers` option accepts an array of provider IDs. When a provider is disabled:
-
-- It won't be loaded even if environment variables are set.
-- It won't be loaded even if API keys are configured through the `/connect` command.
-- The provider's models won't appear in the model selection list.
-
----
-
-### Enabled providers
-
-You can specify an allowlist of providers through the `enabled_providers` option. When set, only the specified providers will be enabled and all others will be ignored.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "enabled_providers": ["anthropic", "openai"]
-}
-```
-
-This is useful when you want to restrict Bellu Code to only use specific providers rather than disabling them one by one.
-
-:::note
-The `disabled_providers` takes priority over `enabled_providers`.
-:::
-
-If a provider appears in both `enabled_providers` and `disabled_providers`, the `disabled_providers` takes priority for backwards compatibility.
-
----
-
-### Experimental
-
-The `experimental` key contains options that are under active development.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "experimental": {}
-}
-```
-
-:::caution
-Experimental options are not stable. They may change or be removed without notice.
-:::
-
----
-
-## Variables
-
-You can use variable substitution in your config files to reference environment variables and file contents.
-
----
-
-### Env vars
-
-Use `{env:VARIABLE_NAME}` to substitute environment variables:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "model": "{env:BELLUCODE_MODEL}",
-  "provider": {
-    "anthropic": {
-      "models": {},
-      "options": {
-        "apiKey": "{env:ANTHROPIC_API_KEY}"
-      }
-    }
-  }
-}
-```
-
-If the environment variable is not set, it will be replaced with an empty string.
-
----
-
-### Files
-
-Use `{file:path/to/file}` to substitute the contents of a file:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "instructions": ["./custom-instructions.md"],
-  "provider": {
-    "openai": {
-      "options": {
-        "apiKey": "{file:~/.secrets/openai-key}"
-      }
-    }
-  }
-}
-```
-
-File paths can be:
-
-- Relative to the config file directory
-- Or absolute paths starting with `/` or `~`
-
-These are useful for:
-
-- Keeping sensitive data like API keys in separate files.
-- Including large instruction files without cluttering your config.
-- Sharing common configuration snippets across multiple config files.
+### Models, providers, and access
+
+| Key | Type | Meaning |
+| --- | ---- | ------- |
+| `providers` | object | Add or customize providers and models. See [Providers](/docs/providers/). |
+| `permissions` | array of rules | Allow, deny, or ask for actions. See [Permissions](/docs/permissions/). |
+| `policies` | array of policy statements | Allow or deny use of providers, tools, MCP servers, skills, plugins, and integrations. See [Permissions](/docs/permissions/#policies). |
+| `websearch` | `false`, or `{ "provider": "random" \| <provider ID> }` | Choose the web search provider, or turn web search off. |
+| `mcp` | `{ "timeout", "servers" }` | MCP servers. See [MCP servers](/docs/mcp-servers/). |
+
+### Files and tools
+
+| Key | Type | Meaning |
+| --- | ---- | ------- |
+| `formatter` | boolean, or object of formatters | Code formatters that run after file writes. See [Formatters and LSP](/docs/lsp/). |
+| `lsp` | boolean, or object of servers | Language servers. See [Formatters and LSP](/docs/lsp/). |
+| `watcher.ignore` | array of globs | Paths the file watcher ignores. |
+| `tool_output.max_lines`, `tool_output.max_bytes` | positive integers | Truncate tool output above these limits. |
+| `media.image` | `{ auto_resize, max_width, max_height, max_base64_bytes }` | How images are resized before they are sent to a model. |
+| `worktree.directory` | string | Parent directory for new git worktrees. Relative paths resolve from the project's main checkout. |
+| `compaction` | `{ auto, keep, buffer }` | See below. |
+
+`compaction` controls how Bellu Code summarizes a long conversation. `auto` turns automatic compaction on or off. `buffer` is the room to keep free below the model's context window, either a percentage from `"1%"` to `"99%"` (for example `"20%"` compacts at 80% full) or a token count. `keep.tokens` is how many recent tokens to keep verbatim.
+
+### `experimental`
+
+`experimental` holds settings that can change or disappear without notice.
+
+| Key | Meaning |
+| --- | ------- |
+| `subagent_depth` | Maximum subagent nesting depth. Default `1`. |
+| `location_idle_timeout` | How long a project can be idle before its services are unloaded, such as `"60 minutes"`, or `false` to never unload. |
+| `image_generate` | `true`, or `{ "model": "provider/model" }`, for the experimental image tool. |
+| `all_flags` | `true` turns every feature flag on. |
+| Flag names | Booleans such as `artifacts`, `schedules`, `todo`, `background_compaction`, and `media_blob`. |
+
+Each flag is on by default in development builds and off in releases. `BELLUCODE_FLAGS` overrides config: it takes a comma-separated list such as `artifacts,-media_blob`, a leading `-` turns a flag off, and `all` turns every flag on.
+
+## Older key names
+
+Older configuration files that use the singular keys `agent`, `command`, `permission`, `plugin`, and `provider` are still read and converted. New files should use the plural keys on this page.

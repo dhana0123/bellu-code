@@ -1,0 +1,36 @@
+id: code.ruby.command-injection
+title: "OS command injection from request data"
+languages: [ruby]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(system|exec|spawn|Kernel\\.system|Kernel\\.exec|Kernel\\.spawn|IO\\.popen|Open3\\.(capture2|capture2e|capture3|popen2|popen2e|popen3|pipeline)|PTY\\.spawn|Process\\.spawn)$/", "arg": 0}
+    - {"call": "backtick"}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"call": "/^(Shellwords\\.escape|Shellwords\\.shellescape|Shellwords\\.join)$/"}
+    - {"method": "shellescape"}
+examples:
+  positive:
+    - "def f(params)\n  host = params[:host]\n  system(\"ping -c 1 #{host}\")\nend\n"
+    - "def f(params)\n  out = `ls #{params[:dir]}`\nend\n"
+    - "def f(params)\n  Open3.capture2(\"convert \" + params[:file] + \" out.png\")\nend\n"
+  negative:
+    - "def f(params)\n  system(\"ping\", \"-c\", \"1\", \"localhost\")\nend\n"
+    - "def f(params)\n  system(\"ping -c 1 #{Shellwords.escape(params[:host])}\")\nend\n"
+    - "def f(params)\n  h = params[:h]\n  h = \"localhost\"\n  system(\"ping -c 1 #{h}\")\nend\n"
+    - "def f(params)\n  system(\"sleep #{params[:n].to_i}\")\nend\n"
+    - "def f(params)\n  system(\"uptime\")\nend\n"

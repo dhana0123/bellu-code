@@ -1,0 +1,48 @@
+---
+title: "Pregled bellu-scan"
+description: "bellu-scan je lokalni sigurnosni skener Bellu Codea. Pronalazi tajne podatke, ranjive zavisnosti, pogrešne konfiguracije infrastrukture, slabosti u kodu, probleme s kriptografijom i rizike vezane za AI."
+---
+bellu-scan je jedan program za komandnu liniju napisan u Rustu. Skenira direktorij na vašem računaru i ispisuje nalaze kao tabelu, JSON, SARIF ili CycloneDX. Ne treba mu server i ne čuva lokalnu kopiju baze ranjivosti.
+
+```bash
+bellu-scan . --format table
+```
+
+## Šta skenira
+
+Sedam modula se pokreće prema zadanim postavkama. Svaki modul ima vlastitu stranicu.
+
+| Modul | Šta pronalazi | Stranica |
+| ------ | ----- | ---- |
+| `secrets` | Ugrađene vjerodajnice, privatne ključeve i kategorije ličnih podataka | [Secrets](/docs/bs/bellu-scan/engines/secrets) |
+| `sbom` | Pakete koje deklarišu vaši lockfile i manifest fajlovi | [SBOM](/docs/bs/bellu-scan/engines/sbom) |
+| `vuln` | Poznate ranjivosti u tim paketima | [Vulnerabilities](/docs/bs/bellu-scan/engines/vuln) |
+| `iac` | Pogrešne konfiguracije u Dockerfile-ovima, Kubernetes manifestima i Terraformu | [IaC](/docs/bs/bellu-scan/engines/iac) |
+| `code` | Injekcije, path traversal, SSRF i slične slabosti u jezicima Go, Java, JavaScript, TypeScript, Python, PHP, Ruby, C#, Kotlin, Rust, C i C++ | [Code](/docs/bs/bellu-scan/engines/code) |
+| `crypto` | Slabe hash funkcije, šifre i veličine ključeva te probleme sa certifikatima | [Crypto](/docs/bs/bellu-scan/engines/crypto) |
+| `ai` | Inventar AI SDK-ova i modela, nesigurnu konfiguraciju agenata i MCP-a, rizično građenje promptova | [AI](/docs/bs/bellu-scan/engines/ai) |
+
+[Katalog pravila](/docs/bs/bellu-scan/rules) navodi svako ugrađeno pravilo. Nekoliko dodatnih provjera radi u kodu i nema datoteku pravila.
+
+## Kako radi
+
+1. Walker izlistava fajlove ispod cilja. Poštuje `.gitignore`, `.ignore` i [datoteku za zanemarivanje](/docs/bs/bellu-scan/configuration#ignore-file) te preskače direktorije kao što su `node_modules`, `vendor`, `target`, `dist`, `build` i `.git`.
+2. Svaki modul čita fajlove koje razumije i prijavljuje nalaze. Ništa iz cilja se nikada ne izvršava.
+3. bellu-scan uklanja duplikate, primjenjuje [potiskivanja](/docs/bs/bellu-scan/configuration#suppress-a-finding), filtrira po ozbiljnosti i sortira rezultat.
+4. Writer ispisuje izvještaj, a proces završava [dokumentiranim izlaznim kodom](/docs/bs/bellu-scan/exit-codes).
+
+Nalazi nikada ne sadrže vrijednosti tajni. Dokaz za tajnu prikazuje najviše prva četiri znaka iza kojih slijedi `****`.
+
+## Gdje se pokreće
+
+- Na komandnoj liniji, u pre-commit hooku ili u CI-ju.
+- Unutar Bellu Codea. Servis `bellud` pokreće bellu-scan u sandboxu kada otvorite projekat i prikazuje rezultate na stranici Scanners. Pogledajte [Skeniranje pri otvaranju i stranica Scanners](/docs/bs/bellu-scan/bellud-integration).
+
+## Šta dalje
+
+- [Instalacija i brzi početak](/docs/bs/bellu-scan/install)
+- [Referenca CLI-ja](/docs/bs/bellu-scan/cli)
+- [Konfiguracija, datoteka za zanemarivanje i potiskivanja](/docs/bs/bellu-scan/configuration)
+- [Pisanje vlastitih pravila](/docs/bs/bellu-scan/rule-authoring)
+- [Privatnost i mreža](/docs/bs/bellu-scan/privacy-network)
+- [Plan razvoja](/docs/bs/bellu-scan/roadmap) i [izjava o clean-room razvoju](/docs/bs/bellu-scan/clean-room)

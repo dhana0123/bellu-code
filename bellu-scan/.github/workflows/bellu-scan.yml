@@ -1,0 +1,90 @@
+# bellu-scan CI for when this folder is its own repository (Requirement 42.1).
+# Inside the bellucode monorepo GitHub reads only the root .github/workflows,
+# so the root workflow `bellu-scan.yml` runs the same steps with
+# `working-directory: bellu-scan`. All logic lives in scripts/ci.sh; keep the
+# two workflow files thin and with the same jobs.
+name: bellu-scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint-test:
+    name: fmt, clippy, build, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh fmt
+      - run: sh scripts/ci.sh clippy
+      - run: sh scripts/ci.sh build
+      - run: sh scripts/ci.sh test
+
+  boundary:
+    name: no path outside bellu-scan/
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh boundary
+
+  provenance:
+    name: clean-room provenance (names, copied code)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      # The reference corpus is not in CI, so the copied-code part prints a
+      # notice and is skipped; the forbidden-name part always runs. Run
+      # `sh scripts/ci.sh provenance` locally with ~/scanner-ref present.
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh provenance
+  standalone:
+    name: standalone copy builds and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh toolchain
+      - run: sh scripts/ci.sh standalone
+  release-script:
+    name: release script checksums
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh release-test
+  ci-templates:
+    name: CI templates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci.sh ci-templates

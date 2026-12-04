@@ -1,9 +1,11 @@
 import { Button } from "@bellucode/ui/button"
 import { useDialog } from "@bellucode/ui/context/dialog"
 import { Icon } from "@bellucode/ui/icon"
+import { createLoadMachine } from "@bellucode/ui/state-view/driver"
 import { Show } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServer } from "@/runtime/server/current"
+import { useGlobal } from "@/runtime/server/runtime"
 import { selectServerVersion } from "@/runtime/server/health-machine"
 import { type ServerConnection, useServers } from "@/runtime/server/registry"
 
@@ -11,10 +13,27 @@ export function ServerUnavailablePanel(props: { reason: "incompatible" | "unreac
   const language = useLanguage()
   const server = useServer()
   const servers = useServers()
+  const global = useGlobal()
+  // Each retry activation re-issues the server health probe once; the machine ignores presses while it is in flight.
+  const load = createLoadMachine(() => {
+    void global.servers.retry().then(
+      () => load.send({ type: "succeeded" }),
+      () => load.send({ type: "failed" }),
+    )
+  })
+  const retrying = () => load.state().status === "loading"
 
   return (
     <div class="flex-1 min-h-0 overflow-hidden">
-      <div class="h-full px-6 pb-42 -mt-4 flex flex-col items-center justify-center text-center gap-4">
+      <div
+        class="h-full px-6 pb-42 -mt-4 flex flex-col items-center justify-center text-center gap-4"
+        data-component="state-view"
+        data-state="error"
+        role="alert"
+      >
+        <div data-slot="state-view-label">
+          {load.state().status === "timeout" ? language.t("common.timeout") : language.t("common.error")}
+        </div>
         <Icon name="outline-hexagonal-warning" size="large" class="text-v2-state-fg-danger" />
         <div class="flex flex-col items-center gap-2">
           <div class="text-16-medium text-text max-w-md">
@@ -31,6 +50,17 @@ export function ServerUnavailablePanel(props: { reason: "incompatible" | "unreac
               : language.t("session.error.unreachable.description", { server: servers.label(server.conn) })}
           </div>
         </div>
+        <Show when={props.reason === "unreachable"}>
+          <Button
+            variant="neutral"
+            size="normal"
+            icon="refresh"
+            disabled={retrying()}
+            onClick={() => load.send(load.state().status === "idle" ? { type: "load" } : { type: "retry" })}
+          >
+            {language.t("settings.server.unreachable.retry")}
+          </Button>
+        </Show>
         <Show when={props.onClose}>
           <Button variant="neutral" size="normal" icon="xmark-small" onClick={() => props.onClose?.()}>
             {language.t("session.error.notFound.closeTab")}

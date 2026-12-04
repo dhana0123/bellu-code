@@ -11,6 +11,7 @@ export const FINDING_TYPES = [
   "ai_risk",
   "data_exposure",
   "identity_risk",
+  "code_vulnerability",
 ] as const
 export type FindingType = (typeof FINDING_TYPES)[number]
 

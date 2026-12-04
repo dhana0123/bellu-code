@@ -1,6 +1,6 @@
 {
-  "name": "@opencode/pty",
-  "version": "0.5.0",
+  "name": "@bellucode/terminal",
+  "version": "0.4.0",
   "description": "Persistent PTY service for Bellu Code",
   "type": "module",
   "license": "MIT",
@@ -17,7 +17,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "bellucode-pty": "./bin/bellucode-pty.js"
+    "bellucode-terminal": "./bin/bellucode-terminal.js"
   },
   "files": [
     "bin",
@@ -25,14 +25,14 @@
     "index.js"
   ],
   "optionalDependencies": {
-    "@opencode/pty-darwin-arm64": "0.5.0",
-    "@opencode/pty-darwin-x64": "0.5.0",
-    "@opencode/pty-linux-arm64-gnu": "0.5.0",
-    "@opencode/pty-linux-arm64-musl": "0.5.0",
-    "@opencode/pty-linux-x64-gnu": "0.5.0",
-    "@opencode/pty-linux-x64-musl": "0.5.0",
-    "@opencode/pty-win32-arm64": "0.5.0",
-    "@opencode/pty-win32-x64": "0.5.0"
+    "@bellucode/terminal-darwin-arm64": "0.4.0",
+    "@bellucode/terminal-darwin-x64": "0.4.0",
+    "@bellucode/terminal-linux-arm64-gnu": "0.4.0",
+    "@bellucode/terminal-linux-arm64-musl": "0.4.0",
+    "@bellucode/terminal-linux-x64-gnu": "0.4.0",
+    "@bellucode/terminal-linux-x64-musl": "0.4.0",
+    "@bellucode/terminal-win32-arm64": "0.4.0",
+    "@bellucode/terminal-win32-x64": "0.4.0"
   },
   "publishConfig": {
     "access": "public"

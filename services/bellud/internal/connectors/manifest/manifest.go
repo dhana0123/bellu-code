@@ -88,7 +88,7 @@ type DeviceSpec struct {
 	// DefaultTenant. Ignored when neither URL has the placeholder.
 	Tenant string `json:"tenant,omitempty"`
 	// Refresh keeps the refresh_token of the token response in the vault. When
-	// false (GitHub) a refresh token is never decoded or stored.
+	// false a refresh token is never decoded or stored.
 	Refresh bool `json:"refresh,omitempty"`
 }
 

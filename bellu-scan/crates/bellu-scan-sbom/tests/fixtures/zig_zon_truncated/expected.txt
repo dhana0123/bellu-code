@@ -1,0 +1,3 @@
+main build.zig.zon
+pkg zap 0.9.1 direct -
+error

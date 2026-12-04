@@ -161,7 +161,7 @@ export function Typeahead<T>(props: {
           </button>
         </Show>
       </div>
-      <div aria-hidden="true" class="h-[0.5px] shrink-0 bg-v2-border-border-base" />
+      <div aria-hidden="true" class="h-px shrink-0 bg-[var(--brand-border-color,var(--v2-border-border-base))]" />
       {/* Initial results and the empty state snap into place; other search resizing animates. */}
       <div
         class="overflow-hidden duration-[200ms] ease-[cubic-bezier(0.645,0.045,0.355,1)] motion-reduce:transition-none"
@@ -188,7 +188,7 @@ export function Typeahead<T>(props: {
                   role="option"
                   aria-selected={typeahead.activeItem() === item}
                   aria-current={props.selected === props.key(item) ? "true" : undefined}
-                  class="flex h-7 min-w-0 cursor-default select-none items-center gap-2 rounded-sm px-2 transition-opacity duration-150 aria-selected:bg-v2-overlay-simple-overlay-hover"
+                  class="flex h-7 min-w-0 cursor-default select-none items-center gap-2 rounded-none px-2 transition-opacity duration-150 aria-selected:bg-v2-overlay-simple-overlay-hover"
                   classList={{ "opacity-50": stale() }}
                   onMouseMove={(event) => {
                     // A static cursor must not steal the active row while the keyboard scrolls the list.
@@ -214,7 +214,7 @@ export function Typeahead<T>(props: {
               <Show when={selectTypeaheadFailed(machine())} fallback={props.emptyLabel}>
                 <button
                   type="button"
-                  class="-mx-2 flex h-7 flex-1 items-center rounded-sm px-2 text-start text-v2-text-text-base outline-none hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover"
+                  class="-mx-2 flex h-7 flex-1 items-center rounded-none px-2 text-start text-v2-text-text-base outline-none hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => dispatch({ type: "retry.requested" })}
                 >

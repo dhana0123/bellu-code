@@ -1,0 +1,20 @@
+# yarn lockfile v1
+
+
+"@a/b@^1.0.0", "@a/b@^1.2.0":
+  version "1.2.3"
+  resolved "https://registry.yarnpkg.com/@a/b/-/b-1.2.3.tgz#abc"
+  dependencies:
+    c "^2.0.0"
+
+alias@npm:c@^2.0.0:
+  version "2.0.1"
+
+c@^2.0.0:
+  version "2.0.1"
+
+dev-only@^1.0.0:
+  version "1.0.0"
+
+last@^3.0.0:
+  version "3.0.0"

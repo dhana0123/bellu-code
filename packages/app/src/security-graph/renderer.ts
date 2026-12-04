@@ -275,13 +275,31 @@ export function mountGraph(input: MountInput) {
   sigma.on("afterRender", sync)
   // Sigma draws once while it is constructed, before this listener exists.
   sync()
-  const observer = new ResizeObserver(() => sigma.resize())
-  observer.observe(input.stage)
+  // A hidden stage (the isometric view is up) measures 0 wide, and Sigma throws when it renders then. Theme changes
+  // made while hidden wait until the stage shows again.
+  const visible = () => input.stage.clientWidth > 0 && input.stage.clientHeight > 0
+  let staleTheme = false
   // A theme switch changes the CSS tokens. Overlay colors follow by themselves; WebGL colors are set here.
-  const themeObserver = new MutationObserver(() => {
+  const applyTheme = () => {
     const next = readPalette(input.frame)
     graph.updateEachEdgeAttributes((_, attributes) => ({ ...attributes, color: next.edge }))
     nodes.forEach((entry) => entry.node.kind === "service" && graph.setNodeAttribute(entry.node.id, "color", next.raised))
+  }
+  const observer = new ResizeObserver(() => {
+    if (!visible()) return
+    sigma.resize()
+    if (staleTheme) {
+      staleTheme = false
+      applyTheme()
+    }
+  })
+  observer.observe(input.stage)
+  const themeObserver = new MutationObserver(() => {
+    if (!visible()) {
+      staleTheme = true
+      return
+    }
+    applyTheme()
   })
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-color-scheme"] })
 

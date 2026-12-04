@@ -1,0 +1,94 @@
+/* Bellu brand layer: global --brand-* tokens on :root, so portals resolve them like in-page components.
+   Derived from the active theme's --v2-* tokens; the oc-2 blocks at the bottom pin the exact Brand_Palette.
+   The logo orange is reserved for the logo and is not used in this layer. */
+:root {
+  /* Structure */
+  --brand-radius: 4px;
+  --brand-border-width: 1px;
+  --brand-border-color: var(--v2-border-border-base);
+  --brand-border-color-strong: var(--v2-border-border-strong);
+  /* Flat surfaces: 1px hairline, no blur */
+  --brand-elevation: 0 0 0 1px var(--brand-border-color);
+  /* States */
+  --brand-hover-bg: var(--v2-overlay-simple-overlay-hover);
+  --brand-pressed-bg: var(--v2-overlay-simple-overlay-pressed);
+  /* Current/selected item: a soft tint (the same family as the session list's selected row), not an ink block */
+  --brand-active-bg: var(--v2-overlay-simple-overlay-pressed);
+  --brand-active-text: var(--v2-text-text-base);
+  /* Tooltips keep the high-contrast ink surface */
+  --brand-tooltip-bg: var(--v2-background-bg-contrast);
+  --brand-tooltip-text: var(--v2-text-text-contrast);
+  --brand-focus-ring: 2px solid var(--v2-border-border-focus);
+  --brand-disabled-opacity: 0.5;
+  --brand-disabled-bg: color-mix(in srgb, var(--v2-text-text-base) 6%, var(--v2-background-bg-base) 94%);
+  /* Text, icon and control-boundary defaults; the theme resolver overrides these with contrast-checked values */
+  --brand-paper: var(--v2-background-bg-base);
+  --brand-ink: var(--v2-text-text-base);
+  --brand-text: var(--v2-text-text-base);
+  --brand-text-muted: var(--v2-text-text-muted);
+  --brand-icon: var(--v2-icon-icon-base);
+  --brand-control-boundary: var(--v2-border-border-strong);
+  /* Typography */
+  --brand-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --brand-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Pastel accents: 22% of the theme hue over 78% of its base background */
+  --brand-pastel-lilac: color-mix(in srgb, var(--v2-purple-600) 22%, var(--v2-background-bg-base) 78%);
+  --brand-pastel-mint: color-mix(in srgb, var(--v2-green-600) 22%, var(--v2-background-bg-base) 78%);
+  --brand-pastel-sky: color-mix(in srgb, var(--v2-blue-600) 22%, var(--v2-background-bg-base) 78%);
+  --brand-pastel-peach: color-mix(in srgb, var(--v2-orange-600) 22%, var(--v2-background-bg-base) 78%);
+  --brand-pastel-pink: color-mix(in srgb, var(--v2-pink-600) 22%, var(--v2-background-bg-base) 78%);
+}
+
+/* Labels and section titles: no fill, normal weight, no case change */
+[data-slot$="section-title"],
+[data-component="label"] {
+  background: none;
+  font-weight: 400;
+  text-transform: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Help text: muted, normal case, weight 400, no fill, border or shadow (never button-like).
+   Font size stays with each component (12px to 16px). */
+[data-slot="settings-row-description"],
+[data-slot="dialog-description"],
+[data-slot="switch-description"],
+[data-slot="checkbox-checkbox-description"],
+[data-slot="popover-description"],
+[data-slot="card-description"],
+[data-slot="field-description"],
+[data-slot="text-field-description"],
+[data-slot="list-empty-state"] {
+  color: var(--brand-text-muted);
+  font-weight: 400;
+  text-transform: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Links: ink with a 1px underline, accent on hover, focus ring. Surrounding help text stays muted. */
+a.settings-link,
+[data-slot$="description"] a,
+[data-slot="list-empty-state"] a {
+  color: var(--brand-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  a.settings-link:hover,
+  [data-slot$="description"] a:hover,
+  [data-slot="list-empty-state"] a:hover {
+    color: var(--v2-text-text-accent);
+    text-decoration-line: underline;
+  }
+}
+a.settings-link:focus-visible,
+[data-slot$="description"] a:focus-visible,
+[data-slot="list-empty-state"] a:focus-visible {
+  outline: var(--brand-focus-ring);
+  outline-offset: 2px;
+}

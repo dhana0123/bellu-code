@@ -1,412 +1,194 @@
 ---
-title: TUI
-description: Using the Bellu Code terminal user interface.
+title: Terminal UI
+description: Use the Bellu Code terminal interface, its slash commands and keybinds, and configure it in cli.json.
 ---
 
-import { Tabs, TabItem } from "@astrojs/starlight/components"
-
-Bellu Code provides an interactive terminal interface or TUI for working on your projects with an LLM.
-
-Running Bellu Code starts the TUI for the current directory.
+The terminal UI (TUI) is what `bellucode` starts when you run it without a subcommand.
 
 ```bash
-bellucode
+bellucode                 # current directory
+bellucode path/to/project # a specific directory
+bellucode --continue      # continue the last session
+bellucode --session <id>  # continue, or create, a session with this ID
+bellucode --prompt "add input validation to the signup form"
 ```
 
-Or you can start it for a specific working directory.
-
-```bash
-bellucode /path/to/project
-```
-
-Once you're in the TUI, you can prompt it with a message.
-
-```text
-Give me a quick summary of the codebase.
-```
-
----
-
-## File references
-
-You can reference files in your messages using `@`. This does a fuzzy file search in the current working directory.
-
-:::tip
-You can also use `@` to reference files in your messages.
-:::
-
-```text "@packages/functions/src/api/index.ts"
-How is auth handled in @packages/functions/src/api/index.ts?
-```
-
-The content of the file is added to the conversation automatically.
-
-Configured [references](/docs/references) also appear in `@` autocomplete. Type `@alias` to add the reference root as context, or type `@alias/` to autocomplete files inside that reference.
-
-```text "@docs/README.md"
-Compare our setup with @docs/README.md
-```
-
----
-
-## Shell commands
-
-Start a message with `!` to run a shell command.
-
-```bash frame="none"
-!ls -la
-```
-
-The output of the command is added to the conversation as a tool result.
-
----
-
-## Commands
-
-When using the Bellu Code TUI, you can type `/` followed by a command name to quickly execute actions. For example:
-
-```bash frame="none"
-/help
-```
-
-Most commands also have keyboard shortcuts using `ctrl+x` as the default leader key. [Learn more](/docs/keybinds).
-
-Here are all available slash commands:
-
----
-
-### connect
-
-Add a provider to BelluCode. Allows you to select from available providers and add their API keys.
-
-```bash frame="none"
-/connect
-```
-
----
-
-### compact
-
-Compact the current session. _Alias_: `/summarize`
-
-```bash frame="none"
-/compact
-```
-
-**Keybind:** `ctrl+x c`
-
----
-
-### editor
-
-Open external editor for composing messages. Uses the editor set in your `EDITOR` environment variable. [Learn more](#editor-setup).
-
-```bash frame="none"
-/editor
-```
-
-**Keybind:** `ctrl+x e`
-
----
-
-### exit
-
-Exit BelluCode. _Aliases_: `/quit`, `/q`
-
-```bash frame="none"
-/exit
-```
-
-**Keybind:** `ctrl+x q`
-
----
-
-### export
-
-Export current conversation to Markdown and open in your default editor. Uses the editor set in your `EDITOR` environment variable. [Learn more](#editor-setup).
-
-```bash frame="none"
-/export
-```
-
-**Keybind:** `ctrl+x x`
-
----
-
-### help
-
-Show the help dialog.
-
-```bash frame="none"
-/help
-```
-
----
-
-### init
-
-Guided setup for creating or updating `AGENTS.md`. [Learn more](/docs/rules).
-
-```bash frame="none"
-/init
-```
-
----
-
-### models
-
-List available models.
-
-```bash frame="none"
-/models
-```
-
-**Keybind:** `ctrl+x m`
-
----
-
-### new
-
-Start a new session. _Alias_: `/clear`
-
-```bash frame="none"
-/new
-```
-
-**Keybind:** `ctrl+x n`
-
----
-
-### redo
-
-Redo a previously undone message. Only available after using `/undo`.
-
-:::tip
-Any file changes will also be restored.
-:::
-
-Internally, this uses Git to manage the file changes. So your project **needs to
-be a Git repository**.
-
-```bash frame="none"
-/redo
-```
-
-**Keybind:** `ctrl+x r`
-
----
-
-### sessions
-
-List and switch between sessions. _Aliases_: `/resume`, `/continue`
-
-```bash frame="none"
-/sessions
-```
-
-**Keybind:** `ctrl+x l`
-
----
-
-### themes
-
-List available themes.
-
-```bash frame="none"
-/themes
-```
-
-**Keybind:** `ctrl+x t`
-
----
-
-### thinking
-
-Toggle the visibility of thinking/reasoning blocks in the conversation. When enabled, you can see the model's reasoning process for models that support extended thinking.
-
-:::note
-This command only controls whether thinking blocks are **displayed** - it does not enable or disable the model's reasoning capabilities. To toggle actual reasoning capabilities, use `ctrl+t` to cycle through model variants.
-:::
-
-```bash frame="none"
-/thinking
-```
-
----
-
-### undo
-
-Undo last message in the conversation. Removes the most recent user message, all subsequent responses, and any file changes.
-
-:::tip
-Any file changes made will also be reverted.
-:::
-
-Internally, this uses Git to manage the file changes. So your project **needs to
-be a Git repository**.
-
-```bash frame="none"
-/undo
-```
-
-**Keybind:** `ctrl+x u`
-
----
-
-### update
-
-Check for a new version of Bellu Code and install it. If a newer Bellu Code 1 release is available, the dialog installs it. If Bellu Code 1 is up to date, it offers to upgrade you to Bellu Code 2 instead. Bellu Code never installs updates on its own.
-
-```bash frame="none"
-/update
-```
-
----
-
-## Editor setup
-
-Both the `/editor` and `/export` commands use the editor specified in your `EDITOR` environment variable.
-
-<Tabs>
-  <TabItem label="Linux/macOS">
-    ```bash
-    # Example for nano or vim
-    export EDITOR=nano
-    export EDITOR=vim
-
-    # For GUI editors, VS Code, Cursor, VSCodium, Windsurf, Zed, etc.
-    # include --wait
-    export EDITOR="code --wait"
-    ```
-
-    To make it permanent, add this to your shell profile;
-    `~/.bashrc`, `~/.zshrc`, etc.
-
-  </TabItem>
-
-  <TabItem label="Windows (CMD)">
-    ```bash
-    set EDITOR=notepad
-
-    # For GUI editors, VS Code, Cursor, VSCodium, Windsurf, Zed, etc.
-    # include --wait
-    set EDITOR=code --wait
-    ```
-
-    To make it permanent, use **System Properties** > **Environment
-    Variables**.
-
-  </TabItem>
-
-  <TabItem label="Windows (PowerShell)">
-    ```powershell
-    $env:EDITOR = "notepad"
-
-    # For GUI editors, VS Code, Cursor, VSCodium, Windsurf, Zed, etc.
-    # include --wait
-    $env:EDITOR = "code --wait"
-    ```
-
-    To make it permanent, add this to your PowerShell profile.
-
-  </TabItem>
-</Tabs>
-
-Popular editor options include:
-
-- `code` - Visual Studio Code
-- `cursor` - Cursor
-- `windsurf` - Windsurf
-- `nvim` - Neovim editor
-- `vim` - Vim editor
-- `nano` - Nano editor
-- `notepad` - Windows Notepad
-- `subl` - Sublime Text
-
-:::note
-Some editors like VS Code need to be started with the `--wait` flag.
-:::
-
-Some editors need command-line arguments to run in blocking mode. The `--wait` flag makes the editor process block until closed.
-
----
-
-## Configure
-
-You can customize TUI behavior through `tui.json` (or `tui.jsonc`).
-
-```json title="tui.json"
+| Flag | Purpose |
+| ---- | ------- |
+| `--continue`, `-c` | Continue the last session. |
+| `--session`, `-s` | Session ID to continue, or to create if it does not exist. |
+| `--prompt` | Prompt to use. |
+| `--auto` | Auto-approve permission requests that no rule denies. |
+| `--standalone` | Use a private server instead of the background service. |
+| `--server <url>` | Connect to a server URL instead of the background service. |
+
+For the full list of flags and subcommands, see [CLI](/docs/cli/).
+
+## Work in a session
+
+Type in the prompt and press `return` to send. Press `shift+return` (or `ctrl+j`) to insert a new line.
+
+- Start a line with `/` to open the slash command list.
+- Type `@` to mention a file or directory.
+- Press `escape` to interrupt the running agent.
+- Press `shift+tab` to switch to the next agent, for example from Build to Plan. See [Agents](/docs/agents/).
+- Press `ctrl+t` to cycle model variants, such as reasoning effort levels.
+- Press `ctrl+p` to open the command palette.
+
+When the agent needs approval, a prompt appears. You can allow it once, always allow it for the project, or reject it, optionally with a note that the agent receives as feedback. See [Permissions](/docs/permissions/).
+
+## Slash commands
+
+The TUI registers these slash commands. Type `/` to see the ones available in your version.
+
+| Command | Purpose |
+| ------- | ------- |
+| `/new` | Start a new session. |
+| `/sessions` | List and switch sessions (aliases `/resume`, `/continue`). |
+| `/rename` | Rename the session. |
+| `/fork` | Fork the session from a message. |
+| `/timeline` | Show the session timeline. |
+| `/undo`, `/redo` | Undo or redo a message and its file changes. |
+| `/compact` | Compact the conversation to free context. |
+| `/models` | Choose a model. |
+| `/variants` | Choose a model variant. |
+| `/agents` | Choose an agent. |
+| `/connect` | Connect a provider or integration. |
+| `/mcps` | List and toggle MCP servers. |
+| `/skills` | Open the skill selector. |
+| `/plugins` | Manage plugins. |
+| `/diff` | Open the diff viewer. |
+| `/worktrees` | Manage worktrees. |
+| `/themes` | Switch theme. |
+| `/copy`, `/export` | Copy or export the session transcript. |
+| `/status`, `/usage`, `/stats` | Show status, usage limits, and statistics. |
+| `/pair` | Pair another device. |
+| `/reload`, `/restart` | Reload configuration, or restart the background service. |
+| `/help`, `/settings`, `/exit` | Help, settings, and quit (aliases `/quit`, `/q`). |
+
+Custom [commands](/docs/commands/), skills, and MCP prompts also appear in the list.
+
+## Keybinds
+
+Many bindings start with the leader key, `ctrl+x` by default. Press the leader key, release it, then press the next key. `leader.timeout` sets how long the TUI waits for that next key.
+
+| Action | Default |
+| ------ | ------- |
+| Exit | `ctrl+c`, `ctrl+d`, or `<leader>q` |
+| Command palette | `ctrl+p` |
+| New session | `<leader>n` |
+| List sessions | `<leader>l` |
+| Open recent sessions and projects | `ctrl+o` |
+| Rename session | `ctrl+r` |
+| Session timeline | `<leader>g` |
+| Compact session | `<leader>c` |
+| Undo / redo message | `<leader>u` / `<leader>r` |
+| Copy message | `<leader>y` |
+| Interrupt | `escape` |
+| Queue prompt | `<leader>return` |
+| List models | `<leader>m` |
+| Cycle recent models | `f2` / `shift+f2` |
+| Cycle model variant | `ctrl+t` |
+| List agents | `<leader>a` |
+| Next agent | `shift+tab` |
+| View status | `<leader>s` |
+| Toggle sidebar | `<leader>b` |
+| Toggle terminal pane | `<leader>t` |
+| Open external editor | `<leader>e` |
+| Next / previous session tab | `ctrl+tab` / `ctrl+shift+tab` |
+| Select session tab 1 to 9 | `<leader>1` to `<leader>9`, or `ctrl+1` to `ctrl+9` |
+| Background blocking tools | `ctrl+b` |
+| Page up / down in the transcript | `pageup` / `pagedown` |
+| Show the which-key panel | `ctrl+alt+k` |
+
+`ctrl+alt+k` opens a panel that lists the active bindings, so you can discover the rest in your terminal.
+
+### Change keybinds
+
+Set `keybinds` in `cli.json`. Each key is an action name, and the value is a key string, a list of keys, or `"none"` (or `false`) to disable the action.
+
+```json
 {
-  "$schema": "https://opencode.ai/tui.json",
-  "theme": "bellucode",
-  "leader_timeout": 2000,
+  "leader": { "timeout": 1000 },
   "keybinds": {
-    "leader": "ctrl+x",
-    "command_list": "ctrl+p"
-  },
-  "scroll_speed": 3,
-  "scroll_acceleration": {
-    "enabled": false
-  },
-  "diff_style": "auto",
-  "cursor": {
-    "style": "block",
-    "blinking": true
-  },
-  "mouse": true,
-  "attention": {
-    "enabled": true,
-    "notifications": true,
-    "sound": true,
-    "volume": 0.4,
-    "sound_pack": "bellucode.default",
-    "sounds": {
-      "error": "./sounds/error.mp3"
-    }
+    "leader": "ctrl+space",
+    "session.new": "<leader>n",
+    "session.compact": ["<leader>c", "ctrl+k"],
+    "app.exit": "ctrl+q",
+    "session.sidebar.toggle": "none"
   }
 }
 ```
 
-This is separate from `bellucode.json`, which configures server/runtime behavior.
+An unknown action name is an error. The action names follow the pattern `group.action`, for example `session.new`, `model.list`, `agent.cycle`, `prompt.editor`, and `input.newline`.
 
-`keybinds` is merged with built-in defaults, so you only need to configure the shortcuts you want to change.
+## TUI settings: `cli.json`
 
-### Options
+TUI settings live in their own file, `cli.json`, in the global config directory (`~/.config/bellucode/cli.json` on Linux). This is separate from `bellucode.json`, which configures the agent. See [Config](/docs/config/). Bellu Code writes this file when you change a setting in the TUI, and migrates an older `tui.json` from the same directory if it finds one.
 
-- `theme` - Sets your UI theme. [Learn more](/docs/themes).
-- `keybinds` - Customizes keyboard shortcuts. [Learn more](/docs/keybinds).
-- `leader_timeout` - Controls how long Bellu Code waits after the leader key. Defaults to `2000`.
-- `scroll_acceleration.enabled` - Enable macOS-style scroll acceleration for smooth, natural scrolling. When enabled, scroll speed increases with rapid scrolling gestures and stays precise for slower movements. **This setting takes precedence over `scroll_speed` and overrides it when enabled.**
-- `scroll_speed` - Controls how fast the TUI scrolls when using scroll commands (minimum: `0.001`, supports decimal values). Defaults to `3`. **Note: This is ignored if `scroll_acceleration.enabled` is set to `true`.**
-- `diff_style` - Controls diff rendering. `"auto"` adapts to terminal width, `"stacked"` always shows a single-column layout.
-- `cursor` - Controls the terminal cursor in TUI input fields. `style` defaults to `"block"`, can be `"underline"`, `"line"`, or `"default"`; `blinking` defaults to `true`. When `style` is `"default"`, the terminal default cursor is restored, so `blinking` has no effect.
-- `mouse` - Enable or disable mouse capture in the TUI (default: `true`). When disabled, the terminal's native mouse selection/scrolling behavior is preserved.
-- `attention` - Configures TUI desktop notifications and sounds. Disabled by default.
+```json
+{
+  "theme": { "name": "bellucode", "mode": "dark" },
+  "mouse": true,
+  "animations": true,
+  "session": {
+    "sidebar": "auto",
+    "thinking": "hide",
+    "verbosity": "medium",
+    "permissions": "prompt"
+  },
+  "prompt": { "paste": "compact", "image_preview": true },
+  "diffs": { "view": "auto", "wrap": "word", "tree": true },
+  "tabs": { "mode": "auto", "layout": "horizontal" },
+  "terminal": { "title": true, "copy": "manual" },
+  "attention": { "notifications": true, "sound": true, "volume": 0.5 },
+  "plugins": []
+}
+```
 
-Use `BELLUCODE_TUI_CONFIG` to load a custom TUI config path.
+| Key | Values | Purpose |
+| --- | ------ | ------- |
+| `theme.name`, `theme.mode` | name, `system` / `dark` / `light` | Color theme and mode. |
+| `keybinds` | object | Keybind overrides. |
+| `leader.timeout` | milliseconds | How long to wait for a key after the leader key. |
+| `scroll.speed`, `scroll.acceleration` | number, boolean | Scrolling behavior. |
+| `mouse` | boolean | Capture the mouse. |
+| `animations` | boolean | Interface animations. |
+| `highlights` | boolean | Show release highlights once after an update. |
+| `cursor.style`, `cursor.blinking` | `block` / `underline` / `line` / `default`, boolean | Terminal cursor. |
+| `session.sidebar` | `auto`, `hide` | Sidebar visibility. |
+| `session.scrollbar` | boolean | Transcript scrollbar. |
+| `session.submit_scroll` | `bottom`, `keep` | Whether sending a prompt jumps to the latest message. |
+| `session.thinking` | `show`, `hide` | Show model reasoning by default. |
+| `session.grouping` | `auto`, `none` | Group related tool calls. |
+| `session.verbosity` | `low`, `medium`, `high` | Transcript detail level. |
+| `session.image_preview` | boolean | Show images in the transcript. |
+| `session.tps` | boolean | Show average tokens per second. |
+| `session.markdown` | `source`, `rendered` | Show or conceal Markdown markers. |
+| `session.new_location` | `launch`, `inherit` | Where new sessions start. |
+| `session.permissions` | `prompt`, `autoaccept` | Ask for permissions or accept them automatically. |
+| `tabs.mode` | `auto`, `on`, `off` | Session tabs. |
+| `tabs.scope` | `global`, `cwd` | Share tabs, or keep a set per directory. |
+| `tabs.layout` | `horizontal`, `vertical` | Tab strip layout. |
+| `tabs.indicators` | `status`, `numbers` | Status icons or tab numbers. |
+| `prompt.editor` | boolean | Include the active editor file or selection as context. |
+| `prompt.paste` | `compact`, `full` | How large pastes display. |
+| `prompt.image_preview` | boolean | Preview image attachments above the prompt. |
+| `diffs.source` | `branch`, `turn`, and other VCS modes | Initial diff source. |
+| `diffs.view` | `auto`, `split`, `unified` | Diff layout. |
+| `diffs.wrap` | `word`, `none` | Diff line wrapping. |
+| `diffs.tree`, `diffs.single`, `diffs.fullscreen` | boolean | Diff viewer panels. |
+| `terminal.title` | boolean | Update the terminal window title. |
+| `terminal.copy` | `manual`, `select` | Copy text manually or on selection. |
+| `attention.notifications`, `attention.sound` | boolean | System notifications and sounds. |
+| `attention.volume` | 0 to 1 | Sound volume. |
+| `attention.sound_pack`, `attention.sounds` | string, object | Sound pack and per-event sound files. |
+| `plugins` | array | TUI plugins. See [Plugins](/docs/plugins/). |
 
-### Attention
+Bellu Code bundles several themes, including `bellucode`, `dracula`, `gruvbox`, `github`, and `monokai`. Use `/themes` to pick one. Custom themes are JSON files in a `themes` directory inside a config directory.
 
-The TUI can request attention for questions, permissions, session errors, and completed sessions. Enable it with `attention.enabled`; built-in events play sounds when triggered, and non-subagent events request desktop notifications only when the terminal is blurred.
+Set `BELLUCODE_CLI_CONFIG_CONTENT` to a JSON string to override these settings for one run.
 
-- `enabled` - Enable all attention notifications and sounds. Defaults to `false`.
-- `notifications` - Allow terminal-mediated desktop notifications when attention is enabled. Defaults to `true`.
-- `sound` - Allow attention sounds when attention is enabled. Defaults to `true`.
-- `volume` - Default sound volume from `0` to `1`. Defaults to `0.4`.
-- `sound_pack` - Sound pack ID to use. Defaults to `bellucode.default`.
-- `sounds` - Override sound files for `default`, `question`, `permission`, `error`, `done`, or `subagent_done`. Paths can be absolute, `file://` URLs, or relative to `tui.json`.
+## Mini interface
 
----
-
-## Customization
-
-You can customize various aspects of the TUI view using the command palette (`ctrl+p`). These settings persist across restarts.
-
----
-
-#### Username display
-
-Toggle whether your username appears in chat messages. Access this through:
-
-- Command palette: Search for "username" or "hide username"
-- The setting persists automatically and will be remembered across TUI sessions
+`bellucode mini` starts a smaller interface that prints into your terminal scrollback instead of taking over the screen. It accepts `--continue`, `--session`, `--fork`, `--model`, `--agent`, and `--prompt`. Its look is controlled by the `mini` section of `cli.json`: `thinking`, `tools`, `shell_output`, `turn_summary`, `footer`, `splash`, `mono`, `replay`, and `replay_limit`.

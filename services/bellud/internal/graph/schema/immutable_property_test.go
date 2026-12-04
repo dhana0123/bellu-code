@@ -53,21 +53,21 @@ func genCoreDecl(t *rapid.T) SourceDeclaration {
 func genInvalidDecl(t *rapid.T, base SourceDeclaration) SourceDeclaration {
 	switch rapid.IntRange(0, 3).Draw(t, "invalidKind") {
 	case 0: // blank description
-		return SourceDeclaration{Source: SourceGitHub, Prefix: "github_", Kinds: []KindDeclaration{
-			{Name: "github_x", Identity: []string{"id"}, Description: "  ", Overview: OvCloud},
+		return SourceDeclaration{Source: SourceGCP, Prefix: "gcp_", Kinds: []KindDeclaration{
+			{Name: "gcp_x", Identity: []string{"id"}, Description: "  ", Overview: OvCloud},
 		}}
 	case 1: // invalid name
-		return SourceDeclaration{Source: SourceGitHub, Prefix: "github_", Relations: []RelationDeclaration{
+		return SourceDeclaration{Source: SourceGCP, Prefix: "gcp_", Relations: []RelationDeclaration{
 			{Name: "Bad-Name", Direction: Forward, Confidence: Extracted, Description: "x"},
 		}}
 	case 2: // same kind name as base, different identity
 		k := rapid.SampledFrom(base.Kinds).Draw(t, "kind")
-		return SourceDeclaration{Source: SourceGitHub, Prefix: "github_", Kinds: []KindDeclaration{
+		return SourceDeclaration{Source: SourceGCP, Prefix: "gcp_", Kinds: []KindDeclaration{
 			{Name: k.Name, Identity: append(append([]string{}, k.Identity...), "extra_attr"), Description: "Conflicts.", Overview: OvCloud},
 		}}
 	default: // bad confidence
-		return SourceDeclaration{Source: SourceGitHub, Prefix: "github_", Relations: []RelationDeclaration{
-			{Name: "github_rel", Direction: Forward, Confidence: "maybe", Description: "x"},
+		return SourceDeclaration{Source: SourceGCP, Prefix: "gcp_", Relations: []RelationDeclaration{
+			{Name: "gcp_rel", Direction: Forward, Confidence: "maybe", Description: "x"},
 		}}
 	}
 }
@@ -100,7 +100,7 @@ func TestPropertyRegistryImmutable(t *testing.T) {
 
 		// Late additions to a built registry fail and change nothing, valid or not.
 		late := genCoreDecl(t)
-		late.Source = SourceGitHub
+		late.Source = SourceGCP
 		late.Prefix = ""
 		for _, d := range []SourceDeclaration{late, genInvalidDecl(t, base), {}} {
 			if err := reg.Register(d); err != ErrImmutable {

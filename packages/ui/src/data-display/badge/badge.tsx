@@ -3,7 +3,7 @@ import "./badge.css"
 
 export interface BadgeProps extends ComponentProps<"span"> {
   appearance?: "standard" | "compact"
-  variant?: "neutral" | "accent" | "subtle"
+  variant?: "neutral" | "accent" | "subtle" | "lilac" | "mint" | "sky" | "peach" | "pink"
 }
 
 export function Badge(props: BadgeProps) {

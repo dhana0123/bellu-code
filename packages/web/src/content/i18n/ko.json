@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "모든 모델 사용",
   "app.lander.features.use_any_model.prefix": "75개 이상의 LLM provider를 지원하며",
   "app.lander.features.use_any_model.suffix": "로컬 모델도 포함됩니다.",
-  "app.lander.images.tui.caption": "tokyonight theme의 bellucode TUI",
-  "app.lander.images.tui.alt": "tokyonight theme의 bellucode TUI",
+  "app.lander.images.tui.caption": "dark theme의 bellucode TUI",
+  "app.lander.images.tui.alt": "dark theme의 bellucode TUI",
   "app.lander.images.vscode.caption": "VS Code에서 실행 중인 bellucode",
   "app.lander.images.vscode.alt": "VS Code에서 실행 중인 bellucode",
   "app.lander.images.github.caption": "GitHub에서 실행 중인 bellucode",
@@ -72,5 +72,6 @@
   "share.match_other": "일치",
   "share.result_one": "결과",
   "share.result_other": "결과",
-  "share.debug_key": "키"
+  "share.debug_key": "키",
+  "i18n.untranslatedContent": "이 페이지는 아직 번역되지 않았습니다. 영어 버전을 표시합니다."
 }

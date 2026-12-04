@@ -47,3 +47,4 @@ services/bellud/dist
 services/bellud/bellud
 services/bellud/*.test
 .kiro/
+services/bellud/internal/scanners/sandbox/embedded/

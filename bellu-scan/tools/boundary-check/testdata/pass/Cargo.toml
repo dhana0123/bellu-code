@@ -1,0 +1,6 @@
+[workspace]
+members = ["crates/*"]
+exclude = ["testdata"]
+
+[workspace.dependencies]
+b = { path = "crates/b" }

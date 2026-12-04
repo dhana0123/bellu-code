@@ -83,7 +83,8 @@ func securityHandler(getenv func(string) string, fnd *findingsWiring, ov *overvi
 	}
 	var scanDeps apiscans.Deps
 	if fnd != nil {
-		scanDeps = apiscans.Deps{Orch: fnd.mgr, Adapters: fnd.scannerList}
+		scanDeps = apiscans.Deps{Orch: fnd.mgr, Adapters: fnd.scannerList, CodeStatus: fnd.codeStatus, Projects: fnd.projectSubmitter(), Roots: fnd.rootService(),
+			CodeOn: config.FeatureEnabled(getenv, scannersFlag, release) && config.FeatureEnabled(getenv, findingsFlag, release)}
 	}
 	mux := http.NewServeMux()
 	apiscans.Mount(mux, scanDeps, config.FeatureEnabled(getenv, scannersFlag, release))
@@ -97,6 +98,9 @@ func securityHandler(getenv func(string) string, fnd *findingsWiring, ov *overvi
 	var cveDeps apicve.Deps
 	if fnd != nil && fnd.cve != nil {
 		cveDeps = apicve.Deps{Source: fnd.cve, Modes: fnd.cve}
+		if fnd.bskgKeys != nil {
+			cveDeps.Keys = bskgKeyAPI{fnd.bskgKeys}
+		}
 	}
 	apicve.Mount(mux, cveDeps, apicve.Flags{Scanners: scanners, Graph: config.FeatureEnabled(getenv, cveGraphFlag, release)})
 	apisbom.Mount(mux, sboms, scanners)

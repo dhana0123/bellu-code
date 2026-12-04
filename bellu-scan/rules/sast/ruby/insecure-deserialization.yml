@@ -1,0 +1,32 @@
+id: code.ruby.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [ruby]
+message: "Request data is deserialized with a mechanism that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(Marshal\\.(load|restore)|YAML\\.(load|unsafe_load|load_file|unsafe_load_file)|Psych\\.(load|unsafe_load|load_file|unsafe_load_file)|Oj\\.(load|object_load)|JSON\\.(load|unsafe_load))$/", "arg": 0}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+examples:
+  positive:
+    - "def f(params)\n  obj = Marshal.load(Base64.decode64(params[:data]))\nend\n"
+    - "def f(params)\n  YAML.load(params[:doc])\nend\n"
+    - "def f(params)\n  cfg = request.body\n  Psych.unsafe_load(cfg)\nend\n"
+  negative:
+    - "def f(params)\n  YAML.safe_load(params[:doc])\nend\n"
+    - "def f(params)\n  JSON.parse(params[:data])\nend\n"
+    - "def f(params)\n  Marshal.load(File.binread(\"/etc/app/defaults.bin\"))\nend\n"
+    - "def f(params)\n  d = params[:d]\n  d = \"--- {}\"\n  YAML.load(d)\nend\n"

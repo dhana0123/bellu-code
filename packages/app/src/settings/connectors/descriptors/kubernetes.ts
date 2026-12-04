@@ -3,7 +3,8 @@ import type { SourceDescriptor } from "../wizard/descriptor"
 /** Method ids are the connection methods the service accepts. */
 export const KUBERNETES_TOKEN_METHOD = "service_account_token"
 export const KUBERNETES_KUBECONFIG_METHOD = "kubeconfig"
-export const KUBERNETES_DOCS_URL = "https://github.com/dhana0123/bellu-code/blob/bellu-graph-native/docs/connectors/kubernetes.md"
+export const KUBERNETES_DOCS_URL =
+  "https://github.com/dhana0123/bellu-code/blob/bellu-graph-native/docs/connectors/kubernetes.md"
 const docsLabelKey = "settings.connectors.wizard.docs"
 /** Mirrors `kubernetes.SetupYAML` in services/bellud/internal/connectors/kubernetes/manifest.go. Keep them in sync. */
 export const KUBERNETES_SETUP_YAML = `apiVersion: v1
@@ -52,7 +53,11 @@ export const KUBERNETES_DESCRIPTOR: SourceDescriptor = {
   id: "kubernetes",
   stepsLabelKey: "settings.connectors.wizard.label",
   hideSigninNote: true,
-  choose: { instructionKey: "settings.connectors.kubernetes.wizard.choose", docsUrl: KUBERNETES_DOCS_URL, docsLabelKey },
+  choose: {
+    instructionKey: "settings.connectors.kubernetes.wizard.choose",
+    docsUrl: KUBERNETES_DOCS_URL,
+    docsLabelKey,
+  },
   methods: [
     {
       id: KUBERNETES_TOKEN_METHOD,
@@ -128,7 +133,5 @@ export const KUBERNETES_SOURCE: SourcePanelConfig = {
   serviceName: "Kubernetes",
   // The service reads server/token/ca or kubeconfig depending on the method, so send only the filled fields.
   credential: (values) =>
-    Object.fromEntries(
-      ["server", "token", "ca", "kubeconfig"].flatMap((id) => (values[id] ? [[id, values[id]]] : [])),
-    ),
+    Object.fromEntries(["server", "token", "ca", "kubeconfig"].flatMap((id) => (values[id] ? [[id, values[id]]] : []))),
 }

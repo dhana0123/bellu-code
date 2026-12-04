@@ -9,7 +9,7 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/broker"
 )
 
-// Feature: github-app-signin, Property 19: A failed verification leaves no token
+// Feature: device-signin, Property 19: A failed verification leaves no token
 // **Validates: Requirements 6.4, 6.5**
 func TestPropertyDeviceFailedVerificationLeavesNoToken(t *testing.T) {
 	type failure struct {

@@ -1,0 +1,5 @@
+services:
+  agent:
+    image: ci-agent:2.1
+    volumes:
+      - ./work:/work

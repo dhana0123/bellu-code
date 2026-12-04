@@ -1,0 +1,34 @@
+id: code.csharp.sql-injection
+title: "SQL injection from request data"
+languages: [csharp]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/^(Sql|OleDb|Odbc|MySql|Npgsql|SQLite|Sqlite|Oracle|SqlCe)(Command|DataAdapter)$/", "arg": 0}
+    - {"method": "(ExecuteSqlRaw|ExecuteSqlRawAsync|FromSqlRaw|SqlQueryRaw|Query|QueryAsync|QueryFirst|QueryFirstOrDefault|QuerySingle|QuerySingleOrDefault|Execute|ExecuteAsync|ExecuteScalar|ExecuteScalarAsync)", "arg": 0}
+    - {"attribute": "/(^|\\.)CommandText$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+  propagators:
+    - {"method": "(Append|AppendFormat|AppendLine|Insert)", "from": "arg", "to": "receiver"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var id = Request.Query[\"id\"];\n    var cmd = new SqlCommand(\"SELECT * FROM users WHERE id = \" + id, conn);\n  }\n}\n"
+    - "class A {\n  void F() {\n    string name = Request.Form[\"name\"];\n    var cmd = conn.CreateCommand();\n    cmd.CommandText = $\"SELECT * FROM t WHERE name = '{name}'\";\n  }\n}\n"
+    - "class A {\n  void F() {\n    var sb = new StringBuilder(\"SELECT * FROM t WHERE a = \");\n    sb.Append(Request.Query[\"a\"]);\n    db.Database.ExecuteSqlRaw(sb.ToString());\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var id = Request.Query[\"id\"];\n    var cmd = new SqlCommand(\"SELECT * FROM users WHERE id = @id\", conn);\n    cmd.Parameters.AddWithValue(\"@id\", id);\n  }\n}\n"
+    - "class A {\n  void F() {\n    int id = int.Parse(Request.Query[\"id\"]);\n    var cmd = new SqlCommand(\"SELECT * FROM users WHERE id = \" + id, conn);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var id = Request.Query[\"id\"];\n    id = \"7\";\n    var cmd = new SqlCommand(\"SELECT * FROM users WHERE id = \" + id, conn);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var cmd = new SqlCommand(\"SELECT 1\", conn);\n  }\n}\n"

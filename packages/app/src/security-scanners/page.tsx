@@ -35,7 +35,7 @@ import {
   UNITS,
   type Unit,
 } from "./model"
-import { CveSettingsPanel } from "./cve-panel"
+import { ProjectScansPanel } from "./projects-panel"
 import "./scanners.css"
 
 /**
@@ -181,7 +181,7 @@ export function SecurityScannersPage() {
         )}
       </Show>
 
-      <CveSettingsPanel />
+      <ProjectScansPanel />
       <section data-slot="section" aria-labelledby="ss-run">
         <h2 id="ss-run">{language.t("security.scanners.run.title")}</h2>
         <form

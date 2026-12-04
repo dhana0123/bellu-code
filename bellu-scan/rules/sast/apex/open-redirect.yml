@@ -1,0 +1,32 @@
+id: code.apex.open-redirect
+title: "Open redirect from request data"
+languages: [apex]
+message: "Request data selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  sources:
+    - {"method": "(getParameters|getHeaders)"}
+    - {"attribute": "/(^|\\.)RestContext\\.request\\.(params|headers|requestBody|requestURI)$/"}
+    - {"method": "(getRequestBody|getBody)"}
+  sinks:
+    - {"call": "PageReference", "arg": 0}
+    - {"method": "setRedirect", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)String\\.escapeSingleQuotes$/"}
+    - {"method": "escapeSingleQuotes"}
+    - {"call": "/(^|\\.)(Integer|Decimal|Id|Long|Double)\\.valueOf$/"}
+examples:
+  positive:
+    - "public class C {\n  public void f(String host) {\n    String u = ApexPages.currentPage().getParameters().get('retURL');\n    PageReference p = new PageReference(u);\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String u = RestContext.request.params.get('next');\n    PageReference p = new PageReference('/' + u);\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String u = ApexPages.currentPage().getParameters().get('go');\n    return new PageReference(u);\n  }\n}\n"
+  negative:
+    - "public class C {\n  public void f(String host) {\n    PageReference p = new PageReference('/home');\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String u = ApexPages.currentPage().getParameters().get('retURL');\n    u = '/home';\n    PageReference p = new PageReference(u);\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    Id i = Id.valueOf(ApexPages.currentPage().getParameters().get('id'));\n    PageReference p = new PageReference('/' + i);\n  }\n}\n"

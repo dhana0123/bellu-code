@@ -13,6 +13,7 @@ import { createStore } from "solid-js/store"
 import { useParams } from "@solidjs/router"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useOpenExternal } from "@/runtime/platform/open-external"
 import { useServerSDK } from "@/runtime/server/client"
 import { consoleProviderName } from "@/providers/catalog/console"
 import { useIntegrations } from "@/providers/catalog/integrations"
@@ -425,6 +426,7 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
 function ProviderSteps(props: { provider: string; controller: ProviderDialogController }) {
   const language = useLanguage()
   const platform = usePlatform()
+  const openExternal = useOpenExternal(platform)
   const sdk = useServerSDK()
   const isConsole = props.provider === CONSOLE_INTEGRATION
   const remote = isConsole && authServerName(sdk.server) !== undefined
@@ -1129,7 +1131,7 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
             <Button
               variant="neutral"
               icon="arrow-up-right"
-              onClick={() => platform.openExternal(props.controller.claudeProblem()?.url ?? CLAUDE_CODE_SETUP_URL)}
+              onClick={() => openExternal(props.controller.claudeProblem()?.url ?? CLAUDE_CODE_SETUP_URL)}
             >
               {language.t("provider.connect.claudeAgent.install")}
             </Button>
@@ -1157,7 +1159,7 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <Show when={!input.body.catalogPending}>
-            <Button onClick={() => platform.openExternal("https://opencode.ai/console")}>
+            <Button onClick={() => openExternal("https://opencode.ai/console")}>
               {language.t("provider.connect.console.openAgain")}
             </Button>
           </Show>

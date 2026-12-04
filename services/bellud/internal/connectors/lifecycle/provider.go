@@ -32,7 +32,7 @@ type Descriptor struct {
 	Auth     broker.AuthKind
 	APIHost  string
 	BasePath string
-	// Host replaces {host} in manifest host patterns (GitHub Enterprise Server).
+	// Host replaces {host} in manifest host patterns.
 	Host string
 	// CASlot names the connection vault slot holding the PEM CA bundle
 	// (AuthK8sBearer). Empty means the connection has no CA slot.

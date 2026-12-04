@@ -94,7 +94,7 @@ type Decision struct {
 type Selection struct {
 	// Regions replaces {region} in host patterns.
 	Regions []string
-	// Host replaces {host} in host patterns (GitHub Enterprise Server host).
+	// Host replaces {host} in host patterns.
 	Host string
 }
 

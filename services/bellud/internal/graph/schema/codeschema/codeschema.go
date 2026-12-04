@@ -18,6 +18,8 @@ const (
 	KindFile      = "code_file"
 	KindCommunity = "code_community"
 	KindFinding   = "finding"
+	// KindPackage is a software package, identified by its package URL. The SBOM and vulnerability scanners write it.
+	KindPackage = "package"
 )
 
 // Relation type names.
@@ -58,6 +60,7 @@ func kinds() []schema.KindDeclaration {
 		kind(KindSymbol, "A code symbol (function, class, method) from the code graph, identified by its stable symbol id. Revision, path, and lines are descriptive.", "connection", "repo", "bid"),
 		kind(KindFile, "A source or manifest file in a repository.", "connection", "repo", "path"),
 		kind(KindCommunity, "A Leiden community of code symbols at a revision.", "connection", "repo", "community_id", "revision"),
+		kind(KindPackage, "A software package that a connection reports, identified by its package URL.", "connection", "scope", "purl"),
 		findingKind(),
 	}
 }
@@ -85,6 +88,7 @@ func findingTypes() []schema.FindingTypeDeclaration {
 		{Type: "runtime_threat", Overview: schema.OvRuntime},
 		{Type: "ai_risk", Overview: schema.OvAI},
 		{Type: "data_exposure", Overview: schema.OvData},
+		{Type: "code_vulnerability", Overview: schema.OvCode},
 	}
 }
 
@@ -96,8 +100,8 @@ func relations() []schema.RelationDeclaration {
 		rel(RelImports, schema.Reverse, schema.Extracted, file, []string{KindFile, "package"}, "A file imports another file or a package."),
 		rel(RelInCommunity, schema.Reverse, schema.Extracted, sym, []string{KindCommunity}, "A symbol belongs to a community."),
 		rel(RelDeclaresDependency, schema.Reverse, schema.Extracted, []string{KindFile, "repository"}, []string{"package"}, "A manifest file or a scanned repository declares a dependency on a package."),
-		rel(RelBuiltInto, schema.Reverse, schema.Extracted, file, []string{"image", "workflow", "github_workflow"}, "A file is built into a container image or consumed by a workflow."),
-		rel(RelDeployedAs, schema.Reverse, schema.Inferred, []string{"github_repo", "image"}, []string{"aws_resource"}, "A repository or image is deployed as a cloud resource, inferred until evidence confirms it."),
+		rel(RelBuiltInto, schema.Reverse, schema.Extracted, file, []string{"image", "workflow"}, "A file is built into a container image or consumed by a workflow."),
+		rel(RelDeployedAs, schema.Reverse, schema.Inferred, []string{"image"}, []string{"aws_resource"}, "An image is deployed as a cloud resource, inferred until evidence confirms it."),
 		rel(RelReachableFrom, schema.Forward, schema.Inferred, sym, sym, "A vulnerable symbol is reachable from another symbol along a call path."),
 		rel(RelSupersedes, schema.Forward, schema.Inferred, sym, sym, "A symbol supersedes another after a rename or move."),
 		rel(RelAffects, schema.Forward, schema.Extracted, []string{KindFinding}, nil, "A finding affects an asset: the problem it reports impacts that asset."),
@@ -177,4 +181,5 @@ var overviewByKind = map[string]schema.OverviewCategory{
 	KindFile:      schema.OvCode,
 	KindCommunity: schema.OvCode,
 	KindFinding:   schema.OvVuln,
+	KindPackage:   schema.OvCode,
 }

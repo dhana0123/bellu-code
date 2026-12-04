@@ -1,0 +1,33 @@
+id: code.csharp.xss
+title: "Cross-site scripting from request data"
+languages: [csharp]
+message: "Request data is written to the response without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)Response\\.(Write|WriteAsync)$/", "arg": 0}
+    - {"call": "/(^|\\.)(Html\\.Raw|HtmlString|MvcHtmlString|MvcHtmlString\\.Create|LiteralControl)$/", "arg": 0}
+    - {"attribute": "/(^|\\.)(InnerHtml|InnerHTML)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+    - {"call": "/(^|\\.)(HtmlEncode|HtmlAttributeEncode|JavaScriptStringEncode|UrlEncode|Encode|Sanitize)$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    Response.Write(Request.Query[\"q\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var name = Request.Form[\"name\"];\n    Response.Write(\"<p>Hello \" + name + \"</p>\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var s = Request.Query[\"s\"];\n    var h = new HtmlString(s);\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    Response.Write(HttpUtility.HtmlEncode(Request.Query[\"q\"]));\n  }\n}\n"
+    - "class A {\n  void F() {\n    Response.Write(\"<p>Hello</p>\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var n = Request.Query[\"n\"];\n    n = \"x\";\n    Response.Write(n);\n  }\n}\n"
+    - "class A {\n  void F() {\n    Response.Write(int.Parse(Request.Query[\"page\"]));\n  }\n}\n"

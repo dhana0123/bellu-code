@@ -1,0 +1,31 @@
+id: code.java.log-injection
+title: "Log injection from request data"
+languages: [java]
+message: "Request data is written to a log without removing line breaks"
+severity: medium
+cwe: [CWE-117]
+owasp: ["A09:2021"]
+tags: [log-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove or encode CR and LF characters in untrusted values before they are logged, or log them as structured fields."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "(logger|log|LOGGER|LOG|_logger|logging)", "method": "(info|warn|error|debug|trace|fatal|severe|warning|fine|log)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(StringEscapeUtils\\.escapeJava|Encode\\.forJava|sanitizeLog)$/"}
+    - {"method": "(replace|replaceAll)"}
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf|Long\\.valueOf)$/"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    logger.info(\"login failed for \" + request.getParameter(\"user\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String q = request.getParameter(\"q\");\n    log.warn(\"search {}\", q);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    LOGGER.severe(request.getHeader(\"X-User\"));\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    logger.info(\"login failed\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    logger.info(\"u \" + request.getParameter(\"u\").replaceAll(\"[\\r\\n]\", \"\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    logger.info(\"id \" + Integer.parseInt(request.getParameter(\"id\")));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    other.run(request.getParameter(\"u\"));\n  }\n}\n"

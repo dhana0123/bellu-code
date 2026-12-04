@@ -1,0 +1,6 @@
+main composer.lock
+pkg monolog/monolog 3.4.0 direct -
+pkg psr/log 3.0.0 transitive -
+pkg dev/branch dev-main transitive unpinned
+pkg phpunit/phpunit 10.0.0 direct dev
+edge monolog/monolog@3.4.0 psr/log@3.0.0

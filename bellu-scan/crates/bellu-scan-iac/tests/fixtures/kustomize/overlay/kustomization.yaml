@@ -1,0 +1,27 @@
+resources:
+  - ../base
+  - https://example.invalid/remote/base
+namePrefix: prod-
+namespace: prod
+commonLabels:
+  env: prod
+images:
+  - name: nginx
+    newTag: "2.0"
+patches:
+  - path: priv.yaml
+    target:
+      kind: Deployment
+      name: app
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 5
+    target:
+      kind: Deployment
+      name: app
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: cfg
+    literals: [a=b]

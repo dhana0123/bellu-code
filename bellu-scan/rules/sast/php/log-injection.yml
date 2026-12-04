@@ -1,0 +1,32 @@
+id: code.php.log-injection
+title: "Log injection from request data"
+languages: [php]
+message: "Request data is written to a log without removing line breaks"
+severity: medium
+cwe: [CWE-117]
+owasp: ["A09:2021"]
+tags: [log-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove or encode CR and LF characters in untrusted values before they are logged, or log them as structured fields."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(error_log|syslog)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?\\w*log\\w*$/", "method": "/^(info|warning|warn|error|debug|notice|critical|alert|emergency|log)$/"}}}
+  sanitizers:
+    - {"call": "/^(str_replace|preg_replace|addslashes|json_encode|urlencode|htmlspecialchars)$/"}
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  error_log(\"login failed for \" . $_POST['user']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $logger->info(\"search \" . $_GET['q']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $request->input('u');\n  $this->log->warning(\"user $u\");\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  error_log(\"login failed\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  error_log(\"u \" . str_replace([\"\\r\", \"\\n\"], '', $_POST['u']));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $logger->info('id ' . intval($_GET['id']));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $other->run($_GET['u']);\n}\n"

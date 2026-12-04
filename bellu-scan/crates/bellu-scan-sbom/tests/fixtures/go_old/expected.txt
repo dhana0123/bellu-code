@@ -1,0 +1,4 @@
+main go.mod
+pkg a.io/x v1.0.0 direct -
+pkg b.io/y v2.0.0 transitive -
+pkg c.io/z-fork v1.1.0 transitive -

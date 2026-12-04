@@ -1,0 +1,35 @@
+id: code.go.nosql-injection
+title: "NoSQL injection from request data"
+languages: [go]
+message: "Request data flows into a NoSQL query filter"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+    - {"attribute": "(r|req|request).Body"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(coll|col$|mongo|mgo|bson)/", "method": "(Find|FindOne|FindOneAndUpdate|FindOneAndDelete|FindOneAndReplace|UpdateOne|UpdateMany|DeleteOne|DeleteMany|CountDocuments|Aggregate|Distinct|ReplaceOne)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(Atoi|ParseInt|ParseFloat|ParseBool|ObjectIDFromHex)$/"}
+  propagators:
+    - {"method": "(Decode|Unmarshal|Bind|BindJSON|ShouldBindJSON|ShouldBind)", "from": "receiver", "to": "arg"}
+    - {"call": "json.Unmarshal", "from": "arg", "to": "receiver"}
+examples:
+  positive:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tfilter := bson.M{\"user\": r.FormValue(\"user\")}\n\tcoll.FindOne(ctx, filter)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tvar f bson.M\n\tjson.NewDecoder(r.Body).Decode(&f)\n\tcoll.Find(ctx, f)\n}\n"
+    - "package main\n\nfunc h(c *gin.Context) {\n\tid := c.Param(\"id\")\n\tcoll.DeleteOne(ctx, bson.M{\"_id\": id})\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tn, _ := strconv.Atoi(r.FormValue(\"n\"))\n\tcoll.Find(ctx, bson.M{\"n\": n})\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tcoll.Find(ctx, bson.M{\"a\": 1})\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.FormValue(\"u\")\n\tu = \"admin\"\n\tcoll.FindOne(ctx, bson.M{\"user\": u})\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.FormValue(\"u\")\n\tfmt.Println(u)\n}\n"

@@ -1,0 +1,117 @@
+---
+title: Scan on open and the Scanners page
+description: How Bellu Code runs bellu-scan when you open a project, and what the Scanners page shows.
+---
+:::caution[Status]
+This page describes the contract of the `bellud` integration. The Go scanners that bellu-scan replaces are removed Kind by Kind, once the benchmark suite shows parity. See [Retirement status](#retirement-status) and the [roadmap](/docs/bellu-scan/roadmap). The command line tool works on its own and does not need `bellud`.
+:::
+
+`bellud` is the Bellu Code service. It stays a Go program and talks to bellu-scan only through the built binary and the versioned JSON report, never through source code.
+
+## Scan on open
+
+When you open a project in Bellu Code, the app calls `POST /api/experimental/scans/projects` with the project directory. `bellud` then:
+
+1. Checks the request. It must be authenticated (`401` otherwise), and the body must be JSON with an absolute `directory` that exists (`400` otherwise). The root directory, drive roots and `/etc`, `/proc`, `/sys`, `/dev` and `/boot` with their children are refused, after symbolic links are resolved. The route answers `404` when the `security_scanners` feature is off.
+2. Computes a content digest of the walked files (relative path, size and modification time), honouring `.gitignore` and the noise directories. When the digest equals the last successful scan and `force` is not set, the answer is `200` with `{"skipped": true}`.
+3. Returns `202` with a scan ID when it queues the scan. If a scan for that directory is already running, the answer is `202` with the ID of the running scan. Repeating the call is safe.
+4. Runs the queued scan. The queue is first in, first out, with two workers by default.
+5. Maps each finding to a `bellud` finding of the same kind, stores it, and links it into the graph.
+
+If the call fails, the app logs it and carries on. Opening a project never waits for a scan.
+
+### Scan modes
+
+The body can carry more options next to `directory` and `force`:
+
+| Field | Meaning |
+|---|---|
+| `mode` | `full` (default), `incremental`, `diff` or `staged`. |
+| `ref` | The git ref to compare with. Required for `diff`, refused for the other modes. |
+| `baseline` | The absolute path of a baseline file. Findings listed in it are left out of the scan. |
+
+`incremental` passes `--incremental`. `bellud` keeps one file cache per scan root under its data directory, so the second run rescans only changed files and still reports the same findings as a full scan. `diff` passes `--diff=<ref>`, `staged` passes `--staged` and `baseline` passes `--baseline=<file>`. A bad `mode`, a missing or malformed `ref` (it cannot start with `-`, contain `..` or spaces), or a baseline that is not an absolute regular file gives `400` before anything is queued.
+
+A `diff`, `staged` or baseline scan covers only part of the project, so `bellud` handles it differently from a full scan:
+
+- It is never skipped because the content digest is unchanged, and it is queued as a forced scan.
+- Findings it does not list are not closed. A full scan resolves findings that disappeared. A partial scan cannot tell "fixed" from "not looked at", so it leaves them alone, together with their triage status (ignored, accepted risk, in progress).
+- It does not replace the content digest of the last full scan, so the next normal scan is not wrongly skipped.
+- The Scanners page marks the root as `partial`.
+
+Removing a scan root deletes its file cache and keeps its stored findings.
+
+Each project directory becomes a *scan root*. Scan roots persist, and `BELLUCODE_SCAN_ROOTS` adds more.
+
+## How bellu-scan is run
+
+- As a child process, without a shell, with `--format json` and no `--fail-on`. `--engines` lists the engines of the enabled finding kinds. `--no-osv-fallback` is added when the public fallback is off in `bellud` settings.
+- With a filtered environment: `PATH`, a temporary `HOME`, `TMPDIR`, `LANG`, `NO_COLOR=1`, and the four `BELLU_SCAN_` variables for the key, the URL, offline mode and the proxy socket. No other `bellud` secret reaches the scanner, and no key appears in the arguments.
+- With no network. The child runs in its own process group. The only way out is a Unix socket to an HTTPS CONNECT proxy inside `bellud`, which allows `host:443` for the BSKG host and `api.osv.dev` only. A run without the `vuln` engine gets no socket at all. How the network is cut depends on the platform:
+  - Linux: a new network namespace. If it cannot be created, the run fails instead of running unsandboxed.
+  - macOS: `bellud` starts the child under `sandbox-exec` with a generated profile that denies all network access except a connection to the proxy socket. `bellud` checks at run time that `sandbox-exec` exists and accepts a profile. If it is missing or blocked, for example when `bellud` itself runs inside a sandbox, the run continues without the restriction and records `egress_not_enforced` with the reason. Apple marks `sandbox-exec` as deprecated, so a future macOS can remove it.
+  - Windows: not enforced. Cutting a process off from the network needs administrator rights (Windows Firewall or the filtering platform) or a Windows app container, and neither works for an ordinary user. `bellud` sets the proxy variable, records `egress_not_enforced`, and puts the child in a job object so that the whole process tree ends when `bellud` stops or the scan times out. The job also blocks access to the clipboard, desktop and system settings.
+- With a timeout of 10 minutes and an output cap of 64 MiB by default. Either limit kills the whole process group and fails the scan with the reason `timeout` or `output_cap`.
+- One run per project and content digest serves every finding kind in the batch. The engines map to kinds like this:
+
+| Finding kind | Engines |
+| ------------ | ------- |
+| `secret`, `data_classification` | `secrets` |
+| `sbom` | `sbom` |
+| `vulnerability` | `sbom`, `vuln` |
+| `misconfiguration`, `posture` | `iac` |
+| `code` | `code`, `crypto` |
+| `ai_inventory` | `ai` |
+
+## Results
+
+| bellu-scan result | Scan status |
+| ----------------- | ----------- |
+| Exit code `0` or `1` | Completed |
+| Exit code `2` or `3`, or output that is not valid JSON | Failed, with the key-scrubbed start of standard error. The findings of the last successful scan stay. |
+| Report schema with another major version than `1` | Failed with `unsupported_schema` |
+| Binary missing or not executable | The scanner is `unavailable`. `bellud` keeps running. |
+
+`bellud` finds the binary by a configured path or in the directory of its own executable.
+
+If `bellud` has no BSKG key, the `vuln` engine runs without one and uses the OSV API, and the scan records a warning.
+
+## AI verification of code findings
+`bellud` can run an AI verifier on a code finding. The verifier sees the finding's `context` lines. `bellud` stores the verdict (`supports`, `rejects` or `unsure`) and the evidence text with the finding, shown as an "AI assessment". `supports` and `rejects` set the verification state to `ai_supports` and `ai_rejects`; `unsure` leaves it `unverified`. A decision made by a user is not changed.
+
+If the verifier fails, times out (60 seconds by default) or returns another verdict, `bellud` stores `unsure` and keeps the finding. The AI review runs only in `bellud`, never in bellu-scan.
+
+## The Scanners page
+
+The Scanners page has a *Projects* panel that lists the scan roots. For each root it shows:
+
+- the latest status: never scanned, queued, running, succeeded or failed;
+- the time of the last scan, and finding counts by severity;
+- for the latest scan, the status of each engine: `ran`, `skipped` or `failed`, with the reason;
+- the error summary when the scan failed;
+- the bellu-scan and rule pack versions, the scan mode (marked `partial` for diff, staged and baseline scans), and for the vuln engine the data source (`bskg` or `osv`) and the count of unresolved packages;
+- **Scan now**, which calls the route with `force` set and the options chosen in the *Scan options* box above the list: the mode, the git ref for a diff scan and an optional baseline file. The button is disabled while a scan runs, when the scanner is unavailable (the page shows `unavailable`), and when a diff scan has no ref;
+- **Remove**, which removes a scan root that was added by the app or by hand and keeps its stored findings. Roots from `BELLUCODE_SCAN_ROOTS` cannot be removed.
+
+Triage stays on the Findings page. Marking a finding as ignored or accepted risk there is kept by every kind of scan. A full scan still closes a finding that no longer exists. A partial scan never does.
+
+## Settings
+The scanner kinds are switched with `scanners.belluscan.<kind>` (`BELLUCODE_SCANNERS_BELLUSCAN_<KIND>`). The retired kinds (`secret`, `code`, `misconfiguration`, `ai_inventory`, `posture`) default to on when a bellu-scan binary resolves, and `false` switches them off. No other scanner serves a retired kind, so `false` leaves it unscanned. The other kinds (`sbom`, `vulnerability`, `data_classification`) default to off while their older scanner stays on, and `true` replaces that scanner with bellu-scan for repository targets.
+
+When the `secret` kind is on and the scan root holds a `.git` directory or file, `bellud` adds `--git-history` to full and incremental scans, so secrets that were committed and later removed are still reported. `git` must be on `PATH`; otherwise, and for roots that are not git work trees, the scan runs without history. Diff and staged scans never read history. bellu-scan scans every commit reachable from `HEAD`. The retired adapter also read other branches, remote branches and tags, up to `secrets.history_commits` commits each; bellu-scan reads only the history of `HEAD`. The `secrets.history_commits` limit is no longer read, so a very long history counts against the scan timeout (10 minutes). The old `misconfig.custom_dir` setting is also no longer read. Use bellu-scan custom rules instead.
+
+## Retirement status
+RETIREMENT note (tasks 19.1 and 21.34). The rule is Requirement 38.2 plus one more condition: the Kind's jobs must all pass through the bellu-scan adapter. Evidence is `bench/reports/report.md` and `bench/thresholds.json`.
+
+| Kind | Legacy adapter | Status | Reason |
+| ---- | -------------- | ------ | ------ |
+| `code` | Foxguard (`codescan`) | Retired | `code` and `crypto` score 100 % recall and 100 % precision on the labelled fixtures, so every labelled true positive is found with no extra false positive. Repository targets only, like the old adapter. The semgrep comparison was `not_run`. |
+| `ai_inventory` | `aiinv` | Retired | `ai` scores 100 % and 100 %. No reference tool exists for it. Repository targets only. |
+| `secret` | `secretscan` (gitleaks) | Retired | `secrets` scores 100 % recall and 100 % precision, the same as gitleaks on the same fixtures. Git history is covered by `--git-history` (see [Settings](#settings)). The fixtures have no history case, so history parity rests on the bellu-scan engine tests. Repository targets only, like the old adapter. The gitleaks-based secrets graph collector is removed with it. |
+| `sbom` | `syft` | Kept | The benchmark shows parity with syft (100 % and 100 %; syft 77.8 % precision), but syft also scans image and host targets, and the bellu-scan adapter takes repositories only. The `vulnerability` adapter reads packages from the syft adapter. |
+| `vulnerability` | `vulnmatch` (grype, osv) | Kept | The `vuln` corpus (offline, from a pre-filled advisory cache) scores 100 % and 100 % for bellu-scan and for osv-scanner on the same records. grype needs its own database and is `not_run`, so parity with it is not demonstrated. vulnmatch also matches image and host targets against the bellud CVE source, which the benchmark does not cover. |
+| `misconfiguration` | `misconfig` (trivy) | Retired | `iac` scores 100 % recall and 100 % precision. trivy scores 78.6 % recall and 90.9 % precision on the same fixtures. Repository targets only, like the old adapter. |
+| `posture` | none (findings from the `iac` engine) | Retired | Fed by the `iac` engine, which reached parity. The graph posture rules in `bellud` are separate and unchanged. |
+| `data_classification` | `dataclass` | Kept | It classifies cloud data stores found in the graph, not repositories, so no benchmark fixture covers it and bellu-scan cannot replace it. |
+
+The trivy and gitleaks modules were removed from `go.mod` with the `misconfig` and `secretscan` adapters. The syft, grype, osv-scanner and osv-scalibr modules stay because the kept `sbom` and `vulnerability` adapters import them. Remove them when those Kinds retire. Findings stored by the retired adapters keep their kinds and finding types and stay readable.

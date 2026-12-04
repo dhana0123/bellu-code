@@ -1,0 +1,32 @@
+id: code.swift.ssrf
+title: "Server-side request forgery from request data"
+languages: [swift]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(req|request)\\.(query|content|parameters|headers|cookies|body)(\\..*)?$/"}
+    - {"call": "readLine"}
+    - {"call": "CommandLine.arguments"}
+    - {"attribute": "CommandLine.arguments"}
+  sinks:
+    - {"pattern": {"call": {"callee": "URL", "args": {"keyword": {"string": "$U"}}}}}
+    - {"method": "(dataTask|data|download|upload|downloadTask)", "arg": 0}
+    - {"call": "URLRequest"}
+  sanitizers:
+    - {"call": "/^(Int|Int32|Int64|UInt|Double|Float|Bool|UUID)$/"}
+examples:
+  positive:
+    - "func f(req: Request) {\n  let target = req.query[\"url\"]\n  let u = URL(string: target)!\n}\n"
+    - "func f(req: Request) {\n  let t = req.content[\"target\"]\n  let r = URLRequest(url: URL(string: \"https://\" + t)!)\n}\n"
+    - "func f(req: Request) {\n  let target = req.parameters.get(\"host\")!\n  let u = URL(string: \"http://\\(target)/api\")\n}\n"
+  negative:
+    - "func f(req: Request) {\n  let u = URL(string: \"https://api.example.com/v1\")!\n}\n"
+    - "func f(req: Request) {\n  let n = Int(req.query[\"n\"]) ?? 1\n  let u = URL(string: \"https://api.example.com/items/\\(n)\")\n}\n"
+    - "func f(req: Request) {\n  var t = req.query[\"url\"]\n  t = \"https://example.com\"\n  let u = URL(string: t)\n}\n"

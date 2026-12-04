@@ -11,7 +11,7 @@ import (
 )
 
 // connection is the connection identity attribute of package entities that
-// this adapter writes. The package kind is declared by the github schema with
+// this adapter writes. The package kind is declared by the code schema with
 // identity (connection, scope, purl); here scope is the scanned asset id.
 const connection = "syft"
 

@@ -1,0 +1,24 @@
+id: code.javascript.missing-csrf
+title: "CSRF protection turned off"
+languages: [javascript, typescript]
+message: "CSRF protection is disabled for a handler or for the whole application"
+severity: medium
+cwe: [CWE-352]
+owasp: ["A01:2021"]
+tags: [csrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Keep CSRF protection on for state-changing requests that use cookie authentication, and exempt only token-authenticated APIs."
+pattern: {"call": {"callee": "(lusca|csurf|csrf)", "args": {"positional": ["$O"]}}}
+conditions:
+  - {"metavariable_regex": {"var": "$O", "regex": "csrf\\s*:\\s*false|ignoreMethods\\s*:\\s*\\[[^\\]]*['\"](POST|PUT|PATCH|DELETE)"}}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  app.use(lusca({ csrf: false }));\n});\n"
+    - "app.get('/x', (req, res) => {\n  app.use(csurf({ ignoreMethods: ['GET', 'POST'] }));\n});\n"
+    - "app.get('/x', (req, res) => {\n  app.use(csrf({ ignoreMethods: [\"DELETE\"] }));\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  app.use(lusca({ csrf: true }));\n});\n"
+    - "app.get('/x', (req, res) => {\n  app.use(csurf({ cookie: true }));\n});\n"
+    - "app.get('/x', (req, res) => {\n  app.use(csurf({ ignoreMethods: ['GET', 'HEAD', 'OPTIONS'] }));\n});\n"
+    - "app.get('/x', (req, res) => {\n  app.use(other({ csrf: false }));\n});\n"

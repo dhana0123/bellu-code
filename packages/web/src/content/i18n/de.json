@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "Beliebiges Modell nutzen",
   "app.lander.features.use_any_model.prefix": "Unterstützt 75+ LLM-Provider über",
   "app.lander.features.use_any_model.suffix": "einschließlich lokaler Modelle.",
-  "app.lander.images.tui.caption": "bellucode TUI mit dem tokyonight Theme",
-  "app.lander.images.tui.alt": "bellucode TUI mit dem tokyonight Theme",
+  "app.lander.images.tui.caption": "bellucode TUI mit dem dark Theme",
+  "app.lander.images.tui.alt": "bellucode TUI mit dem dark Theme",
   "app.lander.images.vscode.caption": "bellucode im VS-Code-Editor",
   "app.lander.images.vscode.alt": "bellucode im VS-Code-Editor",
   "app.lander.images.github.caption": "bellucode auf GitHub",
@@ -72,5 +72,6 @@
   "share.match_other": "Treffer",
   "share.result_one": "Ergebnis",
   "share.result_other": "Ergebnisse",
-  "share.debug_key": "Schlüssel"
+  "share.debug_key": "Schlüssel",
+  "i18n.untranslatedContent": "Diese Seite ist noch nicht übersetzt. Es wird die englische Version angezeigt."
 }

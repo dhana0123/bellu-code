@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 import { getNodeAssets } from "@opentui/core/node-assets"
 import { attentionSoundAssets, type NodeTarget, photonWasmAsset } from "../src/node/target"
 import { collectFiles } from "./files"
-import { resolveBellucodePty } from "./bellucode-pty"
+import { resolveBellucodeTerminal } from "./bellucode-terminal"
 
 const dir = path.resolve(import.meta.dirname, "..")
 
@@ -19,7 +19,7 @@ export type NodeAsset = {
 }
 
 export async function collectNodeAssets(target: NodeTarget) {
-  const bellucodePty = await resolveBellucodePty({
+  const bellucodeTerminal = await resolveBellucodeTerminal({
     platform: target.platform,
     arch: target.arch,
     ...(target.platform === "linux" ? { libc: "glibc" as const } : {}),
@@ -43,7 +43,7 @@ export async function collectNodeAssets(target: NodeTarget) {
       key,
       source: path.resolve(dir, "../ui/src/assets/audio", path.basename(key)),
     })),
-    ...(bellucodePty && target.bellucodePtyAsset ? [{ key: target.bellucodePtyAsset, source: bellucodePty.source }] : []),
+    ...(bellucodeTerminal && target.bellucodeTerminalAsset ? [{ key: target.bellucodeTerminalAsset, source: bellucodeTerminal.source }] : []),
     ...(await collectFiles(ptyRoot))
       .filter((relative) => !relative.endsWith(".map") && !relative.endsWith(".pdb"))
       .map((relative) => ({

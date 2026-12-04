@@ -23,8 +23,8 @@
   "app.lander.features.use_any_model.title": "Herhangi bir modeli kullanın",
   "app.lander.features.use_any_model.prefix": "75+ LLM sağlayıcısını destekler",
   "app.lander.features.use_any_model.suffix": "yerel modeller dahil.",
-  "app.lander.images.tui.caption": "tokyonight temasıyla bellucode TUI",
-  "app.lander.images.tui.alt": "tokyonight temasıyla bellucode TUI",
+  "app.lander.images.tui.caption": "dark temasıyla bellucode TUI",
+  "app.lander.images.tui.alt": "dark temasıyla bellucode TUI",
   "app.lander.images.vscode.caption": "VS Code içinde bellucode",
   "app.lander.images.vscode.alt": "VS Code içinde bellucode",
   "app.lander.images.github.caption": "GitHub'da bellucode",
@@ -72,5 +72,6 @@
   "share.match_other": "eşleşme",
   "share.result_one": "sonuç",
   "share.result_other": "sonuç",
-  "share.debug_key": "Anahtar"
+  "share.debug_key": "Anahtar",
+  "i18n.untranslatedContent": "Bu sayfa henüz çevrilmedi. İngilizce sürüm gösteriliyor."
 }

@@ -1,0 +1,6 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  Main:
+    Type: "AWS::RDS::DBInstance"
+    Properties:
+      StorageEncrypted: true

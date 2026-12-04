@@ -1,315 +1,477 @@
+/* Bellu Code docs theme. Mirrors the website (bellu-code-website/src/style.css): paper and ink, square corners,
+   hairlines and pastel tints. Starlight's light/dark toggle sets data-theme on <html>. */
+
 :root {
-  --sl-color-bg: hsl(0, 20%, 99%);
-  --sl-color-gray-5: hsl(0, 1%, 85%);
-  --sl-nav-gap: 40px;
-  --sl-color-text: hsl(0, 1%, 39%);
-  --sl-border-color: hsl(0, 1%, 85%);
-  --sl-color-hairline-shade: hsl(0, 1%, 85%);
+  --display: "Inter Tight", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-background: hsl(0, 20%, 99%);
-  --color-background-weak: hsl(0, 8%, 97%);
-  --color-background-weak-hover: hsl(0, 8%, 94%);
-  --color-background-strong: hsl(0, 5%, 12%);
-  --color-background-strong-hover: hsl(0, 5%, 18%);
-  --color-background-interactive: hsl(62, 84%, 88%);
-  --color-background-interactive-weaker: hsl(64, 74%, 95%);
+  --lilac: #e4dbf8;
+  --lilac-2: #c9b5f3;
+  --purple: #a27ce9;
+  --purple-deep: #7c4fd6;
+  --pink: #fbd3f2;
+  --mint: #d8f4de;
+  --green: #4ade80;
+  --sky: #d3e4ff;
+  --blue: #8fb8f8;
+  --peach: #ffe4c6;
+  --orange: #fcc58a;
+  --orange-light: #ffd9cc;
 
-  --color-text: hsl(0, 1%, 39%);
-  --color-text-weak: hsl(0, 1%, 60%);
-  --color-text-weaker: hsl(0, 3%, 88%);
-  --color-text-strong: hsl(0, 5%, 12%);
-  --color-text-inverted: hsl(0, 20%, 99%);
+  --sl-font: var(--sans);
+  --sl-font-mono: var(--mono);
+  --__sl-font: var(--sans);
+  --sl-nav-height: 56px;
+  --sl-nav-pad-y: 0.5rem;
+  --sl-nav-pad-x: 1.5rem;
+  --sl-text-h1: 2.25rem;
+  --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.375rem;
+  --sl-text-h4: 1.125rem;
+  --sl-line-height: 1.6;
+  --sl-content-width: 46rem;
+  --banner-height: 2.25rem;
+}
 
-  --color-border: hsl(30, 2%, 81%);
-  --color-border-weak: hsl(0, 1%, 85%);
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ink: #0a0a0a;
+  --paper: #ffffff;
+  --card: #ffffff;
+  --soft: #eef1ec;
+  --muted: #4d4d4d;
+  --line: rgba(10, 10, 10, 0.12);
 
-  --color-icon: hsl(0, 1%, 55%);
+  --sl-color-white: #0a0a0a;
+  --sl-color-gray-1: #1a1a1a;
+  --sl-color-gray-2: #2e2e2e;
+  --sl-color-gray-3: #4d4d4d;
+  --sl-color-gray-4: #8a8a86;
+  --sl-color-gray-5: #d9dbd6;
+  --sl-color-gray-6: #eef1ec;
+  --sl-color-gray-7: #f6f7f4;
+  --sl-color-black: #ffffff;
 
-  /* For the share component */
+  --sl-color-accent-low: #e4dbf8;
+  --sl-color-accent: #7c4fd6;
+  --sl-color-accent-high: #0a0a0a;
+
+  --sl-color-text: #0a0a0a;
+  --sl-color-text-accent: #0a0a0a;
+  --sl-color-text-secondary: #4d4d4d;
+  --sl-color-text-dimmed: #6b6b67;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-bg: #ffffff;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #ffffff;
+  --sl-color-bg-inline-code: #eef1ec;
+  --sl-color-hairline-light: rgba(10, 10, 10, 0.12);
+  --sl-color-hairline: rgba(10, 10, 10, 0.12);
+  --sl-color-hairline-shade: rgba(10, 10, 10, 0.12);
+  --sl-color-border: rgba(10, 10, 10, 0.12);
+
+  --aside-note: #d3e4ff;
+  --aside-tip: #d8f4de;
+  --aside-caution: #ffe4c6;
+  --aside-danger: #ffd9cc;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f4f4f2;
+  --paper: #0b0b0b;
+  --card: #141414;
+  --soft: #1d1f1c;
+  --muted: #b5b5b0;
+  --line: rgba(244, 244, 242, 0.14);
+
+  --sl-color-white: #f4f4f2;
+  --sl-color-gray-1: #e6e6e2;
+  --sl-color-gray-2: #cfcfca;
+  --sl-color-gray-3: #b5b5b0;
+  --sl-color-gray-4: #7a7a75;
+  --sl-color-gray-5: #2c2d2b;
+  --sl-color-gray-6: #1d1f1c;
+  --sl-color-gray-7: #141414;
+  --sl-color-black: #0b0b0b;
+
+  --sl-color-accent-low: #2a2140;
+  --sl-color-accent: #a27ce9;
+  --sl-color-accent-high: #e4dbf8;
+
+  --sl-color-text: #f4f4f2;
+  --sl-color-text-accent: #f4f4f2;
+  --sl-color-text-secondary: #b5b5b0;
+  --sl-color-text-dimmed: #85857f;
+  --sl-color-text-invert: #0b0b0b;
+  --sl-color-bg: #0b0b0b;
+  --sl-color-bg-nav: #0b0b0b;
+  --sl-color-bg-sidebar: #0b0b0b;
+  --sl-color-bg-inline-code: #1d1f1c;
+  --sl-color-hairline-light: rgba(244, 244, 242, 0.14);
+  --sl-color-hairline: rgba(244, 244, 242, 0.14);
+  --sl-color-hairline-shade: rgba(244, 244, 242, 0.14);
+  --sl-color-border: rgba(244, 244, 242, 0.14);
+
+  --aside-note: color-mix(in srgb, #8fb8f8 20%, #0b0b0b);
+  --aside-tip: color-mix(in srgb, #4ade80 18%, #0b0b0b);
+  --aside-caution: color-mix(in srgb, #fcc58a 20%, #0b0b0b);
+  --aside-danger: color-mix(in srgb, #ff4a23 22%, #0b0b0b);
+}
+
+/* Variables used by the share page components (share.module.css, Share.tsx). */
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  --color-background: var(--paper);
+  --color-background-weak: var(--soft);
+  --color-background-weak-hover: var(--soft);
+  --color-background-strong: var(--ink);
+  --color-background-strong-hover: var(--ink);
+  --color-background-interactive: var(--lilac);
+  --color-background-interactive-weaker: var(--soft);
+  --color-text: var(--muted);
+  --color-text-weak: var(--muted);
+  --color-text-weaker: var(--line);
+  --color-text-strong: var(--ink);
+  --color-text-inverted: var(--paper);
+  --color-border: var(--line);
+  --color-border-weak: var(--line);
+  --color-icon: var(--muted);
   --sl-color-bg-surface: var(--sl-color-bg-nav);
   --sl-color-divider: var(--sl-color-gray-5);
-
-  /* Fixed v2 announcement bar rendered below the header by PageFrame */
-  --v2-banner-height: 2.75rem;
 }
 
-:root[data-has-hero] {
-  --v2-banner-height: 0rem;
-}
-
-/* Shift fixed chrome below the v2 banner */
-mobile-starlight-toc nav {
-  top: calc(var(--sl-nav-height) + var(--v2-banner-height) - 1px);
-}
-
+/* Base */
 html {
-  scroll-padding-top: calc(1.5rem + var(--sl-nav-height) + var(--sl-mobile-toc-height) + var(--v2-banner-height));
+  scroll-padding-top: calc(1.5rem + var(--sl-nav-height) + var(--sl-mobile-toc-height) + var(--banner-height));
 }
 
 @media (min-width: 72rem) {
   .right-sidebar {
-    padding-top: calc(var(--sl-nav-height) + var(--v2-banner-height));
+    padding-top: calc(var(--sl-nav-height) + var(--banner-height));
   }
 
   html {
-    scroll-padding-top: calc(1.5rem + var(--sl-nav-height) + var(--v2-banner-height));
+    scroll-padding-top: calc(1.5rem + var(--sl-nav-height) + var(--banner-height));
   }
+}
+
+mobile-starlight-toc nav {
+  top: calc(var(--sl-nav-height) + var(--banner-height) - 1px);
 }
 
 body {
-  color: var(--color-text) !important;
-  font-size: 14px !important;
-
-  @media (prefers-color-scheme: dark) {
-    --sl-color-bg: hsl(0, 9%, 7%);
-    --sl-color-gray-5: hsl(0, 4%, 23%);
-    --sl-color-text: hsl(0, 4%, 71%);
-    --sl-border-color: hsl(0, 4%, 23%);
-    --sl-color-hairline-shade: hsl(0, 4%, 23%);
-
-    --color-background: hsl(0, 9%, 7%);
-    --color-background-weak: hsl(0, 6%, 10%);
-    --color-background-strong: hsl(0, 15%, 94%);
-    --color-background-strong-hover: hsl(0, 15%, 97%);
-    --color-background-interactive: hsl(62, 100%, 90%);
-    --color-background-interactive-weaker: hsl(60, 20%, 8%);
-
-    --color-text: hsl(0, 4%, 71%);
-    --color-text-weak: hsl(0, 2%, 49%);
-    --color-text-weaker: hsl(0, 3%, 28%);
-    --color-text-strong: hsl(0, 15%, 94%);
-    --color-text-inverted: hsl(0, 9%, 7%);
-
-    --color-border: hsl(0, 3%, 28%);
-    --color-border-weak: hsl(0, 4%, 23%);
-
-    --color-icon: hsl(10, 3%, 43%);
-  }
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  font-family: var(--sans);
+  font-size: 15px !important;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-body > .page > header.header {
-  border-bottom: 1px solid var(--color-border-weak) !important;
-}
-
-.sl-markdown-content hr {
-  border-bottom: 1px solid var(--color-border-weak) !important;
-}
-
-#starlight__on-this-page--mobile {
-  border-bottom: 1px solid var(--color-border-weak) !important;
-}
-
-mobile-starlight-toc nav summary .toggle {
-  opacity: 60% !important;
-  text-decoration: none !important;
-}
-
-nav.sidebar summary svg.caret {
-  color: var(--color-icon) !important;
-}
-
-/* Search button style overrides */
-body > .page > header button[data-open-modal] > kbd {
-  position: relative;
-  display: flex;
-  gap: 4px;
-}
-body > .page > header button[data-open-modal] > kbd > kbd {
-  color: var(--color-icon) !important;
-  font-size: 15px;
-}
-/* Make the Cmd (⌘) keystroke bigger */
-body > .page > header button[data-open-modal][aria-keyshortcuts="Meta+K"] > kbd > kbd:first-child {
-  font-size: 20px;
-  line-height: 0.73;
-}
-
-.starlight-aside__title {
-  flex: 0 0 auto;
-  margin-top: 3px;
-}
-
-body > .page > .main-frame .main-pane > main > .content-panel + .content-panel {
-  border-top: none !important;
-}
-
-body > .page > header a.site-title img {
-  height: 2rem !important;
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 a {
-  color: var(--color-text-strong) !important;
+  color: var(--ink);
+  text-underline-offset: 0.1875rem;
 }
 
-.page-description {
-  color: var(--color-text) !important;
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Headings */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) > a {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-transform: none;
+  text-decoration: none;
+}
+
+h1 {
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+strong {
+  font-weight: 600;
+}
+
+/* Header: sticky, 56px */
+body > .page > header.header,
+:root[data-has-sidebar] body > .page > header.header {
+  height: var(--sl-nav-height);
+  padding: 0 24px !important;
+  background: var(--sl-color-bg-nav) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+body > .page > header a.site-title img {
+  height: 22px !important;
+  width: auto;
+}
+
+/* Search button and dialog */
+body > .page > header button[data-open-modal] {
+  gap: 12px !important;
+  height: 36px;
+  padding: 0 12px !important;
+  background: var(--soft);
+  border: 1px solid var(--line) !important;
+  border-radius: 0;
+  color: var(--muted);
+  text-transform: none !important;
+}
+
+body > .page > header button[data-open-modal] span {
+  text-decoration: none !important;
+}
+
+body > .page > header button[data-open-modal] svg {
+  display: inline-block;
+}
+
+body > .page > header button[data-open-modal] > kbd {
+  font-family: var(--mono);
+  font-size: 12px !important;
+  color: var(--muted);
+}
+
+site-search dialog {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background-color: var(--sl-color-bg);
+  box-shadow: none;
+}
+
+site-search dialog::backdrop {
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* Theme toggle: the base theme hides it; keep Starlight's own toggle visible. */
+starlight-theme-select {
+  display: block;
+}
+
+starlight-theme-select select,
+starlight-lang-select select {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.social-icons a svg {
+  height: 18px !important;
+  width: 18px !important;
+  color: var(--muted) !important;
+}
+
+.social-icons a svg:hover {
+  color: var(--ink) !important;
+}
+
+/* Sidebar */
+.sidebar-pane {
+  border-inline-end: 1px solid var(--line) !important;
+  background-color: var(--sl-color-bg-sidebar);
 }
 
 .right-sidebar {
   border-inline-start: none !important;
 }
 
-.sidebar-pane {
-  border-inline-end: 1px solid var(--color-border-weak) !important;
-}
-
-.right-sidebar-panel {
-  padding: 24px 0 !important;
-  color: var(--color-text-weaker);
-}
-
 .sidebar-content {
   padding: 24px 0 !important;
 }
 
-a[aria-current="page"] {
-  border-left: 2px solid var(--color-background-strong);
-  background: var(--color-background-weak) !important;
-  font-weight: 600 !important;
-}
-
-ul.top-level a[aria-current="page"] > span {
-  color: var(--color-text-strong) !important;
-}
-
-#starlight__sidebar > div > sl-sidebar-state-persist > ul > li > details > summary {
-  padding: 0 24px !important;
-  margin-top: 20px !important;
-}
-
-#starlight__sidebar > div > sl-sidebar-state-persist > ul > li > details > summary:hover {
-  background: var(--color-background-weak);
-}
-
-#starlight__sidebar > div > sl-sidebar-state-persist > ul > li > details > summary span {
-  color: var(--color-text-strong) !important;
-  font-weight: 600 !important;
-}
-
-.top-level li a {
+nav.sidebar a {
   border-radius: 0;
+  color: var(--muted);
+}
+
+nav.sidebar a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+nav.sidebar a[aria-current="page"],
+nav.sidebar a[aria-current="page"]:hover {
+  color: var(--ink);
+  font-weight: 500;
+  background: var(--soft) !important;
+  border-left: 2px solid var(--ink);
+}
+
+nav.sidebar .top-level li a {
   width: 100%;
   padding: 4px 24px !important;
 }
 
-.top-level li a:hover {
-  background: var(--color-background-weak) !important;
+nav.sidebar ul.top-level > li > details > summary {
+  padding: 0 24px !important;
+  margin-top: 20px;
 }
 
-.right-group {
-  gap: 40px !important;
+nav.sidebar ul.top-level > li > details > summary .group-label > span {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink) !important;
 }
 
-.social-icons {
-  gap: 24px !important;
+nav.sidebar summary svg.caret {
+  color: var(--muted) !important;
 }
 
-.social-icons a svg {
-  height: 18px !important;
-  width: 18px !important;
+/* On this page */
+.right-sidebar-panel {
+  padding: 24px 0 !important;
 }
 
-site-search > button {
-  text-transform: none !important;
+h2#starlight__on-this-page {
+  font-family: var(--mono);
+  font-size: 11px !important;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink) !important;
+  margin: 0 !important;
+  padding: 0 24px 12px 24px;
 }
 
-body > .page > header button[data-open-modal] {
-  gap: 12px !important;
-  background: var(--color-background-weak);
-  border: 1px solid var(--color-border-weak) !important;
-  padding: 6px 12px !important;
-  border-radius: 4px;
+.right-sidebar-panel a {
+  display: block;
+  width: 100%;
+  padding: 4px 24px !important;
+  border-radius: 0;
+}
 
-  @media (prefers-color-scheme: dark) {
-    background: var(--color-background-weak);
+.right-sidebar-panel a[aria-current="true"] {
+  color: var(--ink) !important;
+  font-weight: 500;
+}
+
+mobile-starlight-toc nav {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+body > .page > .main-frame .main-pane > main > .content-panel + .content-panel {
+  border-top: none !important;
+}
+
+.content-panel {
+  padding: 2rem 3rem !important;
+}
+
+@media (max-width: 768px) {
+  .content-panel {
+    padding: 1rem 1.5rem !important;
   }
 }
 
-body > .page > header button[data-open-modal] {
-  background: var(--color-background-weaker);
+.sl-markdown-content hr,
+#starlight__on-this-page--mobile {
+  border-bottom: 1px solid var(--line) !important;
 }
 
-site-search > button span {
-  text-decoration: none !important;
-}
-
-.starlight-aside {
-  display: flex;
-  gap: 16px;
-  align-items: start;
-
-  .starlight-aside__content {
-    margin-top: 0;
-  }
-
-  @media (max-width: 768px) {
-    flex-direction: column;
-    gap: 6px;
-  }
-}
-
-site-search > button > kbd {
-  font-size: 14px !important;
-}
-
-h1 a,
-h2 a,
-h3 a,
-h4 a,
-h5 a,
-h6 a {
-  color: var(--color-text-strong) !important;
-}
-
-h1 {
-  font-size: 26px !important;
-  text-transform: none !important;
-  font-weight: 500 !important;
-  color: var(--color-text-strong) !important;
-}
-
-h2 {
-  font-size: 22px !important;
-  text-transform: none !important;
-  font-weight: 500 !important;
-  color: var(--color-text-strong) !important;
-}
-
-h3 {
-  font-size: 18px !important;
-  text-transform: none !important;
-  font-weight: 500 !important;
-  color: var(--color-text-strong) !important;
-}
-
-h4 {
-  font-size: 16px !important;
-  text-transform: none !important;
-  font-weight: 500 !important;
-  color: var(--color-text-strong) !important;
-}
-
-strong {
-  font-weight: 500 !important;
-}
-
+/* Lists */
 ul,
 ol {
-  list-style: none !important;
-  padding: 0 !important;
+  list-style: none;
+  padding: 0;
 }
 
 .sl-markdown-content ol {
-  list-style: decimal !important;
-  padding-inline-start: 1.5rem !important;
+  list-style: decimal;
+  padding-inline-start: 1.5rem;
 }
 
 .sl-markdown-content ul:not([role="tablist"]) {
-  list-style: disc !important;
-  padding-inline-start: 1.5rem !important;
+  list-style: disc;
+  padding-inline-start: 1.5rem;
 }
 
-/* Starlight 0.41 lays tabs out with flexbox and draws the underline as a box shadow. Keep the earlier border layout so tab heights, underline colors and focus rings stay the same. */
+.sl-markdown-content li > :is(ul, ol):last-child {
+  margin-bottom: 0;
+}
+
+/* Inline code, tables */
+.sl-markdown-content :not(pre) > code:not(:where(.not-content *)) {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--sl-color-bg-inline-code);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.875em;
+  font-weight: 500;
+  padding: 0.1em 0.35em;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+/* The base theme wraps inline code in literal backticks. */
+.sl-markdown-content code:not(:where(.not-content *))::before,
+.sl-markdown-content code:not(:where(.not-content *))::after {
+  content: none;
+}
+
+.sl-markdown-content table:not(:where(.not-content *)) {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--line);
+}
+
+/* Same padding in every cell (Starlight drops it on the first column). */
+.sl-markdown-content :is(th, td):not(:where(.not-content *)),
+.sl-markdown-content :is(th, td):first-child:not(:where(.not-content *)),
+.sl-markdown-content :is(th, td):last-child:not(:where(.not-content *)) {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--line);
+  vertical-align: top;
+  text-align: left;
+}
+
+.sl-markdown-content th:not(:where(.not-content *)) {
+  background: var(--soft);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.sl-markdown-content tbody > tr td:not(:where(.not-content *)) {
+  font-size: var(--sl-text-sm);
+}
+
+/* Tabs */
 .sl-markdown-content .tab {
   display: list-item;
   margin-bottom: -2px;
@@ -321,145 +483,135 @@ ol {
   box-shadow: none;
   border-bottom-width: 2px;
   border-bottom-style: solid;
+  border-radius: 0;
 }
 
 .sl-markdown-content .tab > [role="tab"][aria-selected="true"] {
-  border-color: var(--color-text-strong);
+  border-color: var(--ink);
 }
 
-/* Starlight 0.41 also spaces a nested list that ends a list item; earlier versions didn't. */
-.sl-markdown-content li > :is(ul, ol):last-child {
-  margin-bottom: 0;
-}
+/* Asides: pastel tints, square, hairline */
+.starlight-aside {
+  display: flex;
+  gap: 16px;
+  align-items: start;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  border-inline-start-width: 4px;
+  color: var(--ink);
 
-.social-icons a svg {
-  color: var(--color-text-weak) !important;
-}
-
-.social-icons a svg:hover {
-  color: var(--color-text-strong) !important;
-}
-
-body > .page > header,
-:root[data-has-sidebar] body > .page > header {
-  background: var(--color-background) !important;
-  padding: 24px !important;
-}
-
-.sl-container {
-  box-sizing: border-box !important;
-  width: 100% !important;
-}
-
-.right-sidebar-panel nav,
-.right-sidebar-panel h2,
-.right-sidebar-panel ul,
-.right-sidebar-panel li,
-.right-sidebar-panel a {
-  display: block;
-  width: 100%;
-}
-
-.sl-container {
-  max-width: 100% !important;
-}
-
-nav.sidebar .sl-container ul li a,
-div.right-sidebar .sl-container ul li a {
-  padding: 4px 24px !important;
-  width: 100% !important;
-  color: var(--color-text-weaker);
-  opacity: 50%;
-}
-
-nav.sidebar .sl-container ul li a:hover,
-div.right-sidebar .sl-container ul li a:hover {
-  background: var(--color-background-weak);
-
-  @media (prefers-color-scheme: dark) {
-    background: var(--color-background-weak);
+  .starlight-aside__content {
+    margin-top: 0;
   }
-}
-
-nav.sidebar .sl-container ul li ul li,
-div.right-sidebar .sl-container ul li ul li {
-  padding: 4px 12px 0 12px !important;
-}
-
-nav.sidebar .sl-container ul li a[aria-current="true"],
-div.right-sidebar .sl-container ul li a[aria-current="true"] {
-  color: var(--color-text-strong) !important;
-  opacity: 100%;
-}
-
-h2#starlight__on-this-page {
-  font-size: 14px !important;
-  color: var(--color-text-strong) !important;
-  margin: 0 !important;
-  font-weight: 400 !important;
-  padding: 0 24px 12px 24px;
-}
-
-#starlight__on-this-page ul {
-  color: var(--color-text-strong) !important;
-  font-size: 16px !important;
-}
-
-.middle-group .links {
-  color: var(--color-icon);
-  text-decoration: none;
-  text-transform: none;
-  font-size: 16px;
-  display: none !important;
-}
-
-.middle-group .links:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-}
-
-nav.sidebar ul.top-level > li > details > summary .group-label > span {
-  margin-top: 24px !important;
-  color: var(--color-text-strong) !important;
-  text-transform: none !important;
-  font-weight: 500 !important;
-}
-
-.content-panel {
-  padding: 2rem 3rem !important;
 
   @media (max-width: 768px) {
-    padding: 1rem 1.5rem !important;
+    flex-direction: column;
+    gap: 6px;
   }
 }
 
-.expressive-code {
-  margin: 0.75rem 0 3rem 0 !important;
-  border-radius: 6px;
+.starlight-aside__title {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.expressive-code figure {
-  background: var(--color-background-weak) !important;
+.starlight-aside--note {
+  background-color: var(--aside-note);
+  --sl-color-asides-text-accent: var(--ink);
+  --sl-color-asides-border: #8fb8f8;
+  border-inline-start-color: #8fb8f8;
+}
+
+.starlight-aside--tip {
+  background-color: var(--aside-tip);
+  --sl-color-asides-text-accent: var(--ink);
+  --sl-color-asides-border: #4ade80;
+  border-inline-start-color: #4ade80;
+}
+
+.starlight-aside--caution {
+  background-color: var(--aside-caution);
+  --sl-color-asides-text-accent: var(--ink);
+  --sl-color-asides-border: #fcc58a;
+  border-inline-start-color: #fcc58a;
+}
+
+.starlight-aside--danger {
+  background-color: var(--aside-danger);
+  --sl-color-asides-text-accent: var(--ink);
+  --sl-color-asides-border: #ff4a23;
+  border-inline-start-color: #ff4a23;
+}
+
+.starlight-aside a {
+  color: var(--ink);
+}
+
+/* Code blocks */
+.expressive-code {
+  margin: 0.75rem 0 2rem 0 !important;
+  border-radius: 0;
+}
+
+.expressive-code .frame,
+.expressive-code .frame pre,
+.expressive-code .frame .header,
+.expressive-code .copy button {
+  border-radius: 0 !important;
 }
 
 .expressive-code .frame {
   box-shadow: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  .shiki,
-  .shiki span {
-    color: var(--shiki-dark) !important;
-    background-color: var(--shiki-dark-bg) !important;
-    /* Optional, if you also want font styles */
-    font-style: var(--shiki-dark-font-style) !important;
-    font-weight: var(--shiki-dark-font-weight) !important;
-    text-decoration: var(--shiki-dark-text-decoration) !important;
-  }
+.expressive-code figure {
+  background: var(--soft) !important;
 }
 
-/* Starlight 0.41 relaxed this to `break-word`, so long inline code no longer shrinks: tables reflow and asides overflow on phones. Keep the earlier wrapping. */
+/* Cards, buttons and other Starlight components */
+.sl-link-button {
+  border-radius: 0;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper) !important;
+  font-weight: 500;
+  text-decoration: none !important;
+}
+
+.sl-link-button.secondary {
+  background: var(--paper);
+  color: var(--ink) !important;
+}
+
+.sl-link-button:hover {
+  opacity: 0.85;
+}
+
+.card,
+starlight-tabs,
+details,
+.sl-badge {
+  border-radius: 0;
+}
+
+/* Eyebrow / tag style */
+.tag,
+.eyebrow {
+  display: inline-block;
+  width: fit-content;
+  padding: 4px 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Wrapping */
 p,
 h1,
 h2,
@@ -471,50 +623,10 @@ h6,
   overflow-wrap: anywhere;
 }
 
-/* Starlight 0.41 adds automatic spacing between CJK and Latin characters. */
 [lang] {
   text-autospace: no-autospace;
 }
 
-/* Starlight 0.41 dims the language and theme picker labels. */
-:is(starlight-lang-select, starlight-theme-select) label {
-  color: var(--sl-color-gray-1);
-}
-
-:is(starlight-lang-select, starlight-theme-select) label:hover {
-  color: var(--sl-color-gray-2);
-}
-
-/* Starlight 0.41 replaced the fade on mobile menu social links with a color change. */
-.mobile-preferences .social-icons a:hover {
-  opacity: 0.66;
-}
-
-/* The theme styles the search dialog through `aria-label="Search"`, which only matches English pages. Apply the same styles in every language.
-   The CSS minifier keeps only the last of a duplicated prefixed/unprefixed pair, so the unprefixed one goes last. */
-site-search dialog {
-  border: 1px solid var(--sl-color-border);
-  border-radius: 0;
-  background-color: var(--sl-color-bg);
-  box-shadow: var(--sl-shadow-md);
-}
-
-site-search dialog[open] {
-  animation: fadeInScaleUp 0.2s ease forwards;
-}
-
-site-search dialog::backdrop {
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-  animation: fadeInBackdrop 0.2s ease forwards;
-}
-
-mobile-starlight-toc nav {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-/* Starlight 0.41 keeps the "On this page" column at least a sidebar wide, which narrows the content between 1160px and 1320px. Keep the earlier proportional widths. */
 @media (min-width: 72rem) {
   .right-sidebar-container {
     width: calc(var(--sl-sidebar-width) + (100% - var(--sl-content-width) - var(--sl-sidebar-width)) / 2);
@@ -525,7 +637,6 @@ mobile-starlight-toc nav {
   }
 }
 
-/* Starlight 0.41 turns off iOS text inflation in landscape; keep the browser default. */
 html {
   -webkit-text-size-adjust: auto;
   text-size-adjust: auto;

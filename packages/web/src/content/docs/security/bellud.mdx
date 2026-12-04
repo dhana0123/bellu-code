@@ -1,0 +1,214 @@
+---
+title: bellud
+description: Build, run and operate bellud, the Go daemon that serves the web app and the Bellu Code security platform.
+---
+
+`bellud` is the Go front door for Bellu Code. It listens on `127.0.0.1:4096` by default, owns the security routes, runs the Bellu Graph Engine in the same process, and starts the TypeScript server (`packages/cli`) as a child on loopback. It reverse-proxies every route it does not own, including server-sent events and WebSockets.
+
+For what the platform does, see the [security overview](/docs/security/overview/).
+
+## Build
+
+Go is looked up in `/usr/local/go/bin` when it is not on `PATH`. The output is `services/bellud/dist/bellud`.
+
+```sh
+bun run --cwd services/bellud build         # go build -trimpath -o dist/bellud ./cmd/bellud
+bun run --cwd services/bellud build:embed   # also embeds packages/app/dist
+bun run --cwd services/bellud test
+```
+
+A plain build is a dev build, so the feature flags default to on. A release build sets `graph.release=true` at link time, and its flags default to off. See [Feature flags](/docs/security/overview/#feature-flags).
+
+## Commands
+
+```text
+bellud serve [--hostname HOST] [--port PORT] [--repo DIR] [--cli-bin PATH]
+bellud cve update|status|import ...
+bellud security scan|findings|sbom ...
+```
+
+### serve
+
+| Flag | Environment variable | Meaning |
+| --- | --- | --- |
+| `--hostname` | `BELLUCODE_HOSTNAME` | Listen host. Default `127.0.0.1`. |
+| `--port` | `BELLUCODE_PORT` | Listen port, 0 to 65535. Default `4096`. |
+| `--repo` | `BELLUCODE_REPO` | Repository root that holds `packages/cli`. Without it, bellud looks upward from its own executable and the working directory. |
+| `--cli-bin` | `BELLUCODE_CLI_BIN` | Compiled CLI binary to start as the child instead of `bun run src/index.ts`. |
+
+bellud binds only to a loopback address or `localhost`. Any other hostname stops the start. Bun is looked up in `PATH`, then in `~/.bun/bin`.
+
+## Authentication
+
+Clients use HTTP Basic authentication with the user name `bellucode` and the password from `BELLUCODE_PASSWORD`. A session token issued by bellud is also accepted as the password, and the web app keeps one in a cookie. Sessions last 30 days.
+
+Set a password. With no password, bellud rejects every authenticated request.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `BELLUCODE_PASSWORD` | Basic auth password. |
+| `BELLUCODE_HOSTNAME`, `BELLUCODE_PORT` | Listen address. |
+| `BELLUCODE_CORS` | Allowed CORS origins, comma separated. |
+| `BELLUCODE_WEB_DIST` | Read web assets from this directory instead of the embedded copy. The start fails if the directory is unreadable. |
+| `BELLUCODE_REPO`, `BELLUCODE_CLI_BIN` | How to find or run the child server. |
+| `BELLUCODE_FLAGS` | Feature flags. See the [overview](/docs/security/overview/#feature-flags). |
+| `BELLUCODE_SCAN_ROOTS` | Code scan roots. See [Scan roots](#scan-roots). |
+| `BELLU_GRAPH_ENABLED`, `BELLU_GRAPH_DIR`, `BELLU_GRAPH_OTLP_LISTEN`, `BELLU_GRAPH_RETENTION`, `BELLU_GRAPH_LOG_LEVEL` | Graph engine. See [Knowledge graph](/docs/security/knowledge-graph/#configuration). |
+| `BELLU_INTEL_DIR`, `BELLU_INTEL_URL` | Intel store and its sync pointer. |
+| `BELLUCODE_CVE_*` | CVE data settings. See [CVE data](#cve-data). |
+| `BELLUCODE_SCANNERS_*` | Scanner settings. See [Findings and scanners](/docs/security/findings/#scanner-settings). |
+| `BELLUCODE_SEEK_BSKG_URL`, `BELLUCODE_SEEK_BSKG_KEY`, `BELLUCODE_SEEK_MIN_RELEVANCE` | Seek retrieval. See [Seek](/docs/security/seek/). |
+| `BELLUCODE_MASTER_KEY_FILE`, `BELLUCODE_VAULT_PASSPHRASE` | Connector vault key sources. See [Sources](/docs/security/sources/#how-secrets-are-handled). |
+| `BELLUCODE_AZURE_CLIENT_ID` | Enables Sign in with Microsoft for the Azure source. |
+| `BELLUCODE_AWS_TEMPLATE_URL`, `BELLUCODE_AWS_REGION` | Launch stack button for the AWS role. |
+| `BELLUCODE_DATA_SAMPLE_LIMIT`, `BELLUCODE_DATA_SAMPLE_STORES` | Data store content sampling. Limit 1 to 10000, default 100. Sampling is off for every store not listed. |
+| `BELLUCODE_RUNTIME_RETENTION_DAYS`, `BELLUCODE_RUNTIME_MAX_MB` | Retention of runtime events. |
+
+bellud also reads `BELLUCODE_CONFIG_CONTENT` and `BELLUCODE_CONFIG_DIR`. It merges the `bellu-graph` MCP server into the content it passes to the child, and it fails the start when an inbound `BELLUCODE_CONFIG_CONTENT` is not valid.
+
+## Data and config directories
+
+| Path | Contents |
+| --- | --- |
+| `~/.local/share/bellucode/graph` | Graph data, mode 0700. Override with `BELLU_GRAPH_DIR`. |
+| `~/.local/share/bellucode/graph-tokens.json` | Read and ingest tokens for collectors, mode 0600. bellud rewrites it on every start. |
+| `~/.local/share/bellucode/cve` | Installed CVE snapshots. |
+| `~/.local/share/bellucode/connectors` | Connector vault and connection data. |
+| `~/.local/share/bellucode/intel` | Intel store. Override with `BELLU_INTEL_DIR`. |
+| `~/.config/bellucode/env` | Environment file for the systemd unit. |
+| `~/.config/bellucode/generated` | The `security` agent and `security-context` skill that bellud writes for the child. |
+
+The findings database also lives under the data directory.
+
+## Scan roots
+
+Scan roots are the directories that bellu-scan and the code collectors scan. `BELLUCODE_SCAN_ROOTS` is a colon separated list of absolute paths. When it is empty, bellud uses the repository root it found for the child server.
+
+Roots from the variable are seeded into a persisted store. Projects you open in the app add more roots, and those persist across restarts. The Scanners page can remove a root that was added in the app. It cannot remove a root that came from `BELLUCODE_SCAN_ROOTS`.
+
+## Install with systemd
+
+The unit is `services/bellud/ops/bellucode.service`. It runs as `ubuntu`, uses `Type=notify` and `KillMode=mixed`, reads `/home/ubuntu/.config/bellucode/env`, and starts `/usr/local/bin/bellud serve --hostname 127.0.0.1 --port 4096`. Edit the user, paths and `BELLUCODE_REPO` to match your host.
+
+```sh
+bun run --cwd services/bellud build
+sudo install -m 0755 services/bellud/dist/bellud /usr/local/bin/bellud
+sudo install -m 0644 services/bellud/ops/bellucode.service /etc/systemd/system/bellucode.service
+sudo systemctl daemon-reload
+sudo systemctl restart bellucode
+```
+
+The unit loads the connector master key with `LoadCredentialEncrypted=bellucode-master-key:/etc/bellucode/master-key.cred`, so provision that file first. Without it, the unit fails to start.
+
+```sh
+sudo services/bellud/ops/bellucode-vault-init.sh
+```
+
+If you use `BELLUCODE_MASTER_KEY_FILE` or `BELLUCODE_VAULT_PASSPHRASE` instead, delete the `LoadCredentialEncrypted=` line from the unit. See `services/bellud/ops/README.md`.
+
+The unit sets `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=full` and `UMask=0077`. Agent shells cannot use `sudo`, and files that agents create are owner-only.
+
+## Verify
+
+```sh
+systemctl status bellucode
+journalctl -u bellucode -n 100 --no-pager
+curl -u bellucode:<password> http://127.0.0.1:4096/api/info
+```
+
+`systemctl status` should show `active (running)`, and `/api/info` should return JSON. A wrong or missing password returns 401.
+
+## CVE data
+
+The `cve` commands manage the local CVE snapshot. They open the workspace database and the snapshot directory directly, so they work without a running server.
+
+| Command | What it does |
+| --- | --- |
+| `bellud cve update [--mirror URL] [--allow-downgrade]` | Downloads and installs the latest signed snapshot. The default host is `https://cve.bellu.dev`. `--mirror` overrides `BELLUCODE_CVE_MIRROR_URL`. |
+| `bellud cve status` | Prints the installed snapshot. Makes no network request. |
+| `bellud cve import FILE [--sig FILE] [--allow-downgrade]` | Installs a snapshot from a local file, for offline hosts. The signature defaults to `FILE.sig`. Makes no network request. |
+
+Snapshots are checked against a pinned public key. `--allow-downgrade` accepts a snapshot that was built before the installed one. Only `update` reaches the network.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BELLUCODE_CVE_MODE` | `db` | `db`, `graph` or `both`. `graph` and `both` need `security_cve_graph` and a BSKG server. |
+| `BELLUCODE_CVE_AUTO_UPDATE` | `off` | `off`, `daily` or `weekly`. |
+| `BELLUCODE_CVE_MIRROR_URL` | none | An http or https URL for a mirror, with no query, fragment or credentials. |
+| `BELLUCODE_CVE_WARN_AFTER` | `7d` | Age at which the data counts as aging. |
+| `BELLUCODE_CVE_STALE_AFTER` | `30d` | Age at which the data counts as stale. Must not be less than the warn age. |
+| `BELLUCODE_CVE_STALE_LIMIT` | `7d` | In `db` mode, data older than this adds a stale warning. |
+| `BELLUCODE_CVE_MAX_DELTA_CHAIN` | `30` | Longest chain of incremental updates, 1 to 365. |
+| `BELLUCODE_CVE_USER_AGENT` | fixed default | User-Agent for update requests. An empty value sends an empty header. |
+| `BELLUCODE_CVE_BSKG_URL` | none | BSKG server for `graph` and `both` mode. https, or http on a loopback host. |
+| `BELLUCODE_CVE_BSKG_API_KEY` | none | BSKG API key. Without it, bellud reads the vault entry `cve/bskg_api_key`. |
+| `BELLUCODE_CVE_GRAPH_CACHE_TTL` | `10m` | Cache time for BSKG answers, 1s to 24h. |
+| `BELLUCODE_CVE_BSKG_TIMEOUT` | `10s` | Timeout of a BSKG request. |
+
+Ages accept `<n>d` or any Go duration.
+
+## Security commands
+
+`bellud security` talks to a running server over HTTP. It does not work in process, and it prints nothing to standard output when a command fails.
+
+| Flag | Meaning |
+| --- | --- |
+| `--server URL` | Server to call. Default is `http://` plus `BELLUCODE_HOSTNAME` and `BELLUCODE_PORT`. |
+
+The commands send `BELLUCODE_PASSWORD` as the Basic auth password. Exit code 2 means a usage error, and 1 means any other failure.
+
+### scan
+
+```sh
+bellud security scan --kind vulnerability --target-type repository --target <id> --wait
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--kind` | Required. One of `sbom`, `vulnerability`, `misconfiguration`, `secret`, `posture`, `data_classification`, `ai_inventory`. |
+| `--target-type` | Required. One of `repository`, `image`, `host`, `cloud_account`, `cluster`. |
+| `--target` | Required. The target ID. |
+| `--wait` | Poll every 2 seconds until the job ends. Exits non-zero when the job fails or is cancelled. |
+
+The command prints one line with the job ID, its status and the counts of findings created, updated and resolved. It posts to `/api/experimental/scans`. The route needs the scanner flags.
+
+### findings
+
+```sh
+bellud security findings --severity high --status open --output json
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--severity` | none | Severity filter. |
+| `--status` | none | Status filter. |
+| `--category` | none | Category filter. |
+| `--limit` | `50` | 1 to 500. |
+| `--output` | `table` | `table` or `json`. |
+
+### sbom
+
+```sh
+bellud security sbom                                  # list SBOMs
+bellud security sbom --asset <id> --out sbom.cdx.json # export one
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--asset` | none | Asset ID. Without it, the command lists the SBOMs. |
+| `--format` | `cyclonedx` | `cyclonedx` or `spdx`. |
+| `--out` | none | Write the document to a file. Needs `--asset`. |
+
+### cve
+
+`bellud security cve status` and `bellud security cve lookup` read the CVE data through the running server. They are separate from `bellud cve`.
+
+```sh
+bellud security cve status --output json
+bellud security cve lookup --id CVE-2024-3094
+bellud security cve lookup --purl pkg:npm/lodash --version 4.17.20
+```
+
+`lookup` needs exactly one of `--id` or `--purl`. `--version` is required with `--purl` and refused with `--id`.

@@ -45,7 +45,7 @@ func genDescription() *rapid.Generator[string] {
 // genValidDecls draws 2..4 distinct sources, each with valid declarations.
 func genValidDecls() *rapid.Generator[[]SourceDeclaration] {
 	return rapid.Custom(func(t *rapid.T) []SourceDeclaration {
-		all := []Source{SourceCore, SourceGitHub, SourceAWS, SourceCorrelator}
+		all := []Source{SourceCore, SourceGCP, SourceAWS, SourceCorrelator}
 		srcs := rapid.SliceOfNDistinct(rapid.SampledFrom(all), 2, 4, func(s Source) Source { return s }).Draw(t, "sources")
 		meaning := map[string]genericMeaning{}
 		for _, g := range genericPool {

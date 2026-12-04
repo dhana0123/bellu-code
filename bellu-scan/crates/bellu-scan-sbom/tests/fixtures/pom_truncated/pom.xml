@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <groupId>g</groupId><artifactId>app</artifactId><version>1.0</version>
+  <properties><lib.v>2.1</lib.v></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>m</groupId><artifactId>managed</artifactId><version>9.9</version></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <!-- a comment -->
+    <dependency><groupId>a</groupId><artifactId>lib</artifactId><version>${lib.v}</version></dependency>
+    <dependency><groupId>m</groupId><artifactId>managed</artifactId></dependency>
+    <dependency><groupId>u</groupId><artifactI

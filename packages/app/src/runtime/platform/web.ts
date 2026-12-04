@@ -7,10 +7,11 @@ export function createWebPlatform(version: string) {
     draftStore: createBrowserDraftStore(),
     version,
     openExternal(value) {
-      if (!URL.canParse(value)) return
+      if (!URL.canParse(value)) throw new Error("Invalid URL")
       const url = new URL(value)
 
-      if (url.protocol !== "http:" && url.protocol !== "https:" && url.protocol !== "mailto:") return
+      if (url.protocol !== "http:" && url.protocol !== "https:" && url.protocol !== "mailto:")
+        throw new Error("Unsupported URL protocol")
       window.open(url.href, "_blank", "noopener,noreferrer")
     },
     restart: async () => window.location.reload(),
@@ -47,6 +48,9 @@ export function createWebPlatform(version: string) {
 
 function getCurrentServerUrl() {
   if (import.meta.env.VITE_BELLUCODE_SERVER_MODE === "none") return undefined
+  // The page's own origin serves the API: the embedded server, or a dev server that proxies to one (dev-proxy.sh).
+  // This keeps every call same-origin when the page is opened through a forwarded port or another hostname.
+  if (import.meta.env.VITE_BELLUCODE_SERVER_MODE === "origin") return location.origin
 
   if (import.meta.env.DEV) {
     const loopback =
@@ -54,7 +58,7 @@ function getCurrentServerUrl() {
 
     const host = import.meta.env.VITE_BELLUCODE_SERVER_HOST ?? (loopback ? location.hostname : "localhost")
 
-    return `http://${host}:${import.meta.env.VITE_OPENCODE_SERVER_PORT ?? "4096"}`
+    return `http://${host}:${import.meta.env.VITE_BELLUCODE_SERVER_PORT ?? "4096"}`
   }
 
   return location.origin

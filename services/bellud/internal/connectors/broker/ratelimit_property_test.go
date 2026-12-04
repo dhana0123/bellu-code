@@ -74,7 +74,7 @@ func newRateHarness(t *testing.T, next func(i int) int) *rateHarness {
 		Opener: fakeOpener{secret: token}, Audit: &memAudit{}, Inner: inner,
 		Now: h.clk.Now, Sleep: h.clk.Sleep,
 	})
-	h.ref = newRef(t, AuthGitHubToken)
+	h.ref = newRef(t, AuthBearer)
 	h.ref.Credential = vault.Ref{Owner: vault.OwnerConnection, OwnerID: "c1", Slot: "token"}
 	return h
 }

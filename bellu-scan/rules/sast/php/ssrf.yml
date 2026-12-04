@@ -1,0 +1,33 @@
+id: code.php.ssrf
+title: "Server-side request forgery from request data"
+languages: [php]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(curl_init|fsockopen|stream_socket_client|get_headers|file_get_contents|SoapClient|Http\\.(get|post|put|patch|delete|head)|Http\\.withHeaders)$/", "arg": 0}
+    - {"method": "(request|requestAsync)", "arg": 1}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(client|guzzle|http)$/", "method": "(get|post|put|patch|delete|head|getAsync|postAsync|send)"}}}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+    - {"call": "/^(urlencode|rawurlencode)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $_GET['url'];\n  $ch = curl_init($u);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  echo file_get_contents($_POST['target']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $client = new Client();\n  $client->get($request->input('u'));\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $ch = curl_init(\"https://api.example.com/v1\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $u = $_GET['url'];\n  $u = \"https://api.example.com\";\n  $ch = curl_init($u);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $id = urlencode($_GET['id']);\n  $ch = curl_init(\"https://api.example.com/items/\" . intval($id));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $client = new Client();\n  $client->get(\"https://api.example.com\");\n}\n"

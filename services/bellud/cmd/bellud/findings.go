@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"sync"
 
+	apiscans "github.com/bellu/bellucode/services/bellud/internal/api/scans"
+	"github.com/bellu/bellucode/services/bellud/internal/bskg"
+	"github.com/bellu/bellucode/services/bellud/internal/bskgkey"
 	"github.com/bellu/bellucode/services/bellud/internal/collectors"
 	"github.com/bellu/bellucode/services/bellud/internal/config"
 	"github.com/bellu/bellucode/services/bellud/internal/cvesource"
@@ -17,10 +20,8 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/graph/identity"
 	intelstore "github.com/bellu/bellucode/services/bellud/internal/intel/store"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners"
-	"github.com/bellu/bellucode/services/bellud/internal/scanners/aiinv"
-	"github.com/bellu/bellucode/services/bellud/internal/scanners/misconfig"
+	"github.com/bellu/bellucode/services/bellud/internal/scanners/belluscan"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/sbomstore"
-	"github.com/bellu/bellucode/services/bellud/internal/scanners/secretscan"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/syft"
 	"github.com/bellu/bellucode/services/bellud/internal/scanners/vulnmatch"
 	"github.com/bellu/bellucode/services/bellud/internal/securitymcp"
@@ -45,11 +46,18 @@ type findingsWiring struct {
 	store   *findings.Store
 	mgr     *scanners.Manager
 	sched   *scanners.Scheduler
+	// roots is the persisted Scan_Root set, seeded from the environment roots.
+	roots *belluscan.ScanRootStore
+	// projects and coord serve POST /api/experimental/scans/projects; both are
+	// nil until attachScanners finds bellu-scan enabled.
+	projects *belluscan.Projects
+	coord    *belluscan.Coordinator
 
 	mu       sync.Mutex
 	eng      graph.Engine       // set by attachScanners when the graph is ready
 	adapters []scanners.Adapter // registered with mgr by attachScanners
 	cve      *cvesource.DB      // set by attachScanners; serves /api/experimental/cve
+	bskgKeys *bskgkey.Manager   // set by attachScanners when Graph_Mode is configured
 
 	// Posture hooks, set late by openPosture; nil until then.
 	onBatch func(ctx context.Context, b graph.Batch) error
@@ -81,12 +89,19 @@ func openFindings(logger interface{ Println(...any) }, getenv func(string) strin
 		logger.Println("warning: findings unavailable:", err)
 		return nil
 	}
-	w := &findingsWiring{db: db, dataDir: dataDir, store: findings.New(db), ctx: ctx, cancel: cancel, log: logger}
+	rootStore, err := belluscan.OpenScanRootStore(ctx, db, roots)
+	if err != nil {
+		cancel()
+		_ = db.Close()
+		logger.Println("warning: findings unavailable:", err)
+		return nil
+	}
+	w := &findingsWiring{db: db, dataDir: dataDir, store: findings.New(db), roots: rootStore, ctx: ctx, cancel: cancel, log: logger}
 	w.mgr, err = scanners.New(scanners.Config{
 		Store:    db,
 		Settings: settings,
 		Adapters: []scanners.Adapter{}, // no scanner adapters exist yet
-		Resolve:  resolveTarget(roots),
+		Resolve:  resolveTargetFrom(rootStore.Roots),
 		OnSucceeded: func(ctx context.Context, j scanners.Job) {
 			w.mu.Lock()
 			f := w.onScan
@@ -96,7 +111,7 @@ func openFindings(logger interface{ Println(...any) }, getenv func(string) strin
 			}
 		},
 		SinkFor: func(j scanners.Job) scanners.JobSink {
-			return scanners.FindingsSink{JobSink: w.store.JobSink(ctx, findings.ScanRef{JobID: j.ID}), Ingest: w.ingest(ctx)}
+			return scanners.FindingsSink{JobSink: w.store.JobSink(ctx, findings.ScanRef{JobID: j.ID}), Ingest: w.ingest(ctx), OnResolved: belluscan.MarkResolved}
 		},
 	})
 	if err == nil {
@@ -134,10 +149,37 @@ func (w *findingsWiring) scannerList() []scanners.Adapter {
 	return append([]scanners.Adapter(nil), w.adapters...)
 }
 
-// attachScanners registers the syft, vulnmatch, misconfig and secretscan adapters when security_scanners
-// is on, and gives job sinks the graph ingest when the engine is ready. The
-// CVE_Source reads the intel store (nil is fine: lookups then report a gap);
-// the Local_CVE_Graph is not opened by bellud, so it is not passed. Safe on nil.
+// codeStatus reports the code scanner health from the bellu-scan Coordinator.
+// Bellud has no LLM client yet, so the provider is reported as not configured
+// and the verifier as off. It returns false when the code Kind is not served by
+// bellu-scan (no binary resolved, or the Kind was switched off).
+func (w *findingsWiring) codeStatus(context.Context) (apiscans.CodeStatus, bool) {
+	w.mu.Lock()
+	co := w.coord
+	w.mu.Unlock()
+	if co == nil {
+		return apiscans.CodeStatus{}, false
+	}
+	served := false
+	for _, k := range co.Kinds() {
+		if k == scanners.KindCode {
+			served = true
+		}
+	}
+	if !served {
+		return apiscans.CodeStatus{}, false
+	}
+	tool, _, ok := co.Version()
+	return apiscans.CodeStatus{BinaryFound: ok, Version: tool,
+		DeprecatedBinaryFound: ok, DeprecatedVersion: tool}, true
+}
+
+// attachScanners registers the syft and vulnmatch adapters (the Kinds that
+// keep a Legacy_Adapter: they also scan image and host targets) when
+// security_scanners is on, then the bellu-scan adapters, and gives job sinks
+// the graph ingest when the engine is ready. The CVE_Source reads the intel
+// store (nil is fine: lookups then report a gap); the Local_CVE_Graph is not
+// opened by bellud, so it is not passed. Safe on nil.
 func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, getenv func(string) string, lookup func(string) (string, bool), eng graph.Engine, intel *intelStack) {
 	if w == nil || !config.FeatureEnabled(getenv, scannersFlag, graph.IsRelease()) {
 		return
@@ -147,13 +189,21 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 		is = intel.store
 	}
 	opts := cvesource.Options{Store: is, Audit: w.db}
+	var (
+		bskgMgr *bskgkey.Manager
+		srcRef  *cvesource.DB
+	)
 	if config.FeatureEnabled(getenv, cveGraphFlag, graph.IsRelease()) {
-		// TODO: set config.VaultLookup to the connectors vault (entry cve/bskg_api_key)
-		// once the connectors service is open before this point; the env var
-		// BELLUCODE_CVE_BSKG_API_KEY works meanwhile.
 		if cc, cerr := config.LoadCVE(lookup); cerr != nil {
 			logger.Println("warning: cve graph mode unavailable:", cerr)
 		} else {
+			// The key manager owns the BSKG key: environment key, vault entry
+			// cve/bskg_api_key, or a self-service registration (see finishBSKGKey).
+			bskgMgr = bskgkey.New(cc, func(c *bskg.Client) {
+				if srcRef != nil {
+					srcRef.SetBSKG(c)
+				}
+			})
 			opts.Mode, opts.GraphCacheTTL, opts.StaleLimit, opts.BSKG = cc.Mode, cc.GraphCacheTTL, cc.StaleLimit, cvesource.NewBSKGClient(cc)
 		}
 	}
@@ -168,30 +218,18 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 		logger.Println("warning: scanners unavailable:", err)
 		return
 	}
-	sec, err := config.LoadSecrets(lookup)
-	if err != nil {
-		logger.Println("warning: scanners unavailable:", err)
-		return
-	}
-	mc := misconfig.New().WithCustomDir(config.LoadMisconfig(lookup).CustomDir)
-	// TODO: wire a credential Verifier (secrets verification) once an
-	// allow-listed HTTP client exists. Verification is off by default.
-	wsDir, err := sqlite.WorkspaceDir(w.dataDir, cveupdate.CLIWorkspace)
-	if err != nil {
-		logger.Println("warning: scanners unavailable:", err)
-		return
-	}
-	ss := secretscan.NewAdapter(secretscan.Options{WorkspaceDir: wsDir}).WithHistory(sec.HistoryCommits)
 	w.mu.Lock()
 	if eng != nil && graph.StateOf(eng).Kind == graph.StateReady {
 		w.eng = eng
 	}
-	cfgDir, _ := config.ConfigDir()
-	ai := aiinv.New(filepath.Join(cfgDir, "ai-signatures.d"))
-	w.adapters = []scanners.Adapter{sy, vm, mc, ss, ai}
+	adapters := []scanners.Adapter{sy, vm}
+	w.adapters = adapters
 	w.cve = src
+	srcRef = src
+	w.bskgKeys = bskgMgr
 	w.mu.Unlock()
-	w.mgr.Register(sy, vm, mc, ss, ai)
+	w.mgr.Register(adapters...)
+	w.attachBelluScan(logger, lookup)
 }
 
 // mcpExtras returns the read-only security MCP tools, or nil without wiring.
@@ -276,10 +314,16 @@ func (w *findingsWiring) stop() {
 		return
 	}
 	w.cancel()
+	if w.projects != nil {
+		w.projects.Close() // before the manager: its scans wait on manager jobs
+	}
 	w.sched.Close()
 	w.mgr.Close()
 	w.store.Close() // closes the projector's subscription
 	w.wg.Wait()
+	if w.coord != nil {
+		_ = w.coord.Close()
+	}
 }
 
 // release closes the database. Call it after the runner has stopped, since the
@@ -301,11 +345,17 @@ func (w *findingsWiring) release() {
 // this machine's hostname (as the host collector reports it). Other target
 // types are not found.
 func resolveTarget(roots []string) func(context.Context, scanners.TargetType, string) (scanners.Target, bool, error) {
+	return resolveTargetFrom(func() []string { return roots })
+}
+
+// resolveTargetFrom is resolveTarget with roots read on every call, so a root
+// added at runtime resolves at once (Requirement 33.11).
+func resolveTargetFrom(rootsOf func() []string) func(context.Context, scanners.TargetType, string) (scanners.Target, bool, error) {
 	return func(_ context.Context, typ scanners.TargetType, id string) (scanners.Target, bool, error) {
 		t := scanners.Target{Type: typ, ID: id}
 		switch typ {
 		case scanners.TargetRepository:
-			for _, r := range roots {
+			for _, r := range rootsOf() {
 				abs, err := filepath.Abs(r)
 				if err != nil {
 					return t, false, err

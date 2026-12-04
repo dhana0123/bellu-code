@@ -1,4 +1,5 @@
 import { usePlatform } from "@/runtime/platform/platform"
+import { useOpenExternal } from "@/runtime/platform/open-external"
 import { useLanguage } from "@/runtime/i18n/language"
 import { Button } from "@bellucode/ui/button"
 import { useDialog } from "@bellucode/ui/context/dialog"
@@ -19,10 +20,11 @@ export function DialogUsageExceeded(props: DialogGoUpsellProps) {
   const dialog = useDialog()
   const language = useLanguage()
   const platform = usePlatform()
+  const openExternal = useOpenExternal(platform)
   const hero = children(() => props.hero)
 
   const runAction = () => {
-    if (props.link) platform.openExternal(props.link)
+    if (props.link) openExternal(props.link)
     props.onClose?.()
     dialog.close()
   }

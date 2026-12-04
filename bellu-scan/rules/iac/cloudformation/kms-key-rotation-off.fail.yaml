@@ -1,0 +1,6 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  Main:
+    Type: "AWS::KMS::Key"
+    Properties:
+      EnableKeyRotation: false

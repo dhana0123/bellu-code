@@ -1,0 +1,10 @@
+main demo.nimble
+pkg jester >=0.5.0 direct unpinned
+pkg karax 1.2.3 direct -
+pkg chronicles #head direct unpinned
+pkg b - direct unpinned
+pkg bare - direct unpinned
+pkg multi >1.0 direct unpinned
+pkg last - direct unpinned
+pkg winim >=3.0 direct unpinned
+pkg nim 2.0.0 direct -

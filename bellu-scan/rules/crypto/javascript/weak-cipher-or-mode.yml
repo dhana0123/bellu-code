@@ -1,0 +1,22 @@
+id: crypto.javascript.weak-cipher-or-mode
+title: Broken cipher or ECB mode
+languages: [javascript, typescript]
+message: A cipher name passed to Node crypto is a broken cipher (DES, 3DES, RC2, RC4, Blowfish, IDEA) or uses ECB mode.
+severity: medium
+cwe: [CWE-327]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use aes-256-gcm with a random nonce.
+# The pattern selects the cipher constructors. The crypto Engine keeps a match
+# only when the cipher name literal is a weak cipher or an ECB mode; a plain
+# pattern cannot read part of a string.
+pattern:
+  call: { callee: "crypto.(createCipheriv|createDecipheriv|createCipher|createDecipher)", args: { positional: ["$ALG", "..."] } }
+examples:
+  positive:
+    - "const crypto = require('crypto');\ncrypto.createCipheriv('des-ede3-cbc', key, iv);\n"
+    - "const crypto = require('crypto');\ncrypto.createCipheriv('aes-128-ecb', key, null);\n"
+  negative:
+    - "const crypto = require('crypto');\ncrypto.createHash('sha256');\n"

@@ -1,0 +1,31 @@
+lockfileVersion: '9.0'
+
+importers:
+  .:
+    dependencies:
+      a:
+        specifier: ^1.0.0
+        version: 1.0.0
+    devDependencies:
+      d:
+        specifier: ^1.0.0
+        version: 1.0.0
+
+packages:
+  a@1.0.0:
+    resolution: {integrity: sha512-aaa}
+  b@2.0.0:
+    resolution: {integrity: sha512-bbb}
+  d@1.0.0:
+    resolution: {integrity: sha512-ddd}
+  '@s/p@3.0.0':
+    resolution: {integrity: sha512-ppp}
+
+snapshots:
+  a@1.0.0:
+    dependencies:
+      b: 2.0.0
+      '@s/p': 3.0.0(react@18.0.0)
+  b@2.0.0: {}
+  d@1.0.0: {}
+  '@s/p@3.0.0(react@18.0.0)': {}

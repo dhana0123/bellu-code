@@ -1,312 +1,119 @@
 ---
 title: Troubleshooting
-description: Common issues and how to resolve them.
+description: Find logs, turn on debug output, inspect paths and configuration, and fix common problems with Bellu Code.
 ---
 
-To debug issues with Bellu Code, start by checking the logs and local data it stores on disk.
+## Find the logs
 
----
-
-## Logs
-
-CLI and server logs are written to:
-
-- **macOS/Linux**: `~/.local/share/bellucode/log/bellucode.log`
-- **Windows**: Press `WIN+R` and paste `%USERPROFILE%\.local\share\bellucode\log`
-
-Logs are appended to `bellucode.log`. Run `bellucode debug paths` to find the log directory if you use custom XDG paths.
-
-You can set the log level with the `--log-level` command-line option to get more detailed debug information. For example, `bellucode --log-level DEBUG`.
-
----
-
-## Storage
-
-bellucode stores session data and other application data on disk at:
-
-- **macOS/Linux**: `~/.local/share/bellucode/`
-- **Windows**: Press `WIN+R` and paste `%USERPROFILE%\.local\share\bellucode`
-
-This directory contains:
-
-- `auth.json` - Authentication data like API keys, OAuth tokens
-- `log/` - Application logs
-- `bellucode.db` - SQLite database containing projects, sessions, and messages
-- `snapshot/` - Project snapshots used for undo
-
-Run `bellucode db path` to find the active database. Custom `BELLUCODE_DB` settings and development channels can use a different filename.
-
----
-
-## Uninstall
-
-To uninstall the Bellu Code CLI and remove its related files, run:
+Bellu Code writes logs to a `log` directory inside its data directory. Print the exact path with:
 
 ```bash
-bellucode uninstall
+bellucode debug paths log
 ```
 
-The command shows what will be removed and asks for confirmation. See the [CLI reference](/docs/cli#uninstall) for options to keep your configuration or application data.
+On Linux the data directory is `~/.local/share/bellucode`, or `$XDG_DATA_HOME/bellucode` when that variable is set. The log file is named `bellucode.log` in release builds and `bellucode-<channel>.log` in development builds, for example `bellucode-local.log`.
 
-To remove Bellu Code Desktop, uninstall the application through your operating system's app management tools.
+One file is shared by every `bellucode` process on the machine. When it grows past 50 MB, Bellu Code trims the oldest lines and keeps about the newest 25 MB.
 
----
+## Turn on more logging
 
-## Desktop app
-
-Bellu Code Desktop uses Electron and runs a local Bellu Code server in the background. Most issues are caused by a misbehaving plugin, a corrupted cache, or a bad server setting.
-
-Desktop logs are stored in timestamped directories under `logs/` in the [desktop app data directory](#reset-desktop-app-storage-last-resort).
-
-### Quick checks
-
-- Fully quit and relaunch the app.
-- If the app shows an error screen, click **Restart** and copy the error details.
-- macOS only: `Bellu Code` menu -> **Reload Webview** (helps if the UI is blank/frozen).
-
----
-
-### Disable plugins
-
-If the desktop app is crashing on launch, hanging, or behaving strangely, start by disabling plugins.
-
-#### Check the global config
-
-Open your global config file and look for a `plugin` key.
-
-- **macOS/Linux**: `~/.config/bellucode/bellucode.jsonc` (or `~/.config/bellucode/bellucode.json`)
-- **macOS/Linux** (older installs): `~/.local/share/bellucode/bellucode.jsonc`
-- **Windows**: Press `WIN+R` and paste `%USERPROFILE%\.config\bellucode\bellucode.jsonc`
-
-If you have plugins configured, temporarily disable them by removing the key or setting it to an empty array:
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugin": [],
-}
-```
-
-#### Check plugin directories
-
-Bellu Code can also load local plugins from disk. Temporarily move these out of the way (or rename the folder) and restart the desktop app:
-
-- **Global plugins**
-  - **macOS/Linux**: `~/.config/bellucode/plugins/`
-  - **Windows**: Press `WIN+R` and paste `%USERPROFILE%\.config\bellucode\plugins`
-- **Project plugins** (only if you use per-project config)
-  - `<your-project>/.bellucode/plugins/`
-
-If the app starts working again, re-enable plugins one at a time to find which one is causing the issue.
-
----
-
-### Clear the cache
-
-If disabling plugins doesn't help (or a plugin install is stuck), clear the cache so Bellu Code can rebuild it.
-
-1. Quit Bellu Code Desktop completely.
-2. Delete the cache directory:
-
-- **macOS**: Finder -> `Cmd+Shift+G` -> paste `~/.cache/bellucode`
-- **Linux**: delete `~/.cache/bellucode` (or run `rm -rf ~/.cache/bellucode`)
-- **Windows**: Press `WIN+R` and paste `%USERPROFILE%\.cache\bellucode`
-
-3. Restart Bellu Code Desktop.
-
----
-
-### Fix server connection issues
-
-Bellu Code Desktop can either start its own local server (default) or connect to a server URL you configured.
-
-If you see a **"Connection Failed"** dialog (or the app never gets past the splash screen), check for a custom server URL.
-
-#### Clear the desktop default server URL
-
-From the Home screen, click the server name (with the status dot) to open the Server picker. In the **Default server** section, click **Clear**.
-
-#### Remove `server.port` / `server.hostname` from your config
-
-If your `bellucode.json(c)` contains a `server` section, temporarily remove it and restart the desktop app.
-
-#### Check environment variables
-
-If you have `BELLUCODE_PORT` set in your environment, the desktop app will try to use that port for the local server.
-
-- Unset `BELLUCODE_PORT` (or pick a free port) and restart.
-
----
-
-### Linux: Wayland / X11 issues
-
-On Linux, some Wayland setups can cause blank windows or compositor errors.
-
-- Try launching under an X11 session to check whether the issue is specific to Wayland.
-
----
-
-### Windows: General performance issues
-
-If you're experiencing slow performance, file access issues, or terminal problems on Windows, try using [WSL (Windows Subsystem for Linux)](/docs/windows-wsl). WSL provides a Linux environment that works more seamlessly with Bellu Code's features.
-
----
-
-### Notifications not showing
-
-Bellu Code Desktop only shows system notifications when:
-
-- notifications are enabled for Bellu Code in your OS settings, and
-- the app window is not focused.
-
----
-
-### Reset desktop app storage (last resort)
-
-If the app won't start and you can't clear settings from inside the UI, reset the desktop app's saved state.
-
-1. Quit Bellu Code Desktop.
-2. Find and delete these files (they live in the Bellu Code Desktop app data directory):
-
-- `bellucode.settings` (desktop settings, including the default server URL)
-- `bellucode.global.dat` and `bellucode.workspace.*.dat` (UI state like recent servers/projects)
-
-For the stable release, the desktop app data directory is:
-
-- **macOS**: `~/Library/Application Support/ai.bellucode.desktop/`
-- **Linux**: `~/.config/ai.bellucode.desktop/` (or `$XDG_CONFIG_HOME/ai.bellucode.desktop/`)
-- **Windows**: `%APPDATA%\ai.bellucode.desktop\`
-
-Beta and development builds use the `ai.bellucode.desktop.beta` and `ai.bellucode.desktop.dev` directories instead.
-
----
-
-## Getting help
-
-If you're experiencing issues with BelluCode:
-
-1. **Report issues on GitHub**
-
-   The best way to report bugs or request features is through our GitHub repository:
-
-   [**github.com/anomalyco/opencode/issues**](https://github.com/anomalyco/opencode/issues)
-
-   Before creating a new issue, search existing issues to see if your problem has already been reported.
-
-2. **Join our Discord**
-
-   For real-time help and community discussion, join our Discord server:
-
-   [**opencode.ai/discord**](https://opencode.ai/discord)
-
----
-
-## Common issues
-
-Here are some common issues and how to resolve them.
-
----
-
-### Bellu Code won't start
-
-1. Check the logs for error messages
-2. Try running with `--print-logs` to see output in the terminal
-3. Ensure you have the latest version with `bellucode upgrade`
-
----
-
-### Authentication issues
-
-1. Try re-authenticating with the `/connect` command in the TUI
-2. Check that your API keys are valid
-3. Ensure your network allows connections to the provider's API
-
----
-
-### Model not available
-
-1. Check that you've authenticated with the provider
-2. Verify the model name in your config is correct
-3. Some models may require specific access or subscriptions
-
-If you encounter `ProviderModelNotFoundError` you are most likely incorrectly
-referencing a model somewhere.
-Models should be referenced like so: `<providerId>/<modelId>`
-
-Examples:
-
-- `openai/gpt-6.1-sol`
-- `openrouter/google/gemini-3.8-flash`
-- `bellucode/kimi-k2`
-
-To figure out what models you have access to, run `bellucode models`
-
----
-
-### ProviderInitError
-
-If you encounter a ProviderInitError, you likely have an invalid or corrupted configuration.
-
-To resolve this:
-
-1. First, verify your provider is set up correctly by following the [providers guide](/docs/providers)
-2. If the issue persists, try clearing your stored configuration:
-
-   ```bash
-   rm -rf ~/.local/share/bellucode
-   ```
-
-   On Windows, press `WIN+R` and delete: `%USERPROFILE%\.local\share\bellucode`
-
-3. Re-authenticate with your provider using the `/connect` command in the TUI.
-
----
-
-### AI_APICallError and provider package issues
-
-If you encounter API call errors, this may be due to outdated provider packages. bellucode dynamically installs provider packages (OpenAI, Anthropic, Google, etc.) as needed and caches them locally.
-
-To resolve provider package issues:
-
-1. Clear the provider package cache:
-
-   ```bash
-   rm -rf ~/.cache/bellucode
-   ```
-
-   On Windows, press `WIN+R` and delete: `%USERPROFILE%\.cache\bellucode`
-
-2. Restart bellucode to reinstall the latest provider packages
-
-This will force bellucode to download the most recent versions of provider packages, which often resolves compatibility issues with model parameters and API changes.
-
----
-
-### Copy/paste not working on Linux
-
-Linux users need to have one of the following clipboard utilities installed for copy/paste functionality to work:
-
-**For X11 systems:**
+| Variable | Effect |
+| -------- | ------ |
+| `BELLUCODE_LOG_LEVEL` | Minimum level written to the log: `DEBUG`, `INFO`, `WARN`, or `ERROR`. The default is `INFO`. Other values are ignored. |
+| `BELLUCODE_PRINT_LOGS` | Set to `1` to also print logs to stderr. |
 
 ```bash
-apt install -y xclip
-# or
-apt install -y xsel
+BELLUCODE_LOG_LEVEL=DEBUG bellucode
 ```
 
-**For Wayland systems:**
+The global `--print-logs` flag does the same as `BELLUCODE_PRINT_LOGS=1`. The server runs in a separate background process, so server logs reach your terminal only with `--standalone`, which starts a private server for that command:
 
 ```bash
-apt install -y wl-clipboard
+bellucode run --standalone --print-logs "explain this repository"
 ```
 
-**For headless environments:**
+## `bellucode debug`
+
+The `debug` command group prints diagnostic information.
+
+| Command | Shows |
+| ------- | ----- |
+| `bellucode debug paths [name]` | Global paths. Pass one of `db`, `home`, `data`, `config`, `cache`, `state`, `tmp`, `bin`, `log`, `repos` to print only that path. |
+| `bellucode debug config` | The configuration sources the server loaded for the current directory. Secrets are redacted. |
+| `bellucode debug agents` | Every agent the server knows, including custom agents. |
+| `bellucode debug heap-dump` | Writes a heap snapshot of the running server and prints its path. `--directory` chooses where to write it. |
+
+Attach the output of `debug paths` and `debug config` when you [report an issue](https://github.com/dhana0123/bellu-code/issues).
+
+## Common problems
+
+### The background service does not start
+
+The TUI and most subcommands talk to a background server. Check its state:
 
 ```bash
-apt install -y xvfb
-# and run:
-Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
-export DISPLAY=:99.0
+bellucode service status
 ```
 
-bellucode will detect if you're using Wayland and prefer `wl-clipboard`, otherwise it will try to find clipboard tools in order of: `xclip` and `xsel`.
+If the port is taken, Bellu Code reports which process owns it and tells you to pick another port:
+
+```bash
+bellucode service set port 49500
+bellucode service start
+```
+
+If you disabled the service with `bellucode service set disabled true`, run `bellucode service unset disabled`. Commands such as `bellucode pair` need it.
+
+After an upgrade, the first start prints `Restarting background server (version mismatch)...`. This is expected.
+
+### Configuration seems to be ignored
+
+1. Run `bellucode debug config` to see which sources were loaded.
+2. Check the file name: `bellucode.json` or `bellucode.jsonc`. See [Config](/docs/config/#locations-and-precedence).
+3. Check the key names. The native keys are plural: `agents`, `commands`, `permissions`, `plugins`, `providers`, and `mcp.servers`.
+4. Invalid entries are skipped and a warning goes to the log. Look for `skipped` or `ignored` lines.
+5. A file in the system directory (`/etc/bellucode` on Linux) outranks your own files. See [Config](/docs/config/#locations-and-precedence).
+6. If `BELLUCODE_DISABLE_PROJECT_CONFIG` is set, project files are not read at all.
+
+### A model or provider is missing
+
+- Run `bellucode auth list` to see connected integrations, then `bellucode models` to list models.
+- The model list comes from models.dev and is fetched at startup. If you are offline or behind a proxy, set `BELLUCODE_DISABLE_MODELS_FETCH=1`, or point `BELLUCODE_MODELS_PATH` at a local copy of the file.
+- For a provider that reads an environment variable, start `bellucode` from a shell that has the variable. If you start the background service separately, add the variable with `bellucode service set env NAME value`.
+
+See [Providers](/docs/providers/).
+
+### An MCP server shows `failed` or `needs_auth`
+
+```bash
+bellucode mcp list
+bellucode mcp auth <name>
+```
+
+`failed` includes an error message. For local servers, check that the command in `command` runs on its own. For remote servers that use OAuth, run `bellucode mcp auth`. Use `bellucode mcp logout <name>` to clear stored credentials and start again. See [MCP servers](/docs/mcp-servers/).
+
+### The agent asks for approval too often, or not at all
+
+Rules are evaluated in order and the last matching rule wins. A request with no matching rule asks you. See [Permissions](/docs/permissions/).
+
+### Plugin installation fails
+
+`bellucode plugin add` accepts only an npm registry package or a Git package specifier. A package that has no server, GUI, or TUI entry point is rejected. See [Plugins](/docs/plugins/).
+
+### Shell commands fail on Windows
+
+Bellu Code looks for Git Bash. Set `BELLUCODE_GIT_BASH_PATH` to the full path of `bash.exe` if it is installed in a custom location.
+
+### The web UI asks for a password
+
+The server uses HTTP Basic authentication with the user name `bellucode`. Use `bellucode pair` to print a one-time link, or set the password with `BELLUCODE_PASSWORD`. See [Server](/docs/server/).
+
+### Keys or mouse behave oddly in the TUI
+
+- The default leader key is `ctrl+x`. See [Terminal UI](/docs/tui/).
+- Set `"mouse": false` in `cli.json` to stop Bellu Code from capturing the mouse, which restores your terminal's own text selection.
+- Rebind any key with the `keybinds` setting.
+
+## Report a bug
+
+Open an issue at [github.com/dhana0123/bellu-code/issues](https://github.com/dhana0123/bellu-code/issues). Include your version, operating system, the steps to reproduce, and the relevant log lines. Remove secrets first.

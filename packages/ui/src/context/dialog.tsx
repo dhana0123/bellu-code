@@ -190,6 +190,7 @@ function init(container: () => HTMLElement | undefined) {
             <Kobalte.Portal mount={container()}>
               <Kobalte.Overlay
                 data-component="dialog-overlay"
+                data-stacked={selectLayerIndex(machine(), attempt) > 0 ? "" : undefined}
                 style={{ "z-index": zIndex() }}
                 onClick={() => dispatch({ type: "backdrop.click", attempt })}
               />

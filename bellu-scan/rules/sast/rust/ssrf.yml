@@ -1,0 +1,32 @@
+id: code.rust.ssrf
+title: "Server-side request forgery from external input"
+languages: [rust]
+message: "External input selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"call": "/(^|\\.)(reqwest|ureq|isahc|surf|attohttpc|minreq)\\.(get|post|put|delete|head|patch|request)$/", "arg": 0}
+    - {"call": "/(^|\\.)(client|http_client|c|http|agent|Client\\.new)\\.(get|post|put|delete|head|patch)$/", "arg": 0}
+    - {"call": "/(^|\\.)TcpStream\\.connect$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(urlencoding\\.encode|utf8_percent_encode)$/"}
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let url = req.query_string();\n    let body = reqwest::get(url);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let target = std::env::var(\"PROXY_TARGET\").unwrap();\n    let client = reqwest::Client::new();\n    client.get(target).send();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let host = req.match_info().get(\"host\").unwrap();\n    ureq::get(&format!(\"http://{}/status\", host)).call();\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    reqwest::get(\"https://example.com/health\");\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let n: u16 = req.query_string().parse().unwrap();\n    reqwest::get(format!(\"http://internal/{}\", n));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut u = req.query_string().to_string();\n    u = String::from(\"https://example.com\");\n    reqwest::get(u);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let c = reqwest::Client::new();\n    c.get(\"https://example.com\").send();\n}\n"

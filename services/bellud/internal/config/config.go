@@ -24,7 +24,7 @@ type Config struct {
 }
 
 // Load reads configuration through getenv (use os.Getenv in production).
-// Only BELLUCODE_* names are read, plus the legacy OPENCODE_PASSWORD fallback.
+// Only BELLUCODE_* names are read.
 func Load(getenv func(string) string) (Config, error) {
 	c := Config{
 		Password: getenv("BELLUCODE_PASSWORD"),
@@ -32,9 +32,6 @@ func Load(getenv func(string) string) (Config, error) {
 		Port:     DefaultPort,
 		CORS:     getenv("BELLUCODE_CORS"),
 		WebDist:  getenv("BELLUCODE_WEB_DIST"),
-	}
-	if c.Password == "" {
-		c.Password = getenv("OPENCODE_PASSWORD") // (legacy name from before the rebrand)
 	}
 	if c.Hostname == "" {
 		c.Hostname = DefaultHostname

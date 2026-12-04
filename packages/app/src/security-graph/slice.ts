@@ -1,17 +1,12 @@
 import type { GraphLensNode, GraphLensSlice } from "@bellucode/client/promise"
 import type { EdgeKind, GraphData, GraphEdge, GraphNode, NodeKind, Tag } from "./model"
 
-// Entity kinds the engine reports, mapped to the node kind that draws them. Workflows, pull requests and alerts take the
+// Entity kinds the engine reports, mapped to the node kind that draws them. Workflows and alerts take the
 // repository style; anything unlisted draws as a module.
 const KIND = {
-  github_org: "account",
   aws_account: "account",
-  github_repo: "repository",
   repository: "repository",
-  github_workflow: "repository",
   workflow: "repository",
-  github_pull_request: "repository",
-  github_alert: "repository",
   alert: "repository",
   aws_resource: "cloud-resource",
   image: "cloud-resource",

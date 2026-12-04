@@ -1,0 +1,7 @@
+Metadata-Version: 2.1
+Name: My_Pkg
+Version: 1.2.3
+License: MIT
+Requires-Dist: other
+
+Name: ignored-body

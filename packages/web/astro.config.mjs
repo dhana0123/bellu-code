@@ -2,12 +2,12 @@
 import { defineConfig } from "astro/config"
 import starlight from "@astrojs/starlight"
 import solidJs from "@astrojs/solid-js"
-import cloudflare from "@astrojs/cloudflare"
+import vercel from "@astrojs/vercel"
 import theme from "toolbeam-docs-theme"
 import config from "./config.mjs"
 import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark"
 import rehypeAutolinkHeadings from "rehype-autolink-headings"
-import { copyFileSync } from "fs"
+import { copyFileSync, existsSync } from "fs"
 import { execFileSync } from "child_process"
 import { setFlagsFromString } from "v8"
 
@@ -16,18 +16,17 @@ import { setFlagsFromString } from "v8"
 setFlagsFromString("--no-maglev")
 setFlagsFromString("--no-concurrent-sparkplug")
 
+// The Vercel adapter writes the static site to .vercel/output/static.
+const OUT = "./.vercel/output/static"
+
 // https://astro.build/config
 export default defineConfig({
   site: config.url,
-  base: "/docs",
   output: "server",
-  adapter: cloudflare({
-    configPath: process.env.SST_WRANGLER_PATH,
-    imageService: "passthrough",
-    // toolbeam-docs-theme passes its options to components through globalThis, which only works when pages
-    // prerender in the same Node process as the config.
-    prerenderEnvironment: "node",
-  }),
+  // Docs are served from the root of docs.belluai.com. Pages prerender at build time (Starlight routes are
+  // prerendered by default); toolbeam-docs-theme passes its options to components through globalThis, which only
+  // works when pages prerender in the same Node process as the config. The Vercel adapter prerenders in Node.
+  adapter: vercel(),
   devToolbar: {
     enabled: false,
   },
@@ -138,39 +137,30 @@ export default defineConfig({
           dir: "ltr",
         },
       },
-      favicon: "/favicon-v3.svg",
+      favicon: "/favicon-bellu.svg",
       head: [
         {
           tag: "link",
           attrs: {
             rel: "icon",
-            href: "/favicon-v3.ico",
-            sizes: "32x32",
-          },
-        },
-        {
-          tag: "link",
-          attrs: {
-            rel: "icon",
-            type: "image/png",
-            href: "/favicon-96x96-v3.png",
-            sizes: "96x96",
-          },
-        },
-        {
-          tag: "link",
-          attrs: {
-            rel: "apple-touch-icon",
-            href: "/apple-touch-icon-v3.png",
-            sizes: "180x180",
+            type: "image/svg+xml",
+            href: "/favicon-bellu.svg",
           },
         },
       ],
       lastUpdated: true,
-      expressiveCode: { themes: ["github-light", "github-dark"] },
+      expressiveCode: {
+        themes: ["github-light", "github-dark"],
+        styleOverrides: {
+          borderRadius: "0px",
+          borderWidth: "1px",
+          borderColor: "var(--line)",
+          codeFontFamily: "var(--sl-font-mono)",
+          frames: { frameBoxShadowCssValue: "none" },
+        },
+      },
       social: [
         { icon: "github", label: "GitHub", href: config.github },
-        { icon: "discord", label: "Discord", href: config.discord },
       ],
       editLink: {
         baseUrl: `${config.github}/edit/dev/packages/web/`,
@@ -185,143 +175,79 @@ export default defineConfig({
         replacesTitle: true,
       },
       sidebar: [
-        "",
-        "config",
-        "providers",
-        "network",
-        "enterprise",
-        "troubleshooting",
         {
-          label: "Windows",
-          translations: {
-            en: "Windows",
-            ar: "Windows",
-            "bs-BA": "Windows",
-            "da-DK": "Windows",
-            "de-DE": "Windows",
-            "es-ES": "Windows",
-            "fr-FR": "Windows",
-            "it-IT": "Windows",
-            "ja-JP": "Windows",
-            "ko-KR": "Windows",
-            "nb-NO": "Windows",
-            "pl-PL": "Windows",
-            "pt-BR": "Windows",
-            "ru-RU": "Windows",
-            "th-TH": "Windows",
-            "tr-TR": "Windows",
-            "zh-CN": "Windows",
-            "zh-TW": "Windows",
-          },
-          link: "windows-wsl",
+          label: "Get started",
+          items: [{ label: "Intro", slug: "" }, "install", "troubleshooting"],
         },
         {
-          label: "Usage",
-          translations: {
-            en: "Usage",
-            ar: "الاستخدام",
-            "bs-BA": "Korištenje",
-            "da-DK": "Brug",
-            "de-DE": "Nutzung",
-            "es-ES": "Uso",
-            "fr-FR": "Utilisation",
-            "it-IT": "Utilizzo",
-            "ja-JP": "使い方",
-            "ko-KR": "사용",
-            "nb-NO": "Bruk",
-            "pl-PL": "Użycie",
-            "pt-BR": "Uso",
-            "ru-RU": "Использование",
-            "th-TH": "การใช้งาน",
-            "tr-TR": "Kullanım",
-            "zh-CN": "使用",
-            "zh-TW": "使用",
-          },
-          items: [
-            { label: "Go", link: "https://opencode.ai/docs/console/go/" },
-            "tui",
-            "cli",
-            "web",
-            "ide",
-            { label: "Console", link: "https://opencode.ai/docs/console/" },
-            "github",
-            "gitlab",
-          ],
+          label: "Use",
+          items: ["tui", "cli", "desktop-web", "agents", "tools", "commands"],
         },
-
         {
           label: "Configure",
-          translations: {
-            en: "Configure",
-            ar: "الإعداد",
-            "bs-BA": "Podešavanje",
-            "da-DK": "Konfiguration",
-            "de-DE": "Konfiguration",
-            "es-ES": "Configuración",
-            "fr-FR": "Configuration",
-            "it-IT": "Configurazione",
-            "ja-JP": "設定",
-            "ko-KR": "구성",
-            "nb-NO": "Konfigurasjon",
-            "pl-PL": "Konfiguracja",
-            "pt-BR": "Configuração",
-            "ru-RU": "Настройка",
-            "th-TH": "การกำหนดค่า",
-            "tr-TR": "Yapılandırma",
-            "zh-CN": "配置",
-            "zh-TW": "設定",
-          },
+          items: ["config", "providers", "permissions", "mcp-servers", "lsp", "skills", "rules"],
+        },
+        {
+          label: "Security",
           items: [
-            "tools",
-            "rules",
-            "agents",
-            "models",
-            "themes",
-            "keybinds",
-            "commands",
-            "formatters",
-            "permissions",
-            "policies",
-            "lsp",
-            "mcp-servers",
-            "acp",
-            "skills",
-            "references",
-            "custom-tools",
+            "security/overview",
+            "security/bellud",
+            "security/sources",
+            "security/findings",
+            "security/knowledge-graph",
+            "security/seek",
           ],
         },
 
         {
+          label: "bellu-scan",
+          items: [
+            "bellu-scan/overview",
+            "bellu-scan/install",
+            "bellu-scan/pre-commit",
+            "bellu-scan/ci",
+            "bellu-scan/cli",
+            "bellu-scan/configuration",
+            "bellu-scan/output-formats",
+            "bellu-scan/images",
+            "bellu-scan/exit-codes",
+            "bellu-scan/vulnerability-data",
+            "bellu-scan/privacy-network",
+            "bellu-scan/bellud-integration",
+            "bellu-scan/rule-authoring",
+            {
+              label: "Engines",
+              items: [
+                "bellu-scan/engines/secrets",
+                "bellu-scan/engines/sbom",
+                "bellu-scan/engines/vuln",
+                "bellu-scan/engines/iac",
+                "bellu-scan/engines/code",
+                "bellu-scan/engines/crypto",
+                "bellu-scan/engines/ai",
+                "bellu-scan/engines/license",
+              ],
+            },
+            { label: "Rule catalogue", items: [{ autogenerate: { directory: "bellu-scan/rules" } }] },
+            "bellu-scan/clean-room",
+            "bellu-scan/roadmap",
+            // One frozen copy of the section for each release (Req 41.21); see script/bellu-scan-docs-versions.mjs.
+            ...(existsSync(new URL("./src/content/docs/bellu-scan-versions", import.meta.url))
+              ? [{ label: "Versions", collapsed: true, items: [{ autogenerate: { directory: "bellu-scan-versions" } }] }]
+              : []),
+          ],
+        },
+        {
           label: "Develop",
-          translations: {
-            en: "Develop",
-            ar: "التطوير",
-            "bs-BA": "Razvoj",
-            "da-DK": "Udvikling",
-            "de-DE": "Entwicklung",
-            "es-ES": "Desarrollo",
-            "fr-FR": "Développement",
-            "it-IT": "Sviluppo",
-            "ja-JP": "開発",
-            "ko-KR": "개발",
-            "nb-NO": "Utvikling",
-            "pl-PL": "Rozwój",
-            "pt-BR": "Desenvolvimento",
-            "ru-RU": "Разработка",
-            "th-TH": "การพัฒนา",
-            "tr-TR": "Geliştirme",
-            "zh-CN": "开发",
-            "zh-TW": "開發",
-          },
-          items: ["sdk", "server", "plugins", "ecosystem"],
+          items: ["server", "sdk", "plugins"],
         },
       ],
       components: {
-        Hero: "./src/components/Hero.astro",
         PageFrame: "./src/components/PageFrame.astro",
         Head: "./src/components/Head.astro",
         Header: "./src/components/Header.astro",
         Footer: "./src/components/Footer.astro",
+        FallbackContentNotice: "./src/components/FallbackContentNotice.astro",
         LanguageSelect: "./src/components/LanguageSelect.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
       },
@@ -339,9 +265,9 @@ function configSchema() {
     name: "configSchema",
     hooks: {
       "astro:build:done": async () => {
-        execFileSync("bun", ["../schema/script/config-schema.ts", "./dist/client/config.json"], { stdio: "inherit" })
+        execFileSync("bun", ["../schema/script/config-schema.ts", OUT + "/config.json"], { stdio: "inherit" })
         // The V1 TUI schema is frozen in services/site since packages/bellucode lives on the v1 branch.
-        copyFileSync("../../services/site/public/tui.json", "./dist/client/tui.json")
+        copyFileSync("../../services/site/public/tui.json", OUT + "/tui.json")
       },
     },
   }

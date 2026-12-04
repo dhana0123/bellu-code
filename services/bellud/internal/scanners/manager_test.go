@@ -62,6 +62,10 @@ type env struct {
 
 func setup(t *testing.T, parallel int, timeout time.Duration, run func(context.Context, Target, Sink) error) env {
 	t.Helper()
+	return setupAdapter(t, parallel, timeout, testAdapter{run})
+}
+func setupAdapter(t *testing.T, parallel int, timeout time.Duration, a Adapter) env {
+	t.Helper()
 	st, err := sqlite.Open(context.Background(), t.TempDir(), "ws1", sqlite.Options{Migrations: sqlitemigrations.FS})
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +75,7 @@ func setup(t *testing.T, parallel int, timeout time.Duration, run func(context.C
 	m, err := New(Config{
 		Store:    st,
 		Settings: config.Scanners{Parallel: parallel, JobTimeout: timeout},
-		Adapters: []Adapter{testAdapter{run}},
+		Adapters: []Adapter{a},
 		Resolve: func(_ context.Context, typ TargetType, id string) (Target, bool, error) {
 			return Target{Type: typ, ID: id, Path: "/x/" + id}, strings.HasPrefix(id, "repo"), nil
 		},
@@ -294,5 +298,34 @@ func TestAdapterErrorReasons(t *testing.T) {
 	j, _ := e.m.Enqueue(context.Background(), KindSecret, Target{Type: TargetRepository, ID: "repo1"})
 	if got := e.wait(t, j.ID, StatusFailed); got.Reason != ReasonTargetUnreachable {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// partialAdapter reports a content digest and says whether its last run left
+// findings out.
+type partialAdapter struct {
+	testAdapter
+	partial bool
+}
+
+func (a partialAdapter) Digest(context.Context, Target) (string, error) { return "d1", nil }
+func (a partialAdapter) Partial(Target) bool                            { return a.partial }
+
+func TestPartialRunKeepsFindingsAndRecordsNoDigest(t *testing.T) {
+	for _, partial := range []bool{false, true} {
+		e := setupAdapter(t, 1, time.Minute, partialAdapter{testAdapter{func(context.Context, Target, Sink) error { return nil }}, partial})
+		e.start(t)
+		j, err := e.m.Enqueue(context.Background(), KindSecret, Target{Type: TargetRepository, ID: "repo1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := e.wait(t, j.ID, StatusSucceeded)
+		wantResolve, wantDigest := int32(1), "d1"
+		if partial {
+			wantResolve, wantDigest = 0, ""
+		}
+		if e.resolved.Load() != wantResolve || got.ContentDigest != wantDigest {
+			t.Fatalf("partial=%v: ResolveMissing calls %d, digest %q; want %d, %q", partial, e.resolved.Load(), got.ContentDigest, wantResolve, wantDigest)
+		}
 	}
 }

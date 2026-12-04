@@ -495,6 +495,64 @@
     }
    }
   },
+  "experimental.ai.entities": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Ai.Page"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.ai.summary": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Ai.Summary"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
   "experimental.artifacts.create": {
    "responses": {
     "200": {
@@ -852,6 +910,183 @@
     }
    }
   },
+  "experimental.bom.ai": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Bom.Document"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.bom.aiExport": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.bom.cloud": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Bom.Document"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.bom.cloudExport": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.bom.sbomExport": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.bom.sbomList": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Sbom.SummaryList"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
   "experimental.config.update": {
    "responses": {
     "204": {},
@@ -868,6 +1103,1814 @@
     "404": {
      "application/json": {
       "$ref": "#/components/schemas/LocationNotFoundErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.awsSetup": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.AwsSetup"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.cancelDeviceAuthorization": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.VaultResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.catalog": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Catalog"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.createAuthConfig": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.AuthConfig"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.createConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.deleteAuthConfig": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.VaultResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.deleteConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.VaultResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.forgetAll": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.VaultResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.getConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.getDeviceAuthorization": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.DeviceAuthorizationStatus"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.getScope": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Scope"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.listAudit": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.AuditPage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.listAuthConfigs": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.AuthConfigList"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.listConnections": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.ConnectionList"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.listScopeOptions": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.ScopeOptionList"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.pauseConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.putScope": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Scope"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.reconnectConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.resumeConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.rotateCredential": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.rotateMasterKey": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.VaultResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.startDeviceAuthorization": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.DeviceAuthorization"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.status": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.ServiceStatus"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.syncConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.SyncResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.testConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.TestResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.unlockVault": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.VaultResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.connectors.updateConnection": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    },
+    "400": {
+     "application/json": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConnectorErrorEncoded"
+       },
+       {
+        "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+       }
+      ]
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "413": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConnectorErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.cve.get": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Cve.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.cve.graph": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Cve.Graph"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.cve.lookup": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Cve.LookupResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.cve.registerKey": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Cve.KeyState"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.cve.removeKey": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Cve.KeyState"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.cve.setMode": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Cve.ModeResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.cve.status": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Cve.Status"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.data.store": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Data.Store"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.data.stores": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Data.StorePage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.findings.confirm": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Findings.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.findings.dismiss": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Findings.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.findings.get": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Findings.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.findings.list": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Findings.Page"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.findings.setStatus": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Findings.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
      }
     }
    }
@@ -1277,11 +3320,109 @@
     }
    }
   },
+  "experimental.graph.intelStatus": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Graph.IntelStatus"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.graph.lenses": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Graph.Lens"
+      }
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
   "experimental.graph.neighbors": {
    "responses": {
     "200": {
      "application/json": {
       "$ref": "#/components/schemas/Graph.EdgePage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.graph.overlay": {
+   "responses": {
+    "200": {
+     "text/event-stream": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "event": {
+        "type": "string"
+       },
+       "data": {
+        "$ref": "#/components/schemas/Graph.OverlayEventEncoded"
+       }
+      },
+      "required": [
+       "event",
+       "data"
+      ],
+      "additionalProperties": false
      }
     },
     "400": {
@@ -1325,6 +3466,30 @@
     }
    }
   },
+  "experimental.graph.slice": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Graph.LensSlice"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
   "experimental.graph.status": {
    "responses": {
     "200": {
@@ -1349,6 +3514,35 @@
     }
    }
   },
+  "experimental.identity.paths": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Identity.Paths"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "504": {
+     "application/json": {
+      "$ref": "#/components/schemas/QueryBudgetExceededEncoded"
+     }
+    }
+   }
+  },
   "experimental.integration.wellknown.add": {
    "responses": {
     "204": {},
@@ -1365,6 +3559,93 @@
     "404": {
      "application/json": {
       "$ref": "#/components/schemas/LocationNotFoundErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.issues.get": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Issues.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.issues.list": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Issues.Page"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.issues.setStatus": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Issues.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
      }
     }
    }
@@ -1705,6 +3986,40 @@
     "401": {
      "application/json": {
       "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.overview.categories": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Overview.Categories"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    },
+    "503": {
+     "application/json": {
+      "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
      }
     }
    }
@@ -2095,6 +4410,638 @@
     "503": {
      "application/json": {
       "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.rules.compliance": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Rules.ComplianceResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.rules.override": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Rules.OverrideResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.rules.packRules": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Rules.RuleList"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.rules.packs": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Rules.PackList"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.runtime.events": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Runtime.EventPage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.runtime.ingest": {
+   "responses": {
+    "204": {},
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "403": {
+     "application/json": {
+      "$ref": "#/components/schemas/ForbiddenErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.runtime.status": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Runtime.Status"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.sbom.export": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.sbom.get": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Sbom.Detail"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.sbom.list": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Sbom.SummaryList"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.addRoot": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.ProjectRoot"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.cancel": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.Job"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.enqueue": {
+   "responses": {
+    "202": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.Job"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.get": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.Job"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.list": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.JobPage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.project": {
+   "responses": {
+    "202": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.ProjectScanResult"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.projects": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.ProjectRootPage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.removeRoot": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.RootRemoved"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.scanners": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.ScannerPage"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
+     }
+    }
+   }
+  },
+  "experimental.scans.schedule": {
+   "responses": {
+    "200": {
+     "application/json": {
+      "$ref": "#/components/schemas/Scans.Schedule"
+     }
+    },
+    "400": {
+     "application/json": {
+      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+     }
+    },
+    "401": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+     }
+    },
+    "404": {
+     "application/json": {
+      "$ref": "#/components/schemas/NotFoundErrorEncoded"
+     }
+    },
+    "409": {
+     "application/json": {
+      "$ref": "#/components/schemas/ConflictErrorEncoded"
+     }
+    },
+    "500": {
+     "application/json": {
+      "$ref": "#/components/schemas/UnknownErrorEncoded"
      }
     }
    }
@@ -6899,6 +9846,33 @@
       "bellu_graph": {
        "type": "boolean"
       },
+      "connectors": {
+       "type": "boolean"
+      },
+      "security_overview": {
+       "type": "boolean"
+      },
+      "security_findings": {
+       "type": "boolean"
+      },
+      "security_scanners": {
+       "type": "boolean"
+      },
+      "security_posture": {
+       "type": "boolean"
+      },
+      "security_cve_graph": {
+       "type": "boolean"
+      },
+      "security_multicloud": {
+       "type": "boolean"
+      },
+      "security_runtime": {
+       "type": "boolean"
+      },
+      "security_ai": {
+       "type": "boolean"
+      },
       "part_rows": {
        "type": "boolean"
       },
@@ -8982,6 +11956,4662 @@
    ],
    "additionalProperties": false
   },
+  "NotFoundErrorEncoded": {
+   "type": "object",
+   "properties": {
+    "_tag": {
+     "type": "string",
+     "enum": [
+      "NotFoundError"
+     ]
+    },
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "_tag",
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Data.Store": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "region": {
+     "type": "string"
+    },
+    "encryptionAtRest": {},
+    "encryptionInTransit": {},
+    "publicAccess": {},
+    "backup": {},
+    "logging": {},
+    "classes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "matchCounts": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "openExposureCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "id",
+    "type",
+    "name",
+    "encryptionAtRest",
+    "encryptionInTransit",
+    "publicAccess",
+    "backup",
+    "logging",
+    "classes",
+    "matchCounts",
+    "openExposureCount"
+   ],
+   "additionalProperties": false
+  },
+  "Data.StorePage": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Data.Store"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Rules.ComplianceResult": {
+   "anyOf": [
+    {
+     "$ref": "#/components/schemas/Rules.BenchmarkList"
+    },
+    {
+     "$ref": "#/components/schemas/Rules.Compliance"
+    }
+   ]
+  },
+  "Rules.Compliance": {
+   "type": "object",
+   "properties": {
+    "benchmark": {
+     "type": "string"
+    },
+    "controls": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Rules.Control"
+     }
+    }
+   },
+   "required": [
+    "benchmark",
+    "controls"
+   ],
+   "additionalProperties": false
+  },
+  "Rules.Control": {
+   "type": "object",
+   "properties": {
+    "control": {
+     "type": "string"
+    },
+    "status": {
+     "$ref": "#/components/schemas/Rules.ControlStatus"
+    },
+    "failingEntities": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "control",
+    "status",
+    "failingEntities"
+   ],
+   "additionalProperties": false
+  },
+  "Rules.ControlStatus": {
+   "type": "string",
+   "enum": [
+    "pass",
+    "fail",
+    "not_applicable",
+    "error"
+   ]
+  },
+  "Rules.BenchmarkList": {
+   "type": "object",
+   "properties": {
+    "benchmarks": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "benchmarks"
+   ],
+   "additionalProperties": false
+  },
+  "Rules.OverrideResult": {
+   "anyOf": [
+    {
+     "$ref": "#/components/schemas/Rules.Pack"
+    },
+    {
+     "$ref": "#/components/schemas/Rules.Rule"
+    }
+   ]
+  },
+  "Rules.Rule": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "packId": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/components/schemas/Rules.Kind"
+    },
+    "category": {
+     "type": "string"
+    },
+    "appliesTo": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "benchmarks": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    },
+    "defaultSeverity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    }
+   },
+   "required": [
+    "id",
+    "packId",
+    "title",
+    "description",
+    "kind",
+    "category",
+    "appliesTo",
+    "benchmarks",
+    "enabled",
+    "severity",
+    "defaultSeverity"
+   ],
+   "additionalProperties": false
+  },
+  "Overview.Severity": {
+   "type": "string",
+   "enum": [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info"
+   ]
+  },
+  "Rules.Kind": {
+   "type": "string",
+   "enum": [
+    "posture",
+    "toxic_combination",
+    "runtime",
+    "identity"
+   ]
+  },
+  "Rules.Pack": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "ruleCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "id",
+    "version",
+    "enabled",
+    "ruleCount"
+   ],
+   "additionalProperties": false
+  },
+  "Rules.OverrideInput": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 256
+    },
+    "ruleId": {
+     "type": "string",
+     "maxLength": 256
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    }
+   },
+   "required": [
+    "packId"
+   ],
+   "additionalProperties": false
+  },
+  "Rules.RuleList": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Rules.Rule"
+     }
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Rules.PackList": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Rules.Pack"
+     }
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Issues.Detail": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "ruleId": {
+     "type": "string"
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    },
+    "riskScore": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "status": {
+     "$ref": "#/components/schemas/Issues.Status"
+    },
+    "category": {
+     "$ref": "#/components/schemas/Overview.Category"
+    },
+    "includesInferred": {
+     "type": "boolean"
+    },
+    "findingCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Issues.Hop"
+     }
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "updatedAt": {
+     "type": "string"
+    },
+    "findings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Issues.Member"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "ruleId",
+    "severity",
+    "riskScore",
+    "status",
+    "category",
+    "includesInferred",
+    "findingCount",
+    "path",
+    "createdAt",
+    "updatedAt",
+    "findings"
+   ],
+   "additionalProperties": false
+  },
+  "Issues.Member": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "ruleId": {
+     "type": "string"
+    },
+    "severity": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "assetId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "Issues.Hop": {
+   "type": "object",
+   "properties": {
+    "entityId": {
+     "type": "string"
+    },
+    "relation": {
+     "type": "string"
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "inferred": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "entityId",
+    "evidence",
+    "inferred"
+   ],
+   "additionalProperties": false
+  },
+  "Overview.Category": {
+   "type": "string",
+   "enum": [
+    "cloud_infrastructure",
+    "identity",
+    "vulnerabilities",
+    "network_exposure",
+    "secrets",
+    "data_security",
+    "code_and_dependencies",
+    "runtime",
+    "ai_security"
+   ]
+  },
+  "Issues.Status": {
+   "type": "string",
+   "enum": [
+    "open",
+    "resolved",
+    "ignored"
+   ]
+  },
+  "Issues.SetStatusInput": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "$ref": "#/components/schemas/Issues.Status"
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "Issues.Page": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Issues.Issue"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Issues.Issue": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "ruleId": {
+     "type": "string"
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    },
+    "riskScore": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "status": {
+     "$ref": "#/components/schemas/Issues.Status"
+    },
+    "category": {
+     "$ref": "#/components/schemas/Overview.Category"
+    },
+    "includesInferred": {
+     "type": "boolean"
+    },
+    "findingCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Issues.Hop"
+     }
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "updatedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "ruleId",
+    "severity",
+    "riskScore",
+    "status",
+    "category",
+    "includesInferred",
+    "findingCount",
+    "path",
+    "createdAt",
+    "updatedAt"
+   ],
+   "additionalProperties": false
+  },
+  "Issues.Sort": {
+   "type": "string",
+   "enum": [
+    "risk_score",
+    "-risk_score"
+   ]
+  },
+  "ForbiddenErrorEncoded": {
+   "type": "object",
+   "properties": {
+    "_tag": {
+     "type": "string",
+     "enum": [
+      "ForbiddenError"
+     ]
+    },
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "_tag",
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Runtime.Event": {
+   "type": "object",
+   "properties": {
+    "ts": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "node": {
+     "type": "string"
+    },
+    "namespace": {
+     "type": "string"
+    },
+    "pod": {
+     "type": "string"
+    },
+    "container_id": {
+     "type": "string"
+    },
+    "process_path": {
+     "type": "string"
+    },
+    "args": {
+     "type": "string"
+    },
+    "user": {
+     "type": "string"
+    },
+    "unavailable": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "ts",
+    "type",
+    "node"
+   ],
+   "additionalProperties": false
+  },
+  "Runtime.EventPage": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Runtime.StoredEvent"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Runtime.StoredEvent": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "ts": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "node": {
+     "type": "string"
+    },
+    "namespace": {
+     "type": "string"
+    },
+    "pod": {
+     "type": "string"
+    },
+    "container_id": {
+     "type": "string"
+    },
+    "process_path": {
+     "type": "string"
+    },
+    "args": {
+     "type": "string"
+    },
+    "user": {
+     "type": "string"
+    },
+    "unavailable": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "seq",
+    "ts",
+    "type",
+    "node"
+   ],
+   "additionalProperties": false
+  },
+  "Runtime.EventType": {
+   "type": "string",
+   "enum": [
+    "process_exec",
+    "network_connect",
+    "file_write",
+    "shell_spawn",
+    "privilege_change",
+    "container_escape"
+   ]
+  },
+  "Runtime.Status": {
+   "type": "object",
+   "properties": {
+    "sensors": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Runtime.Sensor"
+     }
+    },
+    "rejectedTotal": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "sensors",
+    "rejectedTotal"
+   ],
+   "additionalProperties": false
+  },
+  "Runtime.Sensor": {
+   "type": "object",
+   "properties": {
+    "node": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "drops": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "rejectedTotal": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "seenAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "node",
+    "status",
+    "drops",
+    "rejectedTotal",
+    "seenAt"
+   ],
+   "additionalProperties": false
+  },
+  "Ai.Summary": {
+   "type": "object",
+   "properties": {
+    "total": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "counts": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "required": [
+    "total",
+    "counts"
+   ],
+   "additionalProperties": false
+  },
+  "Ai.Page": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Ai.Entity"
+     }
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Ai.Entity": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "attributes": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "name",
+    "attributes"
+   ],
+   "additionalProperties": false
+  },
+  "Sbom.ExportFormat": {
+   "type": "string",
+   "enum": [
+    "cyclonedx",
+    "spdx"
+   ]
+  },
+  "Bom.Document": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string"
+    },
+    "components": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Bom.Component"
+     }
+    },
+    "incomplete": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Bom.Gap"
+     }
+    },
+    "findings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Bom.Finding"
+     }
+    }
+   },
+   "required": [
+    "kind",
+    "components",
+    "incomplete",
+    "findings"
+   ],
+   "additionalProperties": false
+  },
+  "Bom.Finding": {
+   "type": "object",
+   "properties": {
+    "ID": {
+     "type": "string"
+    },
+    "Rule": {
+     "type": "string"
+    },
+    "Severity": {
+     "type": "string"
+    },
+    "Component": {
+     "type": "string"
+    },
+    "Version": {
+     "type": "string"
+    },
+    "Message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ID",
+    "Rule",
+    "Severity",
+    "Component",
+    "Version",
+    "Message"
+   ],
+   "additionalProperties": false
+  },
+  "Bom.Gap": {
+   "type": "object",
+   "properties": {
+    "provider": {
+     "type": "string"
+    },
+    "cause": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "provider",
+    "cause"
+   ],
+   "additionalProperties": false
+  },
+  "Bom.Component": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "version": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "licenses": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "locations": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "properties": {
+     "anyOf": [
+      {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "type",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Sbom.SummaryList": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Sbom.Summary"
+     }
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Sbom.Summary": {
+   "type": "object",
+   "properties": {
+    "assetId": {
+     "type": "string"
+    },
+    "digest": {
+     "type": "string"
+    },
+    "packageCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "ecosystems": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "licenses": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "required": [
+    "assetId",
+    "digest",
+    "packageCount",
+    "createdAt",
+    "ecosystems",
+    "licenses"
+   ],
+   "additionalProperties": false
+  },
+  "QueryBudgetExceededEncoded": {
+   "type": "object",
+   "properties": {
+    "_tag": {
+     "type": "string",
+     "enum": [
+      "QueryBudgetExceeded"
+     ]
+    },
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "_tag",
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Identity.Paths": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Identity.Path"
+     }
+    }
+   },
+   "required": [
+    "from",
+    "to",
+    "paths"
+   ],
+   "additionalProperties": false
+  },
+  "Identity.Path": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string"
+    },
+    "unreachable": {
+     "type": "boolean"
+    },
+    "inferred": {
+     "type": "boolean"
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Identity.Hop"
+     }
+    }
+   },
+   "required": [
+    "source",
+    "target",
+    "unreachable",
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "Identity.Hop": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "relation": {
+     "type": "string"
+    },
+    "evidence": {
+     "type": "string"
+    },
+    "inferred": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "from",
+    "to",
+    "relation"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Detail": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "aliases": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "summary": {
+     "type": "string"
+    },
+    "severity": {
+     "type": "string"
+    },
+    "cvssScore": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "cvssVector": {
+     "type": "string"
+    },
+    "cvssVersion": {
+     "type": "string"
+    },
+    "ranges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Range"
+     }
+    },
+    "fixedVersions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "kev": {
+     "type": "boolean"
+    },
+    "epss": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "published": {
+     "type": "string"
+    },
+    "modified": {
+     "type": "string"
+    },
+    "affectedState": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string"
+    },
+    "cwes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Ref"
+     }
+    },
+    "exploits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Ref"
+     }
+    },
+    "affected": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Ref"
+     }
+    },
+    "related": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Ref"
+     }
+    },
+    "conflicts": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/components/schemas/Cve.Conflict"
+     }
+    },
+    "gaps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Gap"
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Warning"
+     }
+    },
+    "fieldFrom": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "aliases",
+    "summary",
+    "severity",
+    "cvssScore",
+    "ranges",
+    "fixedVersions",
+    "kev",
+    "epss",
+    "origin",
+    "cwes",
+    "exploits",
+    "affected",
+    "related",
+    "gaps",
+    "warnings",
+    "fieldFrom",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Warning": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "code",
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Gap": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string"
+    },
+    "cause": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "cause"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Conflict": {
+   "type": "object",
+   "properties": {
+    "DB": {},
+    "Graph": {}
+   },
+   "required": [
+    "DB",
+    "Graph"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Ref": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "key": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "type",
+    "key",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Range": {
+   "type": "object",
+   "properties": {
+    "introduced": {
+     "type": "string"
+    },
+    "fixed": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "introduced",
+    "fixed"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Mode": {
+   "type": "string",
+   "enum": [
+    "db",
+    "graph",
+    "both"
+   ]
+  },
+  "Cve.KeyState": {
+   "type": "object",
+   "properties": {
+    "configured": {
+     "type": "boolean"
+    },
+    "last4": {
+     "type": "string",
+     "description": "Last four characters of the key; empty when no key or the key is short. The full key is never returned."
+    },
+    "persistent": {
+     "type": "boolean",
+     "description": "True when the key is stored in the vault, false when it is kept in memory for this run."
+    }
+   },
+   "required": [
+    "configured",
+    "last4",
+    "persistent"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.ModeResult": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "$ref": "#/components/schemas/Cve.Mode"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.ModeInput": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "$ref": "#/components/schemas/Cve.Mode"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Status": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "$ref": "#/components/schemas/Cve.Mode"
+    },
+    "dbInstalled": {
+     "type": "boolean"
+    },
+    "dataAgeHours": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "stale": {
+     "type": "boolean"
+    },
+    "staleLimitHours": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "bskgReachable": {
+     "type": "boolean"
+    },
+    "graphEnabled": {
+     "type": "boolean"
+    },
+    "lastGap": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/Cve.Gap"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "bskgUrl": {
+     "type": "string",
+     "description": "The configured cve.bskg_url, empty when unset."
+    },
+    "bskgKey": {
+     "$ref": "#/components/schemas/Cve.KeyState"
+    }
+   },
+   "required": [
+    "mode",
+    "dbInstalled",
+    "dataAgeHours",
+    "stale",
+    "staleLimitHours",
+    "bskgReachable",
+    "graphEnabled",
+    "lastGap",
+    "bskgUrl",
+    "bskgKey"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Graph": {
+   "type": "object",
+   "properties": {
+    "nodes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Node"
+     }
+    },
+    "edges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Edge"
+     }
+    },
+    "gaps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Gap"
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Warning"
+     }
+    },
+    "fieldFrom": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "nodes",
+    "edges",
+    "gaps",
+    "warnings",
+    "fieldFrom",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Edge": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "viewID": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "source",
+    "target",
+    "type"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Node": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "key": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "properties": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "id",
+    "type",
+    "key",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.LookupResult": {
+   "type": "object",
+   "properties": {
+    "vulns": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Vuln"
+     }
+    },
+    "gaps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Gap"
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Warning"
+     }
+    },
+    "fieldFrom": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "vulns",
+    "gaps",
+    "warnings",
+    "fieldFrom",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Cve.Vuln": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "aliases": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "summary": {
+     "type": "string"
+    },
+    "severity": {
+     "type": "string"
+    },
+    "cvssScore": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "cvssVector": {
+     "type": "string"
+    },
+    "cvssVersion": {
+     "type": "string"
+    },
+    "ranges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Cve.Range"
+     }
+    },
+    "fixedVersions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "kev": {
+     "type": "boolean"
+    },
+    "epss": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "published": {
+     "type": "string"
+    },
+    "modified": {
+     "type": "string"
+    },
+    "affectedState": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "aliases",
+    "summary",
+    "severity",
+    "cvssScore",
+    "ranges",
+    "fixedVersions",
+    "kev",
+    "epss",
+    "origin"
+   ],
+   "additionalProperties": false
+  },
+  "Sbom.Detail": {
+   "type": "object",
+   "properties": {
+    "assetId": {
+     "type": "string"
+    },
+    "digest": {
+     "type": "string"
+    },
+    "packageCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "ecosystems": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "licenses": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "subject": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Sbom.Package"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "assetId",
+    "digest",
+    "packageCount",
+    "createdAt",
+    "ecosystems",
+    "licenses",
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Sbom.Package": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "purl": {
+     "type": "string"
+    },
+    "ecosystem": {
+     "type": "string"
+    },
+    "licenses": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "supplier": {
+     "type": "string"
+    },
+    "locations": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "properties": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "name",
+    "licenses",
+    "locations"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.RootRemoved": {
+   "type": "object",
+   "properties": {
+    "removed": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "required": [
+    "removed"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectRoot": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string",
+     "enum": [
+      "api",
+      "env",
+      "user"
+     ],
+     "description": "env roots come from configuration and cannot be removed."
+    },
+    "addedAt": {
+     "type": "string"
+    },
+    "status": {
+     "$ref": "#/components/schemas/Scans.RootStatus"
+    },
+    "scanId": {
+     "type": "string"
+    },
+    "startedAt": {
+     "type": "string"
+    },
+    "endedAt": {
+     "type": "string"
+    },
+    "error": {
+     "type": "string"
+    },
+    "toolVersion": {
+     "type": "string"
+    },
+    "rulePackVersion": {
+     "type": "string"
+    },
+    "dataSource": {
+     "type": "string"
+    },
+    "unresolvedPurls": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "engines": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Scans.EngineStatus"
+     }
+    },
+    "severity": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "path",
+    "source",
+    "addedAt",
+    "status",
+    "engines",
+    "severity",
+    "warnings"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.EngineStatus": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "ran",
+      "skipped",
+      "failed"
+     ]
+    },
+    "reason": {
+     "type": "string"
+    },
+    "dataSource": {
+     "type": "string"
+    },
+    "unresolvedPurls": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "name",
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.RootStatus": {
+   "type": "string",
+   "enum": [
+    "never",
+    "queued",
+    "running",
+    "succeeded",
+    "failed"
+   ]
+  },
+  "Scans.RootInput": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string",
+     "description": "Absolute path of the project directory."
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectRootPage": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Scans.ProjectRoot"
+     }
+    },
+    "available": {
+     "type": "boolean",
+     "description": "False when bellu-scan is not enabled or cannot run."
+    }
+   },
+   "required": [
+    "items",
+    "available"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectScanResult": {
+   "anyOf": [
+    {
+     "$ref": "#/components/schemas/Scans.ProjectScanAccepted"
+    },
+    {
+     "$ref": "#/components/schemas/Scans.ProjectScanSkipped"
+    }
+   ]
+  },
+  "Scans.ProjectScanSkipped": {
+   "type": "object",
+   "properties": {
+    "skipped": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "required": [
+    "skipped"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectScanAccepted": {
+   "type": "object",
+   "properties": {
+    "scanId": {
+     "type": "string"
+    },
+    "directory": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "scanId",
+    "directory"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.ProjectScanInput": {
+   "type": "object",
+   "properties": {
+    "directory": {
+     "type": "string",
+     "description": "Absolute path of the project directory."
+    },
+    "force": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "directory"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.Schedule": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/components/schemas/Scans.Kind"
+    },
+    "targetType": {
+     "$ref": "#/components/schemas/Scans.TargetType"
+    },
+    "targetId": {
+     "type": "string"
+    },
+    "intervalSeconds": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "kind",
+    "targetType",
+    "targetId",
+    "intervalSeconds",
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.TargetType": {
+   "type": "string",
+   "enum": [
+    "repository",
+    "image",
+    "host",
+    "cloud_account",
+    "cluster"
+   ]
+  },
+  "Scans.Kind": {
+   "type": "string",
+   "enum": [
+    "sbom",
+    "vulnerability",
+    "misconfiguration",
+    "secret",
+    "posture",
+    "data_classification",
+    "ai_inventory",
+    "code"
+   ]
+  },
+  "Scans.ScheduleInput": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/components/schemas/Scans.Kind"
+    },
+    "targetType": {
+     "$ref": "#/components/schemas/Scans.TargetType"
+    },
+    "intervalSeconds": {
+     "type": "integer",
+     "minimum": 900,
+     "maximum": 2592000
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "kind",
+    "targetType",
+    "intervalSeconds",
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.Job": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/components/schemas/Scans.Kind"
+    },
+    "targetType": {
+     "$ref": "#/components/schemas/Scans.TargetType"
+    },
+    "targetId": {
+     "type": "string"
+    },
+    "status": {
+     "$ref": "#/components/schemas/Scans.Status"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "queuedAt": {
+     "type": "string"
+    },
+    "startedAt": {
+     "type": "string"
+    },
+    "endedAt": {
+     "type": "string"
+    },
+    "created": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "updated": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "resolved": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "durationMs": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "scannerVersions": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "costUsd": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "reviewedCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "unverifiedCount": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "foxguardVersion": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "targetType",
+    "targetId",
+    "status",
+    "queuedAt",
+    "created",
+    "updated",
+    "resolved",
+    "scannerVersions"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.Status": {
+   "type": "string",
+   "enum": [
+    "queued",
+    "running",
+    "succeeded",
+    "failed",
+    "cancelled",
+    "skipped_unchanged"
+   ]
+  },
+  "Scans.ScannerPage": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Scans.Scanner"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    },
+    "unavailableKinds": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Scans.Kind"
+     }
+    },
+    "codeScanner": {
+     "$ref": "#/components/schemas/Scans.CodeScannerStatus"
+    }
+   },
+   "required": [
+    "items",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.CodeScannerStatus": {
+   "type": "object",
+   "properties": {
+    "scannerBinaryFound": {
+     "type": "boolean"
+    },
+    "scannerVersion": {
+     "type": "string"
+    },
+    "foxguardBinaryFound": {
+     "type": "boolean"
+    },
+    "foxguardVersion": {
+     "type": "string"
+    },
+    "verifierEnabled": {
+     "type": "boolean"
+    },
+    "verifierProviderConfigured": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "scannerBinaryFound",
+    "scannerVersion",
+    "verifierEnabled",
+    "verifierProviderConfigured"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.Scanner": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/components/schemas/Scans.Kind"
+    },
+    "version": {
+     "type": "string"
+    },
+    "license": {
+     "type": "string"
+    },
+    "libraries": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "lastRun": {
+     "$ref": "#/components/schemas/Scans.Job"
+    }
+   },
+   "required": [
+    "name",
+    "kind",
+    "version",
+    "license"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.JobPage": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Scans.Job"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Scans.EnqueueInput": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/components/schemas/Scans.Kind"
+    },
+    "targetType": {
+     "$ref": "#/components/schemas/Scans.TargetType"
+    },
+    "targetId": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 512
+    }
+   },
+   "required": [
+    "kind",
+    "targetType",
+    "targetId"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.Detail": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "ruleId": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "category": {
+     "$ref": "#/components/schemas/Overview.Category"
+    },
+    "type": {
+     "$ref": "#/components/schemas/Findings.Type"
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    },
+    "status": {
+     "$ref": "#/components/schemas/Findings.Status"
+    },
+    "assetId": {
+     "type": "string"
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Findings.Evidence"
+     }
+    },
+    "firstSeen": {
+     "type": "string"
+    },
+    "lastSeen": {
+     "type": "string"
+    },
+    "resolvedAt": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "sourceRevision": {
+     "type": "string"
+    },
+    "rulePackVersion": {
+     "type": "string"
+    },
+    "occurrences": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "riskScore": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "unmappedSeverity": {
+     "type": "boolean"
+    },
+    "details": {},
+    "file": {
+     "type": "string"
+    },
+    "startLine": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "endLine": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "verificationState": {
+     "$ref": "#/components/schemas/Findings.VerificationState"
+    },
+    "evidenceMethod": {
+     "type": "string"
+    },
+    "aiAssessment": {
+     "$ref": "#/components/schemas/Findings.AIAssessment"
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Findings.Event"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "ruleId",
+    "title",
+    "description",
+    "category",
+    "type",
+    "severity",
+    "status",
+    "assetId",
+    "evidence",
+    "firstSeen",
+    "lastSeen",
+    "source",
+    "occurrences",
+    "events"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.Event": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "at": {
+     "type": "string"
+    },
+    "actor": {
+     "type": "string"
+    },
+    "prevStatus": {
+     "$ref": "#/components/schemas/Findings.Status"
+    },
+    "newStatus": {
+     "$ref": "#/components/schemas/Findings.Status"
+    },
+    "reason": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "actor",
+    "newStatus"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.Status": {
+   "type": "string",
+   "enum": [
+    "open",
+    "in_progress",
+    "resolved",
+    "ignored",
+    "accepted_risk"
+   ]
+  },
+  "Findings.AIAssessment": {
+   "type": "object",
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "verdict": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "evidence": {},
+    "model": {
+     "type": "string"
+    },
+    "reviewedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "label",
+    "verdict",
+    "reason",
+    "evidence",
+    "model",
+    "reviewedAt"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.VerificationState": {
+   "type": "string",
+   "enum": [
+    "unverified",
+    "ai_supports",
+    "ai_rejects",
+    "confirmed",
+    "dismissed"
+   ]
+  },
+  "Findings.Evidence": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "line": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "excerpt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "ref"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.Type": {
+   "type": "string",
+   "enum": [
+    "vulnerability",
+    "misconfiguration",
+    "secret",
+    "license",
+    "malware",
+    "runtime_threat",
+    "ai_risk",
+    "data_exposure",
+    "identity_risk",
+    "code_vulnerability"
+   ]
+  },
+  "Findings.SetStatusInput": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "$ref": "#/components/schemas/Findings.Status"
+    },
+    "reason": {
+     "type": "string",
+     "maxLength": 1024
+    },
+    "until": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.Page": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Findings.Finding"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    },
+    "truncated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items",
+    "truncated"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.Finding": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "ruleId": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "category": {
+     "$ref": "#/components/schemas/Overview.Category"
+    },
+    "type": {
+     "$ref": "#/components/schemas/Findings.Type"
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    },
+    "status": {
+     "$ref": "#/components/schemas/Findings.Status"
+    },
+    "assetId": {
+     "type": "string"
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Findings.Evidence"
+     }
+    },
+    "firstSeen": {
+     "type": "string"
+    },
+    "lastSeen": {
+     "type": "string"
+    },
+    "resolvedAt": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "sourceRevision": {
+     "type": "string"
+    },
+    "rulePackVersion": {
+     "type": "string"
+    },
+    "occurrences": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "riskScore": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "unmappedSeverity": {
+     "type": "boolean"
+    },
+    "details": {},
+    "file": {
+     "type": "string"
+    },
+    "startLine": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "endLine": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "verificationState": {
+     "$ref": "#/components/schemas/Findings.VerificationState"
+    },
+    "evidenceMethod": {
+     "type": "string"
+    },
+    "aiAssessment": {
+     "$ref": "#/components/schemas/Findings.AIAssessment"
+    }
+   },
+   "required": [
+    "id",
+    "ruleId",
+    "title",
+    "description",
+    "category",
+    "type",
+    "severity",
+    "status",
+    "assetId",
+    "evidence",
+    "firstSeen",
+    "lastSeen",
+    "source",
+    "occurrences"
+   ],
+   "additionalProperties": false
+  },
+  "Findings.Sort": {
+   "type": "string",
+   "enum": [
+    "last_seen",
+    "-last_seen",
+    "first_seen",
+    "-first_seen",
+    "severity",
+    "-severity",
+    "risk_score",
+    "-risk_score"
+   ]
+  },
+  "Overview.Categories": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "categories": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Overview.CategorySummary"
+     }
+    }
+   },
+   "required": [
+    "revision",
+    "categories"
+   ],
+   "additionalProperties": false
+  },
+  "Overview.CategorySummary": {
+   "type": "object",
+   "properties": {
+    "category": {
+     "$ref": "#/components/schemas/Overview.Category"
+    },
+    "title": {
+     "type": "string"
+    },
+    "subtitle": {
+     "type": "string"
+    },
+    "entityCount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.SeverityCounts"
+    },
+    "topIssues": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Overview.Issue"
+     }
+    },
+    "emptyState": {
+     "$ref": "#/components/schemas/Overview.EmptyState"
+    },
+    "kinds": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "required": [
+    "category",
+    "title",
+    "subtitle",
+    "entityCount",
+    "severity",
+    "topIssues",
+    "kinds"
+   ],
+   "additionalProperties": false
+  },
+  "Overview.EmptyState": {
+   "type": "object",
+   "properties": {
+    "missingSource": {
+     "type": "string"
+    },
+    "setupLink": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "missingSource",
+    "setupLink"
+   ],
+   "additionalProperties": false
+  },
+  "Overview.Issue": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "severity": {
+     "$ref": "#/components/schemas/Overview.Severity"
+    },
+    "riskScore": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "severity",
+    "riskScore"
+   ],
+   "additionalProperties": false
+  },
+  "Overview.SeverityCounts": {
+   "type": "object",
+   "properties": {
+    "critical": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "high": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "medium": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "low": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "info": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info"
+   ],
+   "additionalProperties": false
+  },
+  "ConnectorErrorEncoded": {
+   "type": "object",
+   "properties": {
+    "_tag": {
+     "type": "string",
+     "enum": [
+      "ConnectorError"
+     ]
+    },
+    "code": {
+     "$ref": "#/components/schemas/Connectors.ErrorCode"
+    },
+    "message": {
+     "type": "string"
+    },
+    "offenders": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "inUse": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "retryAfterSec": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "_tag",
+    "code",
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ErrorCode": {
+   "type": "string",
+   "enum": [
+    "invalid_credential",
+    "insufficient_permission",
+    "excess_permission",
+    "network",
+    "rate_limited",
+    "expired",
+    "alias_invalid",
+    "alias_taken",
+    "blocked_by_policy",
+    "scope_denied",
+    "run_in_progress",
+    "vault_unavailable",
+    "audit_failed",
+    "decrypt_failed",
+    "transition_rejected",
+    "validation_failed",
+    "payload_too_large",
+    "forbidden",
+    "device_code_expired",
+    "authorization_denied",
+    "device_flow_disabled",
+    "already_pending"
+   ]
+  },
+  "Connectors.VaultResult": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.UnlockVaultInput": {
+   "type": "object",
+   "properties": {
+    "passphrase": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "passphrase"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.Scope": {
+   "type": "object",
+   "properties": {
+    "principal": {
+     "type": "string",
+     "minLength": 1
+    },
+    "connectors": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "connections": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "operations": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "required": [
+    "principal",
+    "connectors",
+    "connections",
+    "operations"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ScopeInput": {
+   "type": "object",
+   "properties": {
+    "connectors": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "connections": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "operations": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "required": [
+    "connectors",
+    "connections",
+    "operations"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.DeviceAuthorizationStatus": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "$ref": "#/components/schemas/Connectors.DeviceAuthorizationStatusValue"
+    },
+    "expiresAt": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "intervalSec": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "connection": {
+     "$ref": "#/components/schemas/Connectors.Connection"
+    },
+    "error": {
+     "type": "object",
+     "properties": {
+      "code": {
+       "$ref": "#/components/schemas/Connectors.ErrorCode"
+      },
+      "retryAfterSec": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "code"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.Connection": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/components/schemas/Connectors.ConnectionID"
+    },
+    "connectorId": {
+     "$ref": "#/components/schemas/Connectors.ConnectorID"
+    },
+    "alias": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "authConfigId": {
+     "type": "string"
+    },
+    "method": {
+     "type": "string"
+    },
+    "status": {
+     "$ref": "#/components/schemas/Connectors.Status"
+    },
+    "statusReason": {
+     "type": "string"
+    },
+    "accountLabel": {
+     "type": "string"
+    },
+    "externalIdRef": {
+     "type": "string"
+    },
+    "selection": {
+     "$ref": "#/components/schemas/Connectors.Selection"
+    },
+    "intervalSec": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "allowAgentLiveReads": {
+     "type": "boolean"
+    },
+    "rotationIntervalDays": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "credentialCreatedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "credentialExpiresAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "lastPermissionCheck": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "permissionCheck": {
+     "type": "string"
+    },
+    "lastSync": {
+     "$ref": "#/components/schemas/Connectors.LastSync"
+    },
+    "removed": {
+     "type": "boolean"
+    },
+    "createdAt": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "id",
+    "connectorId",
+    "alias",
+    "authConfigId",
+    "method",
+    "status",
+    "statusReason",
+    "accountLabel",
+    "selection",
+    "intervalSec",
+    "allowAgentLiveReads",
+    "rotationIntervalDays",
+    "credentialCreatedAt",
+    "credentialExpiresAt",
+    "lastPermissionCheck",
+    "permissionCheck",
+    "removed",
+    "createdAt"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.LastSync": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "endedAt": {
+     "type": "string",
+     "minLength": 1
+    },
+    "entities": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "partial": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "status",
+    "entities",
+    "partial"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.Selection": {
+   "type": "object",
+   "properties": {
+    "regions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "repos": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "regions",
+    "repos"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.Status": {
+   "type": "string",
+   "enum": [
+    "INITIATED",
+    "VERIFYING",
+    "ACTIVE",
+    "EXPIRED",
+    "PAUSED",
+    "ERROR"
+   ]
+  },
+  "Connectors.ConnectorID": {
+   "type": "string",
+   "minLength": 1
+  },
+  "Connectors.ConnectionID": {
+   "type": "string",
+   "minLength": 1
+  },
+  "Connectors.DeviceAuthorizationStatusValue": {
+   "type": "string",
+   "enum": [
+    "pending",
+    "connected",
+    "expired",
+    "denied",
+    "failed"
+   ]
+  },
+  "Connectors.DeviceAuthorization": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "userCode": {
+     "type": "string"
+    },
+    "verificationUri": {
+     "type": "string"
+    },
+    "expiresAt": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "intervalSec": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "id",
+    "userCode",
+    "verificationUri",
+    "expiresAt",
+    "intervalSec"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.StartDeviceAuthorizationInput": {
+   "type": "object",
+   "properties": {
+    "connectorId": {
+     "$ref": "#/components/schemas/Connectors.ConnectorID"
+    },
+    "alias": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "Connection alias, 1 to 40 characters, unique per connector."
+    },
+    "reconnectId": {
+     "$ref": "#/components/schemas/Connectors.ConnectionID"
+    }
+   },
+   "required": [
+    "connectorId"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ScopeOptionList": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.ScopeOption"
+     }
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ScopeOption": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.AwsSetup": {
+   "type": "object",
+   "properties": {
+    "externalId": {
+     "type": "string"
+    },
+    "cloudFormation": {
+     "type": "string"
+    },
+    "terraform": {
+     "type": "string"
+    },
+    "principal": {
+     "type": "string"
+    },
+    "quickCreateUrl": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "externalId",
+    "cloudFormation",
+    "terraform"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.AwsSetupInput": {
+   "type": "object",
+   "properties": {
+    "alias": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "Connection alias, 1 to 40 characters, unique per connector."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Connectors.AuthConfigID": {
+   "type": "string",
+   "minLength": 1
+  },
+  "Connectors.AuthConfig": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/components/schemas/Connectors.AuthConfigID"
+    },
+    "connectorId": {
+     "$ref": "#/components/schemas/Connectors.ConnectorID"
+    },
+    "name": {
+     "type": "string"
+    },
+    "builtin": {
+     "type": "boolean"
+    },
+    "method": {
+     "type": "string"
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "settings": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "connectorId",
+    "name",
+    "builtin",
+    "method",
+    "scopes",
+    "settings"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.CreateAuthConfigInput": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "method": {
+     "type": "string",
+     "minLength": 1
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "settings": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "secrets": {
+     "$ref": "#/components/schemas/Connectors.CredentialInput"
+    }
+   },
+   "required": [
+    "name",
+    "method"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.CredentialInput": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   },
+   "description": "Write-only credential fields for the chosen auth method. Never returned by any route."
+  },
+  "Connectors.AuthConfigList": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.AuthConfig"
+     }
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.AuditPage": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.AuditEntry"
+     }
+    },
+    "nextCursor": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.AuditEntry": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "ts": {
+     "type": "string",
+     "minLength": 1
+    },
+    "connectionId": {
+     "type": "string"
+    },
+    "connectorId": {
+     "type": "string"
+    },
+    "event": {
+     "type": "string"
+    },
+    "outcome": {
+     "type": "string",
+     "enum": [
+      "success",
+      "failure",
+      "blocked"
+     ]
+    },
+    "actor": {
+     "type": "string"
+    },
+    "detail": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "prev": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "ts",
+    "connectionId",
+    "connectorId",
+    "event",
+    "outcome",
+    "actor",
+    "prev"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ReplaceCredentialInput": {
+   "type": "object",
+   "properties": {
+    "credential": {
+     "$ref": "#/components/schemas/Connectors.CredentialInput"
+    }
+   },
+   "required": [
+    "credential"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.SyncResult": {
+   "type": "object",
+   "properties": {
+    "started": {
+     "type": "boolean"
+    },
+    "connection": {
+     "$ref": "#/components/schemas/Connectors.Connection"
+    }
+   },
+   "required": [
+    "started",
+    "connection"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.TestResult": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    },
+    "accountLabel": {
+     "type": "string"
+    },
+    "permissionCheck": {
+     "$ref": "#/components/schemas/Connectors.PermissionCheck"
+    },
+    "offenders": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "ok",
+    "accountLabel",
+    "permissionCheck",
+    "offenders",
+    "warnings"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.PermissionCheck": {
+   "type": "string",
+   "enum": [
+    "ok",
+    "excess",
+    "unverifiable"
+   ]
+  },
+  "Connectors.UpdateConnectionInput": {
+   "type": "object",
+   "properties": {
+    "alias": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "Connection alias, 1 to 40 characters, unique per connector."
+    },
+    "intervalSec": {
+     "type": "integer",
+     "minimum": 60,
+     "maximum": 86400,
+     "description": "Collection interval in seconds: a whole number of minutes from 1 minute to 24 hours."
+    },
+    "allowAgentLiveReads": {
+     "type": "boolean"
+    },
+    "selection": {
+     "$ref": "#/components/schemas/Connectors.Selection"
+    },
+    "rotationIntervalDays": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 365,
+     "description": "Credential rotation interval in days (1-365)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Connectors.CreateConnectionInput": {
+   "type": "object",
+   "properties": {
+    "alias": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "Connection alias, 1 to 40 characters, unique per connector."
+    },
+    "connectorId": {
+     "$ref": "#/components/schemas/Connectors.ConnectorID"
+    },
+    "authConfigId": {
+     "type": "string"
+    },
+    "method": {
+     "type": "string",
+     "minLength": 1
+    },
+    "params": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "credential": {
+     "$ref": "#/components/schemas/Connectors.CredentialInput"
+    },
+    "intervalSec": {
+     "type": "integer",
+     "minimum": 60,
+     "maximum": 86400,
+     "description": "Collection interval in seconds: a whole number of minutes from 1 minute to 24 hours."
+    }
+   },
+   "required": [
+    "alias",
+    "connectorId",
+    "method",
+    "credential"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ConnectionList": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.Connection"
+     }
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.Catalog": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.Manifest"
+     }
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.Manifest": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/components/schemas/Connectors.ConnectorID"
+    },
+    "version": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "icon": {
+     "type": "string"
+    },
+    "auth_methods": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.ManifestAuthMethod"
+     }
+    },
+    "permissions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.ManifestPermission"
+     }
+    },
+    "operations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.ManifestOperation"
+     }
+    },
+    "egress": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "entities": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "version",
+    "name",
+    "icon",
+    "auth_methods",
+    "permissions",
+    "operations",
+    "egress",
+    "entities"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ManifestOperation": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "class": {
+     "type": "string",
+     "enum": [
+      "read",
+      "auth"
+     ]
+    },
+    "method": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "query": {
+     "type": "boolean"
+    },
+    "strip_keys": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "max_bytes": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "issues_credential": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "class",
+    "host"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ManifestPermission": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "read_only": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "read_only"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ManifestAuthMethod": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "disabled_reason": {
+     "type": "string"
+    },
+    "device": {
+     "$ref": "#/components/schemas/Connectors.ManifestDeviceSpec"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ManifestDeviceSpec": {
+   "type": "object",
+   "properties": {
+    "device_code_url": {
+     "type": "string"
+    },
+    "token_url": {
+     "type": "string"
+    },
+    "client_id": {
+     "type": "string"
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "token_grant": {
+     "type": "string"
+    },
+    "tenant": {
+     "type": "string"
+    },
+    "refresh": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "device_code_url",
+    "token_url",
+    "client_id",
+    "scopes"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ServiceStatus": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "offline": {
+     "type": "boolean"
+    },
+    "keySource": {
+     "type": "string"
+    },
+    "persistent": {
+     "type": "boolean"
+    },
+    "locked": {
+     "type": "boolean"
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "connections": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.ConnectionStatus"
+     }
+    }
+   },
+   "required": [
+    "enabled",
+    "offline",
+    "keySource",
+    "persistent",
+    "locked",
+    "warnings",
+    "connections"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ConnectionStatus": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "connectorId": {
+     "type": "string"
+    },
+    "collection": {
+     "type": "string",
+     "enum": [
+      "available",
+      "not_available"
+     ]
+    },
+    "gaps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Connectors.ConnectionGap"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "connectorId",
+    "collection",
+    "gaps"
+   ],
+   "additionalProperties": false
+  },
+  "Connectors.ConnectionGap": {
+   "type": "object",
+   "properties": {
+    "resourceType": {
+     "type": "string"
+    },
+    "scope": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "detail": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "resourceType",
+    "scope",
+    "reason",
+    "detail"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.OverlayEventEncoded": {
+   "type": "string",
+   "contentMediaType": "application/json",
+   "contentSchema": {
+    "$ref": "#/components/schemas/Graph.OverlayEvent"
+   }
+  },
+  "Graph.OverlayEvent": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "entity": {
+     "type": "string",
+     "minLength": 1
+    },
+    "action": {
+     "$ref": "#/components/schemas/Graph.OverlayAction"
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "explanation": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "entity",
+    "action",
+    "explanation"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.OverlayAction": {
+   "type": "string",
+   "enum": [
+    "focus_node",
+    "walk_path",
+    "proposed_change"
+   ]
+  },
+  "Graph.IntelStatus": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "$ref": "#/components/schemas/Graph.IntelState"
+    },
+    "version": {
+     "type": "string"
+    },
+    "records": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "last_synced_at": {
+     "type": "string"
+    },
+    "last_error": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "state",
+    "version",
+    "records",
+    "last_synced_at",
+    "last_error"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.IntelState": {
+   "type": "string",
+   "enum": [
+    "not_configured",
+    "disabled",
+    "idle",
+    "syncing",
+    "ok",
+    "error"
+   ]
+  },
+  "Graph.LensSlice": {
+   "type": "object",
+   "properties": {
+    "lens": {
+     "type": "string"
+    },
+    "generated_at": {
+     "type": "string",
+     "minLength": 1
+    },
+    "truncated": {
+     "type": "boolean"
+    },
+    "counts": {
+     "type": "object",
+     "properties": {
+      "nodes": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "edges": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "omitted_nodes": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "omitted_rules": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "nodes",
+      "edges",
+      "omitted_nodes"
+     ],
+     "additionalProperties": false
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Graph.LensNode"
+     }
+    },
+    "edges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Graph.LensEdge"
+     }
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Graph.LensGroup"
+     }
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Graph.LensPath"
+     }
+    },
+    "missing_data": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "lens",
+    "generated_at",
+    "truncated",
+    "counts",
+    "nodes",
+    "edges",
+    "groups"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.LensPath": {
+   "type": "object",
+   "properties": {
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "confidence": {
+     "$ref": "#/components/schemas/Graph.Confidence"
+    }
+   },
+   "required": [
+    "nodes",
+    "confidence"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.Confidence": {
+   "type": "string",
+   "enum": [
+    "extracted",
+    "inferred"
+   ]
+  },
+  "Graph.LensGroup": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "members": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   },
+   "required": [
+    "id",
+    "label",
+    "members"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.LensEdge": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string",
+     "minLength": 1
+    },
+    "to": {
+     "type": "string",
+     "minLength": 1
+    },
+    "type": {
+     "type": "string"
+    },
+    "confidence": {
+     "$ref": "#/components/schemas/Graph.Confidence"
+    },
+    "evidence": {
+     "type": "string"
+    },
+    "observed_at": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "from",
+    "to",
+    "type",
+    "confidence"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.LensNode": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "kind": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "group": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "hops": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "attrs": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "risk": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/Graph.LensRisk"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "label",
+    "group",
+    "hops",
+    "attrs",
+    "risk"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.LensRisk": {
+   "type": "object",
+   "properties": {
+    "score": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "severity": {
+     "type": "string"
+    },
+    "cvss": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "epss": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "enum": [
+        "Infinity",
+        "-Infinity",
+        "NaN"
+       ]
+      }
+     ]
+    },
+    "kev": {
+     "type": "boolean"
+    },
+    "reachable": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "score",
+    "severity",
+    "cvss",
+    "epss",
+    "kev",
+    "reachable"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.Lens": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "layout": {
+     "type": "string",
+     "enum": [
+      "force",
+      "radial",
+      "chain"
+     ]
+    },
+    "default": {
+     "type": "boolean"
+    },
+    "params": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Graph.LensParam"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "description",
+    "layout",
+    "default",
+    "params"
+   ],
+   "additionalProperties": false
+  },
+  "Graph.LensParam": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "required": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "required"
+   ],
+   "additionalProperties": false
+  },
   "Graph.Status": {
    "type": "object",
    "properties": {
@@ -9538,25 +17168,6 @@
     "subagent",
     "image"
    ]
-  },
-  "ForbiddenErrorEncoded": {
-   "type": "object",
-   "properties": {
-    "_tag": {
-     "type": "string",
-     "enum": [
-      "ForbiddenError"
-     ]
-    },
-    "message": {
-     "type": "string"
-    }
-   },
-   "required": [
-    "_tag",
-    "message"
-   ],
-   "additionalProperties": false
   },
   "ArtifactNotFoundErrorEncoded": {
    "type": "object",

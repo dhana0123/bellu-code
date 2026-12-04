@@ -1,0 +1,22 @@
+[package]
+name = "bellu-scan-license"
+description = "SPDX license normalization and policy for bellu-scan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bellu-scan-core.workspace = true
+bellu-scan-finding.workspace = true
+bellu-scan-rules.workspace = true
+bellu-scan-walker.workspace = true
+
+[dev-dependencies]
+bellu-scan-config.workspace = true
+bellu-scan-sbom.workspace = true
+proptest = { workspace = true }

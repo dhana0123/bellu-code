@@ -1,0 +1,8 @@
+trigger: [main]
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: org/templates
+steps:
+  - script: echo hi

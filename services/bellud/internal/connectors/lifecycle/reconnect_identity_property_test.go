@@ -8,7 +8,7 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Feature: github-app-signin, Property 27: Reconnect preserves identity
+// Feature: device-signin, Property 27: Reconnect preserves identity
 // Validates: Requirements 9.5
 func TestPropertyReconnectVerifiedPreservesIdentity(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {

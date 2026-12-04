@@ -1,0 +1,32 @@
+id: code.php.ssti
+title: "Server-side template injection from request data"
+languages: [php]
+message: "Request data is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"method": "createTemplate", "arg": 0}
+    - {"call": "/^(Blade\\.(compileString|render)|Twig_Loader_String)$/", "arg": 0}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(mustache|smarty|twig|latte|blade|engine|tpl)$/", "method": "(render|fetch|display|renderString|compileString|createTemplate)"}}}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $t = $twig->createTemplate($_GET['tpl']);\n  echo $t->render([]);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $smarty->fetch(\"string:\" . $_POST['t']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  echo Blade::render($request->input('view'), []);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $t = $twig->createTemplate(\"Hello {{ name }}\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $twig->render(\"page.html.twig\", [\"q\" => 1]);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $tpl = $_GET['tpl'];\n  $tpl = \"Hi\";\n  $twig->createTemplate($tpl);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $n = intval($_GET['n']);\n  $smarty->fetch(\"string:{$n}\");\n}\n"

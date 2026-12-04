@@ -1,0 +1,6 @@
+- hosts: all
+  tasks:
+    - name: install the agent
+      ansible.builtin.yum:
+        name: agent
+        disable_gpg_check: true

@@ -1,0 +1,48 @@
+---
+title: "bellu-scan 개요"
+description: "bellu-scan은 Bellu Code의 로컬 보안 스캐너입니다. 시크릿, 취약한 의존성, 인프라 설정 오류, 코드 취약점, 암호화 문제, AI 위험을 찾아냅니다."
+---
+bellu-scan은 Rust로 작성된 단일 명령줄 프로그램입니다. 컴퓨터의 디렉터리를 스캔하고 결과를 표, JSON, SARIF 또는 CycloneDX로 출력합니다. 서버가 필요 없으며 취약점 데이터베이스의 로컬 사본도 보관하지 않습니다.
+
+```bash
+bellu-scan . --format table
+```
+
+## 스캔 대상
+
+기본으로 엔진 7개가 실행됩니다. 각 엔진에는 전용 페이지가 있습니다.
+
+| 엔진 | 탐지 내용 | 페이지 |
+| ------ | ----- | ---- |
+| `secrets` | 코드에 하드코딩된 자격 증명, 개인 키, 개인 데이터 범주 | [Secrets](/docs/ko/bellu-scan/engines/secrets) |
+| `sbom` | 락파일과 매니페스트가 선언한 패키지 | [SBOM](/docs/ko/bellu-scan/engines/sbom) |
+| `vuln` | 해당 패키지의 알려진 취약점 | [Vulnerabilities](/docs/ko/bellu-scan/engines/vuln) |
+| `iac` | Dockerfile, Kubernetes 매니페스트, Terraform의 설정 오류 | [IaC](/docs/ko/bellu-scan/engines/iac) |
+| `code` | Go, Java, JavaScript, TypeScript, Python, PHP, Ruby, C#, Kotlin, Rust, C, C++의 인젝션, 경로 탐색, SSRF 및 유사한 취약점 | [Code](/docs/ko/bellu-scan/engines/code) |
+| `crypto` | 취약한 해시, 암호, 키 크기와 인증서 문제 | [Crypto](/docs/ko/bellu-scan/engines/crypto) |
+| `ai` | AI SDK와 모델 목록, 안전하지 않은 에이전트 및 MCP 설정, 위험한 프롬프트 구성 | [AI](/docs/ko/bellu-scan/engines/ai) |
+
+[규칙 카탈로그](/docs/ko/bellu-scan/rules)에 모든 내장 규칙이 나와 있습니다. 규칙 파일 없이 코드에서 실행되는 검사도 몇 가지 있습니다.
+
+## 동작 방식
+
+1. 워커가 대상 아래의 파일을 나열합니다. `.gitignore`, `.ignore`, [무시 파일](/docs/ko/bellu-scan/configuration#ignore-file)을 따르며 `node_modules`, `vendor`, `target`, `dist`, `build`, `.git` 같은 디렉터리는 건너뜁니다.
+2. 각 엔진은 이해할 수 있는 파일을 읽고 결과를 보고합니다. 대상의 어떤 것도 실행되지 않습니다.
+3. bellu-scan은 중복을 제거하고, [억제](/docs/ko/bellu-scan/configuration#suppress-a-finding)를 적용하고, 심각도로 필터링하고, 결과를 정렬합니다.
+4. 라이터가 보고서를 출력하고, 프로세스는 [문서화된 종료 코드](/docs/ko/bellu-scan/exit-codes)로 끝납니다.
+
+결과에는 시크릿 값이 절대 포함되지 않습니다. 시크릿의 증거에는 앞 네 글자까지만 표시되고 그 뒤에 `****`가 붙습니다.
+
+## 실행 위치
+
+- 명령줄, pre-commit 훅 또는 CI.
+- Bellu Code 안. 프로젝트를 열면 `bellud` 서비스가 샌드박스에서 bellu-scan을 실행하고 결과를 Scanners 페이지에 보여 줍니다. [열 때 스캔과 Scanners 페이지](/docs/ko/bellu-scan/bellud-integration)를 참고하세요.
+
+## 다음으로 볼 내용
+
+- [설치와 빠른 시작](/docs/ko/bellu-scan/install)
+- [CLI 레퍼런스](/docs/ko/bellu-scan/cli)
+- [설정, 무시 파일, 억제](/docs/ko/bellu-scan/configuration)
+- [사용자 지정 규칙 작성](/docs/ko/bellu-scan/rule-authoring)
+- [개인정보 보호와 네트워크](/docs/ko/bellu-scan/privacy-network)
+- [로드맵](/docs/ko/bellu-scan/roadmap) 및 [클린룸 성명](/docs/ko/bellu-scan/clean-room)

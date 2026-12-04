@@ -7,17 +7,17 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Feature: github-app-signin, Property 8: The poll schedule never polls faster than the interval
+// Feature: device-signin, Property 8: The poll schedule never polls faster than the interval
 //
 // For any starting interval, any sequence of Pending and SlowDown outcomes and
-// any GitHub-reported interval (or none), every non-terminal Step.Delay is at
+// any provider-reported interval (or none), every non-terminal Step.Delay is at
 // least the current interval, the interval never decreases, a SlowDown makes
 // the interval strictly larger, and a missing interval defaults to 5 seconds.
 //
 // **Validates: Requirements 3.1, 3.2, 3.3**
 func TestProperty8PollScheduleNeverFasterThanInterval(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		// A zero starting interval means "GitHub sent none".
+		// A zero starting interval means "the provider sent none".
 		start := time.Duration(rapid.Int64Range(0, 120_000).Draw(t, "startMs")) * time.Millisecond
 		p := Poller{Interval: start}
 		prev := start

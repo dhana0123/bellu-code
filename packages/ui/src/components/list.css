@@ -63,7 +63,7 @@
     align-items: center;
     gap: 12px;
 
-    border-radius: var(--radius-md);
+    border-radius: var(--brand-radius, 0px);
     background: var(--surface-base);
 
     [data-slot="list-search-container"] {
@@ -211,8 +211,8 @@
           top: 100%;
           left: 0;
           right: 0;
-          height: 16px;
-          background: linear-gradient(to bottom, var(--surface-raised-stronger-non-alpha), transparent);
+          height: 1px;
+          background: var(--brand-border-color);
           pointer-events: none;
           opacity: 0;
           transition: opacity 0.15s ease;
@@ -278,7 +278,7 @@
             left: var(--list-divider-inset, 16px);
             right: var(--list-divider-inset, 16px);
             height: 1px;
-            background: var(--v2-border-border-muted);
+            background: var(--brand-border-color);
             pointer-events: none;
           }
 
@@ -286,22 +286,33 @@
             display: none;
           }
 
-          &[data-active="true"] {
-            border-radius: var(--radius-md);
-            background: var(--surface-raised-base-hover);
+          @media (hover: hover) {
+            &:hover:not([data-active="true"]) {
+              background: var(--brand-hover-bg);
+            }
+          }
+          &[data-active="true"],
+          &[data-active="true"]:hover {
+            border-radius: var(--brand-radius, 0px);
+            background: var(--brand-active-bg);
+            color: var(--brand-active-text);
             [data-slot="list-item-active-icon"] {
               display: inline-flex;
             }
             [data-slot="list-item-extra-icon"] {
               display: block !important;
-              color: var(--icon-strong-base) !important;
+              color: var(--brand-active-text) !important;
+            }
+            [data-slot="icon-svg"] {
+              color: var(--brand-active-text);
             }
           }
-          &:active {
-            background: var(--surface-raised-base-active);
+          &:active:not([data-active="true"]) {
+            background: var(--brand-pressed-bg);
           }
           &:focus-visible {
-            outline: none;
+            outline: var(--brand-focus-ring);
+            outline-offset: -2px;
           }
         }
 

@@ -13,10 +13,10 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use bellucode_pty::service::CreatePty;
+use bellucode_terminal::service::CreateTerminal;
 use serde::{Deserialize, Serialize};
 
-const ADDRESS: &str = "BELLUCODE_PTY_FIXTURE_ADDRESS";
+const ADDRESS: &str = "BELLUCODE_TERMINAL_FIXTURE_ADDRESS";
 const TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Serialize, Deserialize)]
@@ -40,8 +40,8 @@ impl Fixture {
         Self { listener }
     }
 
-    pub fn request(&self) -> CreatePty {
-        CreatePty {
+    pub fn request(&self) -> CreateTerminal {
+        CreateTerminal {
             program: env::current_exe().unwrap().to_str().unwrap().to_owned(),
             args: [
                 "--ignored",

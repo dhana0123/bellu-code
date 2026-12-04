@@ -1,0 +1,19 @@
+framework: fastapi
+languages: [python]
+author: bellu-scan-maintainers
+source: bellu-code-team
+sources:
+  - match: {"attribute": "/(^|\\.)request\\.(query_params|path_params|headers|cookies|url|client)$/"}
+  - match: {"call": "/(^|\\.)request\\.(json|body|form|stream)$/"}
+sinks:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)HTMLResponse$/", "arg": 0}
+  - cwe: [CWE-601]
+    match: {"call": "/(^|\\.)RedirectResponse$/", "arg": 0}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)FileResponse$/", "arg": 0}
+sanitizers:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)html\\.escape$/"}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)(secure_filename|safe_join)$/"}

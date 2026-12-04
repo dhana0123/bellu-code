@@ -60,7 +60,7 @@ func TestAliasRules(t *testing.T) {
 		{"41 chars", "aws", string(make([]rune, 41)) + "x", false},
 		{"40 chars", "aws", "abcdefghijabcdefghijabcdefghijabcdefghij", true},
 		{"duplicate", "aws", "dup", false},
-		{"same alias other connector", "github", "dup", true},
+		{"same alias other connector", "cloudflare", "dup", true},
 	}
 	for i, tc := range cases {
 		err := s.AddConnection(NewConnection("n"+string(rune('a'+i)), tc.connector, tc.alias, s.Snapshot().Settings, now))
@@ -110,7 +110,7 @@ func TestIntervalAndRangesKeepPreviousValue(t *testing.T) {
 
 func TestEncodeDecodeRoundTrip(t *testing.T) {
 	st := Default()
-	c := NewConnection("cn_1", "github", "org", st.Settings, now)
+	c := NewConnection("cn_1", "cloudflare", "org", st.Settings, now)
 	c.LastSync = &LastSync{Status: "ok", EndedAt: &now, Entities: 3}
 	st.Connections = append(st.Connections, c)
 	st.Scopes = append(st.Scopes, Scope{Principal: "agent"})

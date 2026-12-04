@@ -26,7 +26,9 @@ func (adapter) Digest(context.Context, scanners.Target) (string, error)   { retu
 func (adapter) Run(context.Context, scanners.Target, scanners.Sink) error { return nil }
 
 // newHandler builds a real Manager that is never started, so jobs stay queued.
-func newHandler(t *testing.T, enabled bool) http.Handler {
+func newHandler(t *testing.T, enabled bool) http.Handler { return newHandlerWith(t, enabled, nil) }
+
+func newHandlerWith(t *testing.T, enabled bool, projects ProjectSubmitter) http.Handler {
 	t.Helper()
 	db, err := sqlite.Open(context.Background(), t.TempDir(), "ws1", sqlite.Options{Migrations: sqlitemigrations.FS})
 	if err != nil {
@@ -47,7 +49,11 @@ func newHandler(t *testing.T, enabled bool) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return New(Deps{Orch: m, Adapters: func() []scanners.Adapter { return []scanners.Adapter{adapter{}} }}, enabled)
+	deps := Deps{Orch: m, Adapters: func() []scanners.Adapter { return []scanners.Adapter{adapter{}} }}
+	if projects != nil {
+		deps.Projects = projects
+	}
+	return New(deps, enabled)
 }
 
 func do(h http.Handler, method, path, body string) (int, map[string]any) {

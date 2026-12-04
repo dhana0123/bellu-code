@@ -1,0 +1,6 @@
+main yarn.lock
+pkg @a/b 1.2.3 direct -
+pkg c 2.0.1 transitive -
+pkg dev-only 1.0.0 direct dev
+pkg last 3.0.0 direct -
+edge @a/b@1.2.3 c@2.0.1

@@ -9,13 +9,13 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Feature: github-app-signin, Property 25: Expiry is recorded exactly when GitHub sends one
+// Feature: device-signin, Property 25: Expiry is recorded exactly when the provider sends one
 // Validates: Requirements 9.2
 //
 // The deviceflow Service that turns a token response's expires_in into
 // CredentialInput.ExpiresAt does not exist yet, so this test covers the
 // lifecycle-level half: the receipt time plus expires_in (or the zero time when
-// GitHub sent none) is recorded as CredentialExpiresAt exactly when non-zero.
+// the provider sent none) is recorded as CredentialExpiresAt exactly when non-zero.
 func TestPropertyExpiryRecordedExactlyWhenSent(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		f := newMgrFix(t)

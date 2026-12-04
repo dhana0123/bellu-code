@@ -30,7 +30,7 @@ const (
 	// StopTimeout bounds stopping a connection's collector.
 	StopTimeout = 5 * time.Second
 
-	// MethodDevice is the auth method of a GitHub App user token obtained
+	// MethodDevice is the auth method of a device-flow user token obtained
 	// through the device authorization flow. Its verification failures drop the
 	// stored credential.
 	MethodDevice = "device"

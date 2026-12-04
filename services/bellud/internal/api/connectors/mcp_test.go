@@ -85,12 +85,12 @@ type fixture struct {
 func newFixture(t *testing.T, body string) *fixture {
 	t.Helper()
 	m := manifest.Manifest{
-		ID: "github", Version: "1.0.0", Name: "GitHub",
+		ID: "testsvc", Version: "1.0.0", Name: "Test",
 		AuthMethods: []manifest.AuthMethod{{ID: "pat", Name: "PAT", Enabled: true}},
-		Entities:    []string{"github_repo"},
-		Egress:      []string{"api.github.com"},
+		Entities:    []string{"test_item"},
+		Egress:      []string{"api.example.com"},
 		Operations: []manifest.Operation{
-			{Name: "GET /repos/{o}/{r}", Class: manifest.ClassRead, Method: "GET", Host: "api.github.com", Path: "/repos/{o}/{r}", StripKeys: []string{"secret"}},
+			{Name: "GET /repos/{o}/{r}", Class: manifest.ClassRead, Method: "GET", Host: "api.example.com", Path: "/repos/{o}/{r}", StripKeys: []string{"secret"}},
 		},
 	}
 	pol, err := policy.Compile(m, policy.Selection{})
@@ -101,7 +101,7 @@ func newFixture(t *testing.T, body string) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := st.AddConnection(store.NewConnection("c1", "github", "work", store.Settings{}, time.Now())); err != nil {
+	if err := st.AddConnection(store.NewConnection("c1", "testsvc", "work", store.Settings{}, time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	reg := registry.New()
@@ -111,7 +111,7 @@ func newFixture(t *testing.T, body string) *fixture {
 	f := &fixture{st: st, audit: &memAudit{}, prov: &provider{body: body}}
 	f.scope = scope.New(st, reg, nil)
 	b := broker.New(broker.Config{Opener: opener{}, Audit: f.audit, Inner: f.prov, RatePerSecond: 1000, AgentGate: f.scope})
-	ref := broker.ConnectionRef{ID: "c1", ConnectorID: "github", Manifest: m, Policy: pol, Auth: broker.AuthGitHubToken,
+	ref := broker.ConnectionRef{ID: "c1", ConnectorID: "testsvc", Manifest: m, Policy: pol, Auth: broker.AuthBearer,
 		Credential: vault.Ref{Owner: vault.OwnerConnection, OwnerID: "c1", Slot: "token"}}
 	f.token, err = mcptoken.New()
 	if err != nil {
@@ -169,8 +169,8 @@ func (f *fixture) call(t *testing.T, conn, op string) (string, bool) {
 
 func (f *fixture) grant(t *testing.T) {
 	t.Helper()
-	err := f.scope.Put(scope.Principal, store.Scope{Connectors: []string{"github"}, Connections: []string{"c1"},
-		Operations: map[string][]string{"github": {"GET /repos/{o}/{r}"}}})
+	err := f.scope.Put(scope.Principal, store.Scope{Connectors: []string{"testsvc"}, Connections: []string{"c1"},
+		Operations: map[string][]string{"testsvc": {"GET /repos/{o}/{r}"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

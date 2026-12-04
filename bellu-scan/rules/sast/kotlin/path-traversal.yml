@@ -1,0 +1,43 @@
+id: code.kotlin.path-traversal
+title: "Path traversal from request data"
+languages: [kotlin]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"call": "File"}
+    - {"call": "FileInputStream"}
+    - {"call": "FileOutputStream"}
+    - {"call": "FileReader"}
+    - {"call": "FileWriter"}
+    - {"call": "RandomAccessFile"}
+    - {"call": "Paths.get"}
+    - {"call": "Path.of"}
+    - {"call": "Files.(readAllBytes|readString|readAllLines|lines|newInputStream|newBufferedReader|delete|deleteIfExists|write|writeString|copy|move|newOutputStream|walk|list)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)FilenameUtils\\.(getName|getBaseName)$/"}
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val name = request.getParameter(\"f\")\n    File(\"/srv/files/\" + name).readText()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val p = request.getParameter(\"p\")\n    FileInputStream(p)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    Files.readAllBytes(Paths.get(request.getParameter(\"p\")))\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    File(\"/etc/hostname\").readText()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val name = FilenameUtils.getName(request.getParameter(\"f\"))\n    File(\"/srv/files/$name\").readText()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var p = request.getParameter(\"p\")\n    p = \"/etc/hostname\"\n    FileInputStream(p)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val n = request.getParameter(\"n\").toInt()\n    File(\"/srv/$n.txt\").readText()\n  }\n}\n"

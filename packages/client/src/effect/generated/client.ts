@@ -322,8 +322,6 @@ import type {
   ExperimentalConnectorsDeleteAuthConfigOutput,
   ExperimentalConnectorsAwsSetupInput,
   ExperimentalConnectorsAwsSetupOutput,
-  ExperimentalConnectorsListGithubReposInput,
-  ExperimentalConnectorsListGithubReposOutput,
   ExperimentalConnectorsListScopeOptionsInput,
   ExperimentalConnectorsListScopeOptionsOutput,
   ExperimentalConnectorsStartDeviceAuthorizationInput,
@@ -347,6 +345,10 @@ import type {
   ExperimentalFindingsGetOutput,
   ExperimentalFindingsSetStatusInput,
   ExperimentalFindingsSetStatusOutput,
+  ExperimentalFindingsConfirmInput,
+  ExperimentalFindingsConfirmOutput,
+  ExperimentalFindingsDismissInput,
+  ExperimentalFindingsDismissOutput,
   ExperimentalScansEnqueueInput,
   ExperimentalScansEnqueueOutput,
   ExperimentalScansListInput,
@@ -358,6 +360,13 @@ import type {
   ExperimentalScansCancelOutput,
   ExperimentalScansScheduleInput,
   ExperimentalScansScheduleOutput,
+  ExperimentalScansProjectInput,
+  ExperimentalScansProjectOutput,
+  ExperimentalScansProjectsOutput,
+  ExperimentalScansAddRootInput,
+  ExperimentalScansAddRootOutput,
+  ExperimentalScansRemoveRootInput,
+  ExperimentalScansRemoveRootOutput,
   ExperimentalSbomListOutput,
   ExperimentalSbomGetInput,
   ExperimentalSbomGetOutput,
@@ -370,6 +379,8 @@ import type {
   ExperimentalCveStatusOutput,
   ExperimentalCveSetModeInput,
   ExperimentalCveSetModeOutput,
+  ExperimentalCveRegisterKeyOutput,
+  ExperimentalCveRemoveKeyOutput,
   ExperimentalCveGetInput,
   ExperimentalCveGetOutput,
   ExperimentalIdentityPathsInput,
@@ -2118,12 +2129,6 @@ const EndpointExperimentalConnectorsAwsSetup =
       raw["awsSetup"]({ payload: { alias: input?.["alias"] } }).pipe(Effect.mapError(mapClientError)),
     )
 
-const EndpointExperimentalConnectorsListGithubRepos =
-  (raw: RawClient["server.connectors"]) => (input: ExperimentalConnectorsListGithubReposInput) =>
-    preserveEffect<ExperimentalConnectorsListGithubReposOutput>()(
-      raw["listGithubRepos"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
-    )
-
 const EndpointExperimentalConnectorsListScopeOptions =
   (raw: RawClient["server.connectors"]) => (input: ExperimentalConnectorsListScopeOptionsInput) =>
     preserveEffect<ExperimentalConnectorsListScopeOptionsOutput>()(
@@ -2202,7 +2207,6 @@ const adaptGroupExperimentalConnectors = (raw: RawClient["server.connectors"]) =
   createAuthConfig: EndpointExperimentalConnectorsCreateAuthConfig(raw),
   deleteAuthConfig: EndpointExperimentalConnectorsDeleteAuthConfig(raw),
   awsSetup: EndpointExperimentalConnectorsAwsSetup(raw),
-  listGithubRepos: EndpointExperimentalConnectorsListGithubRepos(raw),
   listScopeOptions: EndpointExperimentalConnectorsListScopeOptions(raw),
   startDeviceAuthorization: EndpointExperimentalConnectorsStartDeviceAuthorization(raw),
   getDeviceAuthorization: EndpointExperimentalConnectorsGetDeviceAuthorization(raw),
@@ -2230,6 +2234,7 @@ const EndpointExperimentalFindingsList =
           severity: input?.["severity"],
           status: input?.["status"],
           type: input?.["type"],
+          verification_state: input?.["verification_state"],
           asset: input?.["asset"],
           source: input?.["source"],
           from: input?.["from"],
@@ -2255,10 +2260,24 @@ const EndpointExperimentalFindingsSetStatus =
       }).pipe(Effect.mapError(mapClientError)),
     )
 
+const EndpointExperimentalFindingsConfirm =
+  (raw: RawClient["server.findings"]) => (input: ExperimentalFindingsConfirmInput) =>
+    preserveEffect<ExperimentalFindingsConfirmOutput>()(
+      raw["confirm"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalFindingsDismiss =
+  (raw: RawClient["server.findings"]) => (input: ExperimentalFindingsDismissInput) =>
+    preserveEffect<ExperimentalFindingsDismissOutput>()(
+      raw["dismiss"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
 const adaptGroupExperimentalFindings = (raw: RawClient["server.findings"]) => ({
   list: EndpointExperimentalFindingsList(raw),
   get: EndpointExperimentalFindingsGet(raw),
   setStatus: EndpointExperimentalFindingsSetStatus(raw),
+  confirm: EndpointExperimentalFindingsConfirm(raw),
+  dismiss: EndpointExperimentalFindingsDismiss(raw),
 })
 
 const EndpointExperimentalScansEnqueue = (raw: RawClient["server.scans"]) => (input: ExperimentalScansEnqueueInput) =>
@@ -2301,6 +2320,33 @@ const EndpointExperimentalScansSchedule = (raw: RawClient["server.scans"]) => (i
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointExperimentalScansProject = (raw: RawClient["server.scans"]) => (input: ExperimentalScansProjectInput) =>
+  preserveEffect<ExperimentalScansProjectOutput>()(
+    raw["project"]({
+      payload: {
+        directory: input["directory"],
+        force: input["force"],
+        mode: input["mode"],
+        ref: input["ref"],
+        baseline: input["baseline"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalScansProjects = (raw: RawClient["server.scans"]) => () =>
+  preserveEffect<ExperimentalScansProjectsOutput>()(raw["projects"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalScansAddRoot = (raw: RawClient["server.scans"]) => (input: ExperimentalScansAddRootInput) =>
+  preserveEffect<ExperimentalScansAddRootOutput>()(
+    raw["addRoot"]({ payload: { path: input["path"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalScansRemoveRoot =
+  (raw: RawClient["server.scans"]) => (input: ExperimentalScansRemoveRootInput) =>
+    preserveEffect<ExperimentalScansRemoveRootOutput>()(
+      raw["removeRoot"]({ query: { path: input["path"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
 const adaptGroupExperimentalScans = (raw: RawClient["server.scans"]) => ({
   enqueue: EndpointExperimentalScansEnqueue(raw),
   list: EndpointExperimentalScansList(raw),
@@ -2308,6 +2354,10 @@ const adaptGroupExperimentalScans = (raw: RawClient["server.scans"]) => ({
   get: EndpointExperimentalScansGet(raw),
   cancel: EndpointExperimentalScansCancel(raw),
   schedule: EndpointExperimentalScansSchedule(raw),
+  project: EndpointExperimentalScansProject(raw),
+  projects: EndpointExperimentalScansProjects(raw),
+  addRoot: EndpointExperimentalScansAddRoot(raw),
+  removeRoot: EndpointExperimentalScansRemoveRoot(raw),
 })
 
 const EndpointExperimentalSbomList = (raw: RawClient["server.sbom"]) => () =>
@@ -2369,6 +2419,12 @@ const EndpointExperimentalCveSetMode = (raw: RawClient["server.cve"]) => (input:
     raw["setMode"]({ payload: { mode: input["mode"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointExperimentalCveRegisterKey = (raw: RawClient["server.cve"]) => () =>
+  preserveEffect<ExperimentalCveRegisterKeyOutput>()(raw["registerKey"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalCveRemoveKey = (raw: RawClient["server.cve"]) => () =>
+  preserveEffect<ExperimentalCveRemoveKeyOutput>()(raw["removeKey"]({}).pipe(Effect.mapError(mapClientError)))
+
 const EndpointExperimentalCveGet = (raw: RawClient["server.cve"]) => (input: ExperimentalCveGetInput) =>
   preserveEffect<ExperimentalCveGetOutput>()(
     raw["get"]({ params: { id: input["id"] }, query: { mode: input["mode"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2379,6 +2435,8 @@ const adaptGroupExperimentalCve = (raw: RawClient["server.cve"]) => ({
   graph: EndpointExperimentalCveGraph(raw),
   status: EndpointExperimentalCveStatus(raw),
   setMode: EndpointExperimentalCveSetMode(raw),
+  registerKey: EndpointExperimentalCveRegisterKey(raw),
+  removeKey: EndpointExperimentalCveRemoveKey(raw),
   get: EndpointExperimentalCveGet(raw),
 })
 
@@ -2982,8 +3040,6 @@ const adaptClient = (raw: RawClient) => {
       deleteAuthConfig: client.experimental.connectors.deleteAuthConfig,
       /** @deprecated Use `client.experimental.connectors.awsSetup`. Removed in the next minor. */
       awsSetup: client.experimental.connectors.awsSetup,
-      /** @deprecated Use `client.experimental.connectors.listGithubRepos`. Removed in the next minor. */
-      listGithubRepos: client.experimental.connectors.listGithubRepos,
       /** @deprecated Use `client.experimental.connectors.listScopeOptions`. Removed in the next minor. */
       listScopeOptions: client.experimental.connectors.listScopeOptions,
       /** @deprecated Use `client.experimental.connectors.startDeviceAuthorization`. Removed in the next minor. */
@@ -3016,6 +3072,10 @@ const adaptClient = (raw: RawClient) => {
       get: client.experimental.findings.get,
       /** @deprecated Use `client.experimental.findings.setStatus`. Removed in the next minor. */
       setStatus: client.experimental.findings.setStatus,
+      /** @deprecated Use `client.experimental.findings.confirm`. Removed in the next minor. */
+      confirm: client.experimental.findings.confirm,
+      /** @deprecated Use `client.experimental.findings.dismiss`. Removed in the next minor. */
+      dismiss: client.experimental.findings.dismiss,
     },
     /** @deprecated Use `client.experimental.scans`. Removed in the next minor. */
     scans: {
@@ -3031,6 +3091,14 @@ const adaptClient = (raw: RawClient) => {
       cancel: client.experimental.scans.cancel,
       /** @deprecated Use `client.experimental.scans.schedule`. Removed in the next minor. */
       schedule: client.experimental.scans.schedule,
+      /** @deprecated Use `client.experimental.scans.project`. Removed in the next minor. */
+      project: client.experimental.scans.project,
+      /** @deprecated Use `client.experimental.scans.projects`. Removed in the next minor. */
+      projects: client.experimental.scans.projects,
+      /** @deprecated Use `client.experimental.scans.addRoot`. Removed in the next minor. */
+      addRoot: client.experimental.scans.addRoot,
+      /** @deprecated Use `client.experimental.scans.removeRoot`. Removed in the next minor. */
+      removeRoot: client.experimental.scans.removeRoot,
     },
     /** @deprecated Use `client.experimental.sbom`. Removed in the next minor. */
     sbom: {
@@ -3051,6 +3119,10 @@ const adaptClient = (raw: RawClient) => {
       status: client.experimental.cve.status,
       /** @deprecated Use `client.experimental.cve.setMode`. Removed in the next minor. */
       setMode: client.experimental.cve.setMode,
+      /** @deprecated Use `client.experimental.cve.registerKey`. Removed in the next minor. */
+      registerKey: client.experimental.cve.registerKey,
+      /** @deprecated Use `client.experimental.cve.removeKey`. Removed in the next minor. */
+      removeKey: client.experimental.cve.removeKey,
       /** @deprecated Use `client.experimental.cve.get`. Removed in the next minor. */
       get: client.experimental.cve.get,
     },

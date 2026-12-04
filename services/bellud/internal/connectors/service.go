@@ -21,13 +21,10 @@ import (
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/audit"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/aws"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/azure"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/bitbucket"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/broker"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/cloudflare"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/deviceflow"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/gcp"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/github"
-	"github.com/bellu/bellucode/services/bellud/internal/connectors/gitlab"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/keysource"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/kubernetes"
 	"github.com/bellu/bellucode/services/bellud/internal/connectors/lifecycle"
@@ -93,27 +90,24 @@ type Service struct {
 	getenv func(string) string
 	now    func() time.Time
 
-	red       *redactor.Redactor
-	auditLog  *audit.FileLog
-	vault     *vault.Store
-	store     *store.Store
-	registry  registry.Registry
-	scope     *scope.Service
-	broker    *broker.Broker
-	runner    *collectors.Runner
-	sup       *lifecycle.CollectorSupervisor
-	mgr       *lifecycle.Manager
-	authCfgs  *lifecycle.AuthConfigService
-	awsProv   *aws.Provider
-	githubPrv *github.Provider
-	gitlabPrv *gitlab.Provider
-	azurePrv  *azure.Provider
-	gcpPrv    *gcp.Provider
-	bitbktPrv *bitbucket.Provider
-	cfPrv     *cloudflare.Provider
-	k8sPrv    *kubernetes.Provider
-	device    *deviceflow.Service
-	gapsFor   func(ctx context.Context, collector string) ([]store.Gap, error)
+	red      *redactor.Redactor
+	auditLog *audit.FileLog
+	vault    *vault.Store
+	store    *store.Store
+	registry registry.Registry
+	scope    *scope.Service
+	broker   *broker.Broker
+	runner   *collectors.Runner
+	sup      *lifecycle.CollectorSupervisor
+	mgr      *lifecycle.Manager
+	authCfgs *lifecycle.AuthConfigService
+	awsProv  *aws.Provider
+	azurePrv *azure.Provider
+	gcpPrv   *gcp.Provider
+	cfPrv    *cloudflare.Provider
+	k8sPrv   *kubernetes.Provider
+	device   *deviceflow.Service
+	gapsFor  func(ctx context.Context, collector string) ([]store.Gap, error)
 
 	pwMu    sync.Mutex
 	pending []byte // passphrase handed over by Unlock, consumed by the key source prompt
@@ -220,13 +214,9 @@ func New(ctx context.Context, opt Options) (*Service, error) {
 	if err := aws.Register(s.registry); err != nil {
 		return nil, err
 	}
-	if err := s.registry.Register(github.Manifest(github.EffectiveClientID(opt.Getenv))); err != nil {
-		return nil, err
-	}
 	for _, m := range []manifest.Manifest{
-		gitlab.Manifest(gitlab.EffectiveClientID(opt.Getenv)),
 		azure.Manifest(azure.EffectiveClientID(opt.Getenv)),
-		gcp.Manifest(), bitbucket.Manifest(), cloudflare.Manifest(), kubernetes.Manifest(),
+		gcp.Manifest(), cloudflare.Manifest(), kubernetes.Manifest(),
 	} {
 		if err := s.registry.Register(m); err != nil {
 			return nil, err
@@ -239,7 +229,6 @@ func New(ctx context.Context, opt Options) (*Service, error) {
 		AgentGate: s.scope,
 		Opener:    s.vault, Audit: s.auditLog, Redactor: s.red, Inner: opt.Transport, Now: opt.Now,
 		QueryValidators: map[string]func([]byte) bool{
-			github.ConnectorID:     github.IsGraphQLRequestBody,
 			gcp.ConnectorID:        gcp.IsTestIAMPermissionsBody,
 			kubernetes.ConnectorID: kubernetes.IsSelfSubjectRulesReviewBody,
 		},
@@ -272,17 +261,11 @@ func New(ctx context.Context, opt Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.githubPrv = github.NewProvider(github.ProviderConfig{Clients: s.broker, HostFor: s.githubHost})
 	s.mgr.RegisterProvider(aws.ConnectorID, s.awsProv)
-	s.mgr.RegisterProvider(github.ConnectorID, s.githubPrv)
-	s.gitlabPrv = gitlab.NewProvider(gitlab.ProviderConfig{
-		ClientID: gitlab.EffectiveClientID(opt.Getenv), Vault: s.vault, Redactor: s.red, HostFor: s.githubHost,
-	})
 	s.azurePrv = azure.NewProvider(azure.ProviderConfig{
 		ClientID: azure.EffectiveClientID(opt.Getenv), Vault: s.vault, Redactor: s.red, Broker: s.broker,
 	})
 	s.gcpPrv = gcp.NewProvider(gcp.ProviderConfig{Opener: s.vault, Broker: s.broker})
-	s.bitbktPrv = bitbucket.NewProvider()
 	s.cfPrv = cloudflare.NewProvider()
 	s.k8sPrv = kubernetes.NewProvider(kubernetes.ProviderConfig{
 		ServerFor: s.kubernetesServer,
@@ -290,10 +273,8 @@ func New(ctx context.Context, opt Options) (*Service, error) {
 			return s.broker.HTTPClient(ref, policy.CallerCollector)
 		},
 	})
-	s.mgr.RegisterProvider(gitlab.ConnectorID, s.gitlabPrv)
 	s.mgr.RegisterProvider(azure.ConnectorID, s.azurePrv)
 	s.mgr.RegisterProvider(gcp.ConnectorID, s.gcpPrv)
-	s.mgr.RegisterProvider(bitbucket.ConnectorID, s.bitbktPrv)
 	s.mgr.RegisterProvider(cloudflare.ConnectorID, s.cfPrv)
 	s.mgr.RegisterProvider(kubernetes.ConnectorID, s.k8sPrv)
 	s.device = s.newDeviceFlow()
@@ -326,36 +307,12 @@ func (s *Service) Start(ctx context.Context) error {
 	s.mu.Unlock()
 
 	go func() { defer close(end); s.auditLog.Run(rctx) }()
-	s.reconcileMissingCredentials()
 	for _, c := range s.store.Snapshot().Connections {
 		if !c.Removed && lifecycle.Status(c.Status) == lifecycle.StatusActive {
 			s.sup.Start(c)
 		}
 	}
 	return nil
-}
-
-// reconcileMissingCredentials marks EXPIRED every non-removed GitHub
-// Connection whose method stores a credential (pat, device) but whose vault
-// slot is empty, for example after the vault was lost. It runs synchronously
-// before any collector starts (Requirement 14.3). Connections already EXPIRED
-// are left untouched.
-func (s *Service) reconcileMissingCredentials() {
-	for _, c := range s.store.Snapshot().Connections {
-		if c.Removed || c.ConnectorID != github.ConnectorID ||
-			(c.Method != github.MethodPAT && c.Method != github.MethodDevice) ||
-			lifecycle.Status(c.Status) == lifecycle.StatusExpired {
-			continue
-		}
-		if _, ok := s.vault.Meta(slotRef(c.ID, "credential")); ok {
-			continue
-		}
-		_ = s.store.UpdateConnection(c.ID, func(x *store.Connection) error {
-			x.Status = string(lifecycle.StatusExpired)
-			x.StatusReason = "credential missing"
-			return nil
-		})
-	}
 }
 
 // Close stops every supervisor (each bounded by lifecycle.StopTimeout), drops
@@ -456,16 +413,10 @@ func (s *Service) BrokerRef(connectionID string) (broker.ConnectionRef, error) {
 	switch conn.ConnectorID {
 	case aws.ConnectorID:
 		d = s.awsProv.Describe(conn)
-	case github.ConnectorID:
-		d = s.githubPrv.Describe(conn)
-	case gitlab.ConnectorID:
-		d = s.gitlabPrv.Describe(conn)
 	case azure.ConnectorID:
 		d = s.azurePrv.Describe(conn)
 	case gcp.ConnectorID:
 		d = s.gcpPrv.Describe(conn)
-	case bitbucket.ConnectorID:
-		d = s.bitbktPrv.Describe(conn)
 	case cloudflare.ConnectorID:
 		d = s.cfPrv.Describe(conn)
 	case kubernetes.ConnectorID:
@@ -514,7 +465,7 @@ type ConnectionStatus struct {
 }
 
 // connectOnly lists the connectors that connect but keep no collector.
-var connectOnly = map[string]bool{gitlab.ConnectorID: true, bitbucket.ConnectorID: true, cloudflare.ConnectorID: true}
+var connectOnly = map[string]bool{cloudflare.ConnectorID: true}
 
 func (s *Service) connectionStatuses() []ConnectionStatus {
 	out := []ConnectionStatus{}
@@ -610,7 +561,7 @@ type CreateInput struct {
 	// regions and repos (comma separated).
 	Params map[string]string
 	// Credential holds the method's fields: access_key_id, secret_access_key,
-	// session_token (AWS keys) or token (GitHub).
+	// session_token (AWS keys) or token.
 	Credential  map[string]string
 	IntervalSec int
 }
@@ -852,13 +803,6 @@ func (s *Service) Update(ctx context.Context, id string, p lifecycle.ConnectionP
 	if !s.Enabled() {
 		return ErrDisabled
 	}
-	if p.Selection != nil {
-		if conn, ok := s.Connection(id); ok && conn.ConnectorID == github.ConnectorID {
-			if err := github.ValidateSelection(p.Selection.Repos); err != nil {
-				return err
-			}
-		}
-	}
 	err := s.mgr.Update(ctx, id, p)
 	// A live-read toggle or selection change must reach the agent gate at once.
 	s.scope.Invalidate()
@@ -947,25 +891,11 @@ func (s *Service) buildParams(connectorID, method string, in map[string]string, 
 		default:
 			return p, sel, s.invalid("unsupported auth method", "method")
 		}
-	case gitlab.ConnectorID:
-		if method != gitlab.MethodPAT {
-			return p, sel, s.invalid("unsupported auth method", "method")
-		}
-		if h := in["host"]; h != "" {
-			if err := gitlab.ValidateHost(h); err != nil {
-				return p, sel, s.invalid("GitLab host is invalid", "params.host")
-			}
-			p.Host = h
-		}
 	case azure.ConnectorID:
 		// The service-principal method is declared but disabled in the manifest.
 		return p, sel, s.invalid("unsupported auth method", "method")
 	case gcp.ConnectorID:
 		if method != gcp.MethodServiceAccount {
-			return p, sel, s.invalid("unsupported auth method", "method")
-		}
-	case bitbucket.ConnectorID:
-		if method != bitbucket.MethodAPIToken {
 			return p, sel, s.invalid("unsupported auth method", "method")
 		}
 	case cloudflare.ConnectorID:
@@ -975,21 +905,6 @@ func (s *Service) buildParams(connectorID, method string, in map[string]string, 
 	case kubernetes.ConnectorID:
 		if method != kubernetes.MethodToken && method != kubernetes.MethodKubeconfig {
 			return p, sel, s.invalid("unsupported auth method", "method")
-		}
-	case github.ConnectorID:
-		if method != github.MethodPAT {
-			return p, sel, s.invalid("unsupported auth method", "method")
-		}
-		if h := in["host"]; h != "" {
-			if err := github.ValidateHost(h); err != nil {
-				return p, sel, s.invalid("enterprise host is invalid", "params.host")
-			}
-			p.Host = h
-		}
-		if len(sel.Repos) > 0 {
-			if err := github.ValidateSelection(sel.Repos); err != nil {
-				return p, sel, err
-			}
 		}
 	}
 	return p, sel, nil
@@ -1002,14 +917,11 @@ type credentialEncoder func(method, source string, f map[string]string) ([]byte,
 // credentialEncoders maps connector IDs to their encoders. Provider tasks add
 // an entry per connector.
 var credentialEncoders = map[string]credentialEncoder{
-	github.ConnectorID: encodeGithubCredential,
-	aws.ConnectorID:    encodeAWSCredential,
+	aws.ConnectorID: encodeAWSCredential,
 
-	gitlab.ConnectorID:     encodeTokenCredential,
 	cloudflare.ConnectorID: encodeTokenCredential,
 	azure.ConnectorID:      encodeAzureCredential,
 	gcp.ConnectorID:        encodeGCPCredential,
-	bitbucket.ConnectorID:  encodeBitbucketCredential,
 	kubernetes.ConnectorID: encodeKubernetesCredential,
 }
 
@@ -1036,12 +948,6 @@ func credentialSecret(connectorID, method, source string, f map[string]string) (
 	}
 	return enc(method, source, f)
 }
-func encodeGithubCredential(_, _ string, f map[string]string) ([]byte, error) {
-	if err := missingFields(f, "token"); err != nil {
-		return nil, err
-	}
-	return []byte(f["token"]), nil
-}
 func encodeTokenCredential(_, _ string, f map[string]string) ([]byte, error) {
 	if err := missingFields(f, "token"); err != nil {
 		return nil, err
@@ -1061,12 +967,6 @@ func encodeGCPCredential(_, _ string, f map[string]string) ([]byte, error) {
 		return nil, err
 	}
 	return []byte(f["key_json"]), nil
-}
-func encodeBitbucketCredential(_, _ string, f map[string]string) ([]byte, error) {
-	if err := missingFields(f, "email", "api_token"); err != nil {
-		return nil, err
-	}
-	return []byte(strings.TrimSpace(f["email"]) + "\n" + f["api_token"]), nil
 }
 
 // encodeKubernetesCredential validates the pasted fields (server, token, ca or
@@ -1114,16 +1014,6 @@ func (s *Service) awsParams(ctx context.Context, conn store.Connection) (aws.Par
 		return aws.Params{}, err
 	}
 	return aws.Params{RoleARN: p.RoleARN, ExternalID: p.ExternalID, Source: p.Source}, nil
-}
-
-// githubHost never fails: an unreadable host falls back to github.com, which
-// the provider also does for an invalid host.
-func (s *Service) githubHost(conn store.Connection) string {
-	p, err := s.paramsOf(context.Background(), conn)
-	if err != nil {
-		return ""
-	}
-	return p.Host
 }
 
 // kubernetesServer returns the persisted API server URL of a connection.
@@ -1260,4 +1150,42 @@ func caRef(connectionID, slot string) vault.Ref {
 		return vault.Ref{}
 	}
 	return vault.Ref{Owner: vault.OwnerConnection, OwnerID: connectionID, Slot: slot}
+}
+
+// settingRef names the vault slot of a daemon setting secret such as
+// cve/bskg_api_key. These are not connections; they share the vault so they get
+// the same encryption and audit.
+func settingRef(entry string) vault.Ref {
+	return vault.Ref{Owner: vault.OwnerSetting, OwnerID: "setting", Slot: entry}
+}
+
+// SecretGet returns the setting secret stored under entry.
+func (s *Service) SecretGet(ctx context.Context, entry string) (string, bool) {
+	if !s.Enabled() {
+		return "", false
+	}
+	var out string
+	if err := s.vault.Use(ctx, settingRef(entry), func(b []byte) error { out = string(b); return nil }); err != nil {
+		return "", false
+	}
+	return out, out != ""
+}
+
+// SecretPut stores the setting secret under entry, replacing any previous value.
+func (s *Service) SecretPut(ctx context.Context, entry, value string) error {
+	if !s.Enabled() {
+		return ErrDisabled
+	}
+	return s.vault.Put(ctx, settingRef(entry), "setting", []byte(value), time.Time{})
+}
+
+// SecretDelete removes the setting secret under entry. A missing entry is not an error.
+func (s *Service) SecretDelete(ctx context.Context, entry string) error {
+	if !s.Enabled() {
+		return ErrDisabled
+	}
+	if err := s.vault.Delete(ctx, settingRef(entry)); err != nil && !errors.Is(err, vault.ErrNotFound) {
+		return err
+	}
+	return nil
 }

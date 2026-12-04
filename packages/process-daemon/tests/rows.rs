@@ -4,35 +4,29 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use bellucode_pty::client::TerminalClient;
-use bellucode_pty::daemon::{REGISTRATION_FILE, Registration};
-use bellucode_pty::protocol::{Envelope, Request, Response, read_frame, write_frame};
-use bellucode_pty::service::CreatePty;
+use bellucode_terminal::client::TerminalClient;
+use bellucode_terminal::daemon::{REGISTRATION_FILE, Registration};
+use bellucode_terminal::protocol::{Envelope, Request, Response, read_frame, write_frame};
+use bellucode_terminal::service::CreateTerminal;
 
 #[test]
 fn daemon_client_read_rows_roundtrip() {
     // Run the Rust client in a child test process so discovery's environment is
     // isolated without mutating this multithreaded test process's environment.
-    if let Some(directory) = std::env::var_os("BELLUCODE_PTY_ROWS_TEST_CHILD") {
+    if let Some(directory) = std::env::var_os("BELLUCODE_TERMINAL_ROWS_TEST_CHILD") {
         let directory = std::path::PathBuf::from(directory);
         let client = TerminalClient::discover(&directory).unwrap();
-        let mut request = CreatePty::shell().unwrap();
+        let mut request = CreateTerminal::shell().unwrap();
         request.program = "/bin/sh".to_string();
         request.args = vec!["-c".to_string(), "printf 'one\ntwo\n\nfour\n'".to_string()];
         request.cols = 10;
         request.rows = 3;
-        let terminal = client.create_pty(request).unwrap();
+        let terminal = client.create(request).unwrap();
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             let rows = client.read_rows(terminal.id, None).unwrap();
             if rows.lines == ["", "four", ""] {
-                assert_eq!(
-                    (
-                        rows.process.pty.as_ref().unwrap().cols,
-                        rows.process.pty.as_ref().unwrap().rows
-                    ),
-                    (10, 3)
-                );
+                assert_eq!((rows.terminal.cols, rows.terminal.rows), (10, 3));
                 assert_eq!((rows.cursor_x, rows.cursor_y), (0, 2));
                 break;
             }
@@ -52,8 +46,8 @@ fn daemon_client_read_rows_roundtrip() {
                 .contains("positive")
         );
 
-        let registration = bellucode_pty::daemon::read_registration(&directory).unwrap();
-        assert_eq!(registration.protocol, 8);
+        let registration = bellucode_terminal::daemon::read_registration(&directory).unwrap();
+        assert_eq!(registration.protocol, 7);
         // Exercise omitted rows independently of the Rust client's null encoding.
         let mut stream = std::os::unix::net::UnixStream::connect(registration.socket).unwrap();
         write_frame(
@@ -67,26 +61,20 @@ fn daemon_client_read_rows_roundtrip() {
         let response: serde_json::Value = read_frame(&mut stream).unwrap();
         assert_eq!(response["type"], "rows");
         assert_eq!(response["lines"], serde_json::json!(["", "four", ""]));
-        assert_eq!(response["process"]["id"], terminal.id);
+        assert_eq!(response["terminal"]["id"], terminal.id);
         assert_eq!(response["cursor_y"], 2);
         client.resize(terminal.id, 12, 4).unwrap();
         let rows = client.read_rows(terminal.id, None).unwrap();
         assert_eq!(rows.lines, ["two", "", "four", ""]);
-        assert_eq!(
-            (
-                rows.process.pty.as_ref().unwrap().cols,
-                rows.process.pty.as_ref().unwrap().rows
-            ),
-            (12, 4)
-        );
+        assert_eq!((rows.terminal.cols, rows.terminal.rows), (12, 4));
         client.terminate(terminal.id).unwrap();
         return;
     }
 
     let root =
-        std::env::temp_dir().join(format!("bellucode-pty-rows-{:032x}", rand::random::<u128>()));
+        std::env::temp_dir().join(format!("bellucode-terminal-rows-{:032x}", rand::random::<u128>()));
     let runtime = root.join("rows");
-    let mut daemon = Command::new(env!("CARGO_BIN_EXE_bellucode-pty"))
+    let mut daemon = Command::new(env!("CARGO_BIN_EXE_bellucode-terminal"))
         .args(["daemon", "--name", "rows", "--runtime-dir"])
         .arg(&root)
         .stdin(Stdio::null())
@@ -121,7 +109,7 @@ fn daemon_client_read_rows_roundtrip() {
             "daemon_client_read_rows_roundtrip",
             "--nocapture",
         ])
-        .env("BELLUCODE_PTY_ROWS_TEST_CHILD", &runtime)
+        .env("BELLUCODE_TERMINAL_ROWS_TEST_CHILD", &runtime)
         .output();
     drop(owner);
     assert!(daemon.wait().unwrap().success());

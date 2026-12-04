@@ -84,13 +84,13 @@ func (f fakeOpener) Use(_ context.Context, _ vault.Ref, fn func([]byte) error) e
 
 func ghManifest() manifest.Manifest {
 	return manifest.Manifest{
-		ID: "github", Version: "1.0.0", Name: "GitHub",
+		ID: "testsvc", Version: "1.0.0", Name: "Test",
 		AuthMethods: []manifest.AuthMethod{{ID: "pat", Name: "PAT", Enabled: true}},
-		Entities:    []string{"github_repo"},
-		Egress:      []string{"api.github.com", "sts.{region}.amazonaws.com"},
+		Entities:    []string{"test_item"},
+		Egress:      []string{"api.example.com", "sts.{region}.amazonaws.com"},
 		Operations: []manifest.Operation{
-			{Name: "GET /repos/{o}/{r}", Class: manifest.ClassRead, Method: "GET", Host: "api.github.com", Path: "/repos/{o}/{r}", StripKeys: []string{"secret"}},
-			{Name: "GET /big", Class: manifest.ClassRead, Method: "GET", Host: "api.github.com", Path: "/big"},
+			{Name: "GET /repos/{o}/{r}", Class: manifest.ClassRead, Method: "GET", Host: "api.example.com", Path: "/repos/{o}/{r}", StripKeys: []string{"secret"}},
+			{Name: "GET /big", Class: manifest.ClassRead, Method: "GET", Host: "api.example.com", Path: "/big"},
 			{Name: "sts:GetCallerIdentity", Class: manifest.ClassAuth, Host: "sts.{region}.amazonaws.com"},
 		},
 	}
@@ -103,7 +103,7 @@ func newRef(t *testing.T, auth AuthKind) ConnectionRef {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return ConnectionRef{ID: "c1", ConnectorID: "github", Manifest: m, Policy: p, Auth: auth,
+	return ConnectionRef{ID: "c1", ConnectorID: "testsvc", Manifest: m, Policy: p, Auth: auth,
 		Credential: vault.Ref{Owner: vault.OwnerConnection, OwnerID: "c1", Slot: "token"}}
 }
 
@@ -122,7 +122,7 @@ func newBroker(rt *countingRT, op vault.Opener, rps float64) (*Broker, *memAudit
 func TestDoInjectsCredentialRedactsAndStrips(t *testing.T) {
 	rt := &countingRT{fn: respond(200, `{"name":"r","secret":"x","nested":{"secret":"y","echo":"`+token+`"}}`)}
 	b, _ := newBroker(rt, fakeOpener{secret: token}, 100)
-	res, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	res, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b", "page": 2}})
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +130,7 @@ func TestDoInjectsCredentialRedactsAndStrips(t *testing.T) {
 	if got := rt.last.Header.Get("Authorization"); got != "Bearer "+token {
 		t.Fatalf("authorization not injected: %q", got)
 	}
-	if rt.last.URL.String() != "https://api.github.com/repos/a/b?page=2" {
+	if rt.last.URL.String() != "https://api.example.com/repos/a/b?page=2" {
 		t.Fatalf("url: %s", rt.last.URL)
 	}
 	body := string(res.Body)
@@ -143,7 +143,7 @@ func TestDoInjectsCredentialRedactsAndStrips(t *testing.T) {
 }
 
 func TestBlockedCallsSendNothingAndAuditFirst(t *testing.T) {
-	ref := newRef(t, AuthGitHubToken)
+	ref := newRef(t, AuthBearer)
 	cases := []struct {
 		name string
 		do   func(b *Broker) error
@@ -158,7 +158,7 @@ func TestBlockedCallsSendNothingAndAuditFirst(t *testing.T) {
 			return err
 		}, policy.ReasonOpNotListed},
 		{"delete via client", func(b *Broker) error {
-			req, _ := http.NewRequest("DELETE", "https://api.github.com/repos/a/b", nil)
+			req, _ := http.NewRequest("DELETE", "https://api.example.com/repos/a/b", nil)
 			_, err := b.HTTPClient(ref, policy.CallerCollector).Do(req)
 			return unwrapClientError(err)
 		}, policy.ReasonNotReadOnly},
@@ -168,12 +168,12 @@ func TestBlockedCallsSendNothingAndAuditFirst(t *testing.T) {
 			return unwrapClientError(err)
 		}, policy.ReasonHostBlocked},
 		{"plain http", func(b *Broker) error {
-			req, _ := http.NewRequest("GET", "http://api.github.com/repos/a/b", nil)
+			req, _ := http.NewRequest("GET", "http://api.example.com/repos/a/b", nil)
 			_, err := b.HTTPClient(ref, policy.CallerCollector).Do(req)
 			return unwrapClientError(err)
 		}, policy.ReasonHostBlocked},
 		{"unlisted path", func(b *Broker) error {
-			req, _ := http.NewRequest("GET", "https://api.github.com/user/keys", nil)
+			req, _ := http.NewRequest("GET", "https://api.example.com/user/keys", nil)
 			_, err := b.HTTPClient(ref, policy.CallerCollector).Do(req)
 			return unwrapClientError(err)
 		}, policy.ReasonOpNotListed},
@@ -200,7 +200,7 @@ func TestBlockedCallsSendNothingAndAuditFirst(t *testing.T) {
 func TestVaultFailureSendsNothing(t *testing.T) {
 	rt := &countingRT{fn: respond(200, `{}`)}
 	b, a := newBroker(rt, fakeOpener{err: errors.New("boom " + token)}, 100)
-	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b"}})
 	var ce *CredentialError
 	if !errors.As(err, &ce) {
@@ -217,7 +217,7 @@ func TestVaultFailureSendsNothing(t *testing.T) {
 func TestRetryAfterPausesConnection(t *testing.T) {
 	rt := &countingRT{fn: respond(429, `{}`, "Retry-After", "5")}
 	b, _ := newBroker(rt, fakeOpener{secret: token}, 100)
-	call := Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	call := Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b"}}
 	res, err := b.Do(context.Background(), call)
 	if err != nil || res.Status != 429 {
@@ -240,7 +240,7 @@ func TestRateLimitResetHeader(t *testing.T) {
 	rt := &countingRT{fn: respond(403, `{}`, "X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "1700000020")}
 	a := &memAudit{}
 	b := New(Config{Opener: fakeOpener{secret: token}, Audit: a, Inner: rt, RatePerSecond: 100, Now: func() time.Time { return now }})
-	call := Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	call := Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b"}}
 	if _, err := b.Do(context.Background(), call); err != nil {
 		t.Fatal(err)
@@ -253,7 +253,7 @@ func TestRateLimitResetHeader(t *testing.T) {
 func TestLimiterSpacesRequests(t *testing.T) {
 	rt := &countingRT{fn: respond(200, `{}`)}
 	b, _ := newBroker(rt, fakeOpener{secret: token}, 20) // burst 20, so 25 calls need ~0.25 s extra
-	call := Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	call := Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b"}}
 	start := time.Now()
 	for i := 0; i < 25; i++ {
@@ -269,7 +269,7 @@ func TestLimiterSpacesRequests(t *testing.T) {
 func TestSizeCap(t *testing.T) {
 	rt := &countingRT{fn: respond(200, strings.Repeat("a", DoMaxBytes+1))}
 	b, _ := newBroker(rt, fakeOpener{secret: token}, 100)
-	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: "agent:p", Operation: "GET /big"})
+	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: "agent:p", Operation: "GET /big"})
 	if !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("want ErrTooLarge, got %v", err)
 	}
@@ -278,7 +278,7 @@ func TestSizeCap(t *testing.T) {
 func TestRedirectHopIsRechecked(t *testing.T) {
 	rt := &countingRT{fn: respond(302, ``, "Location", "https://evil.example.com/steal")}
 	b, a := newBroker(rt, fakeOpener{secret: token}, 100)
-	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b"}})
 	var be *BlockedError
 	if !errors.As(err, &be) || be.Reason != policy.ReasonHostBlocked {
@@ -295,7 +295,7 @@ func TestRedirectHopIsRechecked(t *testing.T) {
 func TestPanicIsRecovered(t *testing.T) {
 	rt := &countingRT{fn: func(*http.Request) (*http.Response, error) { panic("secret " + token) }}
 	b, _ := newBroker(rt, fakeOpener{secret: token}, 100)
-	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b"}})
 	if !errors.Is(err, ErrInternal) || strings.Contains(err.Error(), token) {
 		t.Fatalf("got %v", err)
@@ -310,7 +310,7 @@ func TestDeadlineIsTypedNetworkError(t *testing.T) {
 	b, _ := newBroker(rt, fakeOpener{secret: token}, 100)
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	_, err := b.Do(ctx, Call{Connection: newRef(t, AuthGitHubToken), Caller: policy.CallerCollector,
+	_, err := b.Do(ctx, Call{Connection: newRef(t, AuthBearer), Caller: policy.CallerCollector,
 		Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a", "r": "b"}})
 	var ne *NetworkError
 	if !errors.As(err, &ne) || !ne.Timeout {
@@ -321,7 +321,7 @@ func TestDeadlineIsTypedNetworkError(t *testing.T) {
 func TestMissingPathParamSendsNothing(t *testing.T) {
 	rt := &countingRT{fn: respond(200, `{}`)}
 	b, _ := newBroker(rt, fakeOpener{secret: token}, 100)
-	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: "agent:p", Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a"}})
+	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: "agent:p", Operation: "GET /repos/{o}/{r}", Params: map[string]any{"o": "a"}})
 	if !errors.Is(err, ErrBadParams) || rt.n.Load() != 0 {
 		t.Fatalf("err=%v n=%d", err, rt.n.Load())
 	}
@@ -470,9 +470,9 @@ func TestStripKeys(t *testing.T) {
 
 func gqlRef(t *testing.T) ConnectionRef {
 	t.Helper()
-	ref := newRef(t, AuthGitHubToken)
+	ref := newRef(t, AuthBearer)
 	ref.Manifest.Operations = append(ref.Manifest.Operations, manifest.Operation{
-		Name: "POST /graphql", Class: manifest.ClassRead, Method: "POST", Query: true, Host: "api.github.com", Path: "/graphql"})
+		Name: "POST /graphql", Class: manifest.ClassRead, Method: "POST", Query: true, Host: "api.example.com", Path: "/graphql"})
 	p, err := policy.Compile(ref.Manifest, policy.Selection{Regions: []string{"us-east-1"}})
 	if err != nil {
 		t.Fatal(err)
@@ -489,7 +489,7 @@ func gqlValidator(body []byte) bool {
 func TestQueryOperationBodyIsInspected(t *testing.T) {
 	ref := gqlRef(t)
 	post := func(b *Broker, body string) error {
-		req, _ := http.NewRequest("POST", "https://api.github.com/graphql", strings.NewReader(body))
+		req, _ := http.NewRequest("POST", "https://api.example.com/graphql", strings.NewReader(body))
 		resp, err := b.HTTPClient(ref, policy.CallerCollector).Do(req)
 		if resp != nil {
 			resp.Body.Close()
@@ -505,7 +505,7 @@ func TestQueryOperationBodyIsInspected(t *testing.T) {
 		return New(Config{Opener: fakeOpener{secret: token}, Audit: a, Redactor: redactor.New(), Inner: rt,
 			RatePerSecond: 100, QueryValidators: vals}), rt, a
 	}
-	vals := map[string]func([]byte) bool{"github": gqlValidator}
+	vals := map[string]func([]byte) bool{"testsvc": gqlValidator}
 
 	b, rt, a := mk(vals)
 	err := post(b, `{"query":"mutation { addStar(input:{}) { clientMutationId } }"}`)
@@ -544,7 +544,7 @@ func TestAgentCallerIsDeniedWithoutGate(t *testing.T) {
 	rt := &countingRT{fn: respond(200, `{}`)}
 	a := &memAudit{}
 	b := New(Config{Opener: fakeOpener{secret: token}, Audit: a, Inner: rt, RatePerSecond: 100})
-	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: "agent:agent", Operation: "GET /big"})
+	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: "agent:agent", Operation: "GET /big"})
 	var be *BlockedError
 	if !errors.As(err, &be) || be.Reason != policy.ReasonScope || rt.n.Load() != 0 {
 		t.Fatalf("err=%v n=%d", err, rt.n.Load())
@@ -567,7 +567,7 @@ func TestAgentGateRecheckedAfterRateLimitWait(t *testing.T) {
 		}})
 	st := b.state("c1")
 	st.until = b.now().Add(time.Second)
-	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthGitHubToken), Caller: "agent:agent", Operation: "GET /big"})
+	_, err := b.Do(context.Background(), Call{Connection: newRef(t, AuthBearer), Caller: "agent:agent", Operation: "GET /big"})
 	var be *BlockedError
 	if !errors.As(err, &be) || be.Violated != "live_reads" || rt.n.Load() != 0 {
 		t.Fatalf("err=%v n=%d", err, rt.n.Load())

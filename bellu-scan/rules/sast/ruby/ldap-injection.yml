@@ -1,0 +1,34 @@
+id: code.ruby.ldap-injection
+title: "LDAP injection from request data"
+languages: [ruby]
+message: "Request data flows into an LDAP search"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"call": "/^(Net\\.LDAP\\.Filter\\.construct|Net\\.LDAP\\.Filter\\.from_rfc2254|Net\\.LDAP\\.Filter\\.from_rfc4515)$/", "arg": 0}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)ldap/", "method": "search", "args": {"keyword": {"filter": "$F"}}}}}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+    - {"call": "/^(Net\\.LDAP\\.Filter\\.escape|Net\\.LDAP\\.Filter\\.eq|Net\\.LDAP\\.Filter\\.ne|Net\\.LDAP\\.Filter\\.ge|Net\\.LDAP\\.Filter\\.le|Net\\.LDAP\\.Filter\\.contains|Net\\.LDAP\\.Filter\\.begins|Net\\.LDAP\\.Filter\\.ends)$/"}
+examples:
+  positive:
+    - "def f(params)\n  f = Net::LDAP::Filter.construct(\"(uid=#{params[:u]})\")\nend\n"
+    - "def f(params)\n  ldap.search(base: \"dc=example,dc=com\", filter: \"(cn=\" + params[:cn] + \")\")\nend\n"
+    - "def f(params)\n  Net::LDAP::Filter.from_rfc2254(\"(mail=\" + request.params[\"m\"] + \")\")\nend\n"
+  negative:
+    - "def f(params)\n  u = Net::LDAP::Filter.escape(params[:u])\n  Net::LDAP::Filter.construct(\"(uid=#{u})\")\nend\n"
+    - "def f(params)\n  Net::LDAP::Filter.construct(\"(objectClass=person)\")\nend\n"
+    - "def f(params)\n  u = params[:u]\n  u = \"admin\"\n  Net::LDAP::Filter.construct(\"(uid=#{u})\")\nend\n"
+    - "def f(params)\n  ldap.search(base: \"dc=example,dc=com\", filter: Net::LDAP::Filter.eq(\"uid\", params[:u]))\nend\n"

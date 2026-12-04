@@ -1,0 +1,30 @@
+id: code.rust.sql-injection
+title: "SQL injection from external input"
+languages: [rust]
+message: "External input flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"call": "/(^|\\.)(sqlx\\.)?(query|query_as|query_scalar|sql_query)$/", "arg": 0}
+    - {"method": "(execute|execute_batch|prepare|query|query_row|query_one|query_opt|batch_execute|simple_query)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let id = req.match_info().get(\"id\").unwrap();\n    let q = format!(\"SELECT * FROM users WHERE id = {}\", id);\n    sqlx::query(&q).fetch_all(&pool);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let name = std::env::args().nth(1).unwrap();\n    conn.execute(&format!(\"DELETE FROM t WHERE name = '{name}'\"), []);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let col = req.query_string();\n    let sql = String::from(\"SELECT * FROM t ORDER BY \") + col;\n    client.query(sql.as_str(), &[]);\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    let id = req.match_info().get(\"id\").unwrap();\n    sqlx::query(\"SELECT * FROM users WHERE id = $1\").bind(id).fetch_all(&pool);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let id: i64 = req.match_info().get(\"id\").unwrap().parse().unwrap();\n    sqlx::query(&format!(\"SELECT * FROM users WHERE id = {}\", id)).fetch_all(&pool);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut id = req.query_string().to_string();\n    id = String::from(\"7\");\n    conn.execute(&format!(\"DELETE FROM t WHERE id = {}\", id), []);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    conn.execute(\"DELETE FROM t\", []);\n}\n"

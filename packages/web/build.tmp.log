@@ -1,0 +1,18 @@
+$ astro build
+19:39:34 [@astrojs/cloudflare] Enabling sessions with Cloudflare KV with the "SESSION" KV binding.
+19:39:34 [WARN] [toolbeam-docs-theme] A `<Head>` component override is already defined in your Starlight configuration.
+19:39:34 [WARN] [toolbeam-docs-theme] To use `toolbeam-docs-theme`, either remove this override or manually render the content from `toolbeam-docs-theme/overrides/Head.astro`.
+19:39:34 [WARN] [toolbeam-docs-theme] A `<Header>` component override is already defined in your Starlight configuration.
+19:39:34 [WARN] [toolbeam-docs-theme] To use `toolbeam-docs-theme`, either remove this override or manually render the content from `toolbeam-docs-theme/overrides/Header.astro`.
+19:39:34 [WARN] [toolbeam-docs-theme] A `<Footer>` component override is already defined in your Starlight configuration.
+19:39:34 [WARN] [toolbeam-docs-theme] To use `toolbeam-docs-theme`, either remove this override or manually render the content from `toolbeam-docs-theme/overrides/Footer.astro`.
+19:39:39 [content] Syncing content
+19:39:40 [content] Synced content
+19:39:40 [types] Generated 5.96s
+19:39:40 [build] output: "server"
+19:39:40 [build] mode: "server"
+19:39:40 [build] directory: /home/ubuntu/bellucode/packages/web/dist/
+19:39:40 [build] adapter: @astrojs/cloudflare
+19:39:40 [build] Collecting build info...
+19:39:40 [build] ✓ Completed in 6.49s.
+19:39:40 [build] Building server entrypoints...

@@ -1,0 +1,917 @@
+{
+  "align-right": {
+    "status": "migrated",
+    "legacyIcon": "align-right",
+    "brandIcon": "align-right"
+  },
+  "appearance": {
+    "status": "migrated",
+    "legacyIcon": "appearance",
+    "brandIcon": "appearance"
+  },
+  "archive": {
+    "status": "migrated",
+    "legacyIcon": "archive",
+    "brandIcon": "archive"
+  },
+  "arrow-down-to-line": {
+    "status": "migrated",
+    "legacyIcon": "arrow-down-to-line",
+    "brandIcon": "arrow-down-to-line"
+  },
+  "arrow-left": {
+    "status": "migrated",
+    "legacyIcon": "arrow-left",
+    "brandIcon": "arrow-left"
+  },
+  "arrow-right": {
+    "status": "migrated",
+    "legacyIcon": "arrow-right",
+    "brandIcon": "arrow-right"
+  },
+  "arrow-undo-down": {
+    "status": "migrated",
+    "legacyIcon": "arrow-undo-down",
+    "brandIcon": "arrow-undo-down"
+  },
+  "arrow-up": {
+    "status": "migrated",
+    "legacyIcon": "arrow-up",
+    "brandIcon": "arrow-up"
+  },
+  "arrow-up-right": {
+    "status": "migrated",
+    "legacyIcon": "arrow-up-right",
+    "brandIcon": "arrow-up-right"
+  },
+  "brain": {
+    "status": "migrated",
+    "legacyIcon": "brain",
+    "brandIcon": "brain"
+  },
+  "branch": {
+    "status": "migrated",
+    "legacyIcon": "branch",
+    "brandIcon": "branch"
+  },
+  "branch-out": {
+    "status": "migrated",
+    "legacyIcon": "branch-out",
+    "brandIcon": "branch-out"
+  },
+  "bubble-5": {
+    "status": "migrated",
+    "legacyIcon": "bubble-5",
+    "brandIcon": "bubble-5"
+  },
+  "bullet-list": {
+    "status": "migrated",
+    "legacyIcon": "bullet-list",
+    "brandIcon": "bullet-list"
+  },
+  "check": {
+    "status": "migrated",
+    "legacyIcon": "check",
+    "brandIcon": "check"
+  },
+  "check-small": {
+    "status": "migrated",
+    "legacyIcon": "check-small",
+    "brandIcon": "check-small"
+  },
+  "checklist": {
+    "status": "migrated",
+    "legacyIcon": "checklist",
+    "brandIcon": "checklist"
+  },
+  "chevron-double-right": {
+    "status": "migrated",
+    "legacyIcon": "chevron-double-right",
+    "brandIcon": "chevron-double-right"
+  },
+  "chevron-down": {
+    "status": "migrated",
+    "legacyIcon": "chevron-down",
+    "brandIcon": "chevron-down"
+  },
+  "chevron-grabber-vertical": {
+    "status": "migrated",
+    "legacyIcon": "chevron-grabber-vertical",
+    "brandIcon": "chevron-grabber-vertical"
+  },
+  "chevron-left": {
+    "status": "migrated",
+    "legacyIcon": "chevron-left",
+    "brandIcon": "chevron-left"
+  },
+  "chevron-right": {
+    "status": "migrated",
+    "legacyIcon": "chevron-right",
+    "brandIcon": "chevron-right"
+  },
+  "circle-ban-sign": {
+    "status": "migrated",
+    "legacyIcon": "circle-ban-sign",
+    "brandIcon": "circle-ban-sign"
+  },
+  "circle-check": {
+    "status": "migrated",
+    "legacyIcon": "circle-check",
+    "brandIcon": "circle-check"
+  },
+  "circle-exclamation": {
+    "status": "migrated",
+    "legacyIcon": "circle-exclamation",
+    "brandIcon": "circle-exclamation"
+  },
+  "circle-x": {
+    "status": "migrated",
+    "legacyIcon": "circle-x",
+    "brandIcon": "circle-x"
+  },
+  "circle-xmark": {
+    "status": "migrated",
+    "legacyIcon": "circle-xmark",
+    "brandIcon": "circle-xmark"
+  },
+  "close": {
+    "status": "migrated",
+    "legacyIcon": "close",
+    "brandIcon": "close"
+  },
+  "close-small": {
+    "status": "migrated",
+    "legacyIcon": "close-small",
+    "brandIcon": "close-small"
+  },
+  "cloud-upload": {
+    "status": "migrated",
+    "legacyIcon": "cloud-upload",
+    "brandIcon": "cloud-upload"
+  },
+  "code": {
+    "status": "migrated",
+    "legacyIcon": "code",
+    "brandIcon": "code"
+  },
+  "code-lines": {
+    "status": "migrated",
+    "legacyIcon": "code-lines",
+    "brandIcon": "code-lines"
+  },
+  "code-slash": {
+    "status": "migrated",
+    "legacyIcon": "code-slash",
+    "brandIcon": "code-slash"
+  },
+  "collapse": {
+    "status": "migrated",
+    "legacyIcon": "collapse",
+    "brandIcon": "collapse"
+  },
+  "comment": {
+    "status": "migrated",
+    "legacyIcon": "comment",
+    "brandIcon": "comment"
+  },
+  "console": {
+    "status": "migrated",
+    "legacyIcon": "console",
+    "brandIcon": "console"
+  },
+  "copy": {
+    "status": "migrated",
+    "legacyIcon": "copy",
+    "brandIcon": "copy"
+  },
+  "cube": {
+    "status": "migrated",
+    "legacyIcon": "cube",
+    "brandIcon": "cube"
+  },
+  "dash": {
+    "status": "migrated",
+    "legacyIcon": "dash",
+    "brandIcon": "dash"
+  },
+  "discord": {
+    "status": "excluded",
+    "legacyIcon": "discord",
+    "reason": "Third-party logo"
+  },
+  "dot-grid": {
+    "status": "migrated",
+    "legacyIcon": "dot-grid",
+    "brandIcon": "dot-grid"
+  },
+  "download": {
+    "status": "migrated",
+    "legacyIcon": "download",
+    "brandIcon": "download"
+  },
+  "edit": {
+    "status": "migrated",
+    "legacyIcon": "edit",
+    "brandIcon": "edit"
+  },
+  "edit-small-2": {
+    "status": "migrated",
+    "legacyIcon": "edit-small-2",
+    "brandIcon": "edit-small-2"
+  },
+  "enter": {
+    "status": "migrated",
+    "legacyIcon": "enter",
+    "brandIcon": "enter"
+  },
+  "expand": {
+    "status": "migrated",
+    "legacyIcon": "expand",
+    "brandIcon": "expand"
+  },
+  "extensions": {
+    "status": "migrated",
+    "legacyIcon": "extensions",
+    "brandIcon": "extensions"
+  },
+  "eye": {
+    "status": "migrated",
+    "legacyIcon": "eye",
+    "brandIcon": "eye"
+  },
+  "file-document": {
+    "status": "migrated",
+    "legacyIcon": "file-document",
+    "brandIcon": "file-document"
+  },
+  "file-tree": {
+    "status": "migrated",
+    "legacyIcon": "file-tree",
+    "brandIcon": "file-tree"
+  },
+  "file-tree-active": {
+    "status": "migrated",
+    "legacyIcon": "file-tree-active",
+    "brandIcon": "file-tree-active"
+  },
+  "filetree": {
+    "status": "migrated",
+    "legacyIcon": "filetree",
+    "brandIcon": "filetree"
+  },
+  "fill-triangle-down": {
+    "status": "migrated",
+    "legacyIcon": "fill-triangle-down",
+    "brandIcon": "fill-triangle-down"
+  },
+  "flask": {
+    "status": "migrated",
+    "legacyIcon": "flask",
+    "brandIcon": "flask"
+  },
+  "folder": {
+    "status": "migrated",
+    "legacyIcon": "folder",
+    "brandIcon": "folder"
+  },
+  "folder-add-left": {
+    "status": "migrated",
+    "legacyIcon": "folder-add-left",
+    "brandIcon": "folder-add-left"
+  },
+  "fork": {
+    "status": "migrated",
+    "legacyIcon": "fork",
+    "brandIcon": "fork"
+  },
+  "github": {
+    "status": "excluded",
+    "legacyIcon": "github",
+    "reason": "Third-party logo"
+  },
+  "glasses": {
+    "status": "migrated",
+    "legacyIcon": "glasses",
+    "brandIcon": "glasses"
+  },
+  "globe": {
+    "status": "migrated",
+    "legacyIcon": "globe",
+    "brandIcon": "globe"
+  },
+  "graduation-cap": {
+    "status": "migrated",
+    "legacyIcon": "graduation-cap",
+    "brandIcon": "graduation-cap"
+  },
+  "grid-plus": {
+    "status": "migrated",
+    "legacyIcon": "grid-plus",
+    "brandIcon": "grid-plus"
+  },
+  "help": {
+    "status": "migrated",
+    "legacyIcon": "help",
+    "brandIcon": "help"
+  },
+  "info": {
+    "status": "migrated",
+    "legacyIcon": "info",
+    "brandIcon": "info"
+  },
+  "keyboard": {
+    "status": "migrated",
+    "legacyIcon": "keyboard",
+    "brandIcon": "keyboard"
+  },
+  "layout-bottom": {
+    "status": "migrated",
+    "legacyIcon": "layout-bottom",
+    "brandIcon": "layout-bottom"
+  },
+  "layout-bottom-full": {
+    "status": "migrated",
+    "legacyIcon": "layout-bottom-full",
+    "brandIcon": "layout-bottom-full"
+  },
+  "layout-bottom-partial": {
+    "status": "migrated",
+    "legacyIcon": "layout-bottom-partial",
+    "brandIcon": "layout-bottom-partial"
+  },
+  "layout-left": {
+    "status": "migrated",
+    "legacyIcon": "layout-left",
+    "brandIcon": "layout-left"
+  },
+  "layout-left-full": {
+    "status": "migrated",
+    "legacyIcon": "layout-left-full",
+    "brandIcon": "layout-left-full"
+  },
+  "layout-left-partial": {
+    "status": "migrated",
+    "legacyIcon": "layout-left-partial",
+    "brandIcon": "layout-left-partial"
+  },
+  "layout-right": {
+    "status": "migrated",
+    "legacyIcon": "layout-right",
+    "brandIcon": "layout-right"
+  },
+  "layout-right-full": {
+    "status": "migrated",
+    "legacyIcon": "layout-right-full",
+    "brandIcon": "layout-right-full"
+  },
+  "layout-right-partial": {
+    "status": "migrated",
+    "legacyIcon": "layout-right-partial",
+    "brandIcon": "layout-right-partial"
+  },
+  "link": {
+    "status": "migrated",
+    "legacyIcon": "link",
+    "brandIcon": "link"
+  },
+  "lock": {
+    "status": "migrated",
+    "legacyIcon": "lock",
+    "brandIcon": "lock"
+  },
+  "magnifying-glass": {
+    "status": "migrated",
+    "legacyIcon": "magnifying-glass",
+    "brandIcon": "magnifying-glass"
+  },
+  "magnifying-glass-menu": {
+    "status": "migrated",
+    "legacyIcon": "magnifying-glass-menu",
+    "brandIcon": "magnifying-glass-menu"
+  },
+  "mcp": {
+    "status": "migrated",
+    "legacyIcon": "mcp",
+    "brandIcon": "mcp"
+  },
+  "menu": {
+    "status": "migrated",
+    "legacyIcon": "menu",
+    "brandIcon": "menu"
+  },
+  "minus": {
+    "status": "migrated",
+    "legacyIcon": "minus",
+    "brandIcon": "minus"
+  },
+  "models": {
+    "status": "migrated",
+    "legacyIcon": "models",
+    "brandIcon": "models"
+  },
+  "monitor": {
+    "status": "migrated",
+    "legacyIcon": "monitor",
+    "brandIcon": "monitor"
+  },
+  "new-session": {
+    "status": "migrated",
+    "legacyIcon": "new-session",
+    "brandIcon": "new-session"
+  },
+  "new-session-active": {
+    "status": "migrated",
+    "legacyIcon": "new-session-active",
+    "brandIcon": "new-session-active"
+  },
+  "notifications": {
+    "status": "migrated",
+    "legacyIcon": "notifications",
+    "brandIcon": "notifications"
+  },
+  "open-file": {
+    "status": "migrated",
+    "legacyIcon": "open-file",
+    "brandIcon": "open-file"
+  },
+  "outline-arrow-left": {
+    "status": "migrated",
+    "legacyIcon": "outline-arrow-left",
+    "brandIcon": "outline-arrow-left"
+  },
+  "outline-arrow-right": {
+    "status": "migrated",
+    "legacyIcon": "outline-arrow-right",
+    "brandIcon": "outline-arrow-right"
+  },
+  "outline-arrow-to-corner-top-right": {
+    "status": "migrated",
+    "legacyIcon": "outline-arrow-to-corner-top-right",
+    "brandIcon": "outline-arrow-to-corner-top-right"
+  },
+  "outline-arrow-up-right": {
+    "status": "migrated",
+    "legacyIcon": "outline-arrow-up-right",
+    "brandIcon": "outline-arrow-up-right"
+  },
+  "outline-audio": {
+    "status": "migrated",
+    "legacyIcon": "outline-audio",
+    "brandIcon": "outline-audio"
+  },
+  "outline-brain": {
+    "status": "migrated",
+    "legacyIcon": "outline-brain",
+    "brandIcon": "outline-brain"
+  },
+  "outline-browser-annotate": {
+    "status": "migrated",
+    "legacyIcon": "outline-browser-annotate",
+    "brandIcon": "outline-browser-annotate"
+  },
+  "outline-chevron-down": {
+    "status": "migrated",
+    "legacyIcon": "outline-chevron-down",
+    "brandIcon": "outline-chevron-down"
+  },
+  "outline-chevron-right": {
+    "status": "migrated",
+    "legacyIcon": "outline-chevron-right",
+    "brandIcon": "outline-chevron-right"
+  },
+  "outline-code-brackets": {
+    "status": "migrated",
+    "legacyIcon": "outline-code-brackets",
+    "brandIcon": "outline-code-brackets"
+  },
+  "outline-console": {
+    "status": "migrated",
+    "legacyIcon": "outline-console",
+    "brandIcon": "outline-console"
+  },
+  "outline-cookie": {
+    "status": "migrated",
+    "legacyIcon": "outline-cookie",
+    "brandIcon": "outline-cookie"
+  },
+  "outline-copy": {
+    "status": "migrated",
+    "legacyIcon": "outline-copy",
+    "brandIcon": "outline-copy"
+  },
+  "outline-dots": {
+    "status": "migrated",
+    "legacyIcon": "outline-dots",
+    "brandIcon": "outline-dots"
+  },
+  "outline-expand": {
+    "status": "migrated",
+    "legacyIcon": "outline-expand",
+    "brandIcon": "outline-expand"
+  },
+  "outline-eye": {
+    "status": "migrated",
+    "legacyIcon": "outline-eye",
+    "brandIcon": "outline-eye"
+  },
+  "outline-eye-slash": {
+    "status": "migrated",
+    "legacyIcon": "outline-eye-slash",
+    "brandIcon": "outline-eye-slash"
+  },
+  "outline-globe": {
+    "status": "migrated",
+    "legacyIcon": "outline-globe",
+    "brandIcon": "outline-globe"
+  },
+  "outline-globe-plus": {
+    "status": "migrated",
+    "legacyIcon": "outline-globe-plus",
+    "brandIcon": "outline-globe-plus"
+  },
+  "outline-hexagonal-warning": {
+    "status": "migrated",
+    "legacyIcon": "outline-hexagonal-warning",
+    "brandIcon": "outline-hexagonal-warning"
+  },
+  "outline-list-changelog": {
+    "status": "migrated",
+    "legacyIcon": "outline-list-changelog",
+    "brandIcon": "outline-list-changelog"
+  },
+  "outline-magnifier-minus": {
+    "status": "migrated",
+    "legacyIcon": "outline-magnifier-minus",
+    "brandIcon": "outline-magnifier-minus"
+  },
+  "outline-magnifier-plus": {
+    "status": "migrated",
+    "legacyIcon": "outline-magnifier-plus",
+    "brandIcon": "outline-magnifier-plus"
+  },
+  "outline-pair": {
+    "status": "migrated",
+    "legacyIcon": "outline-pair",
+    "brandIcon": "outline-pair"
+  },
+  "outline-photo": {
+    "status": "migrated",
+    "legacyIcon": "outline-photo",
+    "brandIcon": "outline-photo"
+  },
+  "outline-quote": {
+    "status": "migrated",
+    "legacyIcon": "outline-quote",
+    "brandIcon": "outline-quote"
+  },
+  "outline-reset": {
+    "status": "migrated",
+    "legacyIcon": "outline-reset",
+    "brandIcon": "outline-reset"
+  },
+  "outline-rotate-clockwise": {
+    "status": "migrated",
+    "legacyIcon": "outline-rotate-clockwise",
+    "brandIcon": "outline-rotate-clockwise"
+  },
+  "outline-share": {
+    "status": "migrated",
+    "legacyIcon": "outline-share",
+    "brandIcon": "outline-share"
+  },
+  "outline-sliders": {
+    "status": "migrated",
+    "legacyIcon": "outline-sliders",
+    "brandIcon": "outline-sliders"
+  },
+  "outline-square-arrow": {
+    "status": "migrated",
+    "legacyIcon": "outline-square-arrow",
+    "brandIcon": "outline-square-arrow"
+  },
+  "outline-steer": {
+    "status": "migrated",
+    "legacyIcon": "outline-steer",
+    "brandIcon": "outline-steer"
+  },
+  "outline-text": {
+    "status": "migrated",
+    "legacyIcon": "outline-text",
+    "brandIcon": "outline-text"
+  },
+  "outline-trash": {
+    "status": "migrated",
+    "legacyIcon": "outline-trash",
+    "brandIcon": "outline-trash"
+  },
+  "outline-undo": {
+    "status": "migrated",
+    "legacyIcon": "outline-undo",
+    "brandIcon": "outline-undo"
+  },
+  "outline-video": {
+    "status": "migrated",
+    "legacyIcon": "outline-video",
+    "brandIcon": "outline-video"
+  },
+  "outline-wave-audio": {
+    "status": "migrated",
+    "legacyIcon": "outline-wave-audio",
+    "brandIcon": "outline-wave-audio"
+  },
+  "outline-worktree": {
+    "status": "migrated",
+    "legacyIcon": "outline-worktree",
+    "brandIcon": "outline-worktree"
+  },
+  "outline-xmark": {
+    "status": "migrated",
+    "legacyIcon": "outline-xmark",
+    "brandIcon": "outline-xmark"
+  },
+  "pencil-line": {
+    "status": "migrated",
+    "legacyIcon": "pencil-line",
+    "brandIcon": "pencil-line"
+  },
+  "photo": {
+    "status": "migrated",
+    "legacyIcon": "photo",
+    "brandIcon": "photo"
+  },
+  "plug": {
+    "status": "migrated",
+    "legacyIcon": "plug",
+    "brandIcon": "plug"
+  },
+  "plus": {
+    "status": "migrated",
+    "legacyIcon": "plus",
+    "brandIcon": "plus"
+  },
+  "plus-small": {
+    "status": "migrated",
+    "legacyIcon": "plus-small",
+    "brandIcon": "plus-small"
+  },
+  "post-skill": {
+    "status": "migrated",
+    "legacyIcon": "post-skill",
+    "brandIcon": "post-skill"
+  },
+  "prompt": {
+    "status": "migrated",
+    "legacyIcon": "prompt",
+    "brandIcon": "prompt"
+  },
+  "providers": {
+    "status": "migrated",
+    "legacyIcon": "providers",
+    "brandIcon": "providers"
+  },
+  "refresh": {
+    "status": "migrated",
+    "legacyIcon": "refresh",
+    "brandIcon": "refresh"
+  },
+  "reset": {
+    "status": "migrated",
+    "legacyIcon": "reset",
+    "brandIcon": "reset"
+  },
+  "review": {
+    "status": "migrated",
+    "legacyIcon": "review",
+    "brandIcon": "review"
+  },
+  "review-active": {
+    "status": "migrated",
+    "legacyIcon": "review-active",
+    "brandIcon": "review-active"
+  },
+  "security-agents": {
+    "status": "migrated",
+    "legacyIcon": "security-agents",
+    "brandIcon": "security-agents"
+  },
+  "security-dashboard": {
+    "status": "migrated",
+    "legacyIcon": "security-dashboard",
+    "brandIcon": "security-dashboard"
+  },
+  "security-findings": {
+    "status": "migrated",
+    "legacyIcon": "security-findings",
+    "brandIcon": "security-findings"
+  },
+  "security-graph": {
+    "status": "migrated",
+    "legacyIcon": "security-graph",
+    "brandIcon": "security-graph"
+  },
+  "security-issues": {
+    "status": "migrated",
+    "legacyIcon": "security-issues",
+    "brandIcon": "security-issues"
+  },
+  "security-sbom": {
+    "status": "migrated",
+    "legacyIcon": "security-sbom",
+    "brandIcon": "security-sbom"
+  },
+  "security-scanners": {
+    "status": "migrated",
+    "legacyIcon": "security-scanners",
+    "brandIcon": "security-scanners"
+  },
+  "security-simulations": {
+    "status": "migrated",
+    "legacyIcon": "security-simulations",
+    "brandIcon": "security-simulations"
+  },
+  "security-threat": {
+    "status": "migrated",
+    "legacyIcon": "security-threat",
+    "brandIcon": "security-threat"
+  },
+  "select-element": {
+    "status": "migrated",
+    "legacyIcon": "select-element",
+    "brandIcon": "select-element"
+  },
+  "selector": {
+    "status": "migrated",
+    "legacyIcon": "selector",
+    "brandIcon": "selector"
+  },
+  "server": {
+    "status": "migrated",
+    "legacyIcon": "server",
+    "brandIcon": "server"
+  },
+  "settings-gear": {
+    "status": "migrated",
+    "legacyIcon": "settings-gear",
+    "brandIcon": "settings-gear"
+  },
+  "share": {
+    "status": "migrated",
+    "legacyIcon": "share",
+    "brandIcon": "share"
+  },
+  "shield": {
+    "status": "migrated",
+    "legacyIcon": "shield",
+    "brandIcon": "shield"
+  },
+  "sidebar": {
+    "status": "migrated",
+    "legacyIcon": "sidebar",
+    "brandIcon": "sidebar"
+  },
+  "sidebar-active": {
+    "status": "migrated",
+    "legacyIcon": "sidebar-active",
+    "brandIcon": "sidebar-active"
+  },
+  "sliders": {
+    "status": "migrated",
+    "legacyIcon": "sliders",
+    "brandIcon": "sliders"
+  },
+  "speech-bubble": {
+    "status": "migrated",
+    "legacyIcon": "speech-bubble",
+    "brandIcon": "speech-bubble"
+  },
+  "split": {
+    "status": "migrated",
+    "legacyIcon": "split",
+    "brandIcon": "split"
+  },
+  "square-arrow-top-right": {
+    "status": "migrated",
+    "legacyIcon": "square-arrow-top-right",
+    "brandIcon": "square-arrow-top-right"
+  },
+  "status": {
+    "status": "migrated",
+    "legacyIcon": "status",
+    "brandIcon": "status"
+  },
+  "status-active": {
+    "status": "migrated",
+    "legacyIcon": "status-active",
+    "brandIcon": "status-active"
+  },
+  "stop": {
+    "status": "migrated",
+    "legacyIcon": "stop",
+    "brandIcon": "stop"
+  },
+  "task": {
+    "status": "migrated",
+    "legacyIcon": "task",
+    "brandIcon": "task"
+  },
+  "terminal": {
+    "status": "migrated",
+    "legacyIcon": "terminal",
+    "brandIcon": "terminal"
+  },
+  "terminal-active": {
+    "status": "migrated",
+    "legacyIcon": "terminal-active",
+    "brandIcon": "terminal-active"
+  },
+  "trash": {
+    "status": "migrated",
+    "legacyIcon": "trash",
+    "brandIcon": "trash"
+  },
+  "unified": {
+    "status": "migrated",
+    "legacyIcon": "unified",
+    "brandIcon": "unified"
+  },
+  "warning": {
+    "status": "migrated",
+    "legacyIcon": "warning",
+    "brandIcon": "warning"
+  },
+  "waveform": {
+    "status": "migrated",
+    "legacyIcon": "waveform",
+    "brandIcon": "waveform"
+  },
+  "window-analytics": {
+    "status": "migrated",
+    "legacyIcon": "window-analytics",
+    "brandIcon": "window-analytics"
+  },
+  "window-cursor": {
+    "status": "migrated",
+    "legacyIcon": "window-cursor",
+    "brandIcon": "window-cursor"
+  },
+  "workspace": {
+    "status": "migrated",
+    "legacyIcon": "workspace",
+    "brandIcon": "workspace"
+  },
+  "workspace-isolated": {
+    "status": "migrated",
+    "legacyIcon": "workspace-isolated",
+    "brandIcon": "workspace-isolated"
+  },
+  "workspace-new": {
+    "status": "migrated",
+    "legacyIcon": "workspace-new",
+    "brandIcon": "workspace-new"
+  },
+  "xmark-small": {
+    "status": "migrated",
+    "legacyIcon": "xmark-small",
+    "brandIcon": "xmark-small"
+  },
+  "connector:aws": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:azure": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:cloudflare": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:google-cloud": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:kubernetes": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:mongodb": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:railway": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:render": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:sentry": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  },
+  "connector:supabase": {
+    "status": "excluded",
+    "reason": "Third-party logo (connector-logos.ts)"
+  }
+}

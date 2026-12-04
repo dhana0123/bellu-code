@@ -1,0 +1,21 @@
+id: crypto.python.ecb-mode
+title: ECB block cipher mode
+languages: [python]
+message: ECB mode is used here. Equal plaintext blocks give equal ciphertext blocks, which leaks structure.
+severity: medium
+cwe: [CWE-327]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use an authenticated mode such as GCM, or CBC or CTR with a random IV plus a MAC.
+pattern:
+  any:
+    - call: { callee: "cryptography.hazmat.primitives.ciphers.modes.ECB" }
+    - attribute: "(Crypto|Cryptodome).Cipher.$C.MODE_ECB"
+examples:
+  positive:
+    - "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nc = Cipher(algorithms.AES(key), modes.ECB())\n"
+    - "from Crypto.Cipher import AES\ncipher = AES.new(key, AES.MODE_ECB)\n"
+  negative:
+    - "from Crypto.Cipher import AES\ncipher = AES.new(key, AES.MODE_GCM)\n"

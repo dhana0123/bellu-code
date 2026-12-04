@@ -1,0 +1,19 @@
+framework: aspnet
+languages: [csharp]
+author: bellu-scan-maintainers
+source: bellu-code-team
+sources:
+  - match: {"attribute": "/(^|\\.)(Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Path|RouteValues|Url|RawUrl)|RouteData\\.Values)$/"}
+  - match: {"method": "(ReadAsStringAsync|ReadFromJsonAsync|ReadFormAsync|GetQueryNameValuePairs)"}
+sinks:
+  - cwe: [CWE-601]
+    match: {"call": "/(^|\\.)(Redirect|RedirectPermanent|RedirectResult)$/", "arg": 0}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)(PhysicalFile|PhysicalFileResult)$/", "arg": 0}
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)(Content|ContentResult)$/", "arg": 0}
+sanitizers:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)((HtmlEncoder\\.Default|WebUtility|HttpUtility|AntiXssEncoder)\\.(Html)?Encode|HtmlEncode)$/"}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)Path\\.GetFileName$/"}

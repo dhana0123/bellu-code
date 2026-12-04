@@ -2,8 +2,8 @@
 dist/
 # generated types
 .astro/
-# local Cloudflare state
-.wrangler/
+# Vercel build output
+.vercel/
 
 # dependencies
 node_modules/

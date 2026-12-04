@@ -1,0 +1,67 @@
+---
+title: Exit codes
+description: What each bellu-scan exit code means.
+---
+| Code | Meaning |
+| ---- | ------- |
+| `0` | The scan completed. There is no `--fail-on` threshold, or no reported finding reaches it. |
+| `1` | The scan completed and a reported, non-suppressed finding is at or above `--fail-on`. |
+| `2` | Usage, configuration or input error. No engine ran. |
+| `3` | Internal error. |
+
+```bash
+bellu-scan . --fail-on high
+echo $?
+```
+
+## Rules
+
+- Without `--fail-on`, findings never change the exit code.
+- The report is written before the process exits, so a failing run still produces its output.
+- Suppressed findings do not count.
+- Findings omitted by `--baseline` do not count.
+- A finding below `--severity` is not reported and does not count.
+- A failed vulnerability source does not change the code. The `vuln` engine shows `failed` or an `unresolved_purls` count in the report, and the scan continues.
+- An internal error wins over a threshold match, so the exit code is `3`.
+
+## Code 2
+
+Code `2` means the command line or a file you wrote is wrong. Examples:
+
+- an unknown engine, severity, format or rule ID;
+- a missing target;
+- an unknown key or bad value in `.bellu-scan.yml`;
+- a bad line in `.bellu-scan-ignore`;
+- an invalid rule file, a duplicate rule ID, or a rule without `author` or `source`;
+- a `BELLU_SCAN_OFFLINE` value that is not `1`, `true`, `0` or `false`;
+- a `--baseline` file that is missing or is not a valid baseline file;
+- a `--vex` file that is missing or is not a valid OpenVEX or CycloneDX VEX document;
+- a `--compliance` value that is not `cis`, `nist-800-53`, `pci-dss` or `soc2` (no engine runs, and the message lists the valid values);
+- a `--sbom` file that is missing, unreadable, invalid or in a format that is not recognized or supported;
+- `--git-history` when the target is not inside a git repository, or `git` is not installed;
+- `--diff` or `--staged` when the target is not inside a git repository or `git` is not installed, a `--diff` ref that does not name a commit or starts with `-`, or both flags together;
+- an image archive with a corrupt layer (the message names the layer digest), an archive that is no usable image, a layer in an unsupported format, or an image over the size, entry or layer limits; see [images](/docs/bellu-scan/images#corrupt-layers);
+- `--image` with a target, `--rootfs` or `--sbom`, an `--image` reference that is not valid, `--platform` that is not `os/arch[/variant]`, `--image-source`, `--platform` or `--insecure-registry` without `--image`, `--platform` with `--image-source daemon`, and a registry layer whose bytes do not match its digest (a corrupt layer);
+- `--rootfs` with a target that is not a directory, and `--diff`, `--staged`, `--incremental`, `--git-history` or `--apply-fixes` with an image archive or `--rootfs`;
+- `--incremental` together with `--no-cache`, or when the cache directory cannot be used;
+- an `--output` or `--write-baseline` file that cannot be written (this is found after the scan).
+
+The message on standard error names the path, line, key or ID.
+
+## Code 3
+
+Code `3` means bellu-scan itself failed, for example a write error on standard output, or `meta` failing to produce its JSON. It is also the code of an image that could not be fetched: a failed registry pull (the message names the image reference and the reason, and `--offline` is one), and a local container daemon that is not reachable or does not have the image; see [images](/docs/bellu-scan/images#registry-images). No partial report is presented as a valid document.
+
+## `rules test`
+
+`bellu-scan rules test` has its own codes: `0` when every example passes, `1` when an example fails or a rule is invalid, and `2` when the directory or a rule file cannot be loaded.
+
+## In CI
+
+{/* not-runnable */}
+```bash
+bellu-scan . --format sarif --output results.sarif --fail-on high
+status=$?
+if [ "$status" -ge 2 ]; then echo "scanner error"; exit "$status"; fi
+exit "$status"
+```

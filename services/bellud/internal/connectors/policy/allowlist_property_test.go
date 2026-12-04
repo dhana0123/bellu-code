@@ -23,9 +23,9 @@ type allowSpec struct {
 var allowSpecs = map[string]allowSpec{
 	"ec2:DescribeInstances": {class: "read", host: "ec2.eu-west-1.amazonaws.com", methods: []string{"GET", "POST"}},
 	"sts:GetCallerIdentity": {class: "auth", host: "sts.amazonaws.com", methods: []string{"GET", "POST"}},
-	"GET /repos/{o}/{r}/pulls": {class: "read", host: "api.github.com", methods: []string{"GET"},
+	"GET /repos/{o}/{r}/pulls": {class: "read", host: "api.example.com", methods: []string{"GET"},
 		paths: []string{"/repos/o/r/pulls", "/repos/acme/web/pulls", "/repos/o/r/pulls?state=open"}},
-	"graphql": {class: "read", host: "api.github.com", methods: []string{"POST"}, paths: []string{"/graphql"}},
+	"graphql": {class: "read", host: "api.example.com", methods: []string{"POST"}, paths: []string{"/graphql"}},
 }
 
 func contains(xs []string, x string) bool {
@@ -48,7 +48,7 @@ func TestPropertyPolicyAllowlist(t *testing.T) {
 	}
 	baseHosts := []string{
 		"ec2.eu-west-1.amazonaws.com", "ec2.us-east-1.amazonaws.com", "sts.amazonaws.com",
-		"api.github.com", "evil.example.com", "api.github.com.evil.com", "10.0.0.1", "127.0.0.1", "",
+		"api.example.com", "evil.example.com", "api.example.com.evil.com", "10.0.0.1", "127.0.0.1", "",
 	}
 	paths := []string{
 		"", "/", "/graphql", "/graphql/x", "/repos/o/r/pulls", "/repos/acme/web/pulls",

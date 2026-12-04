@@ -272,12 +272,6 @@ routes:
     owner: go
     public: false
     stream: false
-  - method: "GET"
-    pattern: "/api/experimental/connectors/connections/{id}/github/repos"
-    group: experimental
-    owner: go
-    public: false
-    stream: false
   - method: "POST"
     pattern: "/api/experimental/connectors/connections/{id}/pause"
     group: experimental
@@ -404,6 +398,18 @@ routes:
     owner: go
     public: false
     stream: false
+  - method: "POST"
+    pattern: "/api/experimental/cve/bskg/key"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "DELETE"
+    pattern: "/api/experimental/cve/bskg/key"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
   - method: "PUT"
     pattern: "/api/experimental/cve/mode"
     group: experimental
@@ -442,6 +448,18 @@ routes:
     stream: false
   - method: "GET"
     pattern: "/api/experimental/findings/{id}"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/experimental/findings/{id}/confirm"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/experimental/findings/{id}/dismiss"
     group: experimental
     owner: go
     public: false
@@ -802,6 +820,30 @@ routes:
     stream: false
   - method: "POST"
     pattern: "/api/experimental/scans"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/experimental/scans/projects"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
+    pattern: "/api/experimental/scans/projects"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/experimental/scans/roots"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
+  - method: "DELETE"
+    pattern: "/api/experimental/scans/roots"
     group: experimental
     owner: go
     public: false

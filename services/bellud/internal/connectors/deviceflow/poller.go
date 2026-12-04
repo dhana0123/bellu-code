@@ -1,12 +1,12 @@
-// Package deviceflow holds the GitHub device-flow polling schedule.
+// Package deviceflow holds the device-flow polling schedule.
 package deviceflow
 
 import "time"
 
 const (
-	// DefaultInterval is used when GitHub returns no interval (Req 3.1).
+	// DefaultInterval is used when the provider returns no interval (Req 3.1).
 	DefaultInterval = 5 * time.Second
-	// SlowDownStep is added to the interval on slow_down when GitHub sends no larger value (Req 3.2).
+	// SlowDownStep is added to the interval on slow_down when the provider sends no larger value (Req 3.2).
 	SlowDownStep = 5 * time.Second
 	// MaxBackoff caps the network failure backoff.
 	MaxBackoff = 60 * time.Second
