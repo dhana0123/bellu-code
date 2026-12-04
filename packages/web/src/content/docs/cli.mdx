@@ -1,818 +1,174 @@
 ---
 title: CLI
-description: Bellu Code CLI options and commands.
+description: Every bellucode subcommand with its purpose and main flags.
 ---
 
-import { Tabs, TabItem } from "@astrojs/starlight/components"
+Run `bellucode` with no subcommand to start the [TUI](/docs/tui/). Run `bellucode <command> --help` to see the flags of any command.
 
-The Bellu Code CLI by default starts the [TUI](/docs/tui) when run without any arguments.
+## Subcommands
 
-```bash
-bellucode
-```
+| Command | Purpose | Main flags and arguments |
+| ------- | ------- | ------------------------ |
+| `bellucode [directory]` | Start the TUI in a directory. | `--continue`/`-c`, `--session`/`-s`, `--prompt`, `--auto`, `--standalone`, `--server` |
+| `run [message..]` | Send a message and print the result without opening the TUI. | `--continue`/`-c`, `--session`/`-s`, `--fork`, `--worktree`/`-w [name]`, `--model`/`-m provider/model#variant`, `--agent`, `--format default\|json`, `--file`/`-f`, `--title`, `--archived`, `--thinking`, `--auto` |
+| `mini` | Start the minimal interface that prints into scrollback. | `--continue`/`-c`, `--session`/`-s`, `--fork`, `--replay`, `--replay-limit`, `--model`/`-m`, `--agent`, `--prompt` |
+| `auth` | Manage integrations and credentials. | Subcommands: `list`, `login`, `logout`, `export`, `import`, `switch` |
+| `models` | List all available models. | |
+| `mcp` | Manage MCP servers. | Subcommands: `list`, `add`, `auth`, `logout` |
+| `plugin` | Manage plugins. | Subcommands: `list`, `add`, `check`, `update`, `remove` |
+| `session` | Manage sessions. | Subcommands: `list`, `delete`, `export`, `import` |
+| `stats` | Show usage statistics. | `--days`, `--year`, `--all`, `--project`, `--models`, `--tools`, `--cost`, `--full`, `--limit`, `--json` |
+| `service` | Manage the background server. | Subcommands: `start`, `stop`, `restart`, `status`, `get`, `set`, `unset` |
+| `serve` | Start the HTTP API and web server in the foreground. | `--hostname`, `--port`, `--cors`, `--service`, `--stdio` |
+| `pair` | Print one-time links to connect a browser or app. | `--url`, `--remote`, `--yes`/`-y` |
+| `api` | Make a request to the running server. | `<operation>` or `<method> <path>`, `--data`/`-d`, `--header`/`-H`, `--param` |
+| `acp` | Start an Agent Client Protocol server. | `--login` |
+| `reload` | Reload configuration. | |
+| `debug` | Diagnostic tools. | Subcommands: `agents`, `config`, `heap-dump`, `paths` |
+| `upgrade` (alias `update`) | Upgrade to the latest or a specific version. | `[target]`, `--method`/`-m` |
+| `uninstall` | Remove Bellu Code and keep your data and configuration. | `--dry-run`, `--force`/`-f` |
 
-But it also accepts commands as documented on this page. This allows you to interact with Bellu Code programmatically.
+## Global flags
 
-```bash
-bellucode run "Explain how closures work in JavaScript"
-```
+These flags are available on commands that talk to a server.
 
----
+| Flag | Meaning |
+| ---- | ------- |
+| `--print-logs` | Print logs to stderr. Server logs need `--standalone`. |
+| `--standalone` | Run with a private server instead of the background service. |
+| `--server <url>` | Connect to a server URL instead of the background service. Set `BELLUCODE_PASSWORD` if that server needs a password. |
+| `--auto` | Auto-approve permission requests that are not explicitly denied. Available on the TUI and `run`. |
 
-### tui
-
-Start the Bellu Code terminal user interface.
-
-```bash
-bellucode [project]
-```
-
-#### Flags
-
-| Flag                                        | Short | Description                                                             |
-| ------------------------------------------- | ----- | ----------------------------------------------------------------------- |
-| <nobr><code>{"--continue"}</code></nobr>    | `-c`  | Continue the last session                                               |
-| <nobr><code>{"--session"}</code></nobr>     | `-s`  | Session ID to continue                                                  |
-| <nobr><code>{"--fork"}</code></nobr>        |       | Fork the session when continuing (use with `--continue` or `--session`) |
-| <nobr><code>{"--prompt"}</code></nobr>      |       | Prompt to use                                                           |
-| <nobr><code>{"--model"}</code></nobr>       | `-m`  | Model to use in the form of provider/model                              |
-| <nobr><code>{"--agent"}</code></nobr>       |       | Agent to use                                                            |
-| <nobr><code>{"--auto"}</code></nobr>        |       | Auto-approve permissions that are not explicitly denied                 |
-| <nobr><code>{"--port"}</code></nobr>        |       | Port to listen on                                                       |
-| <nobr><code>{"--hostname"}</code></nobr>    |       | Hostname to listen on                                                   |
-| <nobr><code>{"--mdns"}</code></nobr>        |       | Enable mDNS discovery                                                   |
-| <nobr><code>{"--mdns-domain"}</code></nobr> |       | Custom mDNS domain name                                                 |
-| <nobr><code>{"--cors"}</code></nobr>        |       | Additional browser origin(s) to allow CORS                              |
-
----
-
-## Commands
-
-The Bellu Code CLI also has the following commands.
-
----
-
-### agent
-
-Manage agents for BelluCode.
+## `run`
 
 ```bash
-bellucode agent [command]
+bellucode run "summarize the open TODO comments"
+bellucode run --agent plan --model provider/model "outline a migration to ESM"
+bellucode run --file ./schema.sql "write a repository class for this schema"
+bellucode run --format json "list the exported functions in src/index.ts"
 ```
 
----
+`--format json` selects JSON output instead of the default formatted output. `--worktree` starts the session in a new git worktree. `--archived` keeps the session out of session lists, which is useful in scripts and CI. `--fork` forks the session before continuing.
 
-#### create
+When a permission rule says "ask" and nobody can answer, use `--auto` to approve everything that is not denied, or add allow rules to your config. See [Permissions](/docs/permissions/).
 
-Create a new agent with custom configuration.
+## `auth`
+
+| Subcommand | Purpose |
+| ---------- | ------- |
+| `auth list [--format default\|json]` | List integrations and credentials. |
+| `auth login [target] [--method id] [--answer key=value]` | Connect an integration. `target` is an integration ID, a name, or a well-known provider URL. |
+| `auth logout [target] [credential]` | Log out of a saved account. |
+| `auth switch [target] [credential]` | Switch the active account for an integration. |
+| `auth export [target]` | Print stored credentials as JSON, **including secrets**. |
+| `auth import [file]` | Import credentials from a file, or from stdin when no file is given. |
+
+## `mcp`
+
+| Subcommand | Purpose |
+| ---------- | ------- |
+| `mcp list` | List configured MCP servers and their status. |
+| `mcp add <name> [--url url] [--header name=value] [--env name=value] [--global] [-- command...]` | Add a server to the config. Use `--url` for a remote server, or put the command after `--` for a local one. `--global` writes to the global config instead of the project. |
+| `mcp auth [name]` | Authenticate with a remote server that uses OAuth. |
+| `mcp logout <name>` | Remove stored OAuth credentials for a server. |
 
 ```bash
-bellucode agent create
+bellucode mcp add github --url https://example.com/mcp --header Authorization="Bearer $TOKEN"
+bellucode mcp add files --env ROOT=/srv/data -- npx -y @modelcontextprotocol/server-filesystem /srv/data
 ```
 
-This command will guide you through creating a new agent with a custom system prompt and permission configuration. Anything you don't allow is denied in the generated agent's frontmatter.
+See [MCP servers](/docs/mcp-servers/).
 
-##### Flags
+## `plugin`
 
-| Flag                                        | Short | Description                                                                                                                                                                                                                |
-| ------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <nobr><code>{"--path"}</code></nobr>        |       | Config directory whose `agents/` subdirectory receives the file (defaults to global or `.bellucode` based on the prompt)                                                                                                    |
-| <nobr><code>{"--description"}</code></nobr> |       | What the agent should do                                                                                                                                                                                                   |
-| <nobr><code>{"--mode"}</code></nobr>        |       | Agent mode: `all`, `primary`, or `subagent`                                                                                                                                                                                |
-| <nobr><code>{"--permissions"}</code></nobr> |       | Comma-separated list of permissions to allow (default: all). Available: `bash`, `read`, `edit`, `glob`, `grep`, `webfetch`, `task`, `todowrite`, `websearch`, `lsp`, `skill`. Anything omitted is denied. Alias: `--tools` |
-| <nobr><code>{"--model"}</code></nobr>       | `-m`  | Model to use, in `provider/model` format                                                                                                                                                                                   |
+| Subcommand | Purpose |
+| ---------- | ------- |
+| `plugin list [--builtin]` | List plugins. `--builtin` includes built-in server plugins. |
+| `plugin add <package>` | Install an npm or Git package and add it to the global config. |
+| `plugin check [target]` | Check package plugins for updates. |
+| `plugin update [target]` | Update package plugins. Updates all outdated plugins when no target is given. |
+| `plugin remove <package>` | Remove a plugin from the global config. |
 
-Passing all of `--path`, `--description`, `--mode`, and `--permissions` runs the command non-interactively.
+See [Plugins](/docs/plugins/).
 
----
+## `session`
 
-#### list
+| Subcommand | Purpose |
+| ---------- | ------- |
+| `session list [--max-count n] [--format table\|json]` | List top-level sessions in the current project, newest first. The default limit is 100. |
+| `session delete <sessionID>` | Delete a session and its child sessions. |
+| `session export [session] [--sanitize]` | Export session data as JSON. `--sanitize` redacts sensitive transcript and file data. |
+| `session import <file-or-url> [--directory dir]` | Import session data. |
 
-List all available agents.
+## `stats`
+
+`bellucode stats` shows usage statistics. `--days n` limits the range to the last n days (0 means today), `--year` shows a calendar year, `--all` shows lifetime numbers, and `--project` filters by project ID (use `.` for the current project). `--models`, `--tools`, and `--cost` add detail sections, `--full` shows all of them, `--limit` sets the number of rows (default 5), and `--json` prints JSON.
+
+## Background service
+
+The TUI and most subcommands connect to a background server and start it when needed. Use `service` to manage it.
 
 ```bash
-bellucode agent list
+bellucode service status
+bellucode service restart
+bellucode service set port 49500
+bellucode service set env OPENAI_API_KEY sk-example
+bellucode service get env
+bellucode service unset port
 ```
 
----
+| Setting | Meaning |
+| ------- | ------- |
+| `disabled` | `true` stops the service and stops clients from starting it. |
+| `remote` | Remote access through a tunnel. Used by `pair --remote`. |
+| `hostname`, `port` | Listen address. |
+| `password` | Server password. `service get password` creates one if none exists. |
+| `cors` | Allowed CORS origins. |
+| `env` | Environment variables passed to the service. Use `service set env NAME value`. |
 
-### attach
+`service get` with no key prints the settings without the password. These settings are stored in a `service.json` file in the global config directory (for example `~/.config/bellucode/service.json`), not in `bellucode.json`.
 
-Attach a terminal to an already running Bellu Code backend server started via `serve` or `web` commands.
+## `serve`
+
+`bellucode serve` runs the HTTP API and web UI in the foreground. See [Server](/docs/server/).
 
 ```bash
-bellucode attach [url]
+BELLUCODE_PASSWORD=change-me bellucode serve --hostname 127.0.0.1 --port 4097
 ```
 
-This allows using the TUI with a remote Bellu Code backend. For example:
+`--service` and `--stdio` cannot be combined. `--cors` can be repeated to allow more origins.
+
+## `pair`
+
+`bellucode pair` prints one-time links that connect a browser or app to the background server. Links work once and expire after a few minutes. `--url` uses an external HTTP(S) address in the links. `--remote` pairs through a tunnel and turns on remote access if it is off. That exposes the server to the internet, so Bellu Code asks you to confirm, or you can pass `--yes` when there is no interactive terminal. `--remote` cannot be combined with `--url`.
+
+## `api`
+
+`bellucode api` sends a request to the running server, using the right address and credentials.
 
 ```bash
-# Start the backend server for web/mobile access
-bellucode web --port 4096 --hostname 0.0.0.0
-
-# In another terminal, attach the TUI to the running backend
-bellucode attach http://10.20.30.40:4096
+bellucode api session.list
+bellucode api GET /api/info
+bellucode api POST /api/location/reload
 ```
 
-#### Flags
+Pass an OpenAPI operation ID, or an HTTP method and path. Use `--param name=value` for path and query parameters, `--data` for a request body, and `--header name:value` (repeatable) for headers. See [Server](/docs/server/) for the API.
 
-| Flag                                     | Short | Description                                                                |
-| ---------------------------------------- | ----- | -------------------------------------------------------------------------- |
-| <nobr><code>{"--dir"}</code></nobr>      |       | Working directory to start TUI in                                          |
-| <nobr><code>{"--continue"}</code></nobr> | `-c`  | Continue the last session                                                  |
-| <nobr><code>{"--session"}</code></nobr>  | `-s`  | Session ID to continue                                                     |
-| <nobr><code>{"--fork"}</code></nobr>     |       | Fork the session when continuing (use with `--continue` or `--session`)    |
-| <nobr><code>{"--password"}</code></nobr> | `-p`  | Basic auth password (defaults to `BELLUCODE_SERVER_PASSWORD`)               |
-| <nobr><code>{"--username"}</code></nobr> | `-u`  | Basic auth username (defaults to `BELLUCODE_SERVER_USERNAME` or `bellucode`) |
+## `debug`
 
----
-
-### auth
-
-Command to manage credentials and login for providers.
-
-```bash
-bellucode auth [command]
-```
-
----
-
-#### login
-
-Bellu Code is powered by the provider list at [Models.dev](https://models.dev), so you can use `bellucode auth login` to configure API keys for any provider you'd like to use. This is stored in `~/.local/share/bellucode/auth.json`.
-
-```bash
-bellucode auth login
-```
-
-When Bellu Code starts up it loads the providers from the credentials file. And if there are any keys defined in your environments or a `.env` file in your project.
-
-##### Flags
-
-| Flag                                     | Short | Description                                          |
-| ---------------------------------------- | ----- | ---------------------------------------------------- |
-| <nobr><code>{"--provider"}</code></nobr> | `-p`  | Provider ID or name to log in to                     |
-| <nobr><code>{"--method"}</code></nobr>   | `-m`  | Login method label to use, skipping method selection |
-
----
-
-#### list
-
-Lists all the authenticated providers as stored in the credentials file.
-
-```bash
-bellucode auth list
-```
-
-Or the short version.
-
-```bash
-bellucode auth ls
-```
-
----
-
-#### logout
-
-Logs you out of a provider by clearing it from the credentials file.
-
-```bash
-bellucode auth logout
-```
-
----
-
-### completion
-
-Generate a shell completion script.
-
-```bash
-bellucode completion
-```
-
----
-
-### github
-
-Manage the GitHub agent for repository automation.
-
-```bash
-bellucode github [command]
-```
-
----
-
-#### install
-
-Install the GitHub agent in your repository.
-
-```bash
-bellucode github install
-```
-
-This sets up the necessary GitHub Actions workflow and guides you through the configuration process. [Learn more](/docs/github).
-
----
-
-#### run
-
-Run the GitHub agent. This is typically used in GitHub Actions.
-
-```bash
-bellucode github run
-```
-
-##### Flags
-
-| Flag                                  | Description                            |
-| ------------------------------------- | -------------------------------------- |
-| <nobr><code>{"--event"}</code></nobr> | GitHub mock event to run the agent for |
-| <nobr><code>{"--token"}</code></nobr> | GitHub personal access token           |
-
----
-
-### mcp
-
-Manage Model Context Protocol servers.
-
-```bash
-bellucode mcp [command]
-```
-
----
-
-#### add
-
-Add an MCP server to your configuration.
-
-```bash
-bellucode mcp add
-```
-
-This command will guide you through adding either a local or remote MCP server.
-
----
-
-#### list
-
-List all configured MCP servers and their connection status.
-
-```bash
-bellucode mcp list
-```
-
-Or use the short version.
-
-```bash
-bellucode mcp ls
-```
-
----
-
-#### auth
-
-Authenticate with an OAuth-enabled MCP server.
-
-```bash
-bellucode mcp auth [name]
-```
-
-If you don't provide a server name, you'll be prompted to select from available OAuth-capable servers.
-
-You can also list OAuth-capable servers and their authentication status.
-
-```bash
-bellucode mcp auth list
-```
-
-Or use the short version.
-
-```bash
-bellucode mcp auth ls
-```
-
----
-
-#### logout
-
-Remove OAuth credentials for an MCP server.
-
-```bash
-bellucode mcp logout [name]
-```
-
----
-
-#### debug
-
-Debug OAuth connection issues for an MCP server.
-
-```bash
-bellucode mcp debug <name>
-```
-
----
-
-### models
-
-List all available models from configured providers.
-
-```bash
-bellucode models [provider]
-```
-
-This command displays all models available across your configured providers in the format `provider/model`.
-
-This is useful for figuring out the exact model name to use in [your config](/docs/config/).
-
-You can optionally pass a provider ID to filter models by that provider.
-
-```bash
-bellucode models anthropic
-```
-
-#### Flags
-
-| Flag                                    | Description                                                  |
-| --------------------------------------- | ------------------------------------------------------------ |
-| <nobr><code>{"--refresh"}</code></nobr> | Refresh the models cache from models.dev                     |
-| <nobr><code>{"--verbose"}</code></nobr> | Use more verbose model output (includes metadata like costs) |
-
-Use the `--refresh` flag to update the cached model list. This is useful when new models have been added to a provider and you want to see them in BelluCode.
-
-```bash
-bellucode models --refresh
-```
-
----
-
-### run
-
-Run bellucode in non-interactive mode by passing a prompt directly.
-
-```bash
-bellucode run [message..]
-```
-
-This is useful for scripting, automation, or when you want a quick answer without launching the full TUI. For example.
-
-```bash "bellucode run"
-bellucode run Explain the use of context in Go
-```
-
-You can also attach to a running `bellucode serve` instance to avoid MCP server cold boot times on every run:
-
-```bash
-# Start a headless server in one terminal
-bellucode serve
-
-# In another terminal, run commands that attach to it
-bellucode run --attach http://localhost:4096 "Explain async/await in JavaScript"
-```
-
-#### Flags
-
-| Flag                                     | Short | Description                                                                |
-| ---------------------------------------- | ----- | -------------------------------------------------------------------------- |
-| <nobr><code>{"--command"}</code></nobr>  |       | The command to run, use message for args                                   |
-| <nobr><code>{"--continue"}</code></nobr> | `-c`  | Continue the last session                                                  |
-| <nobr><code>{"--session"}</code></nobr>  | `-s`  | Session ID to continue                                                     |
-| <nobr><code>{"--fork"}</code></nobr>     |       | Fork the session when continuing (use with `--continue` or `--session`)    |
-| <nobr><code>{"--model"}</code></nobr>    | `-m`  | Model to use in the form of provider/model                                 |
-| <nobr><code>{"--agent"}</code></nobr>    |       | Agent to use                                                               |
-| <nobr><code>{"--file"}</code></nobr>     | `-f`  | File(s) to attach to message                                               |
-| <nobr><code>{"--format"}</code></nobr>   |       | Format: default (formatted) or json (raw JSON events)                      |
-| <nobr><code>{"--title"}</code></nobr>    |       | Title for the session (uses truncated prompt if no value provided)         |
-| <nobr><code>{"--attach"}</code></nobr>   |       | Attach to a running bellucode server (e.g., http://localhost:4096)          |
-| <nobr><code>{"--password"}</code></nobr> | `-p`  | Basic auth password (defaults to `BELLUCODE_SERVER_PASSWORD`)               |
-| <nobr><code>{"--username"}</code></nobr> | `-u`  | Basic auth username (defaults to `BELLUCODE_SERVER_USERNAME` or `bellucode`) |
-| <nobr><code>{"--dir"}</code></nobr>      |       | Directory to run in, or path on the remote server when attaching           |
-| <nobr><code>{"--port"}</code></nobr>     |       | Port for the local server (defaults to random port)                        |
-| <nobr><code>{"--variant"}</code></nobr>  |       | Model variant (provider-specific reasoning effort)                         |
-| <nobr><code>{"--thinking"}</code></nobr> |       | Show thinking blocks                                                       |
-| <nobr><code>{"--auto"}</code></nobr>     |       | Auto-approve permissions that are not explicitly denied                    |
-
----
-
-### serve
-
-Start a headless Bellu Code server for API access. Check out the [server docs](/docs/server) for the full HTTP interface.
-
-```bash
-bellucode serve
-```
-
-This starts an HTTP server that provides API access to bellucode functionality without the TUI interface. Set `BELLUCODE_SERVER_PASSWORD` to enable HTTP basic auth (username defaults to `bellucode`).
-
-#### Flags
-
-| Flag                                        | Description                                |
-| ------------------------------------------- | ------------------------------------------ |
-| <nobr><code>{"--port"}</code></nobr>        | Port to listen on                          |
-| <nobr><code>{"--hostname"}</code></nobr>    | Hostname to listen on                      |
-| <nobr><code>{"--mdns"}</code></nobr>        | Enable mDNS discovery                      |
-| <nobr><code>{"--mdns-domain"}</code></nobr> | Custom mDNS domain name                    |
-| <nobr><code>{"--cors"}</code></nobr>        | Additional browser origin(s) to allow CORS |
-
----
-
-### session
-
-Manage Bellu Code sessions.
-
-```bash
-bellucode session [command]
-```
-
----
-
-#### list
-
-List all Bellu Code sessions.
-
-```bash
-bellucode session list
-```
-
-##### Flags
-
-| Flag                                      | Short | Description                          |
-| ----------------------------------------- | ----- | ------------------------------------ |
-| <nobr><code>{"--max-count"}</code></nobr> | `-n`  | Limit to N most recent sessions      |
-| <nobr><code>{"--format"}</code></nobr>    |       | Output format: table or json (table) |
-
----
-
-#### delete
-
-Delete an Bellu Code session.
-
-```bash
-bellucode session delete <sessionID>
-```
-
----
-
-### stats
-
-Show token usage and cost statistics for your Bellu Code sessions.
-
-```bash
-bellucode stats
-```
-
-#### Flags
-
-| Flag                                    | Description                                                                 |
-| --------------------------------------- | --------------------------------------------------------------------------- |
-| <nobr><code>{"--days"}</code></nobr>    | Show stats for the last N days (all time)                                   |
-| <nobr><code>{"--tools"}</code></nobr>   | Number of tools to show (all)                                               |
-| <nobr><code>{"--models"}</code></nobr>  | Show model usage breakdown (hidden by default). Pass a number to show top N |
-| <nobr><code>{"--project"}</code></nobr> | Filter by project (all projects, empty string: current project)             |
-
----
-
-### export
-
-Export session data as JSON.
-
-```bash
-bellucode export [sessionID]
-```
-
-If you don't provide a session ID, you'll be prompted to select from available sessions.
-
-#### Flags
-
-| Flag                                     | Description                           |
-| ---------------------------------------- | ------------------------------------- |
-| <nobr><code>{"--sanitize"}</code></nobr> | Redact sensitive transcript/file data |
-
----
-
-### import
-
-Import session data from a JSON file.
-
-```bash
-bellucode import <file>
-```
-
-```bash
-bellucode import session.json
-```
-
----
-
-### web
-
-Start a headless Bellu Code server with a web interface.
-
-```bash
-bellucode web
-```
-
-This starts an HTTP server and opens a web browser to access Bellu Code through a web interface. Set `BELLUCODE_SERVER_PASSWORD` to enable HTTP basic auth (username defaults to `bellucode`).
-
-#### Flags
-
-| Flag                                        | Description                                |
-| ------------------------------------------- | ------------------------------------------ |
-| <nobr><code>{"--port"}</code></nobr>        | Port to listen on                          |
-| <nobr><code>{"--hostname"}</code></nobr>    | Hostname to listen on                      |
-| <nobr><code>{"--mdns"}</code></nobr>        | Enable mDNS discovery                      |
-| <nobr><code>{"--mdns-domain"}</code></nobr> | Custom mDNS domain name                    |
-| <nobr><code>{"--cors"}</code></nobr>        | Additional browser origin(s) to allow CORS |
-
----
-
-### acp
-
-Start an ACP (Agent Client Protocol) server.
-
-```bash
-bellucode acp
-```
-
-This command starts an ACP server that communicates via stdin/stdout using nd-JSON.
-
-#### Flags
-
-| Flag                                        | Description                                |
-| ------------------------------------------- | ------------------------------------------ |
-| <nobr><code>{"--cwd"}</code></nobr>         | Working directory                          |
-| <nobr><code>{"--port"}</code></nobr>        | Port to listen on                          |
-| <nobr><code>{"--hostname"}</code></nobr>    | Hostname to listen on                      |
-| <nobr><code>{"--mdns"}</code></nobr>        | Enable mDNS discovery                      |
-| <nobr><code>{"--mdns-domain"}</code></nobr> | Custom mDNS domain name                    |
-| <nobr><code>{"--cors"}</code></nobr>        | Additional browser origin(s) to allow CORS |
-
----
-
-### plugin
-
-Install a plugin and update your config.
-
-```bash
-bellucode plugin <module>
-```
-
-Or use the alias.
-
-```bash
-bellucode plug <module>
-```
-
-#### Flags
-
-| Flag                                   | Short | Description                     |
-| -------------------------------------- | ----- | ------------------------------- |
-| <nobr><code>{"--global"}</code></nobr> | `-g`  | Install in global config        |
-| <nobr><code>{"--force"}</code></nobr>  | `-f`  | Replace existing plugin version |
-
----
-
-### pr
-
-Fetch and checkout a GitHub PR branch, then run BelluCode.
-
-```bash
-bellucode pr <number>
-```
-
----
-
-### db
-
-Database tools.
-
-```bash
-bellucode db [query]
-```
-
-#### Flags
-
-| Flag                                   | Description                    |
-| -------------------------------------- | ------------------------------ |
-| <nobr><code>{"--format"}</code></nobr> | Output format: `json` or `tsv` |
-
----
-
-#### path
-
-Print the database path.
-
-```bash
-bellucode db path
-```
-
----
-
-### debug
-
-Debugging and troubleshooting tools.
-
-```bash
-bellucode debug [command]
-```
-
----
-
-#### agent
-
-Show a loaded agent's configuration. Use `bellucode agent list` to list all agents.
-
-```bash
-bellucode debug agent build
-```
-
----
-
-#### config
-
-Show the resolved configuration.
-
-```bash
-bellucode debug config
-```
-
----
-
-#### paths
-
-Show global paths (data, config, cache, state).
-
-```bash
-bellucode debug paths
-```
-
-This prints all global paths. To print the database path, use:
-
-```bash
-bellucode db path
-```
-
----
-
-#### Other debug commands
-
-| Command                                     | Description                                              |
-| ------------------------------------------- | -------------------------------------------------------- |
-| `bellucode debug info`                       | Show the version, OS, terminal, and configured plugins   |
-| `bellucode debug skill`                      | List available skills                                    |
-| `bellucode debug scrap`                      | List known projects                                      |
-| `bellucode debug file list <path>`           | List files in a directory                                |
-| `bellucode debug file read <path>`           | Read a file as JSON with base64-encoded content          |
-| `bellucode debug file search <query>`        | Search file paths                                        |
-| `bellucode debug rg files`                   | List files using ripgrep; accepts `--glob` and `--limit` |
-| `bellucode debug rg search <pattern>`        | Search file contents; accepts `--glob` and `--limit`     |
-| `bellucode debug lsp diagnostics <file>`     | Get LSP diagnostics for a file                           |
-| `bellucode debug lsp symbols <query>`        | Search workspace symbols                                 |
-| `bellucode debug lsp document-symbols <uri>` | Get symbols from a document                              |
-| `bellucode debug snapshot track`             | Track the current snapshot state                         |
-| `bellucode debug snapshot patch <hash>`      | Show changed files for a snapshot hash                   |
-| `bellucode debug snapshot diff <hash>`       | Show the diff for a snapshot hash                        |
-| `bellucode debug startup`                    | Print startup timing                                     |
-
----
-
-### uninstall
-
-Uninstall Bellu Code and remove all related files.
-
-```bash
-bellucode uninstall
-```
-
-#### Flags
-
-| Flag                                        | Short | Description                                 |
-| ------------------------------------------- | ----- | ------------------------------------------- |
-| <nobr><code>{"--keep-config"}</code></nobr> | `-c`  | Keep configuration files                    |
-| <nobr><code>{"--keep-data"}</code></nobr>   | `-d`  | Keep session data and snapshots             |
-| <nobr><code>{"--dry-run"}</code></nobr>     |       | Show what would be removed without removing |
-| <nobr><code>{"--force"}</code></nobr>       | `-f`  | Skip confirmation prompts                   |
-
----
-
-### upgrade
-
-Updates bellucode to the latest version or a specific version.
-
-```bash
-bellucode upgrade [target]
-```
-
-To upgrade to the latest version.
-
-```bash
-bellucode upgrade
-```
-
-To upgrade to a specific version.
-
-```bash
-bellucode upgrade v0.1.48
-```
-
-To upgrade to Bellu Code 2 and remove Bellu Code 1:
-
-```bash
-bellucode upgrade --major
-```
-
-#### Flags
-
-| Flag                                   | Short | Description                                                       |
-| -------------------------------------- | ----- | ----------------------------------------------------------------- |
-| <nobr><code>{"--method"}</code></nobr> | `-m`  | The installation method that was used; curl, npm, pnpm, bun, brew |
-| <nobr><code>{"--major"}</code></nobr>  |       | Upgrade to Bellu Code 2 and remove Bellu Code 1                       |
-
----
-
-## Global Flags
-
-The bellucode CLI takes the following global flags.
-
-| Flag                                       | Short | Description                          |
-| ------------------------------------------ | ----- | ------------------------------------ |
-| <nobr><code>{"--help"}</code></nobr>       | `-h`  | Display help                         |
-| <nobr><code>{"--version"}</code></nobr>    | `-v`  | Print version number                 |
-| <nobr><code>{"--print-logs"}</code></nobr> |       | Print logs to stderr                 |
-| <nobr><code>{"--log-level"}</code></nobr>  |       | Log level (DEBUG, INFO, WARN, ERROR) |
-| <nobr><code>{"--pure"}</code></nobr>       |       | Run without external plugins         |
-
----
+See [Troubleshooting](/docs/troubleshooting/#bellucode-debug).
 
 ## Environment variables
 
-Bellu Code can be configured using environment variables.
-
-| Variable                              | Type    | Description                                                                  |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `BELLUCODE_GIT_BASH_PATH`              | string  | Path to Git Bash executable on Windows                                       |
-| `BELLUCODE_CONFIG`                     | string  | Path to config file                                                          |
-| `BELLUCODE_TUI_CONFIG`                 | string  | Path to TUI config file                                                      |
-| `BELLUCODE_CONFIG_DIR`                 | string  | Path to config directory                                                     |
-| `BELLUCODE_CONFIG_CONTENT`             | string  | Inline json config content                                                   |
-| `BELLUCODE_DISABLE_AUTOUPDATE`         | boolean | Disable automatic update checks                                              |
-| `BELLUCODE_DISABLE_PRUNE`              | boolean | Disable pruning of old data                                                  |
-| `BELLUCODE_DISABLE_TERMINAL_TITLE`     | boolean | Disable automatic terminal title updates                                     |
-| `BELLUCODE_PERMISSION`                 | string  | Inlined json permissions config                                              |
-| `BELLUCODE_DISABLE_DEFAULT_PLUGINS`    | boolean | Disable default plugins                                                      |
-| `BELLUCODE_DISABLE_LSP_DOWNLOAD`       | boolean | Disable automatic LSP server downloads                                       |
-| `BELLUCODE_ENABLE_EXPERIMENTAL_MODELS` | boolean | Enable experimental models                                                   |
-| `BELLUCODE_DISABLE_AUTOCOMPACT`        | boolean | Disable automatic context compaction                                         |
-| `BELLUCODE_DISABLE_CLAUDE_CODE`        | boolean | Disable reading from `.claude` (prompt + skills)                             |
-| `BELLUCODE_DISABLE_CLAUDE_CODE_PROMPT` | boolean | Disable reading `~/.claude/CLAUDE.md`                                        |
-| `BELLUCODE_DISABLE_CLAUDE_CODE_SKILLS` | boolean | Disable loading `.claude/skills`                                             |
-| `BELLUCODE_DISABLE_MODELS_FETCH`       | boolean | Disable fetching models from remote sources                                  |
-| `BELLUCODE_DISABLE_MOUSE`              | boolean | Disable mouse capture in the TUI                                             |
-| `BELLUCODE_FAKE_VCS`                   | string  | Fake VCS provider for testing purposes                                       |
-| `BELLUCODE_CLIENT`                     | string  | Client identifier (defaults to `cli`)                                        |
-| `BELLUCODE_ENABLE_EXA`                 | boolean | Enable Exa web search tools                                                  |
-| `BELLUCODE_ENABLE_PARALLEL`            | boolean | Enable Parallel web search tools                                             |
-| `BELLUCODE_SERVER_PASSWORD`            | string  | Enable basic auth for `serve`/`web`                                          |
-| `BELLUCODE_SERVER_USERNAME`            | string  | Override basic auth username (default `bellucode`)                            |
-| `BELLUCODE_MODELS_URL`                 | string  | Custom URL for fetching models configuration                                 |
-| `BELLUCODE_MODELS_PATH`                | string  | Load the model catalog from a local JSON file                                |
-| `BELLUCODE_DB`                         | string  | Database path; relative paths resolve under the data directory               |
-| `BELLUCODE_PURE`                       | boolean | Run without external plugins, like `--pure`                                  |
-| `BELLUCODE_DISABLE_PROJECT_CONFIG`     | boolean | Disable project configuration and project instruction files                  |
-| `BELLUCODE_DISABLE_EXTERNAL_SKILLS`    | boolean | Disable skill discovery in `.claude` and `.agents` directories               |
-| `BELLUCODE_DISABLE_EMBEDDED_WEB_UI`    | boolean | Disable the bundled web UI and use the remote UI fallback                    |
-| `BELLUCODE_DISABLE_FFF`                | boolean | Use ripgrep instead of the native file finder; enabled by default on Windows |
-| `BELLUCODE_ENABLE_QUESTION_TOOL`       | boolean | Enable the question tool for clients other than the CLI, app, and desktop    |
-| `BELLUCODE_ALWAYS_NOTIFY_UPDATE`       | boolean | Show update notifications even without a newer version                       |
-| `BELLUCODE_SHOW_TTFD`                  | boolean | Show time-to-first-delta timing                                              |
-| `BELLUCODE_LOG_LEVEL`                  | string  | Log level: `DEBUG`, `INFO`, `WARN`, or `ERROR`                               |
-| `BELLUCODE_PRINT_LOGS`                 | string  | Set to `1` to also print logs to stderr                                      |
-| `BELLUCODE_AUTO_HEAP_SNAPSHOT`         | boolean | Capture a heap snapshot when memory usage exceeds 2 GiB                      |
-
----
-
-### Experimental
-
-These environment variables enable experimental features that may change or be removed.
-
-| Variable                                        | Type    | Description                             |
-| ----------------------------------------------- | ------- | --------------------------------------- |
-| `BELLUCODE_EXPERIMENTAL`                         | boolean | Enable the experimental umbrella flag   |
-| `BELLUCODE_EXPERIMENTAL_ICON_DISCOVERY`          | boolean | Enable icon discovery                   |
-| `BELLUCODE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT`  | boolean | Disable copy on select in TUI           |
-| `BELLUCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS` | number  | Default timeout for bash commands in ms |
-| `BELLUCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX`        | number  | Max output tokens for LLM responses     |
-| `BELLUCODE_EXPERIMENTAL_FILEWATCHER`             | boolean | Enable file watcher for entire dir      |
-| `BELLUCODE_EXPERIMENTAL_OXFMT`                   | boolean | Enable oxfmt formatter                  |
-| `BELLUCODE_EXPERIMENTAL_LSP_TOOL`                | boolean | Enable experimental LSP tool            |
-| `BELLUCODE_EXPERIMENTAL_DISABLE_FILEWATCHER`     | boolean | Disable file watcher                    |
-| `BELLUCODE_EXPERIMENTAL_EXA`                     | boolean | Enable experimental Exa features        |
-| `BELLUCODE_EXPERIMENTAL_LSP_TY`                  | boolean | Enable TY LSP for python files          |
-| `BELLUCODE_EXPERIMENTAL_CODE_MODE`               | boolean | Enable code-mode tool execution         |
-| `BELLUCODE_EXPERIMENTAL_WEBSOCKETS`              | boolean | Use WebSockets for OpenAI requests      |
-| `BELLUCODE_EXPERIMENTAL_PLAN_MODE`               | boolean | Enable plan mode                        |
-| `BELLUCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS`    | boolean | Enable background subagent tasks        |
-| `BELLUCODE_EXPERIMENTAL_EVENT_SYSTEM`            | boolean | Enable experimental event system        |
-| `BELLUCODE_EXPERIMENTAL_NATIVE_LLM`              | boolean | Enable native LLM request path          |
-| `BELLUCODE_EXPERIMENTAL_PARALLEL`                | boolean | Enable parallel web search execution    |
-| `BELLUCODE_EXPERIMENTAL_WORKSPACES`              | boolean | Enable workspace support                |
+| Variable | Purpose |
+| -------- | ------- |
+| `BELLUCODE_CONFIG`, `BELLUCODE_CONFIG_DIR`, `BELLUCODE_CONFIG_CONTENT`, `BELLUCODE_DISABLE_PROJECT_CONFIG` | Configuration sources. See [Config](/docs/config/). |
+| `BELLUCODE_CLI_CONFIG_CONTENT` | Inline JSON that overrides `cli.json` TUI settings. See [Terminal UI](/docs/tui/). |
+| `BELLUCODE_PASSWORD` | Password for a server you start or connect to. |
+| `BELLUCODE_LOG_LEVEL`, `BELLUCODE_PRINT_LOGS` | Logging. See [Troubleshooting](/docs/troubleshooting/). |
+| `BELLUCODE_FLAGS` | Comma-separated experimental flags, for example `all` or `artifacts,-media_blob`. |
+| `BELLUCODE_DISABLE_AUTOUPDATE` | Turn off automatic updates. |
+| `BELLUCODE_DISABLE_MODELS_FETCH`, `BELLUCODE_MODELS_URL`, `BELLUCODE_MODELS_PATH` | Control where the model catalog comes from. |
+| `BELLUCODE_DISABLE_FILEWATCHER` | Turn off the file watcher. |
+| `BELLUCODE_DISABLE_CLAUDE_CODE` | Do not read `.claude` directories for skills. |
+| `BELLUCODE_GIT_BASH_PATH` | Path to Git Bash on Windows. |

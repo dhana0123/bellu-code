@@ -1,475 +1,145 @@
 ---
 title: SDK
-description: Type-safe JS client for bellucode server.
+description: Embed Bellu Code in a TypeScript application with @bellucode/sdk, in process or in a Cloudflare Durable Object.
 ---
 
-import config from "../../../config.mjs"
-export const typesUrl = `${config.github}/blob/v1.19.4/packages/sdk/js/src/gen/types.gen.ts`
+`@bellucode/sdk` is an in-process Bellu Code host for Promise and Effect applications. It runs the server's HTTP router in memory. It opens no network listener and adds no network hop. The source is in `packages/sdk` of the [repository](https://github.com/dhana0123/bellu-code).
 
-The bellucode JS/TS SDK provides a type-safe client for interacting with the server.
-Use it to build integrations and control bellucode programmatically.
+:::caution
+The SDK is part of the alpha. Its API can change between releases.
+:::
 
-[Learn more](/docs/server) about how the server works. For examples, check out the [projects](/docs/ecosystem#projects) built by the community.
+## Create a host
 
----
+```ts
+import { BelluCode } from "@bellucode/sdk"
 
-## Install
+await using bellucode = await BelluCode.create()
 
-Install the SDK from npm:
+const session = await bellucode.sessions.create({
+  location: { directory: "/workspace" },
+})
 
-```bash
-npm install @opencode-ai/sdk
+await bellucode.sessions.prompt({
+  sessionID: session.id,
+  text: "Summarize the open TODO comments",
+})
 ```
 
----
+`await using` releases the host when the block ends. You can also call `close()`. Closing frees the router, project services, background fibers, and plugin registrations.
 
-## Create client
+The Promise API returns the same values, errors, and `AsyncIterable` streams as the HTTP client, so everything in the [Server](/docs/server/) route list is available as a method. For example `bellucode.sessions` covers the `/api/session` routes, and `bellucode.events` streams events.
 
-Create an instance of bellucode:
+### Options
 
-```javascript
-import { createBellucode } from "@opencode-ai/sdk"
+| Option | Meaning |
+| ------ | ------- |
+| `database.path` | SQLite file for sessions. The default database is in memory, so sessions are lost when the host closes. Use a path to keep them. |
+| `plugins` | Plugins to load. See [Plugins](/docs/plugins/). |
+| `log` | Where to send logs. The embedded host is silent by default. |
+| `config` | Where configuration comes from: `directory` (global config directory), `project` (read project config files, boolean), `file` (an extra config file), and `content` (inline `bellucode.json` text). See [Config](/docs/config/). |
+| `models` | Where the model catalog comes from: `url`, `file`, and `fetch`. |
+| `instances` | Different plugins for different sessions in the same directory (see below). |
 
-const { client } = await createBellucode()
-```
+### Logging
 
-This starts both a server and a client
-
-#### Options
-
-| Option     | Type          | Description                    | Default     |
-| ---------- | ------------- | ------------------------------ | ----------- |
-| `hostname` | `string`      | Server hostname                | `127.0.0.1` |
-| `port`     | `number`      | Server port                    | `4096`      |
-| `signal`   | `AbortSignal` | Abort signal for cancellation  | `undefined` |
-| `timeout`  | `number`      | Timeout in ms for server start | `5000`      |
-| `config`   | `Config`      | Configuration object           | `{}`        |
-
----
-
-## Config
-
-You can pass a configuration object to customize behavior. The instance still picks up your `bellucode.json`, but you can override or add configuration inline:
-
-```javascript
-import { createBellucode } from "@opencode-ai/sdk"
-
-const bellucode = await createBellucode({
-  hostname: "127.0.0.1",
-  port: 4096,
-  config: {
-    model: "anthropic/claude-sonnet-5-5",
+```ts
+await using bellucode = await BelluCode.create({
+  log: {
+    level: "warn",
+    emit: (entry) => console.error(entry.message, entry.attributes, entry.cause),
   },
 })
-
-console.log(`Server running at ${bellucode.server.url}`)
-
-bellucode.server.close()
 ```
 
-## Client only
+## Add plugins
 
-If you already have a running instance of bellucode, you can create a client instance to connect to it:
+Pass plugins when you create the host, or register one later:
 
-```javascript
-import { createBellucodeClient } from "@opencode-ai/sdk"
+```ts
+import myPlugin from "./my-plugin"
 
-const client = createBellucodeClient({
-  baseUrl: "http://localhost:4096",
-})
+await using bellucode = await BelluCode.create({ plugins: [myPlugin] })
+await bellucode.plugin(anotherPlugin)
 ```
 
-#### Options
+See [Plugins](/docs/plugins/) for how to write one.
 
-| Option          | Type       | Description                      | Default              |
-| --------------- | ---------- | -------------------------------- | -------------------- |
-| `baseUrl`       | `string`   | URL of the server                | None; set explicitly |
-| `fetch`         | `function` | Custom fetch implementation      | `globalThis.fetch`   |
-| `parseAs`       | `string`   | Response parsing method          | `auto`               |
-| `responseStyle` | `string`   | Return style: `data` or `fields` | `fields`             |
-| `throwOnError`  | `boolean`  | Throw errors instead of return   | `false`              |
+## Choose plugins per session
 
----
+When sessions in the same directory need different plugins, set `instances`. Your `key` function picks a stable key from the session's metadata. `configure` returns the plugins for that key. The SDK builds one instance per key and directory and reuses it.
 
-## Types
-
-The SDK includes TypeScript definitions for all API types. Import them directly:
-
-```typescript
-import type { Session, Message, Part } from "@opencode-ai/sdk"
-```
-
-All types are generated from the server's OpenAPI specification and available in the <a href={typesUrl}>types file</a>.
-
----
-
-## Errors
-
-By default, HTTP errors are returned in `result.error`. Set `throwOnError: true` to throw them instead. Network errors can still throw regardless of this option.
-
-```typescript
-try {
-  await client.session.get({ path: { id: "invalid-id" }, throwOnError: true })
-} catch (error) {
-  console.error("Failed to get session:", error)
-}
-```
-
----
-
-## Structured Output
-
-You can request structured JSON output from the model by specifying a `format` with a JSON schema. The model will use a `StructuredOutput` tool to return validated JSON matching your schema.
-
-Structured output is only available on the client exported from `@opencode-ai/sdk/v2`. This client takes flat parameters instead of `path` and `body` objects.
-
-### Basic Usage
-
-```typescript
-import { createBellucodeClient } from "@opencode-ai/sdk/v2"
-
-const client = createBellucodeClient({ baseUrl: "http://localhost:4096" })
-
-const result = await client.session.prompt(
-  {
-    sessionID: sessionId,
-    parts: [{ type: "text", text: "Research Anthropic and provide company info" }],
-    format: {
-      type: "json_schema",
-      schema: {
-        type: "object",
-        properties: {
-          company: { type: "string", description: "Company name" },
-          founded: { type: "number", description: "Year founded" },
-          products: {
-            type: "array",
-            items: { type: "string" },
-            description: "Main products",
-          },
-        },
-        required: ["company", "founded"],
-      },
+```ts
+await using bellucode = await BelluCode.create({
+  database: { path: "./sessions.db" },
+  instances: {
+    key(session) {
+      const threadID = session.metadata?.threadID
+      if (typeof threadID !== "string") throw new Error("Session has no thread ID")
+      return threadID
     },
+    configure: async (threadID) => ({
+      plugins: [await buildThreadPlugin(threadID)],
+    }),
   },
-  { throwOnError: true },
-)
+})
 
-// Access the structured output
-console.log(result.data.info.structured)
-// { company: "Anthropic", founded: 2021, products: ["Claude", "Claude API"] }
+const session = await bellucode.sessions.create({
+  location: { directory: "/workspace" },
+  metadata: { threadID: "thread-42" },
+})
 ```
 
-### Output Format Types
+`buildThreadPlugin` is your own code. Rules that matter:
 
-| Type          | Description                                            |
-| ------------- | ------------------------------------------------------ |
-| `text`        | Default. Standard text response (no structured output) |
-| `json_schema` | Returns validated JSON matching the provided schema    |
+- `key` is synchronous. It should only select an identity.
+- `configure` runs the first time a key is used, not on every prompt.
+- Different directories always get separate instances, even with the same key.
+- Instance selection is not an authorization or storage boundary.
+- Use a persistent `database.path` if sessions must survive a restart. After a restart, the next operation that needs plugins rebuilds the instance from the saved session metadata.
 
-### JSON Schema Format
+## Effect API
 
-When using `type: 'json_schema'`, provide:
+The Effect-native API is at `@bellucode/sdk/effect`:
 
-| Field        | Type            | Description                                                |
-| ------------ | --------------- | ---------------------------------------------------------- |
-| `type`       | `'json_schema'` | Required. Specifies JSON schema mode                       |
-| `schema`     | `object`        | Required. JSON Schema object defining the output structure |
-| `retryCount` | `number`        | Optional. Number of validation retries (default: 2)        |
+```ts
+import { BelluCode } from "@bellucode/sdk/effect"
+import { Effect } from "effect"
 
-### Error Handling
+const program = Effect.gen(function* () {
+  const bellucode = yield* BelluCode.create()
+  return yield* bellucode.sessions.get({ sessionID })
+})
+```
 
-If the model fails to produce valid structured output after all retries, the response will include a `StructuredOutputError`:
+`BelluCode.layer(options)` builds the host as an Effect `Layer`. The `instances` callbacks in the Effect API return Effects and can use services that you provide where you build the layer.
 
-```typescript
-if (result.data.info.error?.name === "StructuredOutputError") {
-  console.error("Failed to produce structured output:", result.data.info.error.data.message)
-  console.error("Attempts:", result.data.info.error.data.retries)
+## Cloudflare Durable Objects
+
+Use the Workerd entry points inside a Durable Object. Keep one host for the lifetime of the object instance rather than creating one per request.
+
+```ts
+import { BelluCodeWorkerd } from "@bellucode/sdk/workerd"
+import myPlugin from "./my-plugin"
+
+export class BelluCodeObject {
+  private readonly bellucode: Promise<BelluCodeWorkerd.Interface>
+
+  constructor(state: DurableObjectState) {
+    this.bellucode = state.blockConcurrencyWhile(() =>
+      BelluCodeWorkerd.create({
+        storage: state.storage,
+        config: { default_agent: "build" },
+        plugins: [myPlugin],
+      }),
+    )
+  }
+
+  async fetch() {
+    const bellucode = await this.bellucode
+    return Response.json(await bellucode.server.info())
+  }
 }
 ```
 
-### Best Practices
-
-1. **Provide clear descriptions** in your schema properties to help the model understand what data to extract
-2. **Use `required`** to specify which fields must be present
-3. **Keep schemas focused** - complex nested schemas may be harder for the model to fill correctly
-4. **Set appropriate `retryCount`** - increase for complex schemas, decrease for simple ones
-
----
-
-## APIs
-
-The SDK exposes all server APIs through a type-safe client.
-
----
-
-### Global
-
-`global.health()` is only available on the `@opencode-ai/sdk/v2` client.
-
-| Method            | Description                     | Response                             |
-| ----------------- | ------------------------------- | ------------------------------------ |
-| `global.health()` | Check server health and version | `{ healthy: true, version: string }` |
-
----
-
-#### Examples
-
-```javascript
-import { createBellucodeClient } from "@opencode-ai/sdk/v2"
-
-const client = createBellucodeClient({ baseUrl: "http://localhost:4096" })
-const health = await client.global.health({ throwOnError: true })
-console.log(health.data.version)
-```
-
----
-
-### App
-
-| Method         | Description               | Response                                    |
-| -------------- | ------------------------- | ------------------------------------------- |
-| `app.log()`    | Write a log entry         | `boolean`                                   |
-| `app.agents()` | List all available agents | <a href={typesUrl}><code>Agent[]</code></a> |
-
----
-
-#### Examples
-
-```javascript
-// Write a log entry
-await client.app.log({
-  body: {
-    service: "my-app",
-    level: "info",
-    message: "Operation completed",
-  },
-})
-
-// List available agents
-const agents = await client.app.agents()
-```
-
----
-
-### Project
-
-| Method              | Description         | Response                                      |
-| ------------------- | ------------------- | --------------------------------------------- |
-| `project.list()`    | List all projects   | <a href={typesUrl}><code>Project[]</code></a> |
-
----
-
-#### Examples
-
-```javascript
-// List all projects
-const projects = await client.project.list()
-
-```
-
----
-
-### Path
-
-| Method       | Description      | Response                                 |
-| ------------ | ---------------- | ---------------------------------------- |
-| `path.get()` | Get current path | <a href={typesUrl}><code>Path</code></a> |
-
----
-
-#### Examples
-
-```javascript
-// Get current path information
-const pathInfo = await client.path.get()
-```
-
----
-
-### Config
-
-| Method               | Description                       | Response                                                                                              |
-| -------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `config.get()`       | Get config info                   | <a href={typesUrl}><code>Config</code></a>                                                            |
-| `config.providers()` | List providers and default models | `{ providers: `<a href={typesUrl}><code>Provider[]</code></a>`, default: { [key: string]: string } }` |
-
----
-
-#### Examples
-
-```javascript
-const config = await client.config.get()
-
-const result = await client.config.providers({ throwOnError: true })
-const { providers, default: defaults } = result.data
-```
-
----
-
-### Sessions
-
-| Method                                                     | Description                        | Notes                                                                                                                                                                                                                    |
-| ---------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `session.list()`                                           | List sessions                      | Returns <a href={typesUrl}><code>Session[]</code></a>                                                                                                                                                                    |
-| `session.get({ path })`                                    | Get session                        | Returns <a href={typesUrl}><code>Session</code></a>                                                                                                                                                                      |
-| `session.children({ path })`                               | List child sessions                | Returns <a href={typesUrl}><code>Session[]</code></a>                                                                                                                                                                    |
-| `session.create({ body })`                                 | Create session                     | Returns <a href={typesUrl}><code>Session</code></a>                                                                                                                                                                      |
-| `session.delete({ path })`                                 | Delete session                     | Returns `boolean`                                                                                                                                                                                                        |
-| `session.update({ path, body })`                           | Update session properties          | Returns <a href={typesUrl}><code>Session</code></a>                                                                                                                                                                      |
-| `session.init({ path, body })`                             | Analyze app and create `AGENTS.md` | Returns `boolean`                                                                                                                                                                                                        |
-| `session.abort({ path })`                                  | Abort a running session            | Returns `boolean`                                                                                                                                                                                                        |
-| `session.share({ path })`                                  | Share session                      | Sharing has been discontinued; this endpoint returns an error                                                                                          |
-| `session.unshare({ path })`                                | Clear a stored share link          | Returns <a href={typesUrl}><code>Session</code></a>                                                                                                    |
-| `session.summarize({ path, body })`                        | Summarize session                  | Returns `boolean`                                                                                                                                                                                                        |
-| `session.messages({ path })`                               | List messages in a session         | Returns `{ info: `<a href={typesUrl}><code>Message</code></a>`, parts: `<a href={typesUrl}><code>Part[]</code></a>`}[]`                                                                                                  |
-| `session.message({ path })`                                | Get message details                | Returns `{ info: `<a href={typesUrl}><code>Message</code></a>`, parts: `<a href={typesUrl}><code>Part[]</code></a>`}`                                                                                                    |
-| `session.prompt({ path, body })`                           | Send prompt message                | Returns `{ info, parts }`. `body.noReply: true` adds context without an AI response. For structured output, use the [`/v2` client](#structured-output) |
-| `session.command({ path, body })`                          | Send command to session            | Returns `{ info: `<a href={typesUrl}><code>AssistantMessage</code></a>`, parts: `<a href={typesUrl}><code>Part[]</code></a>`}`                                                                                           |
-| `session.shell({ path, body })`                            | Run a shell command                | Returns <a href={typesUrl}><code>AssistantMessage</code></a>                                                                                                                                                             |
-| `session.revert({ path, body })`                           | Revert a message                   | Returns <a href={typesUrl}><code>Session</code></a>                                                                                                                                                                      |
-| `session.unrevert({ path })`                               | Restore reverted messages          | Returns <a href={typesUrl}><code>Session</code></a>                                                                                                                                                                      |
-| `postSessionByIdPermissionsByPermissionId({ path, body })` | Respond to a permission request    | Returns `boolean`                                                                                                                                                                                                        |
-
----
-
-#### Examples
-
-```javascript
-// Create and manage sessions
-const session = await client.session.create({
-  body: { title: "My session" },
-  throwOnError: true,
-})
-
-const sessions = await client.session.list()
-
-// Send a prompt message
-const result = await client.session.prompt({
-  path: { id: session.data.id },
-  body: {
-    model: { providerID: "anthropic", modelID: "claude-sonnet-5-5" },
-    parts: [{ type: "text", text: "Hello!" }],
-  },
-})
-
-// Inject context without triggering AI response (useful for plugins)
-await client.session.prompt({
-  path: { id: session.data.id },
-  body: {
-    noReply: true,
-    parts: [{ type: "text", text: "You are a helpful assistant." }],
-  },
-})
-```
-
----
-
-### Files
-
-| Method                    | Description                        | Response                                                                                    |
-| ------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------- |
-| `find.text({ query })`    | Search for text in files           | Array of match objects with `path`, `lines`, `line_number`, `absolute_offset`, `submatches` |
-| `find.files({ query })`   | Find files and directories by name | `string[]` (paths)                                                                          |
-| `find.symbols({ query })` | Find workspace symbols             | <a href={typesUrl}><code>Symbol[]</code></a>                                                |
-| `file.read({ query })`    | Read a file                        | <a href={typesUrl}><code>FileContent</code></a>                                              |
-| `file.status({ query? })` | Get status for tracked files       | <a href={typesUrl}><code>File[]</code></a>                                                  |
-
-The root client's `find.files` supports these optional query fields:
-
-- `dirs`: `"false"` to search files only; otherwise directories are included
-- `directory`: override the project root for the search
-
-The `/v2` client additionally supports `type` (`"file"` or `"directory"`) and `limit` (1–200), using flat parameters.
-
----
-
-#### Examples
-
-```javascript
-// Search and read files
-const textResults = await client.find.text({
-  query: { pattern: "function.*bellucode" },
-})
-
-const files = await client.find.files({
-  query: { query: ".ts", dirs: "false" },
-})
-
-const paths = await client.find.files({
-  query: { query: "packages", dirs: "true" },
-})
-
-const content = await client.file.read({
-  query: { path: "src/index.ts" },
-})
-```
-
----
-
-### TUI
-
-| Method                         | Description               | Response  |
-| ------------------------------ | ------------------------- | --------- |
-| `tui.appendPrompt({ body })`   | Append text to the prompt | `boolean` |
-| `tui.openHelp()`               | Open the help dialog      | `boolean` |
-| `tui.openSessions()`           | Open the session selector | `boolean` |
-| `tui.openThemes()`             | Open the theme selector   | `boolean` |
-| `tui.openModels()`             | Open the model selector   | `boolean` |
-| `tui.submitPrompt()`           | Submit the current prompt | `boolean` |
-| `tui.clearPrompt()`            | Clear the prompt          | `boolean` |
-| `tui.executeCommand({ body })` | Execute a command         | `boolean` |
-| `tui.showToast({ body })`      | Show toast notification   | `boolean` |
-
----
-
-#### Examples
-
-```javascript
-// Control TUI interface
-await client.tui.appendPrompt({
-  body: { text: "Add this to prompt" },
-})
-
-await client.tui.showToast({
-  body: { message: "Task completed", variant: "success" },
-})
-```
-
----
-
-### Auth
-
-| Method              | Description                    | Response  |
-| ------------------- | ------------------------------ | --------- |
-| `auth.set({ ... })` | Set authentication credentials | `boolean` |
-
----
-
-#### Examples
-
-```javascript
-await client.auth.set({
-  path: { id: "anthropic" },
-  body: { type: "api", key: "your-api-key" },
-})
-```
-
----
-
-### Events
-
-| Method              | Description               | Response                  |
-| ------------------- | ------------------------- | ------------------------- |
-| `event.subscribe()` | Server-sent events stream | Server-sent events stream |
-
----
-
-#### Examples
-
-```javascript
-// Listen to real-time events
-const events = await client.event.subscribe()
-for await (const event of events.stream) {
-  console.log("Event:", event.type, event.properties)
-}
-```
+The Effect version is `@bellucode/sdk/workerd/effect`. Configuration is a typed JavaScript object, and plugins are imported values bundled with the Worker.

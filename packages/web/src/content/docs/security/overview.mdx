@@ -1,0 +1,83 @@
+---
+title: Security overview
+description: What the Bellu Code security platform does, how its parts fit together, and how to get started.
+---
+
+Bellu Code pairs the coding agent with a local security platform. The platform collects what exists in your code and cloud, scans it, stores the results as findings, and links everything in a graph. The coding agent can query that data while it works.
+
+:::caution[Alpha]
+The security platform is in alpha. Most security features sit behind feature flags. They are on by default in a build made from source and off in a release build. See [Feature flags](#feature-flags).
+:::
+
+## What it does
+
+- **Connects sources.** Read-only connectors for AWS, Microsoft Azure, Google Cloud, Kubernetes and Cloudflare feed the graph. See [Sources](/docs/security/sources/).
+- **Scans code and assets.** Scanners produce an SBOM, vulnerability matches, misconfigurations, secrets and code findings. [bellu-scan](/docs/bellu-scan/overview/) is the code scanner. See [Findings and scanners](/docs/security/findings/).
+- **Keeps findings.** Every result uses one finding model with a severity, a status and evidence. You triage findings in the app.
+- **Builds a graph.** The Bellu Graph Engine stores assets and their relations over time, so you can ask what is exposed, what changed and what a failure would affect. See [Knowledge graph](/docs/security/knowledge-graph/).
+- **Matches CVE data.** A local CVE snapshot, with an optional BSKG server, answers vulnerability lookups. See [Knowledge graph](/docs/security/knowledge-graph/#cve-data).
+- **Advises the agent.** The Seek subagent retrieves known CVEs and fix commits for the weaknesses a task is likely to introduce. See [Seek](/docs/security/seek/).
+
+## How the pieces fit
+
+`bellud` is the front door. It is a Go daemon that listens on `127.0.0.1:4096`, serves the web app, and starts the TypeScript server (`packages/cli`) as a child on loopback. It handles the security routes itself and proxies every other request to the child.
+
+| Part | Where | Role |
+| --- | --- | --- |
+| bellud | `services/bellud` | Front door, authentication, security API, supervisor of the child server. See [bellud](/docs/security/bellud/). |
+| Web app security pages | `packages/app/src` | Overview, Knowledge graph, Findings, BOM, Scanners, Issues and Sources. |
+| Connectors | `services/bellud/internal/connectors` | Read cloud metadata through a credential vault and write it to the graph. |
+| Scanners | `services/bellud/internal/scanners` | Queue scan jobs and store their findings. |
+| Graph engine | `services/bellud/internal/bellugraph` | Append-only event log with queries, MCP, GraphQL and subscriptions. |
+| CVE data | `bellud cve`, `internal/cvelocal`, `internal/intel` | Local snapshot of vulnerability data. |
+| Seek | `packages/core/src/plugin`, `internal/seek` | Subagent and the MCP tool it calls. |
+| bellu-scan | `bellu-scan/` | Standalone scanner binary that bellud runs for code, secrets, IaC, SBOM, vulnerabilities and AI inventory. |
+
+bellud also adds the `bellu-graph` MCP server to the child server's configuration, so the coding agent can call the graph tools. When the graph is ready, it adds a `security` agent and a `security-context` skill. See [MCP servers](/docs/mcp-servers/) and [Agents](/docs/agents/).
+
+## The security pages
+
+The security pages are in the app sidebar. A page appears only when its feature flag is on.
+
+| Page | Flag | What it shows |
+| --- | --- | --- |
+| Overview | `security_overview` | Nine category cards: cloud infrastructure, identity, vulnerabilities, network exposure, secrets, data security, code and dependencies, runtime, AI security. |
+| Knowledge graph | none | The graph, with lens views. |
+| Findings | `security_findings` | The unified finding list with filters and a detail drawer. |
+| BOM | `security_scanners` | SBOM, cloud BOM and AI BOM. |
+| Scanners | `security_scanners` | Scan roots, scan status and scan options. |
+| Issues | `security_posture` | Toxic combinations built from posture rules. |
+| Sources | `connectors` | Connect and manage cloud sources. |
+
+## Feature flags
+
+Flags are named in `BELLUCODE_FLAGS`, a comma separated list. `all` turns every flag on, and `-name` turns one off. An opt-out wins. When a flag is not listed, it is on in a dev build and off in a release build.
+
+```sh
+BELLUCODE_FLAGS=all
+BELLUCODE_FLAGS=security_findings,security_scanners,connectors
+BELLUCODE_FLAGS=all,-security_runtime
+```
+
+The security flags are `connectors`, `security_overview`, `security_findings`, `security_scanners`, `security_posture`, `security_cve_graph`, `security_runtime`, `security_ai` and `bellu_graph`. The flag list lives in `packages/schema/src/config/flag.ts`.
+
+## Get started
+
+1. Build and run bellud. Set a password first. See [bellud](/docs/security/bellud/).
+
+   ```sh
+   bun run --cwd services/bellud build
+   BELLUCODE_PASSWORD=choose-a-password BELLUCODE_REPO=$PWD \
+     services/bellud/dist/bellud serve
+   ```
+
+2. Open `http://127.0.0.1:4096` and sign in as `bellucode` with that password.
+3. Install CVE data so vulnerability matching has something to match against.
+
+   ```sh
+   bellud cve update
+   ```
+
+4. Open a project. With `security_scanners` on, the app asks bellud to scan it, and the results show on the Scanners and Findings pages.
+5. Connect a cloud account on the Sources page. See [Sources](/docs/security/sources/).
+6. Ask the coding agent to change code. The build agent calls Seek first when the task is a fix, a change, a refactor or a new feature. See [Seek](/docs/security/seek/).

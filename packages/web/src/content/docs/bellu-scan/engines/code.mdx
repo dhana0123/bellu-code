@@ -57,6 +57,7 @@ Four generic rules read template files for unescaped output and report each as C
 | `code.generic.jinja-autoescape-off` | the same | `{% autoescape false %}` and `{% autoescape off %}` |
 | `code.generic.erb-unescaped-output` | `*.erb`, `*.rhtml` | `<%==`, `raw` and `.html_safe` on a variable |
 | `code.generic.handlebars-unescaped-output` | `*.hbs`, `*.handlebars`, `*.mustache` | `{{{ value }}}` and `{{& value }}` |
+
 These rules match one line at a time and cannot tell whether a variable holds untrusted data, so every variable printed without escaping is reported. A literal string (`{{ "<b>"|safe }}`, `<%= raw "<br>" %>`), a value that goes through an escape filter before `safe`, and a value passed to `sanitize` are not reported. An output tag that spans several lines is not matched. Django templates that live under a `templates` folder share the Jinja `safe` and `autoescape` syntax and are covered by the same rules.
 ## Swift, Scala, Groovy, Bash, Solidity and Apex
 These languages have a grammar and a call, import and assignment reader, so pattern and taint rules work on them as on the others. Taint is followed inside a file; there is no cross-file taint for them. Limits that come from the grammars:

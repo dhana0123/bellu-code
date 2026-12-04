@@ -5,177 +5,178 @@ import { Icon } from "@astrojs/starlight/components"
 
 const { lang, editUrl, lastUpdated, entry } = Astro.locals.starlightRoute
 const template = entry.data.template
-const issueLink = Astro.locals.t("app.footer.issueLink", "Found a bug? Open an issue")
-const discordLink = Astro.locals.t("app.footer.discordLink", "Join our Discord community")
-const statusLabels = {
-  operational: Astro.locals.t("app.footer.status.operational", "All systems operational"),
-  degraded: Astro.locals.t("app.footer.status.degraded", "Degraded performance"),
-  outage: Astro.locals.t("app.footer.status.outage", "Service disruption"),
-  unknown: Astro.locals.t("app.footer.status.unknown", "System status"),
-}
+const github = config.social?.find((item) => item.icon === "github")?.href ?? "https://github.com/dhana0123/bellu-code"
+const year = new Date().getFullYear()
+const show = template === "doc" || entry.id === ""
 
-const github = config.social?.find((item) => item.icon === "github")
-const discord = config.social?.find((item) => item.icon === "discord")
+const columns = [
+  {
+    title: "Bellu Code",
+    links: [
+      { label: "belluai.com", href: "https://belluai.com" },
+      { label: "GitHub", href: github },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { label: "Issues", href: `${github}/issues` },
+      { label: "Releases", href: `${github}/releases` },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy", href: "https://belluai.com/privacy" },
+      { label: "Terms", href: "https://belluai.com/terms" },
+    ],
+  },
+]
 ---
 
 {
-  template === "doc" && (
+  show && (
     <footer class="doc">
-      <div class="meta sl-flex">
-        <div>
+      {
+        template === "doc" && (
+          <div class="meta sl-flex">
+            <div>
+              {editUrl && (
+                <a href={editUrl} target="_blank" rel="noopener noreferrer" class="sl-flex">
+                  <Icon name="pencil" size="1em" />
+                  {Astro.locals.t("page.editLink")}
+                </a>
+              )}
+            </div>
+            <div>
+              <p title={Astro.locals.t("page.lastUpdated")}>
+                {Astro.locals.t("page.lastUpdated")}{" "}
+                {lastUpdated ? (
+                  <time datetime={lastUpdated.toISOString()}>
+                    {lastUpdated.toLocaleDateString(lang, { dateStyle: "medium", timeZone: "UTC" })}
+                  </time>
+                ) : (
+                  "-"
+                )}
+              </p>
+            </div>
+          </div>
+        )
+      }
+      <div class="site-footer">
+        <div class="cols">
           {
-            editUrl && (
-              <a href={editUrl} target="_blank" rel="noopener noreferrer" class="sl-flex">
-                <Icon name="pencil" size="1em" />
-                {Astro.locals.t("page.editLink")}
-              </a>
-            )
+            columns.map((col) => (
+              <div class="col">
+                <h2>{col.title}</h2>
+                <ul>
+                  {col.links.map((l) => (
+                    <li>
+                      <a href={l.href} target="_blank" rel="noopener noreferrer">
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
           }
-          {
-            github && (
-              <a href={`${github.href}/issues/new`} target="_blank" rel="noopener noreferrer" class="sl-flex">
-                <Icon name={github.icon} size="1em" />
-                {issueLink}
-              </a>
-            )
-          }
-          {
-            discord && (
-              <a href={discord.href} target="_blank" rel="noopener noreferrer" class="sl-flex">
-                <Icon name={discord.icon} size="1em" />
-                {discordLink}
-              </a>
-            )
-          }
-          <a
-            href="/status"
-            class="status sl-flex"
-            data-status="unknown"
-            data-labels={JSON.stringify(statusLabels)}
-          >
-            {statusLabels.unknown}
-          </a>
-          <LanguageSelect />
+          <div class="col lang">
+            <h2>Language</h2>
+            <LanguageSelect />
+          </div>
         </div>
-        <div>
-          <p>&copy; <a target="_blank" rel="noopener noreferrer" href="https://anoma.ly">Anomaly</a></p>
-          <p title={Astro.locals.t("page.lastUpdated")}>
-            {Astro.locals.t("page.lastUpdated")} {" "}
-            {
-              lastUpdated ? (
-                <time datetime={lastUpdated.toISOString()}>
-                  {lastUpdated.toLocaleDateString(lang, { dateStyle: "medium", timeZone: "UTC" })}
-                </time>
-              ) : (
-                "-"
-              )
-            }
-          </p>
-        </div>
+        <p class="copy">&copy; {year} Bellu AI</p>
       </div>
     </footer>
   )
 }
 
-<script>
-  const link = document.querySelector<HTMLAnchorElement>("footer.doc a.status")
-  if (link) {
-    const labels = JSON.parse(link.dataset.labels ?? "{}") as Record<string, string>
-    fetch("/status/api/summary", { signal: AbortSignal.timeout(10_000) })
-      .then((response) => (response.ok ? response.json() : undefined))
-      .then((body: unknown) => {
-        const status = body && typeof body === "object" && "status" in body ? body.status : undefined
-        if (status !== "operational" && status !== "degraded" && status !== "outage") return
-        link.dataset.status = status
-        link.textContent = labels[status]
-      })
-      .catch(() => {})
-  }
-</script>
-
 <style>
   footer.doc {
     margin-top: 3rem;
-    border-top: 1px solid var(--sl-color-border);
   }
 
   .meta {
     gap: 0.75rem 3rem;
     justify-content: space-between;
     flex-wrap: wrap;
-    margin-block: 3rem 1.5rem;
+    margin-block: 0 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--sl-color-hairline);
     font-size: var(--sl-text-sm);
   }
 
-  @media (min-width: 30rem) {
-    .meta {
-      flex-direction: row;
-    }
-  }
-
-  .doc a,
-  .doc p {
-    padding-block: 0.125rem;
-  }
-
-  .doc a {
+  .meta a {
     gap: 0.4375rem;
     align-items: center;
-    text-decoration: none;
     color: var(--sl-color-text);
-    font-size: var(--sl-text-sm);
   }
 
-  .doc a svg {
-    opacity: 0.85;
-  }
-
-  .doc a.status {
-    --status-dot: var(--sl-color-gray-3);
-  }
-
-  /* Centre the dot in an icon-sized box so the label lines up with the icon links above it. */
-  .doc a.status::before {
-    content: "";
-    flex: none;
-    width: 6px;
-    height: 6px;
-    margin-inline: calc((1em - 6px) / 2);
-    background: var(--status-dot);
-  }
-
-  .doc a.status[data-status="operational"] {
-    --status-dot: #198b43;
-  }
-
-  .doc a.status[data-status="degraded"] {
-    --status-dot: #c48a00;
-  }
-
-  .doc a.status[data-status="outage"] {
-    --status-dot: #d93636;
-  }
-
-  .doc p {
+  .meta p {
     color: var(--sl-color-text-dimmed);
   }
 
-  .doc :global(starlight-lang-select) {
-    display: inline-flex;
-    margin-top: 0.5rem;
+  .site-footer {
+    background: #0a0a0a;
+    color: #ffffff;
+    padding: 40px 32px 28px;
   }
 
-  .doc :global(starlight-lang-select select) {
-    min-width: 15em;
+  .cols {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 64px;
   }
 
-  @media (min-width: 30rem) {
-    .doc p {
-      text-align: right;
-    }
+  .col h2 {
+    margin: 0 0 14px;
+    font: 500 11px/1.4 var(--sl-font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
   }
 
-  .doc p a {
-    color: var(--sl-color-text-dimmed);
+  .col ul {
+    list-style: none !important;
+    margin: 0;
+    padding: 0 !important;
+  }
+
+  .col li {
+    margin: 0 0 8px;
+    padding: 0;
+  }
+
+  .col a {
+    color: #ffffff !important;
+    font-size: 14px;
+    text-decoration: none;
+  }
+
+  .col a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .lang :global(starlight-lang-select select) {
+    min-width: 12em;
+    border-radius: 0;
+    background-color: #141414;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .lang :global(starlight-lang-select),
+  .lang :global(starlight-lang-select svg) {
+    color: #ffffff;
+  }
+
+  .copy {
+    margin: 36px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font: 400 12px/1.4 var(--sl-font-mono);
+    color: rgba(255, 255, 255, 0.6);
   }
 </style>

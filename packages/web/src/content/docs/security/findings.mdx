@@ -1,0 +1,126 @@
+---
+title: Findings and scanners
+description: The Bellu Code finding model, triage states, AI verification verdicts, scanners, SBOM and BOM, scan roots and scheduling.
+---
+
+Every scanner and rule in Bellu Code reports into one finding model. The Findings page lists them. The Scanners page shows what ran. The BOM page shows inventories.
+
+Findings, scanners and the BOM page need the `security_findings` and `security_scanners` flags. See [Feature flags](/docs/security/overview/#feature-flags).
+
+## The finding model
+
+A finding is one problem on one asset. Its ID is a hash of the rule, the asset and a discriminator, so the same problem reported again updates the same finding.
+
+| Field | Meaning |
+| --- | --- |
+| `severity` | `critical`, `high`, `medium`, `low` or `info`. |
+| `status` | `open`, `in_progress`, `resolved`, `ignored` or `accepted_risk`. |
+| `type` | `vulnerability`, `misconfiguration`, `secret`, `license`, `malware`, `runtime_threat`, `ai_risk`, `data_exposure`, `identity_risk` or `code_vulnerability`. |
+| `category` | One of nine: `cloud_infrastructure`, `identity`, `vulnerabilities`, `network_exposure`, `secrets`, `data_security`, `code_and_dependencies`, `runtime`, `ai_security`. |
+| `assetId` | The graph entity the finding is about. |
+| `evidence` | Up to 50 references (file, entity, edge or scan output) with redacted excerpts. A secret value is never stored. |
+| `firstSeen`, `lastSeen`, `resolvedAt` | When the finding appeared, was last reported and was closed. |
+| `source`, `rulePackVersion` | The scanner or rule that reported it. |
+| `riskScore` | Optional score. |
+
+Scanners use their own severity words. Bellu Code maps them to the five levels. A word outside the mapping becomes `info` and the finding is marked as having an unmapped severity.
+
+### Status
+
+You change a status on the Findings page. The route is `POST /api/experimental/findings/{id}/status` with `status`, an optional `reason` and an optional `until` time.
+
+- An `open` or `in_progress` finding can move to any other status except `resolved`.
+- `ignored` and `accepted_risk` need a reason and can only move back to `open`.
+- `until` applies only to `ignored` and `accepted_risk`, and must be in the future. When it passes, bellud reopens the finding as the system user.
+- `resolved` is set by a scan that no longer reports the finding. A new report reopens it.
+- Every change is written to an audit log with the actor.
+
+A full scan closes findings that disappeared. A partial scan (diff, staged or baseline) never does, and it leaves your triage status alone.
+
+### AI verification
+
+A code finding can carry an AI assessment. It holds a verdict and the verifier's evidence text.
+
+| Verdict | Verification state it sets |
+| --- | --- |
+| `supports` | `ai_supports` |
+| `rejects` | `ai_rejects` |
+| `unsure` | `unverified` |
+
+A verifier error, a timeout (60 seconds by default) or an undefined verdict is stored as `unsure`, and the finding stays. The assessment never changes the status or the severity. The model runs in bellud, never in bellu-scan. The Findings page labels it as an AI assessment.
+
+### Human decisions
+
+You can confirm or dismiss a finding with `POST /api/experimental/findings/{id}/confirm` or `.../dismiss`. bellud records the decision, your identity and the time, and sets the verification state to `confirmed` or `dismissed`. A human decision is kept when a scan reports the finding again, and a later AI assessment does not replace it. The status and the severity do not change.
+
+The verification states are `unverified`, `ai_supports`, `ai_rejects`, `confirmed` and `dismissed`. You can filter on them.
+
+## Query findings
+
+The list route `GET /api/experimental/findings` accepts these filters: `category`, `severity`, `status`, `type`, `asset`, `source`, `from` and `to`, plus `verification_state`. The `sort` values are `last_seen` (default), `first_seen`, `severity` and `risk_score`.
+
+From the command line, see [bellud security findings](/docs/security/bellud/#findings). The coding agent can call the read-only MCP tools `security_list_findings`, `security_get_issue`, `security_get_sbom` and `security_query_cve` on the `bellu-graph` server. Each tool registers only when its flag and store are available.
+
+## Scanners
+
+| Scanner | Kinds | Notes |
+| --- | --- | --- |
+| bellu-scan | `secret`, `code`, `misconfiguration`, `posture`, `ai_inventory`, and optionally `sbom`, `vulnerability`, `data_classification` | The code scanner. Repository targets only. |
+| syft | `sbom` | Also scans image and host targets. |
+| vulnmatch | `vulnerability` | Matches packages from the SBOM against the CVE data. Also covers image and host targets. |
+| Data classification | `data_classification` | Classifies cloud data stores found in the graph. |
+
+The scan kinds you can queue are `sbom`, `vulnerability`, `misconfiguration`, `secret`, `posture`, `data_classification` and `ai_inventory`. Targets are `repository`, `image`, `host`, `cloud_account` and `cluster`.
+
+### bellu-scan
+
+[bellu-scan](/docs/bellu-scan/overview/) is a standalone scanner. bellud runs it as a child process, with no network, and reads its JSON report. It does not link its code.
+
+When you open a project, the app calls `POST /api/experimental/scans/projects` with the project directory. bellud queues a scan for that directory, skips it when the files have not changed, and stores the findings. The Scanners page lists each project with its status, counts, engines and a Scan now button. The scan modes are `full`, `incremental`, `diff` and `staged`, and a scan can use a baseline file.
+
+For the full contract, including the sandbox, the engines per kind and the retirement of the older Go scanners, read [Scan on open and the Scanners page](/docs/bellu-scan/bellud-integration/).
+
+### Scanner settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BELLUCODE_SCANNERS_PARALLEL` | `2` | Scan jobs at once, 1 to 16. |
+| `BELLUCODE_SCANNERS_JOB_TIMEOUT` | `1h` | Timeout of one job, 30s to 24h. |
+| `BELLUCODE_SCANNERS_AUTO_SCAN` | `false` | Queue scans after each collection. See [Automatic scans](#automatic-scans). |
+| `BELLUCODE_SCANNERS_PROJECT_CONCURRENCY` | `2` | Project scans at once, 1 to 8. |
+| `BELLUCODE_SCANNERS_BELLUSCAN_PATH` | bundled copy | Path of the bellu-scan binary. |
+| `BELLUCODE_SCANNERS_BELLUSCAN_<KIND>` | see below | `true` or `false` per kind: `SECRET`, `CODE`, `SBOM`, `MISCONFIGURATION`, `VULNERABILITY`, `AI_INVENTORY`, `DATA_CLASSIFICATION`, `POSTURE`. |
+
+The kinds `secret`, `code`, `misconfiguration`, `ai_inventory` and `posture` default to on when a bellu-scan binary is found. `false` turns them off, and nothing else scans them. The other kinds stay with their older scanner unless you set the variable to `true`.
+
+## SBOM and BOM
+
+The BOM page has three views: the SBOM of a repository, image or host, the cloud BOM, and the AI BOM. The AI BOM needs `security_ai`.
+
+You can export an SBOM as CycloneDX or SPDX from the page, from the command line (`bellud security sbom --asset <id> --format spdx`), or with `GET /api/experimental/bom/sbom/{assetId}/export?format=cyclonedx`. The list is at `GET /api/experimental/sbom`.
+
+## Scan roots
+
+A scan root is a directory that bellud scans. Roots come from three places: `BELLUCODE_SCAN_ROOTS` (colon separated), the repository root when that variable is empty, and the projects you open in the app. They are stored, so they survive a restart. Opening a project adds a root, and the Scanners page removes one. Removing a root deletes its file cache and keeps its findings. A root from `BELLUCODE_SCAN_ROOTS` cannot be removed there.
+
+The code and infrastructure-as-code graph collectors also read the scan roots.
+
+## Scheduling
+
+### Schedules
+
+Set a recurring scan with `PUT /api/experimental/scans/schedules/{id}`, where the ID is the target ID.
+
+```json
+{ "kind": "vulnerability", "targetType": "repository", "intervalSeconds": 86400, "enabled": true }
+```
+
+`intervalSeconds` is 900 to 2592000, which is 15 minutes to 30 days. bellud checks for due schedules every 30 seconds. It does not queue a job when one for the same target and kind is already queued or running.
+
+### Automatic scans
+
+With `BELLUCODE_SCANNERS_AUTO_SCAN=true`, bellud queues `posture`, `vulnerability` and `data_classification` jobs for repositories, images, hosts and AWS accounts after each collection. A job for an asset that has not changed ends as `skipped_unchanged`.
+
+### Job statuses
+
+You can list jobs with `GET /api/experimental/scans`, read one with `GET /api/experimental/scans/{id}`, and cancel one with `POST /api/experimental/scans/{id}/cancel`. A job ends as `succeeded`, `failed`, `cancelled` or `skipped_unchanged`.

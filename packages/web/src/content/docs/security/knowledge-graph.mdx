@@ -1,0 +1,153 @@
+---
+title: Knowledge graph
+description: The Bellu Graph Engine that stores your assets and their relations over time, its API and MCP tools, and the CVE data behind vulnerability matching.
+---
+
+The Bellu Graph Engine runs inside bellud. Connectors and local collectors write what they find into it. The Knowledge graph page, the coding agent and your own tools read it back.
+
+The engine is original code in `services/bellud/internal/bellugraph`. bellud reaches it through a thin facade, and it does not run as a separate process.
+
+## What it stores
+
+- **Entities and relations.** Each entity has a kind, identity attributes that give it a stable ID, and descriptive attributes. Relations carry a type and an impact direction. Run `describe_schema` to list the kinds and relation types in your graph.
+- **An append-only event log.** Every change is recorded. You can read the graph as of a past instant, list the history of one entity, compare two instants, and find entities that changed and came back (flapping).
+- **Derived relations.** Endpoint resolution adds `resolves_to` relations that join network endpoints to the live listeners.
+- **Annotations.** Operators can attach annotations to an entity. They survive collector runs.
+- **Snapshots and retention.** The engine takes snapshots and prunes old data when retention is set.
+
+Secret-named attributes are left out of resources and of telemetry key answers.
+
+### What feeds it
+
+- Connectors for [AWS, Azure, Google Cloud, Kubernetes and Cloudflare](/docs/security/sources/).
+- Local collectors for the host and for Docker.
+- Code and infrastructure-as-code collectors that read the [scan roots](/docs/security/findings/#scan-roots).
+- Scanner results, which the findings projector links to assets.
+- A correlator that matches package entities against the [CVE data](#cve-data) and links identical entities across connections. It runs every 5 minutes and after a change.
+- Anything that posts a batch to `/api/experimental/graph/batches`, and OTLP logs. See [Ingest](#ingest).
+
+## The Knowledge graph page
+
+The page draws a bounded slice of the graph. Each view is a lens.
+
+| Lens | Layout | Use |
+| --- | --- | --- |
+| `code-to-cloud` (default) | force | How code, images and cloud resources connect. |
+| `cloud` | force | Cloud resources. |
+| `blast-radius` | radial | What a failing entity affects. |
+| `attack-path` | chain | Paths from internet-exposed entities to a target. |
+| `vulnerability-reachability` | force | Vulnerabilities and the assets that can reach them. |
+
+Every edge and path in a lens carries a confidence of `extracted` or `inferred`.
+
+## API
+
+Routes live under `/api/experimental/graph`.
+
+| Route | Purpose |
+| --- | --- |
+| `/mcp` | MCP endpoint. |
+| `/graphql` | GraphQL endpoint. |
+| `/subscribe` | Server-sent events for live changes. |
+| `/debug` | Debug UI. |
+| `/metrics` | Metrics. |
+| `POST /batches` | Ingest a batch of entities and relations. |
+| `/status`, `/schema`, `/entities`, `/entities/{id}`, `/entities/{id}/history`, `/entities/{id}/neighbors`, `/changes`, `/diff` | Read endpoints. |
+| `/slice`, `/lenses`, `/overlay` | Lens views for the app. |
+| `/intel/status` | State of the intel sync. |
+
+### Authentication and token roles
+
+bellud credentials (Basic auth) have the `write` role. Graph routes also accept bearer tokens, which carry one of three roles.
+
+| Role | Allows |
+| --- | --- |
+| `read` | All read routes. |
+| `ingest` | `POST /batches` only. |
+| `write` | Everything, including annotations. bellud keeps this token for itself. |
+
+`/mcp` is bearer-only. Basic credentials do not open it. `/debug` and `/metrics` accept bellud credentials only, and graph tokens are refused there.
+
+bellud generates the tokens in memory on every start and rewrites `~/.local/share/bellucode/graph-tokens.json` (mode 0600). The file has two keys, `read` and `ingest`, for collectors and scripts. The `write` token is not written to disk.
+
+```sh
+TOKEN=$(jq -r .read ~/.local/share/bellucode/graph-tokens.json)
+curl -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:4096/api/experimental/graph/status
+```
+
+## MCP tools
+
+bellud adds an MCP server named `bellu-graph` to the child server's configuration when the graph is ready. The agent sees each tool with the server name as prefix, for example `bellu-graph_find_entities`. See [MCP servers](/docs/mcp-servers/).
+
+### Graph tools
+
+| Tool | What it does |
+| --- | --- |
+| `describe_schema` | Entity kinds with identity attributes and live counts, and relation types. Start here. |
+| `describe_type` | One kind in detail. |
+| `find_entities` | Find live entities by kind and attributes. Supports `as_of`. |
+| `get_entity` | One entity by ID, `@local` ID or `bellugraph://` URI. |
+| `annotate_entity` | Set or remove annotations. Needs the `write` role. |
+| `get_neighbors` | Relations around an entity, up to depth 10. |
+| `find_path` | Shortest path between two entities. |
+| `impact_of` | Entities affected if an entity fails. |
+| `entity_history` | Change history of an entity. |
+| `recent_changes` | Recent changes with a digest and a byte budget. |
+| `graph_diff` | Added, changed, removed and flapping entities between two instants. |
+| `telemetry_keys` | Attributes that locate an entity's metrics and logs. |
+
+The server also offers a `bellugraph://schema` resource, an entity resource template, and three prompts: `investigate_incident`, `blast_radius` and `explain_entity`.
+
+### Lens tools
+
+All read-only: `slice`, `attack_paths`, `blast_radius`, `reachable_vulns` and `exposed_resources`.
+
+### Security tools
+
+All read-only. Each registers only when its flag and data store are available.
+
+| Tool | Needs | What it does |
+| --- | --- | --- |
+| `security_list_findings` | `security_findings` | Lists findings by severity, status, category, type and verification state. |
+| `security_get_issue` | `security_findings` | One issue by ID. |
+| `security_get_sbom` | `security_scanners` | SBOM summary of an asset with its first packages. |
+| `security_query_cve` | `security_scanners` | A CVE by ID, or by package URL and version, from the local data. |
+
+### Seek
+
+`seek_retrieve` registers when the Seek settings are valid. See [Seek](/docs/security/seek/).
+
+## Ingest
+
+**Batches.** Post a batch of entities and relations to `/api/experimental/graph/batches` with a token that has the `ingest` role. Local collectors use the same path.
+
+**OTLP.** Set `BELLU_GRAPH_OTLP_LISTEN` to `host:port` and bellud starts an OTLP/HTTP receiver that takes logs at `POST /v1/logs`. It accepts `application/x-protobuf` and `application/json`, limits bodies to 4 MiB before and after gzip, and answers 503 while the engine is not ready. The listener is off by default.
+
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BELLU_GRAPH_ENABLED` | on in dev builds, off in release builds | `true` or `false`. |
+| `BELLU_GRAPH_DIR` | `~/.local/share/bellucode/graph` | Data directory, created with mode 0700. |
+| `BELLU_GRAPH_OTLP_LISTEN` | empty, off | `host:port` of the OTLP receiver. |
+| `BELLU_GRAPH_RETENTION` | `0`, keep forever | A Go duration such as `720h`. Negative values are rejected. |
+| `BELLU_GRAPH_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+
+An invalid value stops the graph from opening. bellud keeps serving and logs a warning that names the variable.
+
+:::caution[Upgrading]
+Before the first start of a version that moves to this engine, delete `~/.local/share/bellucode/graph`. Copy `audit.jsonl` out first if you need it. Collectors rebuild the graph, and entity IDs change once.
+:::
+
+## CVE data
+
+Vulnerability matching reads CVE data from two places.
+
+**Local snapshot.** `bellud cve update` installs a signed snapshot from `https://cve.bellu.dev`, or from a mirror. `bellud cve import` installs one from a file. The snapshot is read from local files with no network calls. See [bellud](/docs/security/bellud/#cve-data) for the commands and settings.
+
+**BSKG server.** In `graph` or `both` mode, bellud also reads a Bellu Security Knowledge Graph (BSKG) server. Set `BELLUCODE_CVE_MODE`, `BELLUCODE_CVE_BSKG_URL` and `BELLUCODE_CVE_BSKG_API_KEY`, and turn on `security_cve_graph`. When the server fails, the lookup reports a gap with a cause: `not_configured`, `unreachable`, `unauthorized`, `rate_limited` or `timeout`.
+
+**Intel store.** A separate signed corpus feeds the correlator. It lives in `BELLU_INTEL_DIR`, which defaults to an `intel` directory next to the graph directory. Set `BELLU_INTEL_URL` to the URL of its `latest.json` pointer, and bellud checks it about once a day. The URL must be https, or http on a loopback host. The request carries no body, query string, cookie or identifier. Without a URL the sync reports `not_configured`. Bundles are checked against a pinned public key before they are imported. `/api/experimental/graph/intel/status` reports the sync state.
+
+The CVE API is under `/api/experimental/cve`. It has `status`, `lookup`, `mode` and `graph` routes, and `cve/{id}`. From the command line, use `bellud security cve status` and `bellud security cve lookup`.

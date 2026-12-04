@@ -1,13 +1,13 @@
 ---
 import MobileMenuToggle from "virtual:starlight/components/MobileMenuToggle"
-import V2Banner from "./V2Banner.astro"
+import AlphaBanner from "./AlphaBanner.astro"
 
 const { hasSidebar } = Astro.locals.starlightRoute
 ---
 
 <div class="page sl-flex">
   <header class="header"><slot name="header" /></header>
-  <V2Banner />
+  <AlphaBanner />
   {
     hasSidebar && (
       <nav class="sidebar print:hidden" aria-label={Astro.locals.t("sidebarNav.accessibleLabel")}>
@@ -51,7 +51,7 @@ const { hasSidebar } = Astro.locals.starlightRoute
       visibility: var(--sl-sidebar-visibility, hidden);
       position: fixed;
       z-index: var(--sl-z-index-menu);
-      inset-block: calc(var(--sl-nav-height) + var(--v2-banner-height)) 0;
+      inset-block: calc(var(--sl-nav-height) + var(--banner-height)) 0;
       inset-inline-start: 0;
       width: 100%;
       background-color: var(--sl-color-black);
@@ -78,7 +78,7 @@ const { hasSidebar } = Astro.locals.starlightRoute
     }
 
     .main-frame {
-      padding-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height) + var(--v2-banner-height));
+      padding-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height) + var(--banner-height));
       padding-inline-start: var(--sl-content-inline-start);
     }
 

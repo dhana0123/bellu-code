@@ -1,349 +1,94 @@
 ---
 title: Intro
-description: Get started with BelluCode.
+description: Bellu Code is an open-source AI coding agent with security intelligence. It runs in your terminal, as a desktop app, and in the browser.
 ---
 
-import { Tabs, TabItem } from "@astrojs/starlight/components"
-import config from "../../../config.mjs"
-export const console = config.console
+Bellu Code is an open-source AI coding agent with built-in security intelligence. It is built by [Bellu AI](https://belluai.com) and released under the MIT license.
 
-:::note
-Bellu Code 1 and Bellu Code 2 both use the `bellucode` command and cannot be installed side by side under their default command.
-See the [Bellu Code 2 docs](https://opencode.ai/docs/) to migrate to V2.
+:::caution
+Bellu Code is in alpha. Commands, configuration keys, and the HTTP API can change between releases.
 :::
 
-[**Bellu Code**](/) is an open source AI coding agent. It's available as a terminal-based interface, desktop app, or IDE extension.
+## The parts
 
-![Bellu Code TUI with the bellucode theme](../../assets/lander/screenshot.png)
+| Part | What it is |
+| ---- | ---------- |
+| Agent CLI and TUI | The `bellucode` command. It starts the terminal interface and runs one-off prompts. See [Terminal UI](/docs/tui/) and [CLI](/docs/cli/). |
+| Desktop app | An Electron app that bundles the CLI. See [Desktop and web](/docs/desktop-web/). |
+| Web app | The same interface in a browser, served by `bellucode serve` or by `bellud`. See [Desktop and web](/docs/desktop-web/). |
+| `bellud` | A security daemon written in Go. It serves the web UI, runs cloud connectors and scanners, stores findings, and builds the security knowledge graph. See [Security overview](/docs/security/overview/). |
+| `bellu-scan` | A standalone scanner for secrets, dependencies, infrastructure code, source code, and AI risks. See [bellu-scan overview](/docs/bellu-scan/overview/). |
 
-Let's get started.
+## Quick start
 
----
+1. **Install the CLI.**
 
-#### Prerequisites
-
-To use Bellu Code in your terminal, you'll need:
-
-1. A modern terminal emulator like:
-   - [WezTerm](https://wezterm.org), cross-platform
-   - [Alacritty](https://alacritty.org), cross-platform
-   - [Ghostty](https://ghostty.org), Linux and macOS
-   - [Kitty](https://sw.kovidgoyal.net/kitty/), Linux and macOS
-
-2. API keys for the LLM providers you want to use.
-
----
-
-## Install
-
-The easiest way to install Bellu Code 1 is through the install script. These installation methods provide the `bellucode`
-binary and can conflict with or replace an Bellu Code 2 installation.
-
-```bash
-curl -fsSL https://opencode.ai/install | bash
-```
-
-You can also install it with the following commands:
-
-- **Using Node.js**
-
-        <Tabs>
-
-      <TabItem label="npm">
-      ```bash
-      npm install -g opencode-ai
-      ```
-
-          </TabItem>
-
-        <TabItem label="Bun">
-        ```bash
-        bun install -g opencode-ai
-        ```
-
-          </TabItem>
-
-        <TabItem label="pnpm">
-        ```bash
-        pnpm install -g opencode-ai
-        ```
-
-          </TabItem>
-
-        <TabItem label="Yarn">
-        ```bash
-        yarn global add opencode-ai
-        ```
-
-      </TabItem>
-
-  </Tabs>
-
-- **Using Homebrew on macOS and Linux**
-
-  ```bash
-  brew install anomalyco/tap/bellucode
-  ```
-
-  > Use the Bellu Code tap above for V1. Homebrew's `brew install bellucode` formula currently installs V2. See the [V2 docs](https://opencode.ai/docs/).
-
-- **Installing on Arch Linux**
-
-  ```bash
-  sudo pacman -S bellucode           # Arch Linux (Bellu Code 2)
-  paru -S bellucode-bin              # Arch Linux (Bellu Code 1, from AUR)
-  ```
-
-  The official Arch package installs Bellu Code 2. Use the AUR package to install Bellu Code 1.
-
-#### Windows
-
-:::tip[Recommended: Use WSL]
-For the best experience on Windows, we recommend using [Windows Subsystem for Linux (WSL)](/docs/windows-wsl). It provides better performance and full compatibility with Bellu Code's features.
-:::
-
-- **Using Chocolatey**
-
-  ```bash
-  choco install bellucode
-  ```
-
-- **Using Scoop**
-
-  ```bash
-  scoop install bellucode
-  ```
-
-- **Using NPM**
-
-  ```bash
-  npm install -g opencode-ai
-  ```
-
-- **Using Mise**
-
-  ```bash
-  mise use -g github:anomalyco/opencode
-  ```
-
-- **Using Docker**
-
-  ```bash
-  docker run -it --rm ghcr.io/anomalyco/opencode
-  ```
-
-Support for installing Bellu Code on Windows using Bun is currently in progress.
-
-You can also grab the binary from the [Releases](https://github.com/anomalyco/opencode/releases).
-
----
-
-## Configure
-
-With Bellu Code you can use any LLM provider by configuring their API keys.
-
-If you are new to using LLM providers, we recommend using [Bellu Code Models](https://opencode.ai/docs/console/).
-It's a curated list of models that have been tested and verified by the Bellu Code
-team.
-
-1. Run the `/connect` command in the TUI, select bellucode, and head to [opencode.ai/auth](https://opencode.ai/auth).
-
-   ```txt
-   /connect
+   ```bash
+   npm i -g @bellucode/cli
    ```
 
-2. Sign in, add your billing details, and copy your API key.
+   Other options, including the desktop app and building from source, are on the [Install](/docs/install/) page.
 
-3. Paste your API key.
+2. **Connect a model provider.**
 
-   ```txt
-   ┌ API key
-   │
-   │
-   └ enter
+   ```bash
+   bellucode auth login
    ```
 
-Alternatively, you can select one of the other providers. [Learn more](/docs/providers#directory).
+   The command lists the available integrations and walks you through connecting one. See [Providers](/docs/providers/).
 
----
+3. **Start in your project.**
 
-## Initialize
-
-Now that you've configured a provider, you can navigate to a project that
-you want to work on.
-
-```bash
-cd /path/to/project
-```
-
-And run BelluCode.
-
-```bash
-bellucode
-```
-
-Next, initialize Bellu Code for the project by running the following command.
-
-```bash frame="none"
-/init
-```
-
-This will get Bellu Code to analyze your project and create an `AGENTS.md` file in
-the project root.
-
-:::tip
-You should commit your project's `AGENTS.md` file to Git.
-:::
-
-This helps Bellu Code understand the project structure and the coding patterns
-used.
-
----
-
-## Usage
-
-You are now ready to use Bellu Code to work on your project. Feel free to ask it
-anything!
-
-If you are new to using an AI coding agent, here are some examples that might
-help.
-
----
-
-### Ask questions
-
-You can ask Bellu Code to explain the codebase to you.
-
-:::tip
-Use the `@` key to fuzzy search for files in the project.
-:::
-
-```txt frame="none" "@packages/functions/src/api/index.ts"
-How is authentication handled in @packages/functions/src/api/index.ts
-```
-
-This is helpful if there's a part of the codebase that you didn't work on.
-
----
-
-### Add features
-
-You can ask Bellu Code to add new features to your project. Though we first recommend asking it to create a plan.
-
-1. **Create a plan**
-
-   Bellu Code has a _Plan mode_ that disables its ability to make changes and
-   instead suggest _how_ it'll implement the feature.
-
-   Switch to it using the **Tab** key. You'll see an indicator for this in the lower right corner.
-
-   ```bash frame="none" title="Switch to Plan mode"
-   <TAB>
+   ```bash
+   cd path/to/project
+   bellucode
    ```
 
-   Now let's describe what we want it to do.
+   Type a request in the prompt. Bellu Code reads your code, proposes changes, and asks before it runs anything your [permissions](/docs/permissions/) do not allow.
 
-   ```txt frame="none"
-   When a user deletes a note, we'd like to flag it as deleted in the database.
-   Then create a screen that shows all the recently deleted notes.
-   From this screen, the user can undelete a note or permanently delete it.
-   ```
+## Where to go next
 
-   You want to give Bellu Code enough details to understand what you want. It helps
-   to talk to it like you are talking to a junior developer on your team.
+**Get started**
 
-   :::tip
-   Give Bellu Code plenty of context and examples to help it understand what you
-   want.
-   :::
+- [Install](/docs/install/)
+- [Troubleshooting](/docs/troubleshooting/)
 
-2. **Iterate on the plan**
+**Use**
 
-   Once it gives you a plan, you can give it feedback or add more details.
+- [Terminal UI](/docs/tui/): keybinds, slash commands, and TUI settings.
+- [CLI](/docs/cli/): every subcommand and flag.
+- [Desktop and web](/docs/desktop-web/)
+- [Agents](/docs/agents/)
+- [Tools](/docs/tools/)
+- [Commands](/docs/commands/)
 
-   ```txt frame="none"
-   We'd like to design this new screen using a design I've used before.
-   [Image #1] Take a look at this image and use it as a reference.
-   ```
+**Configure**
 
-   :::tip
-   Drag and drop images into the terminal to add them to the prompt.
-   :::
+- [Config](/docs/config/)
+- [Providers](/docs/providers/)
+- [Permissions](/docs/permissions/)
+- [MCP servers](/docs/mcp-servers/)
+- [Formatters and LSP](/docs/lsp/)
+- [Skills](/docs/skills/)
+- [Rules](/docs/rules/)
 
-   Bellu Code can scan any images you give it and add them to the prompt. You can
-   do this by dragging and dropping an image into the terminal.
+**Security**
 
-3. **Build the feature**
+- [Security overview](/docs/security/overview/)
+- [bellud](/docs/security/bellud/)
+- [Sources and connectors](/docs/security/sources/)
+- [Findings](/docs/security/findings/)
+- [Knowledge graph](/docs/security/knowledge-graph/)
+- [Seek](/docs/security/seek/)
+- [bellu-scan](/docs/bellu-scan/overview/)
 
-   Once you feel comfortable with the plan, switch back to _Build mode_ by
-   hitting the **Tab** key again.
+**Develop**
 
-   ```bash frame="none"
-   <TAB>
-   ```
+- [Server](/docs/server/)
+- [SDK](/docs/sdk/)
+- [Plugins](/docs/plugins/)
 
-   And asking it to make the changes.
+## Links
 
-   ```bash frame="none"
-   Sounds good! Go ahead and make the changes.
-   ```
-
----
-
-### Make changes
-
-For more straightforward changes, you can ask Bellu Code to directly build it
-without having to review the plan first.
-
-```txt frame="none" "@packages/functions/src/settings.ts" "@packages/functions/src/notes.ts"
-We need to add authentication to the /settings route. Take a look at how this is
-handled in the /notes route in @packages/functions/src/notes.ts and implement
-the same logic in @packages/functions/src/settings.ts
-```
-
-You want to make sure you provide a good amount of detail so Bellu Code makes the right
-changes.
-
----
-
-### Undo changes
-
-Let's say you ask Bellu Code to make some changes.
-
-```txt frame="none" "@packages/functions/src/api/index.ts"
-Can you refactor the function in @packages/functions/src/api/index.ts?
-```
-
-But you realize that it is not what you wanted. You **can undo** the changes
-using the `/undo` command.
-
-```bash frame="none"
-/undo
-```
-
-Bellu Code will now revert the changes you made and show your original message
-again.
-
-```txt frame="none" "@packages/functions/src/api/index.ts"
-Can you refactor the function in @packages/functions/src/api/index.ts?
-```
-
-From here you can tweak the prompt and ask Bellu Code to try again.
-
-:::tip
-You can run `/undo` multiple times to undo multiple changes.
-:::
-
-Or you **can redo** the changes using the `/redo` command.
-
-```bash frame="none"
-/redo
-```
-
----
-
-## Customize
-
-And that's it! You are now a pro at using BelluCode.
-
-To make it your own, we recommend [picking a theme](/docs/themes), [customizing the keybinds](/docs/keybinds), [configuring code formatters](/docs/formatters), [creating custom commands](/docs/commands), or playing around with the [Bellu Code config](/docs/config).
+- Source code, issues, and releases: [github.com/dhana0123/bellu-code](https://github.com/dhana0123/bellu-code)
+- Company: [belluai.com](https://belluai.com)

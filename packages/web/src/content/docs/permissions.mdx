@@ -1,260 +1,113 @@
 ---
 title: Permissions
-description: Control which actions require approval to run.
+description: Control what Bellu Code agents may do with permission rules, and restrict providers, tools, and integrations with policies.
 ---
 
-Bellu Code uses the `permission` config to decide whether a given action should run automatically, prompt you, or be blocked.
+Permissions decide whether a tool call runs, is blocked, or waits for your approval. Policies, described at the end of this page, decide which providers, MCP servers, skills, plugins, and integrations can be used at all.
 
-As of `v1.1.1`, the legacy `tools` boolean config is deprecated and has been merged into `permission`. The old `tools` config is still supported for backwards compatibility.
+## Rules
 
----
+A permission rule has three fields:
 
-## Actions
+| Field | Meaning |
+| ----- | ------- |
+| `action` | What is being done. Usually a [tool](/docs/tools/) action such as `shell`, `read`, `edit`, `webfetch`, or `subagent`. |
+| `resource` | What it is done to: a command, a file path, or a URL. |
+| `effect` | `allow`, `deny`, or `ask`. |
 
-Each permission rule resolves to one of:
-
-- `"allow"` — run without approval
-- `"ask"` — prompt for approval
-- `"deny"` — block the action
-
----
-
-## Auto mode
-
-Start Bellu Code with `--auto` to automatically approve permission requests that are not explicitly denied.
-
-```bash
-bellucode --auto
-```
-
-You can also use auto mode with [`bellucode run`](/docs/cli#run).
-
-```bash
-bellucode run --auto "Refactor this module"
-```
-
-Explicit `"deny"` rules are still enforced. Auto mode only changes requests that would otherwise ask for approval.
-
-In the TUI, open the command palette and select **Enable auto-approve permissions** or **Disable auto-approve permissions** to change modes. When auto mode is active, the prompt displays a muted `auto` indicator next to the current agent.
-
----
-
-## Configuration
-
-You can set permissions globally (with `*`), and override specific tools.
+Both `action` and `resource` are patterns. `*` matches any characters, including `/`, and `?` matches one character. A pattern that ends in a space and `*`, such as `git *`, also matches the bare command `git`.
 
 ```json title="bellucode.json"
 {
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "*": "ask",
-    "bash": "allow",
-    "edit": "deny"
-  }
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "edit", "resource": "src/*", "effect": "allow" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" },
+    { "action": "webfetch", "resource": "*", "effect": "deny" }
+  ]
 }
 ```
 
-You can also set all permissions at once:
+### How a request is decided
 
-```json title="bellucode.json"
+1. Bellu Code collects the rules for the current agent: the agent's built-in rules, then the top-level `permissions` from config, then the agent's own `permissions`, then any rules set on the session.
+2. For each resource in the request, **the last rule whose action and resource match wins**. Put general rules first and exceptions after them.
+3. If any resource is denied, the whole request is denied and the agent sees an error.
+4. A resource that matches no rule asks you.
+5. If a resource asks, Bellu Code also checks the permissions you saved with "always" for this project. A saved permission turns an `ask` into `allow`, but never overrides a `deny`.
+
+A `shell` request contains one resource for each command the shell line runs, so `git status && rm -rf build` needs both commands to be allowed.
+
+Every agent starts with an `allow` rule for every action, with an exception that asks before reading `.env` files. Add `ask` or `deny` rules to tighten that. See [Agents](/docs/agents/#default-permissions).
+
+### Actions
+
+| Action | Used by |
+| ------ | ------- |
+| `shell` | The `shell` tool. The resource is each command. |
+| `read` | The `read` tool. |
+| `edit` | `edit`, `write`, and `patch`. |
+| `glob`, `grep` | The search tools. |
+| `webfetch`, `websearch` | The web tools. |
+| `subagent` | Starting a [subagent](/docs/agents/). |
+| `question`, `skill`, `todowrite` | The tools of the same name. |
+| `external_directory` | Touching a path outside the project directory. |
+| `bellucode_list_mcp_resources`, `bellucode_read_mcp_resource` | Reading MCP resources. |
+| `<server>_<tool>` | A tool from an [MCP server](/docs/mcp-servers/), for example `github_create_issue`. |
+| `*` | Every action. |
+
+In `read`, `edit`, and `external_directory` rules, a leading `~/` or `$HOME/` in the resource expands to your home directory.
+
+If the last rule for an action is `deny` with resource `*`, the tool is removed from the agent's tool list, so the model does not see it.
+
+### Approval prompts
+
+When a request asks, the TUI shows a prompt with three replies:
+
+| Reply | Result |
+| ----- | ------ |
+| Once | Allow this request only. |
+| Always | Allow it, and save the permission for this project so it does not ask again. |
+| Reject | Refuse. You can add a note, which the agent receives as feedback. Rejecting also rejects the other requests pending in that session. |
+
+Saved permissions can be listed, edited, and removed through the [server API](/docs/server/) (`/api/permission/saved`).
+
+## Skip prompts
+
+- `bellucode --auto` and `bellucode run --auto` approve every request that is not denied.
+- Set `session.permissions` to `autoaccept` in `cli.json` for the TUI. See [Terminal UI](/docs/tui/).
+- Unattended work, such as the check that decides whether a schedule fires, denies a request that would ask unless a rule allows it.
+
+`--auto` is convenient in CI and in disposable environments. Keep `deny` rules for anything dangerous, because `deny` still applies.
+
+## Policies
+
+Policies are a separate, coarser layer. A policy decides whether a provider, tool, integration, MCP server, skill, plugin, or web search provider can be used at all. They are meant for organizations that manage Bellu Code on shared machines. Place them in the [system config directory](/docs/config/#locations-and-precedence) so users cannot override them.
+
+```json title="/etc/bellucode/bellucode.json"
 {
-  "$schema": "https://opencode.ai/config.json",
-  "permission": "allow"
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "anthropic", "effect": "allow" },
+    { "action": "mcp.use", "resource": "*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git *", "effect": "allow" }
+  ]
 }
 ```
 
----
+| Action | Resource |
+| ------ | -------- |
+| `provider.use` | A provider ID. |
+| `tool.use` | `<tool>:<input>`, for example `shell:git *`. |
+| `integration.connect` | An integration ID. Controls which integrations can be listed and connected. |
+| `integration.use` | `<integration>#<account>`, or the bare integration ID when no account is involved. |
+| `mcp.use` | An MCP server name. |
+| `skill.use` | A skill ID. |
+| `plugin.use` | A plugin target. |
+| `websearch.use` | A web search provider ID. |
 
-## Granular Rules (Object Syntax)
-
-For most permissions, you can use an object to apply different actions based on the tool input.
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "bash": {
-      "*": "ask",
-      "git *": "allow",
-      "npm *": "allow",
-      "rm *": "deny",
-      "grep *": "allow"
-    },
-    "edit": {
-      "*": "deny",
-      "packages/web/src/content/docs/*.mdx": "allow"
-    },
-    "webfetch": "ask"
-  }
-}
-```
-
-Rules are evaluated by pattern match, with the **last matching rule winning**. A common pattern is to put the catch-all `"*"` rule first, and more specific rules after it.
-
-In Bellu Code 1, `webfetch` accepts only `"allow"`, `"ask"`, or `"deny"`; URL-pattern objects are not supported.
-
-### Wildcards
-
-Permission patterns use simple wildcard matching:
-
-- `*` matches zero or more of any character
-- `?` matches exactly one character
-- All other characters match literally
-
-### Home Directory Expansion
-
-You can use `~` or `$HOME` at the start of a pattern to reference your home directory. This is particularly useful for [`external_directory`](#external-directories) rules.
-
-- `~/projects/*` -> `/Users/username/projects/*`
-- `$HOME/projects/*` -> `/Users/username/projects/*`
-- `~` -> `/Users/username`
-
-### External Directories
-
-Use `external_directory` to allow tool calls that touch paths outside the working directory where Bellu Code was started. This applies to any tool that takes a path as input (for example `read`, `edit`, `glob`, `grep`, and many `bash` commands).
-
-Home expansion (like `~/...`) only affects how a pattern is written. It does not make an external path part of the current workspace, so paths outside the working directory must still be allowed via `external_directory`.
-
-For example, this allows access to everything under `~/projects/personal/`:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "external_directory": {
-      "~/projects/personal/**": "allow"
-    }
-  }
-}
-```
-
-Any directory allowed here inherits the same defaults as the current workspace. Since [`read` defaults to `allow`](#defaults), reads are also allowed for entries under `external_directory` unless overridden. Add explicit rules when a tool should be restricted in these paths, such as blocking edits while keeping reads:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "external_directory": {
-      "~/projects/personal/**": "allow"
-    },
-    "edit": {
-      "~/projects/personal/**": "deny"
-    }
-  }
-}
-```
-
-Keep the list focused on trusted paths, and layer extra allow or deny rules as needed for other tools (for example `bash`).
-
----
-
-## Available Permissions
-
-Bellu Code permissions are keyed by tool name, plus a couple of safety guards:
-
-- `read` — reading a file (matches the file path)
-- `edit` — all file modifications (covers `edit`, `write`, `patch`)
-- `glob` — file globbing (matches the glob pattern)
-- `grep` — content search (matches the regex pattern)
-- `bash` — running shell commands (matches parsed commands like `git status --porcelain`)
-- `task` — launching subagents (matches the subagent type)
-- `todowrite` — updating the session's todo list
-- `skill` — loading a skill (matches the skill name)
-- `lsp` — running LSP queries (currently non-granular)
-- `question` — asking the user questions during execution
-- `webfetch` — fetching a URL (one action for all URLs)
-- `websearch` — web search
-- `external_directory` — triggered when a tool touches paths outside the project working directory
-- `doom_loop` — triggered when the same tool call repeats 3 times with identical input
-
----
-
-## Defaults
-
-If you don’t specify anything, Bellu Code starts from permissive defaults:
-
-- Most permissions default to `"allow"`.
-- `doom_loop` and `external_directory` default to `"ask"`.
-- `read` is `"allow"`, but `.env` files require approval by default:
-
-```json title="bellucode.json"
-{
-  "permission": {
-    "read": {
-      "*": "allow",
-      "*.env": "ask",
-      "*.env.*": "ask",
-      "*.env.example": "allow"
-    }
-  }
-}
-```
-
----
-
-## What “Ask” Does
-
-When Bellu Code prompts for approval, the UI offers three outcomes:
-
-- `once` — approve just this request
-- `always` — approve future requests matching the suggested patterns (for the rest of the current Bellu Code session)
-- `reject` — deny the request
-
-The set of patterns that `always` would approve is provided by the tool (for example, bash approvals typically whitelist a safe command prefix like `git status*`).
-
----
-
-## Agents
-
-You can override permissions per agent. Agent permissions are merged with the global config, and agent rules take precedence. [Learn more](/docs/agents#permissions) about agent permissions.
-
-:::note
-Refer to the [Granular Rules (Object Syntax)](#granular-rules-object-syntax) section above for more detailed pattern matching examples.
-:::
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "bash": {
-      "*": "ask",
-      "git *": "allow",
-      "git commit *": "deny",
-      "git push *": "deny",
-      "grep *": "allow"
-    }
-  },
-  "agent": {
-    "build": {
-      "permission": {
-        "bash": {
-          "*": "ask",
-          "git *": "allow",
-          "git commit *": "ask",
-          "git push *": "deny",
-          "grep *": "allow"
-        }
-      }
-    }
-  }
-}
-```
-
-You can also configure agent permissions in Markdown:
-
-```markdown title="~/.config/bellucode/agents/review.md"
----
-description: Code review without edits
-mode: subagent
-permission:
-  edit: deny
-  bash: ask
-  webfetch: deny
----
-
-Only analyze code and suggest changes.
-```
-
-:::tip
-Use pattern matching for commands with arguments. `"grep *"` allows `grep pattern file.txt`, while `"grep"` alone would block it. Commands like `git status` work for default behavior but require explicit permission (like `"git status *"`) when arguments are passed.
-:::
+The effect is `allow` or `deny`. The last matching statement wins, and an action with no matching statement is allowed. Statements from the system config directory and macOS managed preferences take priority over user and project files.

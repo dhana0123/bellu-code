@@ -1,0 +1,61 @@
+---
+title: Desktop and web
+description: Use Bellu Code as a desktop app or in a browser, and connect devices to a running server.
+---
+
+The terminal UI, the desktop app, and the web app are three front ends for the same server. They share sessions, configuration, and credentials.
+
+## Desktop app
+
+The desktop app is built with Electron and bundles the CLI, so you do not need to install `bellucode` separately. Download it from [GitHub releases](https://github.com/dhana0123/bellu-code/releases). See [Install](/docs/install/) for the package formats on each system.
+
+To run it from source:
+
+```bash
+bun install
+bun dev:desktop
+```
+
+## Web app
+
+The web app is the same interface in a browser. It is installable as a progressive web app.
+
+A server that runs the CLI serves the web app at its root URL and the API under `/api`. The simplest way to open it:
+
+```bash
+BELLUCODE_PASSWORD=change-me bellucode serve --port 4097
+```
+
+Then open `http://127.0.0.1:4097` and sign in with the user name `bellucode` and your password. If you do not set `BELLUCODE_PASSWORD`, `bellucode serve` generates a random password and prints it when it starts.
+
+The [bellud](/docs/security/bellud/) security daemon also serves the web app, on `127.0.0.1:4096` by default. It adds the security pages. See [Security overview](/docs/security/overview/).
+
+To work on the web app itself:
+
+```bash
+bun dev:web
+```
+
+## Connect a browser or phone to the background server
+
+The TUI starts a background server. To open the web app against it, print a one-time link:
+
+```bash
+bellucode pair
+```
+
+The link works once and expires after a few minutes. It signs your browser in with a session cookie that lasts 30 days. Changing the server password signs out every paired browser.
+
+To reach the server from outside your machine, use `bellucode pair --remote`. This turns on a tunnel and exposes the server to the internet behind a long random address, so Bellu Code asks you to confirm first. Turn it off again with `bellucode service set remote false`.
+
+You can also run `/pair` in the TUI.
+
+## Choose which server a client uses
+
+Every command that talks to a server accepts `--server <url>`. Set `BELLUCODE_PASSWORD` to the password of that server.
+
+```bash
+BELLUCODE_PASSWORD=change-me bellucode --server http://127.0.0.1:4097
+```
+
+See [Server](/docs/server/) for authentication and the HTTP API.

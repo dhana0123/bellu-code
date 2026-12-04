@@ -1,323 +1,85 @@
 ---
 title: Commands
-description: Create custom commands for repetitive tasks.
+description: Use the built-in /init and /review commands and define your own custom slash commands.
 ---
 
-Custom commands let you specify a prompt you want to run when that command is executed in the TUI.
+A command is a saved prompt that you run by typing `/name` in the prompt. Commands can take arguments, run a different agent or model, and insert the output of shell commands.
 
-```bash frame="none"
-/my-command
+This page covers prompt commands. For the TUI's own slash commands such as `/models` and `/sessions`, see [Terminal UI](/docs/tui/#slash-commands). For the `bellucode` subcommands, see [CLI](/docs/cli/).
+
+## Built-in commands
+
+| Command | What it does |
+| ------- | ------------ |
+| `/init` | Guided setup of an `AGENTS.md` file for the project. See [Rules](/docs/rules/). |
+| `/review` | Reviews changes. With no argument it reviews uncommitted changes. You can pass a commit, a branch, or a pull request. |
+
+Text you type after the command name is added to the command's prompt:
+
+```text
+/review main
+/init focus on the build and test commands
 ```
 
-Custom commands are in addition to the built-in commands like `/init`, `/undo`, `/redo`, `/help`. [Learn more](/docs/tui#commands).
+## Custom commands in config
 
+Add commands under the `commands` key of `bellucode.json`. The key is the command name.
+
+```json title="bellucode.json"
+{
+  "commands": {
+    "test": {
+      "description": "Run the tests and fix failures",
+      "template": "Run the test suite with `bun test`. Fix any failures you find. $ARGUMENTS"
+    },
+    "security-review": {
+      "description": "Review a file for security problems",
+      "agent": "explore",
+      "model": "provider/model",
+      "subagent": true,
+      "template": "Review $1 for security problems and list each one with a line number."
+    }
+  }
+}
+```
+
+| Key | Type | Meaning |
+| --- | ---- | ------- |
+| `template` | string, required | The prompt. |
+| `description` | string | Shown in the command list. |
+| `agent` | string | Agent that runs the command. The session switches to it. |
+| `model` | `provider/model` or `provider/model#variant` | Model that runs the command. |
+| `subagent` | boolean | Run the command in a background child session instead of the current one. This is also the default when `agent` names a subagent. |
+
+`subtask` is a deprecated alias for `subagent`.
+
+## Custom commands in Markdown
+
+Put one command per file in a `commands` directory (`command` also works) inside the global config directory (`~/.config/bellucode/`) or a project `.bellucode/` directory. The file name, without `.md`, is the command name. A file in a subdirectory gets the path as its name, so `commands/git/commit.md` becomes `/git/commit`. The frontmatter holds the same keys as above, and the body is the template.
+
+```markdown title=".bellucode/commands/test.md"
 ---
-
-## Create command files
-
-Create markdown files in the `commands/` directory to define custom commands.
-
-Create `.bellucode/commands/test.md`:
-
-```md title=".bellucode/commands/test.md"
----
-description: Run tests with coverage
+description: Run the tests and fix failures
 agent: build
-model: anthropic/claude-sonnet-5-5
 ---
 
-Run the full test suite with coverage report and show any failures.
-Focus on the failing tests and suggest fixes.
+Run the test suite with `bun test`. Fix any failures you find.
+
+Current branch: !`git branch --show-current`
+
+$ARGUMENTS
 ```
 
-The frontmatter defines command properties. The content becomes the template.
+## Template syntax
 
-Use the command by typing `/` followed by the command name.
+| Syntax | Replaced with |
+| ------ | ------------- |
+| `$ARGUMENTS` | Everything you typed after the command name. |
+| `$1`, `$2`, ... | The first, second, ... argument. Quote an argument with single or double quotes to include spaces. The highest-numbered placeholder receives all remaining arguments. |
+| ``!`command` `` | The output of the shell command, run in the project directory. |
 
-```bash frame="none"
-"/test"
-```
+If the template contains no argument placeholder and you type arguments, they are appended after the template.
 
----
+## MCP prompts
 
-## Configure
-
-You can add custom commands through the Bellu Code config or by creating markdown files in the `commands/` directory.
-
----
-
-### JSON
-
-Use the `command` option in your Bellu Code [config](/docs/config):
-
-```json title="bellucode.jsonc" {4-12}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "command": {
-    // This becomes the name of the command
-    "test": {
-      // This is the prompt that will be sent to the LLM
-      "template": "Run the full test suite with coverage report and show any failures.\nFocus on the failing tests and suggest fixes.",
-      // This is shown as the description in the TUI
-      "description": "Run tests with coverage",
-      "agent": "build",
-      "model": "anthropic/claude-sonnet-5-5"
-    }
-  }
-}
-```
-
-Now you can run this command in the TUI:
-
-```bash frame="none"
-/test
-```
-
----
-
-### Markdown
-
-You can also define commands using markdown files. Place them in:
-
-- Global: `~/.config/bellucode/commands/`
-- Per-project: `.bellucode/commands/`
-
-```markdown title="~/.config/bellucode/commands/test.md"
----
-description: Run tests with coverage
-agent: build
-model: anthropic/claude-sonnet-5-5
----
-
-Run the full test suite with coverage report and show any failures.
-Focus on the failing tests and suggest fixes.
-```
-
-The markdown file name becomes the command name. For example, `test.md` lets
-you run:
-
-```bash frame="none"
-/test
-```
-
----
-
-## Prompt config
-
-The prompts for the custom commands support several special placeholders and syntax.
-
----
-
-### Arguments
-
-Pass arguments to commands using the `$ARGUMENTS` placeholder.
-
-```md title=".bellucode/commands/component.md"
----
-description: Create a new component
----
-
-Create a new React component named $ARGUMENTS with TypeScript support.
-Include proper typing and basic structure.
-```
-
-Run the command with arguments:
-
-```bash frame="none"
-/component Button
-```
-
-And `$ARGUMENTS` will be replaced with `Button`.
-
-You can also access individual arguments using positional parameters:
-
-- `$1` - First argument
-- `$2` - Second argument
-- `$3` - Third argument
-- And so on...
-
-For example:
-
-```md title=".bellucode/commands/create-file.md"
----
-description: Create a new file with content
----
-
-Create a file named $1 in the directory $2
-with the following content: $3
-```
-
-Run the command:
-
-```bash frame="none"
-/create-file config.json src "{ \"key\": \"value\" }"
-```
-
-This replaces:
-
-- `$1` with `config.json`
-- `$2` with `src`
-- `$3` with `{ "key": "value" }`
-
----
-
-### Shell output
-
-Use _!`command`_ to inject [shell command](/docs/tui#shell-commands) output into your prompt.
-
-For example, to create a custom command that analyzes test coverage:
-
-```md title=".bellucode/commands/analyze-coverage.md"
----
-description: Analyze test coverage
----
-
-Here are the current test results:
-!`npm test`
-
-Based on these results, suggest improvements to increase coverage.
-```
-
-Or to review recent changes:
-
-```md title=".bellucode/commands/review-changes.md"
----
-description: Review recent changes
----
-
-Recent git commits:
-!`git log --oneline -10`
-
-Review these changes and suggest any improvements.
-```
-
-Commands run in your project's root directory and their output becomes part of the prompt.
-
----
-
-### File references
-
-Include files in your command using `@` followed by the filename.
-
-```md title=".bellucode/commands/review-component.md"
----
-description: Review component
----
-
-Review the component in @src/components/Button.tsx.
-Check for performance issues and suggest improvements.
-```
-
-The file content gets included in the prompt automatically.
-
----
-
-## Options
-
-Let's look at the configuration options in detail.
-
----
-
-### Template
-
-The `template` option defines the prompt that will be sent to the LLM when the command is executed.
-
-```json title="bellucode.json"
-{
-  "command": {
-    "test": {
-      "template": "Run the full test suite with coverage report and show any failures.\nFocus on the failing tests and suggest fixes."
-    }
-  }
-}
-```
-
-This is a **required** config option.
-
----
-
-### Description
-
-Use the `description` option to provide a brief description of what the command does.
-
-```json title="bellucode.json"
-{
-  "command": {
-    "test": {
-      "description": "Run tests with coverage"
-    }
-  }
-}
-```
-
-This is shown as the description in the TUI when you type in the command.
-
----
-
-### Agent
-
-Use the `agent` config to optionally specify which [agent](/docs/agents) should execute this command.
-If this is a [subagent](/docs/agents/#subagents) the command will trigger a subagent invocation by default.
-To disable this behavior, set `subtask` to `false`.
-
-```json title="bellucode.json"
-{
-  "command": {
-    "review": {
-      "agent": "plan"
-    }
-  }
-}
-```
-
-This is an **optional** config option. If not specified, defaults to your current agent.
-
----
-
-### Subtask
-
-Use the `subtask` boolean to force the command to trigger a [subagent](/docs/agents/#subagents) invocation.
-This is useful if you want the command to not pollute your primary context and will **force** the agent to act as a subagent,
-even if `mode` is set to `primary` on the [agent](/docs/agents) configuration.
-
-```json title="bellucode.json"
-{
-  "command": {
-    "analyze": {
-      "subtask": true
-    }
-  }
-}
-```
-
-This is an **optional** config option.
-
----
-
-### Model
-
-Use the `model` config to override the default model for this command.
-
-```json title="bellucode.json"
-{
-  "command": {
-    "analyze": {
-      "model": "anthropic/claude-sonnet-5-5"
-    }
-  }
-}
-```
-
-This is an **optional** config option.
-
----
-
-## Built-in
-
-bellucode includes several built-in commands like `/init`, `/undo`, `/redo`, `/help`; [learn more](/docs/tui#commands).
-
-:::note
-Custom commands can override built-in commands.
-:::
-
-If you define a custom command with the same name, it will override the built-in command.
+Prompts that an [MCP server](/docs/mcp-servers/) exposes show up as commands named `<server>:<prompt>`. Characters other than letters, digits, `_`, and `-` become `_`. Arguments you type map to the prompt's arguments in order.

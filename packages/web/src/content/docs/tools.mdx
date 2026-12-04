@@ -1,347 +1,101 @@
 ---
 title: Tools
-description: Manage the tools an LLM can use.
+description: The tools Bellu Code agents can call, their parameters, and the permission action each one uses.
 ---
 
-Tools allow the LLM to perform actions in your codebase. Bellu Code comes with a set of built-in tools, but you can extend it with [custom tools](/docs/custom-tools) or [MCP servers](/docs/mcp-servers).
+Tools are how an agent reads, searches, and changes your project. Each tool call is checked against [permissions](/docs/permissions/) before it runs. The **action** column below is the name you use in a permission rule.
 
-By default, all tools are **enabled** and don't need permission to run. You can control tool behavior through [permissions](/docs/permissions).
+## File and search tools
 
----
+| Tool | Action | What it does |
+| ---- | ------ | ------------ |
+| `read` | `read` | Reads a file or lists a directory. |
+| `glob` | `glob` | Finds files by glob pattern. |
+| `grep` | `grep` | Searches file contents with a regular expression or literal text. |
+| `edit` | `edit` | Replaces exact text in a file. |
+| `write` | `edit` | Writes a file, overwriting it if it exists. Creates missing parent directories. |
+| `patch` | `edit` | Applies a patch that adds, updates, and deletes files. |
 
-## Configure
+`write` and `patch` use the `edit` action, so one rule controls all file changes. Accessing a path outside the project directory also needs the `external_directory` action.
 
-Use the `permission` field to control tool behavior. You can allow, deny, or require approval for each tool.
+### Parameters
+
+| Tool | Parameters |
+| ---- | ---------- |
+| `read` | `path` (file or directory), `offset` (1-based start line or entry), `limit` (default and maximum 2000) |
+| `glob` | `pattern`, `path` (default: current directory), `hidden` (default `false`), `limit` |
+| `grep` | `pattern`, `path`, `include` (a glob such as `*.{ts,tsx}`), `literal` (default `false`), `caseSensitive` (default `true`), `limit` |
+| `edit` | `path`, `oldString`, `newString`, `replaceAll` (default `false`; when `false`, `oldString` must match exactly once) |
+| `write` | `path`, `content` |
+| `patch` | `patchText` (the full patch) |
+
+When Bellu Code writes a file, it runs the matching [formatter](/docs/lsp/) if one is enabled.
+
+## Shell
+
+| Tool | Action | What it does |
+| ---- | ------ | ------------ |
+| `shell` | `shell` | Runs a shell command. |
+
+Parameters: `command`, `workdir` (default: the current directory), `timeout` in milliseconds (`0` disables it), and `background` (run the command and return immediately; Bellu Code notifies the agent when it finishes). Bellu Code parses the command into its parts, and permission rules match each part. For example, `git *` matches any `git` command.
+
+Set the shell to use with the top-level `shell` key in [config](/docs/config/). On Windows, set `BELLUCODE_GIT_BASH_PATH` if Git Bash is not in a standard place.
+
+## Web
+
+| Tool | Action | Parameters |
+| ---- | ------ | ---------- |
+| `webfetch` | `webfetch` | `url` (HTTP or HTTPS), `format` (`text`, `markdown`, or `html`; default `markdown`), `timeout` in seconds |
+| `websearch` | `websearch` | `query` |
+
+`webfetch` is read-only. `websearch` uses the provider chosen by the `websearch` key in config. When you use it for the first time, it asks you to allow web search and to choose a provider. Set `"websearch": false` to turn it off, or `{ "provider": "random" }` to rotate providers.
+
+## Agent coordination
+
+| Tool | Action | What it does |
+| ---- | ------ | ------------ |
+| `subagent` | `subagent` | Starts a [subagent](/docs/agents/) or sends a follow-up to an existing one. Parameters: `agent`, `description`, `prompt`, `model`, `sessionID`, `background`. |
+| `todowrite` | `todowrite` | Keeps a task list. Each item has `content` and a `status` of `pending`, `in_progress`, `completed`, or `cancelled`. |
+| `question` | `question` | Asks you one or more questions. Subagents such as `general` cannot use it. |
+| `skill` | `skill` | Loads a [skill](/docs/skills/) by its `id`. |
+
+## Session and workspace tools
+
+| Tool | What it does |
+| ---- | ------------ |
+| `session_rename` | Renames a session. |
+| `session_move` | Moves a session to another directory. |
+| `worktree_create`, `worktree_list`, `worktree_remove` | Manage git worktrees for the project. |
+| `models` | Lists available models, filtered by `query`, `provider`, `type` (`chat` or `image`), with `limit` and `offset` paging. |
+| `list_mcp_resources`, `read_mcp_resource` | List and read resources from [MCP servers](/docs/mcp-servers/). Their permission actions are `bellucode_list_mcp_resources` and `bellucode_read_mcp_resource`. |
+
+## Optional tools
+
+| Tool | Available when |
+| ---- | -------------- |
+| `schedule_create`, `schedule_list`, `schedule_pause`, `schedule_resume`, `schedule_delete` | Scheduled tasks that wake a session with a prompt. Experimental. |
+| `artifact_create`, `artifact_read`, `artifact_update`, `artifact_delete` | The `artifacts` experimental flag is on. |
+| `experimental_image_generate` | A connected provider has an image model. Parameters: `prompt`, `images`, `model`, `path`. |
+
+Experimental flags are on by default in development builds and off in releases. Turn them on with `BELLUCODE_FLAGS=artifacts` or `"experimental": { "artifacts": true }` in config.
+
+## MCP tools
+
+Tools from [MCP servers](/docs/mcp-servers/) are added to the agent's tool list. Each one is named `<server>_<tool>`, and that name is also its permission action. A server's tools are reachable through Code Mode unless you set `"codemode": false` on the server.
+
+## Turn a tool off
+
+If the last rule that matches a tool's action has resource `*` and effect `deny`, Bellu Code removes the tool from the agent's list, so the model never sees it.
 
 ```json title="bellucode.json"
 {
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "edit": "deny",
-    "bash": "ask",
-    "webfetch": "allow"
-  }
+  "permissions": [
+    { "action": "websearch", "resource": "*", "effect": "deny" },
+    { "action": "webfetch", "resource": "*", "effect": "deny" }
+  ]
 }
 ```
-
-You can also use wildcards to control multiple tools at once. For example, to require approval for all tools from an MCP server:
-
-```json title="bellucode.json"
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "mymcp_*": "ask"
-  }
-}
-```
-
-[Learn more](/docs/permissions) about configuring permissions.
-
----
-
-## Built-in
-
-Here are all the built-in tools available in BelluCode.
-
----
-
-### bash
-
-Execute shell commands in your project environment.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "bash": "allow"
-  }
-}
-```
-
-This tool allows the LLM to run terminal commands like `npm install`, `git status`, or any other shell command.
-
----
-
-### edit
-
-Modify existing files using exact string replacements.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "edit": "allow"
-  }
-}
-```
-
-This tool performs precise edits to files by replacing exact text matches. It's the primary way the LLM modifies code.
-
----
-
-### write
-
-Create new files or overwrite existing ones.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "edit": "allow"
-  }
-}
-```
-
-Use this to allow the LLM to create new files. It will overwrite existing files if they already exist.
-
-:::note
-The `write` tool is controlled by the `edit` permission, which covers all file modifications (`edit`, `write`, `apply_patch`).
-:::
-
----
-
-### read
-
-Read file contents from your codebase.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "read": "allow"
-  }
-}
-```
-
-This tool reads files and returns their contents. It supports reading specific line ranges for large files.
-
----
-
-### grep
-
-Search file contents using regular expressions.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "grep": "allow"
-  }
-}
-```
-
-Fast content search across your codebase. Supports full regex syntax and file pattern filtering.
-
----
-
-### glob
-
-Find files by pattern matching.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "glob": "allow"
-  }
-}
-```
-
-Search for files using glob patterns like `**/*.js` or `src/**/*.ts`. Returns matching file paths sorted by modification time.
-
----
-
-### lsp (experimental)
-
-Interact with your configured LSP servers to get code intelligence features like definitions, references, hover info, and call hierarchy.
-
-:::note
-This tool is only available when `BELLUCODE_EXPERIMENTAL_LSP_TOOL=true` (or `BELLUCODE_EXPERIMENTAL=true`).
-:::
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "lsp": "allow"
-  }
-}
-```
-
-Supported operations include `goToDefinition`, `findReferences`, `hover`, `documentSymbol`, `workspaceSymbol`, `goToImplementation`, `prepareCallHierarchy`, `incomingCalls`, and `outgoingCalls`.
-
-To configure which LSP servers are available for your project, see [LSP Servers](/docs/lsp).
-
----
-
-### apply_patch
-
-Apply patches to files.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "edit": "allow"
-  }
-}
-```
-
-This tool applies patch files to your codebase. Useful for applying diffs and patches from various sources.
-
-When handling `tool.execute.before` or `tool.execute.after` hooks, check `input.tool === "apply_patch"` (not `"patch"`).
-
-`apply_patch` uses `output.args.patchText` instead of `output.args.filePath`. Paths are embedded in marker lines within `patchText` and are relative to the project root (for example: `*** Add File: src/new-file.ts`, `*** Update File: src/existing.ts`, `*** Move to: src/renamed.ts`, `*** Delete File: src/obsolete.ts`).
-
-:::note
-The `apply_patch` tool is controlled by the `edit` permission, which covers all file modifications (`edit`, `write`, `apply_patch`).
-:::
-
----
-
-### skill
-
-Load a [skill](/docs/skills) (a `SKILL.md` file) and return its content in the conversation.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "skill": "allow"
-  }
-}
-```
-
----
-
-### todowrite
-
-Manage todo lists during coding sessions.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "todowrite": "allow"
-  }
-}
-```
-
-Creates and updates task lists to track progress during complex operations. The LLM uses this to organize multi-step tasks.
-
-:::note
-This tool is disabled for the General subagent by default, but you can enable it manually. [Learn more](/docs/agents/#permissions)
-:::
-
----
-
-### webfetch
-
-Fetch web content.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "webfetch": "allow"
-  }
-}
-```
-
-Allows the LLM to fetch and read web pages. Useful for looking up documentation or researching online resources.
-
----
-
-### websearch
-
-Search the web for information.
-
-:::note
-This tool is only available when using the Bellu Code or Bellu Code Go provider, or when either the `BELLUCODE_ENABLE_EXA` or `BELLUCODE_ENABLE_PARALLEL` environment variable is set to any truthy value (e.g., `true` or `1`).
-
-To enable when launching BelluCode:
-
-```bash
-BELLUCODE_ENABLE_EXA=1 bellucode
-# or
-BELLUCODE_ENABLE_PARALLEL=1 bellucode
-```
-
-:::
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "websearch": "allow"
-  }
-}
-```
-
-Performs web searches using Exa or Parallel to find relevant information online. Useful for researching topics, finding current events, or gathering information beyond the training data cutoff.
-
-No API key is required — the tool connects directly to the backend's hosted MCP service without authentication.
-
-:::tip
-Use `websearch` when you need to find information (discovery), and `webfetch` when you need to retrieve content from a specific URL (retrieval).
-:::
-
----
-
-### question
-
-Ask the user questions during execution.
-
-```json title="bellucode.json" {4}
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "question": "allow"
-  }
-}
-```
-
-This tool allows the LLM to ask the user questions during a task. It's useful for:
-
-- Gathering user preferences or requirements
-- Clarifying ambiguous instructions
-- Getting decisions on implementation choices
-- Offering choices about what direction to take
-
-Each question includes a header, the question text, and a list of options. Users can select from the provided options or type a custom answer. When there are multiple questions, users can navigate between them before submitting all answers.
-
----
 
 ## Custom tools
 
-Custom tools let you define your own functions that the LLM can call. These are defined in your config file and can execute arbitrary code.
-
-[Learn more](/docs/custom-tools) about creating custom tools.
-
----
-
-## MCP servers
-
-MCP (Model Context Protocol) servers allow you to integrate external tools and services. This includes database access, API integrations, and third-party services.
-
-[Learn more](/docs/mcp-servers) about configuring MCP servers.
-
----
-
-## Internals
-
-Internally, tools like `grep` and `glob` use [ripgrep](https://github.com/BurntSushi/ripgrep) under the hood. By default, ripgrep respects `.gitignore` patterns, which means files and directories listed in your `.gitignore` will be excluded from searches and listings.
-
----
-
-### Ignore patterns
-
-To include files that would normally be ignored, create a `.ignore` file in your project root. This file can explicitly allow certain paths.
-
-```text title=".ignore"
-!node_modules/
-!dist/
-!build/
-```
-
-For example, this `.ignore` file allows ripgrep to search within `node_modules/`, `dist/`, and `build/` directories even if they're listed in `.gitignore`.
+[Plugins](/docs/plugins/) can add tools with `ctx.tool.transform`, and MCP servers add tools without code. See [Plugins](/docs/plugins/) and [MCP servers](/docs/mcp-servers/).
