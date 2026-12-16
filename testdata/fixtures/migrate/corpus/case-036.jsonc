@@ -1,0 +1,44 @@
+// generated legacy config case-036
+{
+  "model": "mistral/m1",
+  "small_model": "anthropic/gpt-y7",
+  "username": "zeta89",
+  "instructions": [
+    "docs/beta10.md"
+  ],
+  "agent": {
+    "docs0": {
+      "model": "google/gpt-y1",
+      "description": "desc beta43",
+      "steps": 23
+    },
+    "plan1": {
+      "prompt": "prompt beta6",
+      "description": "desc sigma80",
+      "color": "#52009e",
+      "steps": 5
+    },
+    "review2": {
+      "description": "desc sigma68",
+      "mode": "subagent",
+      "color": "#fbc39a"
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do kappa51",
+      "description": "d sigma8",
+      "model": "anthropic/flash1"
+    },
+    "cmd1": {
+      "template": "do omega33",
+      "agent": "beta57",
+      "subtask": false
+    },
+    "cmd2": {
+      "template": "do alpha98",
+      "agent": "sigma59",
+      "subtask": true
+    }
+  },
+}

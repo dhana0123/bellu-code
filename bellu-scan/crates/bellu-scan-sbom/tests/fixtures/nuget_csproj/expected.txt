@@ -1,0 +1,8 @@
+main app.csproj
+pkg Newtonsoft.Json 13.0.1 direct -
+pkg Range [1.0,2.0) direct unpinned
+pkg Prop 3.0.0 direct -
+pkg Float 1.* direct unpinned
+pkg Central - direct unpinned
+pkg Analyzers 1.0.0 direct dev
+pkg Child 2.0.0 direct -

@@ -1,0 +1,23 @@
+id: code.bash.insecure-temp-file
+title: "Predictable temporary file name"
+languages: [bash]
+message: "mktemp -u only prints a name and does not create the file, so another process can create it first"
+severity: medium
+cwe: [CWE-377]
+owasp: ["A01:2021"]
+tags: [insecure-temp-file]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Run mktemp without -u so the file or directory is created with safe permissions."
+pattern: {"any": [{"call": {"callee": "mktemp", "args": {"positional": ["-u"]}}}, {"call": {"callee": "mktemp", "args": {"positional": ["...", "-u"]}}}, {"call": {"callee": "mktemp", "args": {"positional": ["...", "...", "-u"]}}}, {"call": {"callee": "mktemp", "args": {"positional": ["--dry-run"]}}}, {"call": {"callee": "mktemp", "args": {"positional": ["...", "--dry-run"]}}}, {"call": {"callee": "mktemp", "args": {"positional": ["...", "...", "--dry-run"]}}}]}
+examples:
+  positive:
+    - "#!/bin/bash\ntmp=$(mktemp -u)\n"
+    - "#!/bin/bash\nf=$(mktemp -u /tmp/app.XXXXXX)\n"
+    - "#!/bin/bash\nf=$(mktemp -d -u)\n"
+    - "#!/bin/bash\nf=$(mktemp --dry-run)\n"
+  negative:
+    - "#!/bin/bash\ntmp=$(mktemp)\n"
+    - "#!/bin/bash\nd=$(mktemp -d)\n"
+    - "#!/bin/bash\nf=$(mktemp /tmp/app.XXXXXX)\n"
+    - "#!/bin/bash\necho \"mktemp -u is unsafe\"\n"

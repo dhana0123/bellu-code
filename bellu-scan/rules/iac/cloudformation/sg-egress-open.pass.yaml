@@ -1,0 +1,7 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  Main:
+    Type: "AWS::EC2::SecurityGroup"
+    Properties:
+      SecurityGroupEgress:
+        - CidrIp: "10.0.0.0/8"

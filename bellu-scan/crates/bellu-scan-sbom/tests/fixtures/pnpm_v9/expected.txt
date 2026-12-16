@@ -1,0 +1,7 @@
+main pnpm-lock.yaml
+pkg a 1.0.0 direct -
+pkg b 2.0.0 transitive -
+pkg d 1.0.0 direct dev
+pkg @s/p 3.0.0 transitive -
+edge a@1.0.0 b@2.0.0
+edge a@1.0.0 @s/p@3.0.0

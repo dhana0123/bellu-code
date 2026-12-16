@@ -1,0 +1,2 @@
+main var/lib/flatpak/app/org.x.Y/x86_64/stable/ff/export/share/metainfo/org.x.Y.metainfo.xml
+warn 1

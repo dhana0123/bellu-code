@@ -1,0 +1,3 @@
+syntax = "proto3";
+package demo.v1;
+import "google/protobuf/empty.proto";

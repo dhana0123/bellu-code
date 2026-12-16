@@ -1,0 +1,4 @@
+services:
+  monitor:
+    image: agent:3.0
+    pid: host

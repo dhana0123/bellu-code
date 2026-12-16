@@ -1,0 +1,23 @@
+{
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do delta76",
+      "subagent": true
+    },
+    "cmd1": {
+      "template": "do alpha98",
+      "description": "d delta32",
+      "model": "mistral/flash2"
+    }
+  },
+  "permissions": {},
+  "providers": {
+    "prov0": {
+      "name": "Name alpha56",
+      "env": [
+        "DELTA40_KEY"
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+image: node:20.11.1
+stages: [build]
+build:
+  stage: build
+  script:
+    - npm ci

@@ -1,0 +1,21 @@
+// generated legacy config case-044
+{
+  "autoupdate": true,
+  "permission": {
+    "*": "allow",
+    "read": {
+      "git *1": "allow",
+      "rm *4": "ask",
+      "*": "deny"
+    }
+  },
+  "provider": {
+    "prov0": {},
+    "prov1": {
+      "env": [
+        "OMEGA53_KEY",
+        "SIGMA22_KEY"
+      ]
+    }
+  },
+}

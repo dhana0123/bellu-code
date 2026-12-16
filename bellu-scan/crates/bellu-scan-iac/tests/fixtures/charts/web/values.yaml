@@ -1,0 +1,20 @@
+replicaCount: 2
+image:
+  repository: nginx
+  tag: "1.25"
+securityContext:
+  privileged: true
+resources:
+  limits:
+    cpu: 100m
+extraEnv:
+  - name: MODE
+    value: prod
+  - name: LEVEL
+    value: debug
+ingress:
+  enabled: false
+service:
+  port: 80
+cache:
+  enabled: true

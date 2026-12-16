@@ -1,0 +1,18 @@
+id: crypto.python.weak-curve
+title: Elliptic curve with less than 112 bits of security
+languages: [python]
+message: A weak elliptic curve is used. Curves of fewer than 224 bits give less than 112 bits of security.
+severity: high
+cwe: [CWE-326]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use SECP256R1 or a stronger curve, or Ed25519 for signatures and X25519 for key agreement.
+pattern:
+  call: { callee: "cryptography.hazmat.primitives.asymmetric.ec.(SECP192R1|SECT163K1|SECT163R2)" }
+examples:
+  positive:
+    - "from cryptography.hazmat.primitives.asymmetric import ec\nk = ec.generate_private_key(ec.SECP192R1())\n"
+  negative:
+    - "from cryptography.hazmat.primitives.asymmetric import ec\nk = ec.generate_private_key(ec.SECP256R1())\n"

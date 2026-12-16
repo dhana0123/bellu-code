@@ -1,0 +1,13 @@
+service: demo
+provider:
+  name: aws
+  runtime: nodejs22.x
+functions:
+  hello:
+    handler: handler.hello
+resources:
+  Resources:
+    Assets:
+      Type: AWS::S3::Bucket
+      Properties:
+        AccessControl: Private

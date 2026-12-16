@@ -1,0 +1,16 @@
+{
+  "model": "mistral/gpt-y8",
+  "small_model": "mistral/claude-x1",
+  "default_agent": "plan",
+  "update": "auto",
+  "agents": {
+    "plan0": {
+      "model": "mistral/gpt-y0",
+      "prompt": "prompt zeta56",
+      "mode": "all"
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

@@ -1,0 +1,13 @@
+{
+  "links": [
+    { "package": "pkg:npm/lodash", "cves": ["CVE-2021-23337"], "source": "bskg" },
+    { "package": "pkg:maven/org.apache.logging.log4j/log4j-core", "cves": ["CVE-2021-44228"], "source": "bskg" }
+  ],
+  "fetch_time_required": true,
+  "request_log": {
+    "method": "GET",
+    "path_prefix": "/v1/packages/",
+    "only_package_identifiers": true,
+    "forbidden_query_keys": ["path", "root", "repo", "file", "content", "source"]
+  }
+}

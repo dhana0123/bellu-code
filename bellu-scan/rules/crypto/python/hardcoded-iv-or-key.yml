@@ -1,0 +1,23 @@
+id: crypto.python.hardcoded-iv-or-key
+title: Hard-coded initialization vector or encryption key
+languages: [python]
+message: A string or bytes literal is used as the key or initialization vector of a cipher. A fixed value defeats the cipher.
+severity: high
+cwe: [CWE-321, CWE-329]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Take keys from a key store or environment at run time and create a fresh random IV for each message.
+pattern:
+  any:
+    - call: { callee: "cryptography.hazmat.primitives.ciphers.modes.(CBC|CTR|CFB|OFB|GCM)", args: { positional: [ { literal: bytes } ] } }
+    - call: { callee: "cryptography.hazmat.primitives.ciphers.algorithms.AES", args: { positional: [ { literal: bytes } ] } }
+    - call: { callee: "(Crypto|Cryptodome).Cipher.(AES|DES|DES3|Blowfish|ARC2|ChaCha20|Salsa20).new", args: { positional: [ { literal: bytes } ] } }
+    - call: { callee: "(Crypto|Cryptodome).Cipher.(AES|DES|DES3|Blowfish|ARC2).new", args: { positional: ["...", "...", { literal: bytes } ] } }
+examples:
+  positive:
+    - "from cryptography.hazmat.primitives.ciphers import modes\nm = modes.CBC(b'0123456789abcdef')\n"
+    - "from Crypto.Cipher import AES\nc = AES.new(b'sixteen byte key', AES.MODE_CBC, iv)\n"
+  negative:
+    - "import os\nfrom cryptography.hazmat.primitives.ciphers import modes\nm = modes.CBC(os.urandom(16))\n"

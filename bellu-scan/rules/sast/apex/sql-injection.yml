@@ -1,0 +1,32 @@
+id: code.apex.sql-injection
+title: "SOQL or SOSL injection from request data"
+languages: [apex]
+message: "Request data flows into a dynamic SOQL or SOSL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"method": "(getParameters|getHeaders)"}
+    - {"attribute": "/(^|\\.)RestContext\\.request\\.(params|headers|requestBody|requestURI)$/"}
+    - {"method": "(getRequestBody|getBody)"}
+  sinks:
+    - {"call": "/(^|\\.)(Database\\.(query|countQuery|getQueryLocator)|Search\\.query)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)String\\.escapeSingleQuotes$/"}
+    - {"method": "escapeSingleQuotes"}
+    - {"call": "/(^|\\.)(Integer|Decimal|Id|Long|Double)\\.valueOf$/"}
+examples:
+  positive:
+    - "public class C {\n  public void f(String host) {\n    String h = ApexPages.currentPage().getParameters().get('host');\n    List<SObject> l = Database.query('SELECT Id FROM A WHERE n = \\'' + h + '\\'');\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String n = RestContext.request.params.get('n');\n    Integer c = Database.countQuery('SELECT count() FROM A WHERE n = ' + n);\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String q = ApexPages.currentPage().getParameters().get('q');\n    List<List<SObject>> r = Search.query('FIND \\'' + q + '\\' IN ALL FIELDS');\n  }\n}\n"
+  negative:
+    - "public class C {\n  public void f(String host) {\n    List<SObject> l = Database.query('SELECT Id FROM A');\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String h = ApexPages.currentPage().getParameters().get('host');\n    List<SObject> l = Database.query('SELECT Id FROM A WHERE n = \\'' + String.escapeSingleQuotes(h) + '\\'');\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String h = ApexPages.currentPage().getParameters().get('host');\n    List<A> l = [SELECT Id FROM A WHERE n = :h];\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String h = ApexPages.currentPage().getParameters().get('host');\n    h = 'x';\n    Database.query('SELECT Id FROM A WHERE n = ' + h);\n  }\n}\n"

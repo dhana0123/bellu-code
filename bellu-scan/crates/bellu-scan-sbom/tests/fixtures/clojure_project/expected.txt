@@ -1,0 +1,10 @@
+main project.clj
+pkg org.clojure:clojure 1.12.0 direct -
+pkg org.slf4j:slf4j-api 2.0.13 direct -
+pkg ring:ring-core 1.12.2 direct -
+pkg com.fasterxml.jackson.core:jackson-databind 2.15.2 direct -
+pkg org.clojure:test.check 1.1.1 direct dev
+pkg nrepl:nrepl RELEASE direct unpinned
+pkg midje:midje 1.10.9 direct dev
+pkg javax.servlet:servlet-api 2.5 direct -
+warn 2

@@ -1,0 +1,38 @@
+id: code.python.ssti
+title: "Server-side template injection from request data"
+languages: [python]
+message: "Request data is compiled or rendered as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "render_template_string", "arg": 0}
+    - {"call": "flask.render_template_string", "arg": 0}
+    - {"call": "jinja2.Template", "arg": 0}
+    - {"call": "mako.template.Template", "arg": 0}
+    - {"call": "django.template.Template", "arg": 0}
+    - {"call": "tornado.template.Template", "arg": 0}
+    - {"method": "from_string", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(escape|html\\.escape)$/"}
+examples:
+  positive:
+    - "def h(request):\n    return render_template_string(\"<h1>Hello \" + request.args[\"n\"] + \"</h1>\")\n"
+    - "from jinja2 import Template\ndef h(request):\n    t = Template(request.form[\"tpl\"])\n    return t.render()\n"
+    - "def h(request):\n    return env.from_string(request.args.get(\"t\")).render()\n"
+  negative:
+    - "def h(request):\n    return render_template_string(\"<h1>{{ n }}</h1>\", n=request.args[\"n\"])\n"
+    - "from jinja2 import Template\ndef h(request):\n    t = Template(\"hi {{x}}\")\n    return t.render(x=request.args[\"x\"])\n"
+    - "def h(request):\n    return render_template(\"a.html\", n=request.args[\"n\"])\n"
+    - "def h(request):\n    t = request.args[\"t\"]\n    t = \"hi\"\n    return render_template_string(t)\n"

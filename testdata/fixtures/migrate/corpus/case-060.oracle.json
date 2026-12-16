@@ -1,0 +1,23 @@
+{
+  "small_model": "mistral/m6",
+  "username": "omega34",
+  "agents": {},
+  "commands": {},
+  "permissions": {
+    "read": [
+      [
+        "*.md",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {
+      "env": [
+        "ALPHA16_KEY",
+        "OMEGA64_KEY"
+      ]
+    },
+    "prov1": {}
+  }
+}

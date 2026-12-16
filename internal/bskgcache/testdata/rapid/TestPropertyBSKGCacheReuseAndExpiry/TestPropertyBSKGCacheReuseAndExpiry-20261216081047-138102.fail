@@ -1,0 +1,30 @@
+# 2026/12/16 08:10:47.422144 [TestPropertyBSKGCacheReuseAndExpiry] [rapid] draw steps: 3
+# 2026/12/16 08:10:47.422149 [TestPropertyBSKGCacheReuseAndExpiry] [rapid] draw op: 0
+# 2026/12/16 08:10:47.422152 [TestPropertyBSKGCacheReuseAndExpiry] [rapid] draw name: "pkg:npm/lodash"
+# 2026/12/16 08:10:47.423545 [TestPropertyBSKGCacheReuseAndExpiry] [rapid] draw op: 0
+# 2026/12/16 08:10:47.423549 [TestPropertyBSKGCacheReuseAndExpiry] [rapid] draw name: "pkg:npm/express"
+# 2026/12/16 08:10:47.424878 [TestPropertyBSKGCacheReuseAndExpiry] [rapid] draw op: 1
+# 2026/12/16 08:10:47.424884 [TestPropertyBSKGCacheReuseAndExpiry] [rapid] draw advance: 86400000000000
+# 2026/12/16 08:10:47.426003 [TestPropertyBSKGCacheReuseAndExpiry] requests = [pkg:npm/express], want [pkg:npm/express pkg:npm/lodash] (clock 2025-01-02 00:00:00 +0000 UTC)
+# 
+v0.4.8#2762936476563401075
+0x0
+0x38e38e38e38e4
+0x2
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x1

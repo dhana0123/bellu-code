@@ -1,0 +1,48 @@
+// generated legacy config case-014
+{
+  "shell": "/bin/bash",
+  "agent": {
+    "docs0": {
+      "prompt": "prompt zeta60",
+      "mode": "all",
+      "hidden": true,
+      "steps": 46,
+      "disable": true
+    },
+    "docs1": {
+      "description": "desc kappa37",
+      "mode": "primary"
+    },
+    "review2": {
+      "model": "anthropic/claude-x2",
+      "description": "desc sigma59",
+      "color": "#5479eb",
+      "maxSteps": 15,
+      "disable": true
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do beta88",
+      "description": "d delta78",
+      "agent": "gamma73",
+      "model": "google/m7"
+    },
+    "cmd1": {
+      "template": "do gamma17",
+      "description": "d zeta79",
+      "agent": "sigma76"
+    }
+  },
+  "provider": {
+    "prov0": {
+      "name": "Name beta13",
+      "env": [
+        "OMEGA19_KEY"
+      ]
+    },
+    "prov1": {
+      "name": "Name delta25"
+    }
+  },
+}

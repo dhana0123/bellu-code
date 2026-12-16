@@ -1,0 +1,35 @@
+id: code.kotlin.ldap-injection
+title: "LDAP injection from request data"
+languages: [kotlin]
+message: "Request data flows into an LDAP search"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"method": "(search|searchForObject|searchForContext)", "arg": 1}
+  sanitizers:
+    - {"call": "/(^|\\.)(filterEncode|encodeForLDAP|encodeForDN|escapeLDAPSearchFilter|escapeDN|escapeFilterValue)$/"}
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val u = request.getParameter(\"u\")\n    ctx.search(\"dc=x\", \"(uid=$u)\", controls)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    ldapTemplate.search(\"\", \"(cn=\" + request.getParameter(\"cn\") + \")\", mapper)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val filter = \"(&(uid=\" + request.getHeader(\"X-User\") + \"))\"\n    ctx.search(\"dc=x\", filter, controls)\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    ctx.search(\"dc=x\", \"(objectClass=*)\", controls)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val u = LdapEncoder.filterEncode(request.getParameter(\"u\"))\n    ctx.search(\"dc=x\", \"(uid=$u)\", controls)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var u = request.getParameter(\"u\")\n    u = \"bob\"\n    ctx.search(\"dc=x\", \"(uid=$u)\", controls)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val base = request.getParameter(\"b\")\n    ctx.search(\"dc=x\", \"(objectClass=*)\", controls)\n  }\n}\n"

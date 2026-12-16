@@ -1,0 +1,33 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v6.0"
+  },
+  "targets": {
+    ".NETCoreApp,Version=v6.0": {
+      "App/1.0.0": {
+        "dependencies": {
+          "A": "1.0.0"
+        }
+      },
+      "A/1.0.0": {
+        "dependencies": {
+          "B": "2.0.0"
+        }
+      },
+      "B/2.0.0": {}
+    }
+  },
+  "libraries": {
+    "App/1.0.0": {
+      "type": "project"
+    },
+    "A/1.0.0": {
+      "type": "package",
+      "sha512": "x"
+    },
+    "B/2.0.0": {
+      "type": "package",
+      "sha512": "y"
+    }
+  }
+}

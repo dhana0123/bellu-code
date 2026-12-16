@@ -1,0 +1,31 @@
+id: code.rust.open-redirect
+title: "Open redirect from external input"
+languages: [rust]
+message: "External input selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"call": "/(^|\\.)Redirect\\.(to|temporary|permanent|found|see_other|moved)$/", "arg": 0}
+    - {"call": "/(^|\\.)HttpResponse\\.(Found|SeeOther|TemporaryRedirect|PermanentRedirect|MovedPermanently)\\.(insert_header|append_header|header)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(urlencoding\\.encode|utf8_percent_encode)$/"}
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let next = req.query_string();\n    Redirect::to(next);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let url = req.match_info().get(\"url\").unwrap();\n    HttpResponse::Found().insert_header((\"Location\", url)).finish();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let to = req.headers().get(\"Referer\");\n    Redirect::temporary(to);\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    Redirect::to(\"/home\");\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let id: u32 = req.query_string().parse().unwrap();\n    Redirect::to(format!(\"/item/{}\", id));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut next = req.query_string().to_string();\n    next = String::from(\"/home\");\n    Redirect::to(next);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    HttpResponse::Found().insert_header((\"Location\", \"/login\")).finish();\n}\n"

@@ -1,0 +1,5 @@
+main cabal.project.freeze
+pkg Cabal 3.8.1.0 unknown -
+pkg base 4.17.2.0 unknown -
+pkg bytestring 0.11.5.3 unknown -
+pkg containers 0.6.7 unknown -

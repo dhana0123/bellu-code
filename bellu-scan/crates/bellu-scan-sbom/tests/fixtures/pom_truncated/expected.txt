@@ -1,0 +1,4 @@
+main pom.xml
+pkg a:lib 2.1 direct -
+pkg m:managed 9.9 direct -
+error

@@ -1,0 +1,23 @@
+id: crypto.java.rsa-small-key
+title: RSA key shorter than 2048 bits
+languages: [java]
+message: An RSA key of $BITS bits is generated. Keys shorter than 2048 bits can be factored with moderate resources.
+severity: high
+cwe: [CWE-326]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Generate RSA keys of at least 2048 bits (3072 for long-lived keys), or use an elliptic curve key.
+# `initialize` is also called on EC and DSA generators. The crypto Engine keeps
+# such a match only when the file names "RSA".
+pattern:
+  any:
+    - receiver_call: { receiver: "$G", method: initialize, args: { positional: ["$BITS"] } }
+    - call: { callee: "RSAKeyGenParameterSpec", args: { positional: ["$BITS", "..."] } }
+examples:
+  positive:
+    - "import java.security.KeyPairGenerator;\nclass A { void f() throws Exception { KeyPairGenerator g = KeyPairGenerator.getInstance(\"RSA\"); g.initialize(1024); } }\n"
+    - "import java.security.spec.RSAKeyGenParameterSpec;\nclass A { Object f() { return new RSAKeyGenParameterSpec(512, null); } }\n"
+  negative:
+    - "class A { void f() throws Exception { g.generate(1024); } }\n"

@@ -1,0 +1,6 @@
+// generated legacy config case-006
+{
+  "small_model": "mistral/claude-x8",
+  "shell": "fish",
+  "autoupdate": false,
+}

@@ -1,0 +1,1 @@
+{"name":"Foo-Bar","version":"1.5","abstract":"x","prereqs":{"runtime":{"requires":{"Moo":"2"}}}}

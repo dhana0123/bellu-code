@@ -1,0 +1,30 @@
+id: code.rust.nosql-injection
+title: "NoSQL injection from external input"
+languages: [rust]
+message: "External input is parsed as a NoSQL query or script"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"method": "(find|find_one|delete_one|delete_many|update_one|update_many|find_one_and_update|find_one_and_delete|find_one_and_replace|count_documents|aggregate|run_command)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(doc!|ObjectId\\.parse_str)$/"}
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let q = req.query_string();\n    let filter: Document = serde_json::from_str(q).unwrap();\n    coll.find(filter, None);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let body = std::env::var(\"FILTER\").unwrap();\n    coll.find_one(serde_json::from_str::<Document>(&body).unwrap(), None);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let f = req.match_info().get(\"f\").unwrap();\n    let pipeline = vec![serde_json::from_str(f).unwrap()];\n    coll.aggregate(pipeline, None);\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    coll.find(doc! { \"name\": \"bob\" }, None);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let n = req.query_string();\n    coll.find(doc! { \"name\": n }, None);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let id: i32 = req.query_string().parse().unwrap();\n    coll.find_one(doc! { \"id\": id }, None);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut q = req.query_string().to_string();\n    q = String::from(\"{}\");\n    coll.find(serde_json::from_str::<Document>(&q).unwrap(), None);\n}\n"

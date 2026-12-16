@@ -1,0 +1,23 @@
+{
+  "model": "anthropic/claude-x7",
+  "username": "kappa17",
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do beta90",
+      "subagent": false
+    },
+    "cmd1": {
+      "template": "do beta38",
+      "agent": "kappa49"
+    }
+  },
+  "permissions": {},
+  "providers": {
+    "prov0": {
+      "env": [
+        "ZETA6_KEY"
+      ]
+    }
+  }
+}

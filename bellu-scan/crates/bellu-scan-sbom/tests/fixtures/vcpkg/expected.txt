@@ -1,0 +1,5 @@
+main vcpkg.json
+pkg fmt 10.1.1 direct -
+pkg openssl - direct unpinned
+pkg vcpkg-cmake - direct dev,unpinned
+pkg zlib >=1.2.11 direct unpinned

@@ -1,0 +1,108 @@
+# Baseline of cargo test counts per test target, captured once from the Reference_Repo (bellu-scan, cargo test --workspace --no-fail-fast).
+# Format: <target> run=<passed+failed> ignored=<n>
+Doc-tests bellu_scan_ai run=0 ignored=0
+Doc-tests bellu_scan_bench run=0 ignored=0
+Doc-tests bellu_scan_boundary_check run=0 ignored=0
+Doc-tests bellu_scan_cache run=0 ignored=0
+Doc-tests bellu_scan_config run=0 ignored=0
+Doc-tests bellu_scan_core run=0 ignored=0
+Doc-tests bellu_scan_crypto run=0 ignored=0
+Doc-tests bellu_scan_finding run=0 ignored=0
+Doc-tests bellu_scan_iac run=0 ignored=0
+Doc-tests bellu_scan_license run=0 ignored=0
+Doc-tests bellu_scan_output run=0 ignored=0
+Doc-tests bellu_scan_provenance_check run=0 ignored=0
+Doc-tests bellu_scan_rule_tests run=0 ignored=0
+Doc-tests bellu_scan_rules run=0 ignored=0
+Doc-tests bellu_scan_sast run=0 ignored=0
+Doc-tests bellu_scan_sbom run=0 ignored=0
+Doc-tests bellu_scan_secrets run=0 ignored=0
+Doc-tests bellu_scan_vuln run=0 ignored=0
+Doc-tests bellu_scan_walker run=0 ignored=0
+TOTAL run=1417 ignored=3
+tests/archive.rs run=16 ignored=0
+tests/cbom.rs run=5 ignored=0
+tests/checks.rs run=4 ignored=0
+tests/ci.rs run=10 ignored=0
+tests/classify.rs run=3 ignored=0
+tests/compliance.rs run=3 ignored=0
+tests/config_file.rs run=16 ignored=0
+tests/cross_cache.rs run=7 ignored=0
+tests/cross_file.rs run=20 ignored=0
+tests/cross_levels.rs run=9 ignored=0
+tests/cross_prefilter.rs run=1 ignored=0
+tests/cross_reuse.rs run=4 ignored=0
+tests/cross_stats.rs run=1 ignored=0
+tests/differential.rs run=0 ignored=2
+tests/discovery_exclusions.rs run=9 ignored=0
+tests/engine.rs run=113 ignored=1
+tests/exclude.rs run=8 ignored=0
+tests/fix.rs run=6 ignored=0
+tests/fixtures.rs run=6 ignored=0
+tests/formats.rs run=14 ignored=0
+tests/frameworks.rs run=12 ignored=0
+tests/git_incremental.rs run=7 ignored=0
+tests/git_select.rs run=12 ignored=0
+tests/history.rs run=10 ignored=0
+tests/ignore_suppress.rs run=16 ignored=0
+tests/import.rs run=14 ignored=0
+tests/lang_m2.rs run=19 ignored=0
+tests/lang_m3.rs run=14 ignored=0
+tests/loaders.rs run=12 ignored=0
+tests/matcher.rs run=11 ignored=0
+tests/non_data.rs run=3 ignored=0
+tests/orchestrator.rs run=23 ignored=0
+tests/os.rs run=8 ignored=0
+tests/parse.rs run=14 ignored=0
+tests/progress_engine_events_prop.rs run=1 ignored=0
+tests/progress_file_paths_prop.rs run=1 ignored=0
+tests/progress_neutral_prop.rs run=1 ignored=0
+tests/progress_rate_limit_prop.rs run=1 ignored=0
+tests/progress_structure_prop.rs run=1 ignored=0
+tests/properties.rs run=12 ignored=0
+tests/props_cache.rs run=2 ignored=0
+tests/props_compliance.rs run=2 ignored=0
+tests/props_config.rs run=7 ignored=0
+tests/props_cross_budget.rs run=1 ignored=0
+tests/props_cross_cache.rs run=1 ignored=0
+tests/props_cross_noise.rs run=2 ignored=0
+tests/props_cross_progress.rs run=1 ignored=0
+tests/props_cross_rounds.rs run=1 ignored=0
+tests/props_cross_threads.rs run=1 ignored=0
+tests/props_crypto.rs run=2 ignored=0
+tests/props_dedupe.rs run=6 ignored=0
+tests/props_finding.rs run=6 ignored=0
+tests/props_git.rs run=2 ignored=0
+tests/props_iac_loaders.rs run=3 ignored=0
+tests/props_license.rs run=9 ignored=0
+tests/props_output.rs run=3 ignored=0
+tests/props_precedence.rs run=1 ignored=0
+tests/props_prefilter.rs run=1 ignored=0
+tests/props_rules.rs run=3 ignored=0
+tests/props_rules_sast.rs run=4 ignored=0
+tests/props_sast.rs run=4 ignored=0
+tests/props_secrets.rs run=9 ignored=0
+tests/props_summaries.rs run=1 ignored=0
+tests/props_summaries_once.rs run=2 ignored=0
+tests/props_summaries_threads.rs run=1 ignored=0
+tests/props_summary_cache.rs run=1 ignored=0
+tests/props_template.rs run=2 ignored=0
+tests/props_vuln.rs run=7 ignored=0
+tests/props_vuln_vex.rs run=3 ignored=0
+tests/props_walk.rs run=1 ignored=0
+tests/reach.rs run=17 ignored=0
+tests/render.rs run=13 ignored=0
+tests/render_engine.rs run=2 ignored=0
+tests/rule_examples.rs run=3 ignored=0
+tests/rules_corpus.rs run=2 ignored=0
+tests/sbom_formats.rs run=8 ignored=0
+tests/schema.rs run=4 ignored=0
+tests/secrets_cache_version.rs run=1 ignored=0
+tests/taint.rs run=17 ignored=0
+tests/tfplan.rs run=7 ignored=0
+tests/verify.rs run=8 ignored=0
+tests/vex.rs run=2 ignored=0
+tests/walk.rs run=16 ignored=0
+tests/writers.rs run=13 ignored=0
+unittests src/lib.rs run=682 ignored=0
+unittests src/main.rs run=86 ignored=0

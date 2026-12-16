@@ -1,0 +1,320 @@
+package httpapi
+
+import (
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/dhana0123/bellu-code/internal/core/agent"
+	"github.com/dhana0123/bellu-code/internal/core/catalog"
+	"github.com/dhana0123/bellu-code/internal/core/config"
+	"github.com/dhana0123/bellu-code/internal/core/credential"
+	"github.com/dhana0123/bellu-code/internal/core/event"
+	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
+	"github.com/dhana0123/bellu-code/internal/core/mcp"
+	"github.com/dhana0123/bellu-code/internal/core/permission"
+	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/session"
+	"github.com/dhana0123/bellu-code/internal/core/skill"
+)
+
+// Deps are the collaborators of the core route handlers. The serve command
+// builds them once; a nil optional field turns the matching routes into
+// empty answers, never into a panic.
+type Deps struct {
+	Store       *session.Store
+	Bus         *event.Bus
+	Permissions *permission.Manager
+	Config      *config.Snapshot
+	Credentials *credential.Store
+	Catalog     *catalog.Catalog
+	Providers   *provider.Registry
+	MCP         *mcp.Manager
+
+	// Runner is the template of every session Runner. Store, Bus and
+	// SessionID are filled in per session. Its Provider should be
+	// RouteProviders(Providers). Instructions, MaxRetries and Compaction,
+	// when nil, follow the current config.
+	Runner agent.Deps
+
+	// ProjectID is the project of the working directory; ProjectDir is its
+	// root. Home is the user's home directory.
+	ProjectID  string
+	ProjectDir string
+	Home       string
+
+	// ConfigPath is the file PATCH /api/config edits. Empty means
+	// <ProjectDir>/.bellu/bellu.jsonc.
+	ConfigPath string
+	// Reload reloads the config now. It is the fallback when the file
+	// watcher has not picked up a PATCH within ConfigReloadWait.
+	Reload func() error
+
+	// Skills lists skills. Nil discovers them from the skill folders.
+	Skills func() skill.Result
+
+	// CodeBuild runs the in-process code-graph build behind
+	// POST /api/experimental/graph/code/build. Nil answers 503.
+	CodeBuild CodeBuildFunc
+
+	// Version is the build version reported by GET /api/info.
+	Version string
+}
+
+// ConfigReloadWait is how long PATCH /api/config waits for the watcher to
+// load the written file before it reloads by itself.
+var ConfigReloadWait = 1500 * time.Millisecond
+
+// Core serves the core routes.
+type Core struct {
+	d Deps
+
+	mu      sync.Mutex
+	runners map[string]*agent.Runner
+}
+
+// NewCore returns the handlers of the core routes over d.
+func NewCore(d Deps) *Core {
+	return &Core{d: d, runners: map[string]*agent.Runner{}}
+}
+
+// Handlers returns the handler of every core operation by operation id, for
+// Mount.
+func (c *Core) Handlers() map[string]Handler {
+	return map[string]Handler{
+		"session.list":      c.sessionList,
+		"session.create":    c.sessionCreate,
+		"session.get":       c.sessionGet,
+		"session.update":    c.sessionUpdate,
+		"session.delete":    c.sessionDelete,
+		"session.fork":      c.sessionFork,
+		"session.revert":    c.sessionRevert,
+		"session.prompt":    c.sessionPrompt,
+		"session.interrupt": c.sessionInterrupt,
+		"message.list":      c.messageList,
+		"permission.list":   c.permissionList,
+		"permission.reply":  c.permissionReply,
+		"config.get":        c.configGet,
+		"config.update":     c.configUpdate,
+		"provider.list":     c.providerList,
+		"credential.set":    c.credentialSet,
+		"credential.delete": c.credentialDelete,
+		"model.list":        c.modelList,
+		"agent.list":        c.agentList,
+		"mcp.list":          c.mcpList,
+		"skill.list":        c.skillList,
+		"codegraph.build":   c.codegraphBuild,
+		"info.get":          c.infoGet,
+		"event.subscribe":   c.eventSubscribe,
+	}
+}
+
+// MountCore registers the core operations of the table on mux, and the
+// API_Contract at GET /openapi.json.
+func (c *Core) MountCore(mux *http.ServeMux, auth func(http.Handler) http.Handler) error {
+	if err := Mount(mux, Ops(), c.Handlers(), auth); err != nil {
+		return err
+	}
+	MountOpenAPI(mux, auth)
+	return nil
+}
+
+// cfg returns the current config.
+func (c *Core) cfg() config.Config {
+	if c.d.Config == nil {
+		return config.Default()
+	}
+	return c.d.Config.Current().Config
+}
+
+// std adds the statuses every non-public route can return.
+func std(extra ...int) []int {
+	set := map[int]bool{http.StatusUnauthorized: true, http.StatusInternalServerError: true}
+	for _, s := range extra {
+		set[s] = true
+	}
+	out := make([]int, 0, len(set))
+	for s := range set {
+		out = append(out, s)
+	}
+	sort.Ints(out)
+	return out
+}
+
+// declare is Declare with the standard error statuses added.
+func declare(ops ...contract.Op) {
+	for i := range ops {
+		if !ops[i].Public {
+			ops[i].Errors = std(ops[i].Errors...)
+		}
+	}
+	Declare(ops...)
+}
+
+// DataList is the envelope of every list response.
+type DataList[T any] struct {
+	Data []T `json:"data"`
+}
+
+func list[T any](items []T) DataList[T] {
+	if items == nil {
+		items = []T{}
+	}
+	return DataList[T]{Data: items}
+}
+
+func noContent(w http.ResponseWriter) error {
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func ok(w http.ResponseWriter, status int, v any) error {
+	writeJSON(w, status, v)
+	return nil
+}
+
+func invalid(path, reason string) error {
+	return &ValidationError{Message: path + ": " + reason, Fields: []FieldError{{Path: path, Reason: reason}}}
+}
+
+// RouteProviders returns a provider that sends each request to the provider
+// named by the "provider/model" prefix of Request.Model and strips that
+// prefix. It is the Provider of the session runners.
+func RouteProviders(reg *provider.Registry) provider.Provider { return router{reg} }
+
+// runner returns the runner of a session, creating it on first use.
+func (c *Core) runner(id string) *agent.Runner {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if r, ok := c.runners[id]; ok {
+		return r
+	}
+	d := c.d.Runner
+	d.Store, d.Bus, d.SessionID = c.d.Store, c.d.Bus, id
+	if d.Provider == nil && c.d.Providers != nil {
+		d.Provider = RouteProviders(c.d.Providers)
+	}
+	cfg := c.cfg()
+	if d.MaxRetries == nil && cfg.Runtime != nil {
+		d.MaxRetries = cfg.Runtime.MaxRetries
+	}
+	if d.Compaction == nil && cfg.Compaction != nil {
+		cs := agent.DefaultCompaction
+		if cfg.Compaction.Auto != nil {
+			cs.Auto = *cfg.Compaction.Auto
+		}
+		if cfg.Compaction.ReserveTokens != nil {
+			cs.ReserveTokens = *cfg.Compaction.ReserveTokens
+		}
+		d.Compaction = &cs
+	}
+	if d.Instructions == nil {
+		d.Instructions = c.instructions
+	}
+	r := agent.NewRunner(d)
+	c.runners[id] = r
+	return r
+}
+
+// existingRunner returns the runner of a session without creating one.
+func (c *Core) existingRunner(id string) (*agent.Runner, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	r, ok := c.runners[id]
+	return r, ok
+}
+
+func (c *Core) busy(id string) bool {
+	r, ok := c.existingRunner(id)
+	return ok && r.Busy()
+}
+
+func (c *Core) dropRunner(id string) {
+	c.mu.Lock()
+	delete(c.runners, id)
+	c.mu.Unlock()
+}
+
+// instructions discovers the project instruction files of the working
+// directory with the current config.
+func (c *Core) instructions() []agent.InstructionFile {
+	if c.d.ProjectDir == "" {
+		return nil
+	}
+	cfg := c.cfg()
+	files, _ := agent.DiscoverInstructions(agent.InstructionOptions{
+		Start: c.d.ProjectDir, Root: c.d.ProjectDir,
+		Home: c.d.Home, GlobalDir: globalDir(c.d.Home),
+		Configured: cfg.Instructions,
+	})
+	return files
+}
+
+func globalDir(home string) string {
+	if home == "" {
+		return ""
+	}
+	return config.GlobalDir(home)
+}
+
+// configFile is the file PATCH /api/config edits.
+func (c *Core) configFile() string {
+	if c.d.ConfigPath != "" {
+		return c.d.ConfigPath
+	}
+	return filepath.Join(c.d.ProjectDir, ".bellu", "bellu.jsonc")
+}
+
+// splitRef splits "provider/model#variant" into provider and model ids.
+func splitRef(ref string) (providerID, modelID string, ok bool) {
+	if i := strings.IndexByte(ref, '#'); i >= 0 {
+		ref = ref[:i]
+	}
+	i := strings.IndexByte(ref, '/')
+	if i <= 0 || i == len(ref)-1 {
+		return "", "", false
+	}
+	return ref[:i], ref[i+1:], true
+}
+
+// writeFileAtomic replaces path with data through a temporary file.
+func writeFileAtomic(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".bellu-config-*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	_, werr := tmp.Write(data)
+	cerr := tmp.Close()
+	if werr != nil || cerr != nil {
+		_ = os.Remove(name)
+		if werr != nil {
+			return werr
+		}
+		return cerr
+	}
+	if err := os.Chmod(name, 0o644); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	if err := os.Rename(name, path); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	return nil
+}
+
+// notFound is an error that Classify reports as not_found.
+type notFoundError struct{ what string }
+
+func (e notFoundError) Error() string        { return e.what + " not found" }
+func (e notFoundError) Is(target error) bool { return target == session.ErrNotFound }
+
+func notFound(what string) error { return notFoundError{what} }

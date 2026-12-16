@@ -1,0 +1,37 @@
+// generated legacy config case-053
+{
+  "model": "anthropic/flash5",
+  "small_model": "google/m4",
+  "default_agent": "plan",
+  "username": "gamma96",
+  "agent": {
+    "docs0": {
+      "model": "google/flash0",
+      "description": "desc kappa61",
+      "steps": 38
+    },
+    "build1": {
+      "model": "mistral/m8",
+      "prompt": "prompt sigma39",
+      "description": "desc omega61",
+      "hidden": true,
+      "color": "#17f005"
+    },
+    "docs2": {
+      "prompt": "prompt alpha84",
+      "description": "desc alpha50",
+      "mode": "subagent",
+      "color": "#4c3c93"
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do beta70"
+    }
+  },
+  "provider": {
+    "prov0": {
+      "name": "Name sigma55"
+    }
+  },
+}

@@ -1,0 +1,27 @@
+{
+  "username": "kappa98",
+  "update": "disable",
+  "shell": "fish",
+  "instructions": [
+    "docs/omega55.md",
+    "docs/delta31.md"
+  ],
+  "agents": {
+    "review0": {
+      "prompt": "prompt alpha65",
+      "description": "desc omega58",
+      "hidden": true,
+      "color": "#774cad",
+      "steps": 29
+    },
+    "plan1": {
+      "model": "google/m0",
+      "prompt": "prompt gamma62",
+      "description": "desc gamma15",
+      "mode": "primary"
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

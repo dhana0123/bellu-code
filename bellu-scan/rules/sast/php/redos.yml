@@ -1,0 +1,31 @@
+id: code.php.redos
+title: "Regular expression built from request data"
+languages: [php]
+message: "Request data is used as a regular expression, which allows catastrophic backtracking"
+severity: medium
+cwe: [CWE-1333]
+owasp: ["A04:2021"]
+tags: [redos]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted text before it becomes part of a pattern, or match it with a linear-time engine and a length limit."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(preg_match|preg_match_all|preg_replace|preg_split|preg_grep|preg_replace_callback)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/^preg_quote$/"}
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  preg_match($_GET['q'], $text);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  preg_replace('/(' . $_POST['p'] . ')+/', '', $text);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $p = $request->input('p');\n  preg_split($p, $text);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  preg_match('/^[a-z]+$/', $text);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  preg_match('/' . preg_quote($_GET['q'], '/') . '/', $text);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  preg_match('/abc/', $_GET['text']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $x = $_GET['q'];\n  echo 1;\n}\n"

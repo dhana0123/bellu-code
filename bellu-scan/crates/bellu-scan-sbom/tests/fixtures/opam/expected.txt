@@ -1,0 +1,7 @@
+main demo.opam
+pkg dune >=2.8,<4.0 direct unpinned
+pkg fmt 0.9.0 direct -
+pkg alcotest - direct dev,unpinned
+pkg odoc >=2.0 direct dev,unpinned
+pkg cmdliner - direct unpinned
+pkg lwt - direct unpinned

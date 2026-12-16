@@ -1,0 +1,20 @@
+// generated legacy config case-027
+{
+  "model": "google/m4",
+  "instructions": [
+    "docs/delta86.md",
+    "docs/sigma4.md",
+    "docs/sigma68.md"
+  ],
+  "permission": {
+    "*": "allow"
+  },
+  "provider": {
+    "prov0": {
+      "name": "Name delta77",
+      "env": [
+        "GAMMA57_KEY"
+      ]
+    }
+  },
+}

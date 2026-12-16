@@ -1,0 +1,32 @@
+PODS:
+  - Alamofire (5.6.4)
+  - AFNetworking (4.0.1):
+    - AFNetworking/NSURLSession (= 4.0.1)
+    - AFNetworking/Security (= 4.0.1)
+  - AFNetworking/NSURLSession (4.0.1):
+    - AFNetworking/Security
+  - AFNetworking/Security (4.0.1)
+  - Firebase/Core (10.0.0):
+    - FirebaseAnalytics (~> 10.0.0)
+  - FirebaseAnalytics (10.0.0)
+  - LocalPod (0.1.0)
+  - GitPod (2.0.0)
+
+DEPENDENCIES:
+  - Alamofire (~> 5.0)
+  - AFNetworking
+  - Firebase/Core
+  - GitPod (from `https://github.com/example/GitPod.git`, tag `2.0.0`)
+  - LocalPod (from `../LocalPod`)
+
+EXTERNAL SOURCES:
+  GitPod:
+    :git: https://github.com/example/GitPod.git
+    :tag: 2.0.0
+  LocalPod:
+    :path: "../LocalPod"
+
+SPEC CHECKSUMS:
+  Alamofire: 4e95d97098eacb88856099c4fc79b526a299e48c
+
+COCOAPODS: 1.11.3

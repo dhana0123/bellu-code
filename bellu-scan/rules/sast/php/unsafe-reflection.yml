@@ -1,0 +1,30 @@
+id: code.php.unsafe-reflection
+title: "Unsafe reflection from request data"
+languages: [php]
+message: "Request data selects the class, method or module that is loaded by reflection"
+severity: high
+cwe: [CWE-470]
+owasp: ["A03:2021"]
+tags: [unsafe-reflection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Map the request value to a fixed allow-list of names and look the target up in that list."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(call_user_func|call_user_func_array|forward_static_call|forward_static_call_array|ReflectionClass|ReflectionMethod|ReflectionFunction)$/"}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  call_user_func($_GET['fn'], 1);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $r = new ReflectionClass($_POST['cls']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $f = $request->input('f');\n  call_user_func_array($f, []);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  call_user_func('strtoupper', 'a');\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $r = new ReflectionClass('Fixed');\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $x = $_GET['f'];\n  echo 1;\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $other->run($_GET['f']);\n}\n"

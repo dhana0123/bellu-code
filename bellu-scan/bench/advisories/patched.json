@@ -1,0 +1,137 @@
+{
+ "entries": [
+  {
+   "purl": "pkg:npm/lodash@4.17.21",
+   "advisories": [
+    {
+     "id": "GHSA-p6mc-m468-83gw",
+     "aliases": [
+      "CVE-2020-8203"
+     ],
+     "summary": "Prototype pollution in lodash zipObjectDeep",
+     "details": "Prototype pollution in lodash zipObjectDeep (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "npm",
+        "name": "lodash"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "4.17.19"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "GHSA-35jh-r3h4-6jhm",
+     "aliases": [
+      "CVE-2021-23337"
+     ],
+     "summary": "Command injection in lodash template",
+     "details": "Command injection in lodash template (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "npm",
+        "name": "lodash"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "4.17.21"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "purl": "pkg:npm/minimist@1.2.8",
+   "advisories": []
+  },
+  {
+   "purl": "pkg:pypi/requests@2.31.0",
+   "advisories": [
+    {
+     "id": "GHSA-j8r2-6x86-q33q",
+     "aliases": [
+      "CVE-2023-32681"
+     ],
+     "summary": "Proxy-Authorization header leak in requests",
+     "details": "Proxy-Authorization header leak in requests (benchmark fixture record, written for the Benchmark_Suite).",
+     "modified": "2024-01-01T00:00:00Z",
+     "published": "2020-01-01T00:00:00Z",
+     "severity": [
+      {
+       "type": "CVSS_V3",
+       "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N"
+      }
+     ],
+     "affected": [
+      {
+       "package": {
+        "ecosystem": "PyPI",
+        "name": "requests"
+       },
+       "ranges": [
+        {
+         "type": "ECOSYSTEM",
+         "events": [
+          {
+           "introduced": "0"
+          },
+          {
+           "fixed": "2.31.0"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "purl": "pkg:pypi/pyyaml@6.0.1",
+   "advisories": []
+  },
+  {
+   "purl": "pkg:golang/golang.org/x/text@v0.3.8",
+   "advisories": []
+  }
+ ]
+}

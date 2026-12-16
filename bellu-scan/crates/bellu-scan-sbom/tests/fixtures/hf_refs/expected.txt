@@ -1,0 +1,7 @@
+main app.py
+pkg bert-base/uncased - direct ml-model,unpinned
+pkg google/flan-t5-base - direct ml-model,unpinned
+pkg meta-llama/Llama-2-7b-hf 0123456789abcdef0123456789abcdef01234567 direct ml-model
+pkg mistralai/Mistral-7B-v0.1 - direct ml-model,unpinned
+pkg org/other-model - direct ml-model,unpinned
+pkg org/weights - direct ml-model,unpinned

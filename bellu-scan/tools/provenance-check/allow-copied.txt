@@ -1,0 +1,4 @@
+# Files exempt from the copied-code check. Format: path | reason.
+# Only files whose overlap is public factual data, not expression, belong here.
+crates/bellu-scan-crypto/src/material.rs | table of standard elliptic-curve OIDs and names from RFC 5480/SEC 2; the facts fix the lines
+crates/bellu-scan-sast/src/adapter.rs | tree-sitter JavaScript grammar node-kind names for function nodes; the grammar fixes the names

@@ -1,0 +1,29 @@
+// generated legacy config case-004
+{
+  "small_model": "google/claude-x6",
+  "username": "zeta96",
+  "autoupdate": true,
+  "instructions": [
+    "docs/gamma3.md",
+    "docs/alpha19.md"
+  ],
+  "agent": {
+    "plan0": {
+      "model": "openai/gpt-y1",
+      "mode": "primary",
+      "color": "#eebc58",
+      "steps": 44,
+      "disable": true
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do gamma51",
+      "model": "google/gpt-y0"
+    },
+    "cmd1": {
+      "template": "do kappa65",
+      "model": "google/flash6"
+    }
+  },
+}

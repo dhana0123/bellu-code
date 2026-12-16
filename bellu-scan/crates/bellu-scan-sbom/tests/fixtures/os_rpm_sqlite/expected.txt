@@ -1,0 +1,5 @@
+main usr/lib/sysimage/rpm/rpmdb.sqlite
+pkg openssl-libs 1:3.0.7-24.fc38 unknown -
+pkg curl 8.0.1-1.fc38 unknown -
+pkg kernel-core 6.2.9-300.fc38 unknown -
+edge curl@8.0.1-1.fc38 openssl-libs@1:3.0.7-24.fc38

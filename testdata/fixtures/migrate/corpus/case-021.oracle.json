@@ -1,0 +1,26 @@
+{
+  "default_agent": "plan",
+  "shell": "fish",
+  "instructions": [
+    "docs/omega79.md",
+    "docs/delta31.md",
+    "docs/gamma9.md"
+  ],
+  "agents": {
+    "review0": {
+      "model": "anthropic/flash0",
+      "description": "desc delta68",
+      "hidden": true,
+      "steps": 4
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do beta94",
+      "description": "d gamma55",
+      "model": "anthropic/flash1"
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}

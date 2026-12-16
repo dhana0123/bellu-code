@@ -1,0 +1,32 @@
+// generated legacy config case-025
+{
+  "model": "google/flash1",
+  "small_model": "anthropic/flash6",
+  "default_agent": "omega36",
+  "agent": {
+    "review0": {
+      "description": "desc zeta18",
+      "hidden": true
+    },
+    "docs1": {
+      "prompt": "prompt sigma0",
+      "description": "desc gamma47",
+      "color": "#eade46",
+      "disable": false
+    },
+    "review2": {
+      "model": "google/gpt-y8",
+      "prompt": "prompt beta83",
+      "mode": "subagent",
+      "hidden": true,
+      "steps": 15
+    }
+  },
+  "permission": {
+    "bash": "deny",
+    "edit": {
+      "*4": "ask",
+      "*.md0": "deny"
+    }
+  },
+}

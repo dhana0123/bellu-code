@@ -1,0 +1,16 @@
+// generated legacy config case-052
+{
+  "default_agent": "zeta97",
+  "username": "alpha67",
+  "shell": "/bin/bash",
+  "agent": {
+    "plan0": {
+      "prompt": "prompt beta52",
+      "steps": 40
+    },
+    "plan1": {
+      "mode": "primary",
+      "disable": true
+    }
+  },
+}

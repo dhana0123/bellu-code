@@ -1,0 +1,12 @@
+// generated legacy config case-039
+{
+  "small_model": "google/flash3",
+  "provider": {
+    "prov0": {
+      "env": [
+        "OMEGA77_KEY",
+        "KAPPA96_KEY"
+      ]
+    }
+  },
+}

@@ -1,0 +1,22 @@
+{
+  "default_agent": "plan",
+  "update": "disable",
+  "shell": "/bin/bash",
+  "instructions": [
+    "docs/zeta42.md",
+    "docs/alpha60.md",
+    "docs/kappa14.md"
+  ],
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do omega84"
+    },
+    "cmd1": {
+      "template": "do sigma42",
+      "subagent": true
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}

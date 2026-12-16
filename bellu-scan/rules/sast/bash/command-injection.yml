@@ -1,0 +1,25 @@
+id: code.bash.command-injection
+title: "Shell command built from variables"
+languages: [bash]
+message: "A variable is expanded inside the text that a nested shell runs, so its value can add commands"
+severity: high
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+pattern: {"call": {"callee": "/^(sh|bash|zsh|dash|ksh)$/", "args": {"positional": ["-c", "$CMD"]}}}
+conditions:
+  - {"metavariable_regex": {"var": "$CMD", "regex": "^\"[^\"]*\\$"}}
+examples:
+  positive:
+    - "#!/bin/bash\nhost=$1\nbash -c \"ping $host\"\n"
+    - "#!/bin/bash\nsh -c \"rm -rf ${DIR}/cache\"\n"
+    - "#!/bin/bash\n/bin/sh -c \"echo $(whoami) $NAME\"\n"
+    - "#!/bin/bash\nssh_cmd=1\nbash -c \"tar xf $ARCHIVE\"\n"
+  negative:
+    - "#!/bin/bash\nbash -c 'ping \"$1\"' _ \"$host\"\n"
+    - "#!/bin/bash\nbash -c \"ls\"\n"
+    - "#!/bin/bash\nbash ./script.sh \"$x\"\n"
+    - "#!/bin/bash\nsh -c 'echo hi'\n"

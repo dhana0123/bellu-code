@@ -1,0 +1,32 @@
+id: code.c.command-injection
+title: "OS command injection from external input"
+languages: [c]
+message: "External input flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)stdin$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"call": "/(^|\\.)(system|popen|execl|execlp|execle|execv|execvp|execve|execvpe|_popen|WinExec|ShellExecute[AW]?|CreateProcess[AW]?)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  char cmd[128];\n  snprintf(cmd, sizeof cmd, \"ping %s\", argv[1]);\n  system(cmd);\n}\n"
+    - "void f(int argc, char **argv) {\n  char *host = getenv(\"HOST\");\n  char buf[64];\n  strcpy(buf, \"ping \");\n  strcat(buf, host);\n  popen(buf, \"r\");\n}\n"
+    - "void f(int argc, char **argv) {\n  execl(\"/bin/sh\", \"sh\", \"-c\", argv[1], (char *)NULL);\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  system(\"ls -l\");\n}\n"
+    - "void f(int argc, char **argv) {\n  int n = atoi(argv[1]);\n  char cmd[64];\n  snprintf(cmd, sizeof cmd, \"sleep %d\", n);\n  system(cmd);\n}\n"
+    - "void f(int argc, char **argv) {\n  char *h = getenv(\"H\");\n  h = \"localhost\";\n  system(h);\n}\n"
+    - "void f(int argc, char **argv) {\n  execl(\"/bin/ls\", \"ls\", \"-l\", (char *)NULL);\n}\n"

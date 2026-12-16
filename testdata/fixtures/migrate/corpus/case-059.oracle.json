@@ -1,0 +1,26 @@
+{
+  "shell": "/bin/zsh",
+  "agents": {
+    "build0": {
+      "disabled": false
+    },
+    "plan1": {
+      "prompt": "prompt sigma13",
+      "mode": "primary"
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do alpha57",
+      "description": "d zeta79",
+      "subagent": false
+    },
+    "cmd1": {
+      "template": "do sigma25",
+      "model": "mistral/flash7",
+      "subagent": true
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}

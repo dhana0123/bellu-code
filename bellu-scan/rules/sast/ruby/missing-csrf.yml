@@ -1,0 +1,22 @@
+id: code.ruby.missing-csrf
+title: "CSRF protection turned off"
+languages: [ruby]
+message: "CSRF protection is disabled for a handler or for the whole application"
+severity: medium
+cwe: [CWE-352]
+owasp: ["A01:2021"]
+tags: [csrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Keep CSRF protection on for state-changing requests that use cookie authentication, and exempt only token-authenticated APIs."
+pattern: {"any": [{"call": {"callee": "skip_before_action", "args": {"positional": [":verify_authenticity_token"]}}}, {"call": {"callee": "skip_forgery_protection"}}]}
+examples:
+  positive:
+    - "def f(params)\n  skip_before_action :verify_authenticity_token\nend\n"
+    - "def f(params)\n  skip_before_action :verify_authenticity_token, only: [:create]\nend\n"
+    - "def f(params)\n  skip_forgery_protection only: :hook\nend\n"
+  negative:
+    - "def f(params)\n  protect_from_forgery with: :exception\nend\n"
+    - "def f(params)\n  skip_before_action :authenticate_user!\nend\n"
+    - "def f(params)\n  before_action :verify_authenticity_token\nend\n"
+    - "def f(params)\n  other_call :verify_authenticity_token\nend\n"

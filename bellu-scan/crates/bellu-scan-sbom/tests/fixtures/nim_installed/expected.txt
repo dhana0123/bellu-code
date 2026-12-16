@@ -1,0 +1,2 @@
+main home/.nimble/pkgs2/jester-0.5.0-0a1b2c3d/jester.nimble
+pkg jester 0.5.0 unknown -

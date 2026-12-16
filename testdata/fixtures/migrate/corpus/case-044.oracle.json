@@ -1,0 +1,36 @@
+{
+  "update": "auto",
+  "agents": {},
+  "commands": {},
+  "permissions": {
+    "*": [
+      [
+        "*",
+        "allow"
+      ]
+    ],
+    "read": [
+      [
+        "git *1",
+        "allow"
+      ],
+      [
+        "rm *4",
+        "ask"
+      ],
+      [
+        "*",
+        "deny"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {},
+    "prov1": {
+      "env": [
+        "OMEGA53_KEY",
+        "SIGMA22_KEY"
+      ]
+    }
+  }
+}

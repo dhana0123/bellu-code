@@ -1,0 +1,9 @@
+trigger: [main]
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: org/templates
+      ref: refs/tags/v1.2.3
+steps:
+  - script: echo hi

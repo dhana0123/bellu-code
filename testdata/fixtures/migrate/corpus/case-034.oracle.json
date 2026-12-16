@@ -1,0 +1,58 @@
+{
+  "default_agent": "gamma49",
+  "shell": "/bin/zsh",
+  "instructions": [
+    "docs/gamma30.md"
+  ],
+  "agents": {
+    "build0": {
+      "description": "desc omega64",
+      "color": "#419b9a",
+      "steps": 36
+    },
+    "docs1": {
+      "prompt": "prompt gamma37",
+      "description": "desc gamma79",
+      "mode": "all",
+      "disabled": true
+    },
+    "review2": {
+      "model": "mistral/gpt-y8",
+      "steps": 40
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do zeta54",
+      "description": "d gamma44"
+    },
+    "cmd1": {
+      "template": "do omega46",
+      "agent": "beta55",
+      "subagent": false
+    }
+  },
+  "permissions": {
+    "*": [
+      [
+        "*.md3",
+        "allow"
+      ],
+      [
+        "*0",
+        "deny"
+      ],
+      [
+        "*.md0",
+        "ask"
+      ]
+    ],
+    "bash": [
+      [
+        "*",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {}
+}

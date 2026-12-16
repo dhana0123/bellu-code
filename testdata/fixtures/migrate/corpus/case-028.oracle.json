@@ -1,0 +1,40 @@
+{
+  "model": "anthropic/claude-x4",
+  "shell": "/bin/zsh",
+  "instructions": [
+    "docs/zeta11.md"
+  ],
+  "agents": {
+    "review0": {
+      "description": "desc kappa6",
+      "steps": 13,
+      "disabled": false
+    }
+  },
+  "commands": {},
+  "permissions": {
+    "edit": [
+      [
+        "src/**2",
+        "deny"
+      ],
+      [
+        "git *",
+        "ask"
+      ],
+      [
+        "src/**",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {},
+    "prov1": {
+      "env": [
+        "BETA56_KEY",
+        "ZETA11_KEY"
+      ]
+    }
+  }
+}

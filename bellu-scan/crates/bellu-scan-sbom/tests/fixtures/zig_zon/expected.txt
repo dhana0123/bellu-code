@@ -1,0 +1,6 @@
+main build.zig.zon
+pkg zap 0.9.1 direct -
+pkg my-lib v2.0.0 direct -
+pkg pinned 0123456789abcdef direct -
+pkg nover - direct unpinned
+pkg multi - direct unpinned

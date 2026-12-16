@@ -1,0 +1,8 @@
+main mix.lock
+pkg cowboy 2.9.0 unknown -
+pkg cowlib 2.11.0 unknown -
+pkg example/from_github 3333333333333333333333333333333333333333 unknown -
+pkg ranch 1.8.0 unknown -
+edge cowboy@2.9.0 cowlib@2.11.0
+edge cowboy@2.9.0 ranch@1.8.0
+warn 1

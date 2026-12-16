@@ -1,0 +1,2 @@
+main opt/homebrew/Cellar/wget/1.21.4_1/INSTALL_RECEIPT.json
+pkg wget 1.21.4_1 direct -

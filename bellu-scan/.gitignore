@@ -1,0 +1,17 @@
+# Build output (kept inside bellu-scan/)
+/target/
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
+
+# Benchmark run output
+/bench/results/
+
+# Editor and OS files
+*.swp
+.DS_Store
+.idea/
+.vscode/
+
+# Cargo.lock is committed: bellu-scan ships a binary.
+/dist/

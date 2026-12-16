@@ -1,0 +1,10 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: hello
+spec:
+  template:
+    spec:
+      containerConcurrency: 0
+      containers:
+        - image: example.org/app:1.4.2

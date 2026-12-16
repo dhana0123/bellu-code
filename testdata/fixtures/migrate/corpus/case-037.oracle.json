@@ -1,0 +1,42 @@
+{
+  "default_agent": "plan",
+  "username": "delta19",
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do alpha29"
+    },
+    "cmd1": {
+      "template": "do gamma86"
+    }
+  },
+  "permissions": {
+    "bash": [
+      [
+        "src/**2",
+        "allow"
+      ],
+      [
+        "*4",
+        "allow"
+      ]
+    ],
+    "edit": [
+      [
+        "*",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {
+      "env": [
+        "ALPHA1_KEY",
+        "ZETA90_KEY"
+      ]
+    },
+    "prov1": {
+      "name": "Name gamma54"
+    }
+  }
+}

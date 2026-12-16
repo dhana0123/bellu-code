@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net6.0</TargetFramework><PV>3.0.0</PV></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
+    <PackageReference Include="Range" Version="[1.0,2.0)" />
+    <PackageReference Include="Prop" Version="$(PV)" />
+    <PackageReference Include="Float" Version="1.*" />
+    <PackageReference Include="Central" />
+    <PackageReference Include="Analyzers" Version="1.0.0" PrivateAssets="all" />
+    <PackageReference Include="Child"><Version>2.0.0</Version></PackageReference>
+  </ItemGroup>
+</Project>

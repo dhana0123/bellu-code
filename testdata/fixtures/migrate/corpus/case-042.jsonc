@@ -1,0 +1,25 @@
+// generated legacy config case-042
+{
+  "username": "kappa98",
+  "shell": "fish",
+  "autoupdate": false,
+  "instructions": [
+    "docs/omega55.md",
+    "docs/delta31.md"
+  ],
+  "agent": {
+    "review0": {
+      "prompt": "prompt alpha65",
+      "description": "desc omega58",
+      "hidden": true,
+      "color": "#774cad",
+      "steps": 29
+    },
+    "plan1": {
+      "model": "google/m0",
+      "prompt": "prompt gamma62",
+      "description": "desc gamma15",
+      "mode": "primary"
+    }
+  },
+}

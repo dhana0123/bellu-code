@@ -1,0 +1,32 @@
+{
+  "model": "google/gpt-y0",
+  "default_agent": "build",
+  "update": "auto",
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do alpha52",
+      "description": "d kappa6",
+      "model": "anthropic/claude-x6"
+    },
+    "cmd1": {
+      "template": "do delta89",
+      "agent": "alpha37",
+      "model": "google/gpt-y0"
+    },
+    "cmd2": {
+      "template": "do sigma35",
+      "description": "d zeta59",
+      "agent": "beta54"
+    }
+  },
+  "permissions": {},
+  "providers": {
+    "prov0": {
+      "env": [
+        "SIGMA90_KEY",
+        "ZETA65_KEY"
+      ]
+    }
+  }
+}

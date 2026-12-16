@@ -1,0 +1,30 @@
+// generated legacy config case-035
+{
+  "small_model": "google/flash0",
+  "default_agent": "kappa40",
+  "instructions": [
+    "docs/zeta33.md"
+  ],
+  "agent": {
+    "docs0": {
+      "model": "openai/claude-x7",
+      "prompt": "prompt kappa55",
+      "description": "desc kappa55",
+      "mode": "subagent"
+    },
+    "build1": {
+      "model": "google/gpt-y3",
+      "mode": "subagent"
+    }
+  },
+  "permission": {
+    "bash": {
+      "git *": "ask"
+    },
+    "edit": {
+      "*.md0": "allow",
+      "git *0": "ask"
+    },
+    "read": "deny"
+  },
+}

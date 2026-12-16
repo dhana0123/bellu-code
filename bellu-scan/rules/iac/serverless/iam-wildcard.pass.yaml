@@ -1,0 +1,14 @@
+service: demo
+provider:
+  name: aws
+  runtime: nodejs22.x
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+          Resource: arn:aws:dynamodb:eu-west-1:123456789012:table/items
+functions:
+  hello:
+    handler: handler.hello

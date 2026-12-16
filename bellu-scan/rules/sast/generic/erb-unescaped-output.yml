@@ -1,0 +1,25 @@
+id: code.generic.erb-unescaped-output
+title: "ERB output not escaped"
+languages: [generic]
+message: "An ERB template prints a variable without HTML escaping, so HTML in its value reaches the page"
+severity: medium
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss, template]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use <%= %> so the value is escaped, or run the value through sanitize before it is marked safe."
+files: ["*.erb", "*.rhtml"]
+generic:
+  regex: "(<%==\\s*[@A-Za-z_]|<%=\\s*raw[\\s(]+[@A-Za-z_]|<%=\\s*[@A-Za-z_][\\w@.]*(\\([^)]*\\))?\\.html_safe\\b)"
+  not_regex: "(sanitize|\\bh\\(|escape_javascript|json_escape|ERB::Util)"
+examples:
+  positive:
+    - "<p><%== @comment.body %></p>\n"
+    - "<div><%= raw params[:q] %></div>\n"
+    - "<%= @post.body.html_safe %>\n"
+  negative:
+    - "<p><%= @comment.body %></p>\n"
+    - "<%= raw \"<br>\" %>\n"
+    - "<%= \"<b>ok</b>\".html_safe %>\n"
+    - "<%== sanitize(@comment.body) %>\n"

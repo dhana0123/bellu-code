@@ -1,0 +1,32 @@
+id: code.java.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [java]
+message: "Request data is deserialized with a mechanism that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"call": "ObjectInputStream", "arg": 0}
+    - {"call": "java.io.ObjectInputStream", "arg": 0}
+    - {"call": "XMLDecoder", "arg": 0}
+    - {"call": "java.beans.XMLDecoder", "arg": 0}
+    - {"method": "(fromXML|unserialize)", "arg": 0}
+    - {"pattern": {"receiver_call": {"receiver": "(yaml|snakeYaml|snake)", "method": "(load|loadAll|loadAs)"}}}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    ObjectInputStream ois = new ObjectInputStream(request.getInputStream());\n    Object o = ois.readObject();\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String xml = request.getParameter(\"x\");\n    new XStream().fromXML(xml);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    byte[] data = Base64.getDecoder().decode(request.getParameter(\"d\"));\n    new ObjectInputStream(new ByteArrayInputStream(data)).readObject();\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    ObjectInputStream ois = new ObjectInputStream(new FileInputStream(\"cache.bin\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    new XStream().fromXML(\"<a/>\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String s = request.getParameter(\"x\");\n    new ObjectMapper().readValue(s, Foo.class);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String xml = request.getParameter(\"x\");\n    xml = \"<a/>\";\n    new XStream().fromXML(xml);\n  }\n}\n"

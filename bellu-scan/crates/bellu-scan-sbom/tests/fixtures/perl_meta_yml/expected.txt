@@ -1,0 +1,2 @@
+main home/.cpan/build/Old-Dist-0.10/META.yml
+pkg Old-Dist 0.10 unknown -

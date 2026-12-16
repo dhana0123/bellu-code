@@ -1,0 +1,20 @@
+{
+  "model": "anthropic/flash4",
+  "username": "kappa71",
+  "update": "notify",
+  "agents": {
+    "docs0": {
+      "prompt": "prompt sigma81",
+      "description": "desc gamma26",
+      "color": "#fe7efa"
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do gamma75",
+      "agent": "delta46"
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}

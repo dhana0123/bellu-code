@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: x
+spec:
+  hostPath:
+    path: /data

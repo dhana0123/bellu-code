@@ -1,0 +1,11 @@
+// generated legacy config case-002
+{
+  "small_model": "mistral/m2",
+  "default_agent": "beta7",
+  "autoupdate": false,
+  "provider": {
+    "prov0": {
+      "name": "Name omega18"
+    }
+  },
+}

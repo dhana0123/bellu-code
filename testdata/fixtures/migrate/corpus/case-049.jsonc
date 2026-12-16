@@ -1,0 +1,13 @@
+// generated legacy config case-049
+{
+  "model": "google/m6",
+  "small_model": "openai/gpt-y4",
+  "username": "delta8",
+  "instructions": [
+    "docs/kappa67.md",
+    "docs/kappa96.md"
+  ],
+  "permission": {
+    "*": "allow"
+  },
+}

@@ -1,0 +1,4 @@
+main conan.lock
+pkg cmake 3.27.4 direct dev
+pkg fmt 10.1.1 direct -
+pkg zlib 1.3 direct -

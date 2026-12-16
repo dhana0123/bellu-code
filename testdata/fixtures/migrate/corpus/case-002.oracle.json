@@ -1,0 +1,13 @@
+{
+  "small_model": "mistral/m2",
+  "default_agent": "beta7",
+  "update": "disable",
+  "agents": {},
+  "commands": {},
+  "permissions": {},
+  "providers": {
+    "prov0": {
+      "name": "Name omega18"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+// generated legacy config case-054
+{
+  "default_agent": "gamma49",
+  "instructions": [
+    "docs/alpha81.md",
+    "docs/omega90.md",
+    "docs/sigma27.md"
+  ],
+  "command": {
+    "cmd0": {
+      "template": "do omega60",
+      "agent": "delta53",
+      "model": "google/gpt-y3",
+      "subtask": true
+    },
+    "cmd1": {
+      "template": "do delta59",
+      "description": "d beta86"
+    }
+  },
+  "provider": {
+    "prov0": {}
+  },
+}

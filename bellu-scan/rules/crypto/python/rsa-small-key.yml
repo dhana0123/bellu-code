@@ -1,0 +1,22 @@
+id: crypto.python.rsa-small-key
+title: RSA key shorter than 2048 bits
+languages: [python]
+message: An RSA key of $BITS bits is generated. Keys shorter than 2048 bits can be factored with moderate resources.
+severity: high
+cwe: [CWE-326]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Generate RSA keys of at least 2048 bits (3072 for long-lived keys), or use an elliptic curve key.
+pattern:
+  any:
+    - call: { callee: "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key", args: { keyword: { key_size: "$BITS" } } }
+    - call: { callee: "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key", args: { positional: ["...", "$BITS"] } }
+    - call: { callee: "(Crypto|Cryptodome).PublicKey.RSA.generate", args: { positional: ["$BITS"] } }
+examples:
+  positive:
+    - "from cryptography.hazmat.primitives.asymmetric import rsa\nk = rsa.generate_private_key(public_exponent=65537, key_size=1024)\n"
+    - "from Crypto.PublicKey import RSA\nk = RSA.generate(1024)\n"
+  negative:
+    - "from cryptography.hazmat.primitives.asymmetric import ec\nk = ec.generate_private_key(ec.SECP256R1())\n"

@@ -1,0 +1,48 @@
+// bellu-scan in Jenkins (declarative pipeline). Copy to the Jenkinsfile of your repository.
+// Docs: bellu-scan/ci-templates (Docs_Site page) and Requirement 35.3.
+// Set RELEASE_URL to the place that serves the release files of bellu-scan.
+// The pipeline verifies the archive against SHA256SUMS, writes a SARIF report, archives it
+// (also when the scan fails), and fails the build when a finding is at or above FAIL_ON.
+// To show the report in Jenkins, add a SARIF viewer plugin step after archiveArtifacts.
+pipeline {
+  agent any
+  options {
+    timeout(time: 30, unit: 'MINUTES')
+    timestamps()
+  }
+  environment {
+    VERSION = '0.1.0'
+    RELEASE_URL = 'https://example.com/bellu/bellu-scan/releases/download'
+    TARGET = 'x86_64-unknown-linux-gnu'
+    FAIL_ON = 'high'
+  }
+  stages {
+    stage('Install bellu-scan') {
+      steps {
+        sh '''
+          set -eu
+          name="bellu-scan-${VERSION}-${TARGET}"
+          mkdir -p "${WORKSPACE}@tmp/bellu-scan-bin"
+          cd "${WORKSPACE}@tmp/bellu-scan-bin"
+          curl -fsSLO "${RELEASE_URL}/v${VERSION}/${name}.tar.gz"
+          curl -fsSLO "${RELEASE_URL}/v${VERSION}/SHA256SUMS"
+          sha256sum --check --ignore-missing SHA256SUMS
+          tar -xzf "${name}.tar.gz"
+        '''
+      }
+    }
+    stage('Scan') {
+      steps {
+        sh '''
+          set -eu
+          "${WORKSPACE}@tmp/bellu-scan-bin/bellu-scan-${VERSION}-${TARGET}/bellu-scan" . --format sarif --output bellu-scan.sarif --fail-on "$FAIL_ON"
+        '''
+      }
+    }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: 'bellu-scan.sarif', allowEmptyArchive: true
+    }
+  }
+}

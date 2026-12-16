@@ -1,0 +1,13 @@
+// generated legacy config case-022
+{
+  "model": "mistral/gpt-y5",
+  "default_agent": "plan",
+  "username": "omega24",
+  "agent": {
+    "docs0": {
+      "description": "desc alpha32",
+      "mode": "primary",
+      "disable": true
+    }
+  },
+}

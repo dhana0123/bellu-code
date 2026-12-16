@@ -1,0 +1,5 @@
+services:
+  vpn:
+    image: vpn:1.4
+    cap_add:
+      - NET_ADMIN

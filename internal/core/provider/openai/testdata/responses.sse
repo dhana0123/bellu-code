@@ -1,0 +1,22 @@
+data: {"type":"response.created","response":{}}
+
+data: {"type":"response.output_item.added","output_index":0,"item":{"type":"reasoning","id":"rs_1"}}
+
+data: {"type":"response.reasoning_summary_text.delta","item_id":"rs_1","delta":"plan "}
+
+data: {"type":"response.reasoning_summary_text.delta","item_id":"rs_1","delta":"it"}
+
+data: {"type":"response.output_item.added","output_index":1,"item":{"type":"message","id":"msg_1"}}
+
+data: {"type":"response.output_text.delta","item_id":"msg_1","delta":"Let me look."}
+
+data: {"type":"response.output_item.added","output_index":2,"item":{"type":"function_call","id":"fc_1","call_id":"call_a","name":"read","arguments":""}}
+
+data: {"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"{\"path\":"}
+
+data: {"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"\"a.go\"}"}
+
+data: {"type":"response.output_item.done","output_index":2,"item":{"type":"function_call","id":"fc_1","call_id":"call_a","name":"read","arguments":"{\"path\":\"a.go\"}"}}
+
+data: {"type":"response.completed","response":{"output":[],"usage":{"input_tokens":12,"output_tokens":34}}}
+

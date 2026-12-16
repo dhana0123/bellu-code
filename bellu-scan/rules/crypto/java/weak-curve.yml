@@ -1,0 +1,20 @@
+id: crypto.java.weak-curve
+title: Elliptic curve with less than 112 bits of security
+languages: [java]
+message: The curve $CURVE has less than 112 bits of security. Curves of fewer than 224 bits are too small.
+severity: high
+cwe: [CWE-326]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Use secp256r1 or a stronger curve, or Ed25519 and X25519 where the platform has them.
+# The pattern selects the curve parameter spec. The crypto Engine keeps a match
+# only when the curve name literal is one of the small named curves.
+pattern:
+  call: { callee: "ECGenParameterSpec", args: { positional: ["$CURVE"] } }
+examples:
+  positive:
+    - "import java.security.spec.ECGenParameterSpec;\nclass A { Object f() { return new ECGenParameterSpec(\"secp160r1\"); } }\n"
+  negative:
+    - "import java.security.spec.ECGenParameterSpec;\nclass A { Object f() { return new Object(); } }\n"

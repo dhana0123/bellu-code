@@ -1,0 +1,20 @@
+id: crypto.javascript.rsa-small-key
+title: RSA key shorter than 2048 bits
+languages: [javascript, typescript]
+message: An RSA key shorter than 2048 bits is generated. Keys shorter than 2048 bits can be factored with moderate resources.
+severity: high
+cwe: [CWE-326]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Generate RSA keys of at least 2048 bits (3072 for long-lived keys), or use an elliptic curve key.
+# The key-generation call is matched by name. The crypto Engine keeps the match
+# only when the first argument is "rsa" and `modulusLength` is a number below 2048.
+pattern:
+  call: { callee: "crypto.(generateKeyPairSync|generateKeyPair)", args: { positional: ["$KIND", "$OPTIONS"] } }
+examples:
+  positive:
+    - "const crypto = require('crypto');\ncrypto.generateKeyPairSync('rsa', { modulusLength: 1024 });\n"
+  negative:
+    - "const crypto = require('crypto');\ncrypto.randomBytes(16);\n"

@@ -1,0 +1,31 @@
+id: code.php.command-injection
+title: "OS command injection from request data"
+languages: [php]
+message: "Request data flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(exec|system|passthru|shell_exec|popen|proc_open|pcntl_exec)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+    - {"call": "/^(escapeshellarg|escapeshellcmd)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $host = $_GET['host'];\n  system(\"ping -c 1 \" . $host);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $cmd = \"convert \" . $_POST['file'] . \" out.png\";\n  exec($cmd);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $d = $_GET['d'];\n  $r = shell_exec(\"ls \" . $d);\n  $p = popen(\"tar \" . $_POST['f'], \"r\");\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $host = escapeshellarg($_GET['host']);\n  system(\"ping -c 1 \" . $host);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  system(\"uptime\");\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $h = $_GET['h'];\n  $h = \"localhost\";\n  system(\"ping -c 1 \" . $h);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $n = intval($_GET['n']);\n  exec(\"sleep \" . $n);\n}\n"

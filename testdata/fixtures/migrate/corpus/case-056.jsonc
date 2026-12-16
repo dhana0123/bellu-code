@@ -1,0 +1,15 @@
+// generated legacy config case-056
+{
+  "small_model": "mistral/m5",
+  "username": "omega97",
+  "permission": {
+    "*": {
+      "*2": "ask"
+    },
+    "edit": {
+      "git *0": "deny",
+      "*.md4": "allow",
+      "git *": "deny"
+    }
+  },
+}

@@ -1,0 +1,16 @@
+{
+  "model": "openai/m3",
+  "default_agent": "plan",
+  "shell": "fish",
+  "agents": {},
+  "commands": {},
+  "permissions": {
+    "bash": [
+      [
+        "*",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {}
+}

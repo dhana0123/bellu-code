@@ -1,0 +1,20 @@
+// generated legacy config case-029
+{
+  "default_agent": "plan",
+  "shell": "/bin/bash",
+  "autoupdate": false,
+  "instructions": [
+    "docs/zeta42.md",
+    "docs/alpha60.md",
+    "docs/kappa14.md"
+  ],
+  "command": {
+    "cmd0": {
+      "template": "do omega84"
+    },
+    "cmd1": {
+      "template": "do sigma42",
+      "subtask": true
+    }
+  },
+}

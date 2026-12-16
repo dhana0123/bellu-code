@@ -1,0 +1,3 @@
+main project.clj
+pkg org.clojure:clojure 1.12.0 direct -
+error

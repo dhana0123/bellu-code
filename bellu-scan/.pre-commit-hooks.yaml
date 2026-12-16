@@ -1,0 +1,18 @@
+# pre-commit hook definitions for bellu-scan. The hooks use `language: system`,
+# so the `bellu-scan` binary must be on PATH. See the Docs_Site page
+# bellu-scan/pre-commit for the install options and a plain git hook.
+# `pass_filenames: false`: bellu-scan reads the staged files from git itself.
+- id: bellu-scan
+  name: bellu-scan (secrets and code)
+  description: Block the commit when a staged file has a secret or code finding of high severity or above.
+  entry: bellu-scan --staged --engines secrets,code --fail-on high
+  language: system
+  pass_filenames: false
+  always_run: true
+- id: bellu-scan-secrets
+  name: bellu-scan (secrets only)
+  description: Block the commit when a staged file has a secret finding of high severity or above.
+  entry: bellu-scan --staged --engines secrets --fail-on high
+  language: system
+  pass_filenames: false
+  always_run: true

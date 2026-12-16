@@ -1,0 +1,33 @@
+id: code.go.log-injection
+title: "Log injection from request data"
+languages: [go]
+message: "Request data is written to a log without removing line breaks"
+severity: medium
+cwe: [CWE-117]
+owasp: ["A09:2021"]
+tags: [log-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove or encode CR and LF characters in untrusted values before they are logged, or log them as structured fields."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"call": "/^log\\.(Print|Printf|Println|Fatal|Fatalf|Fatalln|Panic|Panicf|Panicln)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "(logger|log|slog|logrus|zap|sugar)", "method": "(Info|Infof|Warn|Warnf|Error|Errorf|Debug|Debugf|Print|Printf|Println|Infow|Errorw)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(strconv\\.Quote|url\\.QueryEscape|sanitizeLog|strings\\.ReplaceAll)$/"}
+    - {"call": "/(^|\\.)strconv\\.(Atoi|ParseInt|ParseFloat|ParseBool)$/"}
+examples:
+  positive:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tlog.Printf(\"login failed for %s\", r.FormValue(\"user\"))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tq := r.URL.Query().Get(\"q\")\n\tlogger.Info(\"search \" + q)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.Header.Get(\"X-User\")\n\tlog.Println(u)\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tlog.Printf(\"login failed\")\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tlog.Printf(\"u %s\", strconv.Quote(r.FormValue(\"user\")))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tn, _ := strconv.Atoi(r.FormValue(\"n\"))\n\tlog.Println(n)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tother.Run(r.FormValue(\"user\"))\n}\n"

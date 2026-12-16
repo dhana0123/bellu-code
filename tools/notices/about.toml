@@ -1,0 +1,27 @@
+# cargo-about configuration for THIRD_PARTY_NOTICES.md (tools/notices/gen.sh).
+#
+# Only crates that ship in the bellu-scan binary are listed: dev- and build-dependencies and the
+# project's own crates (publish = false) are left out. When a crate offers a choice of licenses,
+# the first id in `accepted` that the crate offers is the one that is noticed.
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+  "CDLA-Permissive-2.0",
+  "BSL-1.0",
+]
+private = { ignore = true }
+ignore-dev-dependencies = true
+ignore-build-dependencies = true
+# Release targets of the bellu-scan binary.
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+]

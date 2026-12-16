@@ -1,0 +1,8 @@
+# OpenCode-named dependencies found once in the Reference_Repo manifests
+# (package.json, Cargo.toml, go.mod) and bun.lock. One name per line.
+# Each name needs an entry in docs/dependency-report.md.
+@brendonovich/vite-plugin-opencode
+@textjs/opencode
+@opencode-ai/client
+@opencode-ai/protocol
+@opencode-ai/schema

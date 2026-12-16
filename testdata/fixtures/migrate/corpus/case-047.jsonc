@@ -1,0 +1,26 @@
+// generated legacy config case-047
+{
+  "small_model": "google/claude-x3",
+  "default_agent": "alpha90",
+  "autoupdate": false,
+  "agent": {
+    "review0": {
+      "model": "mistral/m4",
+      "mode": "subagent",
+      "disable": true
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do gamma35",
+      "description": "d delta71",
+      "agent": "beta36"
+    }
+  },
+  "provider": {
+    "prov0": {},
+    "prov1": {
+      "name": "Name beta92"
+    }
+  },
+}

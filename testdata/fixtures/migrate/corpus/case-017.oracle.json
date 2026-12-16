@@ -1,0 +1,22 @@
+{
+  "default_agent": "alpha6",
+  "username": "kappa6",
+  "instructions": [
+    "docs/zeta63.md"
+  ],
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do delta72"
+    },
+    "cmd1": {
+      "template": "do beta84",
+      "model": "anthropic/flash7"
+    },
+    "cmd2": {
+      "template": "do zeta18"
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}

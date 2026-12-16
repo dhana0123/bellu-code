@@ -1,0 +1,4 @@
+resource "azurerm_redis_firewall_rule" "main" {
+  start_ip_address = "0.0.0.0"
+  end_ip_address = "10.0.0.20"
+}

@@ -1,0 +1,29 @@
+id: code.javascript.ldap-injection
+title: "LDAP injection from request data"
+languages: [javascript, typescript]
+message: "Request data flows into an LDAP search or bind"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  frameworks: [express]
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "(client|ldap|ldapClient|ldapjs|conn|connection)", "method": "(search|bind|compare)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(escapeFilter|escapeDN|escapeLdap|escapeLDAP)$|^ldapEscape\\.(filter|dn)$/"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  client.search(\"ou=users,dc=ex,dc=com\", { filter: \"(uid=\" + req.query.user + \")\" }, cb);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const f = `(&(uid=${req.body.u})(pw=${req.body.p}))`;\n  ldapClient.search(base, { filter: f, scope: \"sub\" }, cb);\n});\n"
+    - "app.get('/x', (req, res) => {\n  client.bind(\"uid=\" + req.body.u + \",ou=people,dc=ex\", req.body.pw, cb);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  client.search(base, { filter: \"(uid=admin)\" }, cb);\n});\n"
+    - "app.get('/x', (req, res) => {\n  client.search(base, { filter: \"(uid=\" + escapeFilter(req.query.user) + \")\" }, cb);\n});\n"
+    - "app.get('/x', (req, res) => {\n  \"abc\".search(req.query.x);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const u = req.query.u;\n  res.json({ u });\n});\n"

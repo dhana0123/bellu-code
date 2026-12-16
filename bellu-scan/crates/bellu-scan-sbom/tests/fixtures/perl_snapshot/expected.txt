@@ -1,0 +1,9 @@
+main cpanfile.snapshot
+pkg Moose 2.2015 direct -
+pkg Path-Tiny 0.144 direct -
+pkg Try-Tiny 0.31 transitive -
+pkg Carp 1.50 transitive -
+edge Moose@2.2015 Try-Tiny@0.31
+edge Moose@2.2015 Carp@1.50
+edge Path-Tiny@0.144 Carp@1.50
+edge Try-Tiny@0.31 Carp@1.50

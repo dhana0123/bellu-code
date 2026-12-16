@@ -1,0 +1,36 @@
+# Routes the Reference_Repo Main_Screens call, taken from the reference route
+# table (services/bellud routes.yaml, packages/server routes) and the packages/app
+# client calls. One "METHOD /path" per line; path parameter names are the
+# reference names. Every line must appear in api/openapi.json (parameter names
+# ignored). Captured once; the New_Project holds no path into the Reference_Repo.
+DELETE /api/session/{sessionID}
+GET /api/agent
+GET /api/config
+GET /api/event
+GET /api/experimental/graph/changes
+GET /api/experimental/graph/diff
+GET /api/experimental/graph/entities
+GET /api/experimental/graph/entities/{id}
+GET /api/experimental/graph/entities/{id}/history
+GET /api/experimental/graph/entities/{id}/neighbors
+GET /api/experimental/graph/intel/status
+GET /api/experimental/graph/lenses
+GET /api/experimental/graph/overlay
+GET /api/experimental/graph/schema
+GET /api/experimental/graph/slice
+GET /api/experimental/graph/status
+GET /api/info
+GET /api/mcp
+GET /api/model
+GET /api/permission/request
+GET /api/provider
+GET /api/session
+GET /api/session/{sessionID}
+GET /api/session/{sessionID}/message
+GET /api/skill
+PATCH /api/session/{sessionID}
+POST /api/session
+POST /api/session/{sessionID}/fork
+POST /api/session/{sessionID}/interrupt
+POST /api/session/{sessionID}/permission/{requestID}/reply
+POST /api/session/{sessionID}/prompt

@@ -1,0 +1,33 @@
+id: code.scala.path-traversal
+title: "Path traversal from request data"
+languages: [scala]
+message: "Request data flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getPathInfo|getInputStream|getReader)"}
+    - {"call": "/^(params|multiParams|queryString|param)$/"}
+    - {"call": "/(^|\\.)StdIn\\.(readLine|readLine[A-Za-z]*)$/"}
+    - {"attribute": "/(^|\\.)request\\.(body|queryString|headers|cookies)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(File|FileInputStream|FileOutputStream|FileReader|FileWriter|RandomAccessFile)$/", "arg": 0}
+    - {"call": "/(^|\\.)(Paths\\.get|Path|Source\\.fromFile)$/", "arg": 0}
+    - {"call": "/(^|\\.)Files\\.(readAllBytes|readAllLines|readString|newInputStream|delete|write)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|java\\.lang\\.Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"call": "/^(BigInt|BigDecimal)$/"}
+examples:
+  positive:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val name = request.getParameter(\"file\")\n    val f = new File(\"/var/data/\" + name)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val p = request.getParameter(\"p\")\n    Source.fromFile(p).mkString\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val p = request.getParameter(\"p\")\n    Files.readAllBytes(Paths.get(p))\n  }\n}\n"
+  negative:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val f = new File(\"/etc/app.conf\")\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val n = Integer.parseInt(request.getParameter(\"n\"))\n    val f = new File(\"/var/data/\" + n)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    var p = request.getParameter(\"p\")\n    p = \"index.html\"\n    Source.fromFile(p)\n  }\n}\n"

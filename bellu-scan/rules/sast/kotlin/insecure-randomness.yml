@@ -1,0 +1,31 @@
+id: code.kotlin.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [kotlin]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "Random"}
+    - {"call": "java.util.Random"}
+    - {"call": "ThreadLocalRandom.current"}
+    - {"call": "Math.random"}
+    - {"call": "/(^|\\.)Random(\\.Default)?\\.next[A-Za-z]*$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val token = Random().nextLong().toString()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val otp = ThreadLocalRandom.current().nextInt(100000, 999999)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val password = Math.random().toString()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val sessionId = Random.nextInt().toString()\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val token = SecureRandom().nextLong().toString()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val n = Random().nextInt(6)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val salt = ByteArray(16)\n    SecureRandom().nextBytes(salt)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val token = UUID.randomUUID().toString()\n  }\n}\n"

@@ -1,0 +1,37 @@
+id: code.cpp.path-traversal
+title: "Path traversal from external input"
+languages: [cpp]
+message: "External input flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)(cin|stdin)$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"call": "/(^|\\.)(fopen|fopen64|freopen|open|open64|creat|opendir|unlink|remove|rename|rmdir|mkdir|chdir|chmod|chown|access|stat|lstat|readlink|realpath|truncate|utime)$/", "arg": 0}
+    - {"call": "/(^|\\.)(openat|unlinkat|fopen_s)$/", "arg": 1}
+    - {"call": "/(^|\\.)(ifstream|ofstream|fstream|basic_ifstream|basic_ofstream)$/", "arg": 0}
+    - {"call": "/(^|\\.)(filesystem|fs)\\.(remove|remove_all|create_directory|create_directories|copy|copy_file|rename|exists|canonical|absolute|directory_iterator|recursive_directory_iterator|file_size|is_regular_file|status|last_write_time|permissions|resize_file)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+    - {"call": "/(^|\\.)(basename)$/"}
+    - {"method": "filename"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  std::string name = argv[1];\n  std::ifstream in(\"/srv/data/\" + name);\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string p = std::getenv(\"FILE\");\n  std::ifstream f(p);\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string p = argv[1];\n  std::filesystem::remove(p);\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  std::ifstream in(\"/etc/hostname\");\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string base = std::filesystem::path(argv[1]).filename().string();\n  std::ifstream in(\"/srv/data/\" + base);\n}\n"
+    - "void f(int argc, char **argv) {\n  std::string p = std::getenv(\"FILE\");\n  p = \"/etc/hostname\";\n  std::ifstream f(p);\n}\n"
+    - "void f(int argc, char **argv) {\n  int n = std::stoi(argv[1]);\n  std::ifstream in(\"/srv/\" + std::to_string(n));\n}\n"

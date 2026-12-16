@@ -1,0 +1,35 @@
+// generated legacy config case-015
+{
+  "small_model": "openai/m4",
+  "username": "kappa88",
+  "autoupdate": false,
+  "agent": {
+    "review0": {},
+    "review1": {
+      "mode": "all",
+      "maxSteps": 49
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do beta54",
+      "model": "anthropic/claude-x3",
+      "subtask": false
+    },
+    "cmd1": {
+      "template": "do zeta77",
+      "description": "d sigma59"
+    }
+  },
+  "permission": {
+    "*": "deny",
+    "bash": "deny",
+    "edit": {
+      "git *2": "ask",
+      "*.md2": "ask"
+    }
+  },
+  "provider": {
+    "prov0": {}
+  },
+}

@@ -1,0 +1,4 @@
+main app.deps.json
+pkg A 1.0.0 unknown -
+pkg B 2.0.0 unknown -
+edge A@1.0.0 B@2.0.0

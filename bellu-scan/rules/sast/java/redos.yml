@@ -1,0 +1,30 @@
+id: code.java.redos
+title: "Regular expression built from request data"
+languages: [java]
+message: "Request data is used as a regular expression, which allows catastrophic backtracking"
+severity: medium
+cwe: [CWE-1333]
+owasp: ["A04:2021"]
+tags: [redos]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted text before it becomes part of a pattern, or match it with a linear-time engine and a length limit."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"call": "/(^|\\.)Pattern\\.(compile|matches)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)Pattern\\.quote$/"}
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf|Long\\.valueOf)$/"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Pattern p = Pattern.compile(request.getParameter(\"q\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Pattern.matches(request.getParameter(\"re\"), text);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String re = request.getParameter(\"re\");\n    Pattern p = Pattern.compile(\"(\" + re + \")+\");\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Pattern p = Pattern.compile(\"^[a-z]+$\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Pattern p = Pattern.compile(Pattern.quote(request.getParameter(\"q\")));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Pattern.matches(\"abc\", request.getParameter(\"text\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String s = request.getParameter(\"q\");\n    response.getWriter().print(1);\n  }\n}\n"

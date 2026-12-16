@@ -1,0 +1,6 @@
+name: composite
+runs:
+  using: composite
+  steps:
+    - uses: actions/upload-artifact@v4
+    - uses: actions/download-artifact@v

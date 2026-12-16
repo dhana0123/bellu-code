@@ -1,0 +1,60 @@
+{
+  "screen": "Settings",
+  "viewport": "1440x900",
+  "recordedFrom": "bellu-code",
+  "labels": [
+    "Home",
+    "New session",
+    "Security",
+    "Findings",
+    "BOM",
+    "Scanners",
+    "Settings",
+    "General",
+    "Models and providers",
+    "MCP servers",
+    "Skills"
+  ],
+  "controls": [
+    {
+      "role": "link",
+      "label": "Home"
+    },
+    {
+      "role": "link",
+      "label": "New session"
+    },
+    {
+      "role": "link",
+      "label": "Findings"
+    },
+    {
+      "role": "link",
+      "label": "BOM"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
+    },
+    {
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "role": "link",
+      "label": "General"
+    },
+    {
+      "role": "link",
+      "label": "Models and providers"
+    },
+    {
+      "role": "link",
+      "label": "MCP servers"
+    },
+    {
+      "role": "link",
+      "label": "Skills"
+    }
+  ]
+}

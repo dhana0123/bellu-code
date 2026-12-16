@@ -1,0 +1,32 @@
+id: code.csharp.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [csharp]
+message: "Request data is deserialized with a mechanism that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(BinaryFormatter|SoapFormatter|NetDataContractSerializer|LosFormatter|ObjectStateFormatter)\\.Deserialize$/", "arg": 0}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(formatter|^bf$)/", "method": "(Deserialize|UnsafeDeserialize|DeserializeMethodResponse)"}}}
+    - {"method": "(UnsafeDeserialize|DeserializeMethodResponse)", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var bf = new BinaryFormatter();\n    var o = bf.Deserialize(Request.Body);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var o = new LosFormatter().Deserialize(Request.Form[\"__VIEWSTATE\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var data = Convert.FromBase64String(Request.Query[\"d\"]);\n    var o = new BinaryFormatter().Deserialize(new MemoryStream(data));\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var o = JsonSerializer.Deserialize<Dto>(Request.Query[\"d\"]);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var bf = new BinaryFormatter();\n    var o = bf.Deserialize(File.OpenRead(\"/etc/app/defaults.bin\"));\n  }\n}\n"
+    - "class A {\n  void F() {\n    var d = Request.Query[\"d\"];\n    d = \"{}\";\n    var o = new BinaryFormatter().Deserialize(new MemoryStream(Encoding.UTF8.GetBytes(d)));\n  }\n}\n"
+    - "class A {\n  void F() {\n    var n = int.Parse(Request.Query[\"n\"]);\n    new LosFormatter().Deserialize(n.ToString());\n  }\n}\n"

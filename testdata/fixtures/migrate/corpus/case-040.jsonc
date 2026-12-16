@@ -1,0 +1,23 @@
+// generated legacy config case-040
+{
+  "default_agent": "build",
+  "username": "omega33",
+  "instructions": [
+    "docs/alpha51.md"
+  ],
+  "permission": {
+    "*": {
+      "git *4": "deny",
+      "rm *": "allow",
+      "git *": "deny"
+    },
+    "bash": {
+      "rm *2": "ask"
+    },
+    "edit": "deny",
+    "read": "allow"
+  },
+  "provider": {
+    "prov0": {}
+  },
+}

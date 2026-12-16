@@ -1,0 +1,27 @@
+.{
+    // package metadata
+    .name = .demo,
+    .version = "0.1.0",
+    .fingerprint = 0x1234,
+    .dependencies = .{
+        .zap = .{
+            .url = "https://github.com/zigzap/zap/archive/refs/tags/v0.9.1.tar.gz",
+            .hash = "zap-0.9.1-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        },
+        .@"my-lib" = .{
+            .url = "https://example.com/my-lib/archive/v2.0.0.tar.gz",
+            .hash = "1220abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+        },
+        .pinned = .{
+            .url = "git+https://example.com/pinned.git#0123456789abcdef",
+            .hash = "1220abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+        },
+        .local = .{ .path = "../local" },
+        .nover = .{ .url = "https://example.com/master.tar.gz" },
+        .multi = .{
+            .url = "https://example.com/multi.tar.gz",
+            .hash = \\multi-line hash
+        },
+    },
+    .paths = .{ "build.zig", "src" },
+}

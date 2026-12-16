@@ -1,0 +1,5 @@
+main Manifest.toml
+pkg JSON 0.21.4 direct -
+pkg Parsers 2.8.1 transitive -
+pkg Custom 0.3.0 transitive -
+edge JSON@0.21.4 Parsers@2.8.1

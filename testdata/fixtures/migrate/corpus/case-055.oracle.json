@@ -1,0 +1,24 @@
+{
+  "model": "anthropic/m2",
+  "small_model": "openai/flash4",
+  "instructions": [
+    "docs/gamma94.md",
+    "docs/alpha67.md"
+  ],
+  "agents": {
+    "plan0": {
+      "model": "mistral/gpt-y4",
+      "prompt": "prompt sigma83",
+      "mode": "all"
+    },
+    "review1": {
+      "model": "mistral/claude-x8",
+      "prompt": "prompt sigma11",
+      "mode": "subagent",
+      "steps": 15
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

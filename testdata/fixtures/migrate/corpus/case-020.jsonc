@@ -1,0 +1,24 @@
+// generated legacy config case-020
+{
+  "model": "mistral/claude-x3",
+  "agent": {
+    "review0": {
+      "prompt": "prompt kappa55",
+      "description": "desc zeta56",
+      "color": "#c86255"
+    },
+    "review1": {
+      "prompt": "prompt beta42",
+      "description": "desc alpha30",
+      "mode": "subagent",
+      "hidden": false,
+      "steps": 37
+    },
+    "review2": {
+      "model": "google/gpt-y0",
+      "prompt": "prompt gamma41",
+      "description": "desc delta5",
+      "hidden": true
+    }
+  },
+}

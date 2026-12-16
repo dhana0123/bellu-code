@@ -1,0 +1,35 @@
+id: code.kotlin.xss
+title: "Cross-site scripting from request data"
+languages: [kotlin]
+message: "Request data is written to the response without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(getWriter|writer|out)\\.(print|println|write|append|printf)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)(escapeHtml|escapeHtml4|escapeXml|escapeXml10|escapeXml11|encodeForHTML|encodeForHTMLAttribute|htmlEscape|forHtml|forHtmlContent|sanitize)$/"}
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val name = request.getParameter(\"name\")\n    response.writer.println(\"<h1>Hello \" + name + \"</h1>\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val q = request.getParameter(\"q\")\n    response.getWriter().write(\"<p>$q</p>\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val out = response.writer\n    out.print(request.getHeader(\"Referer\"))\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    response.writer.println(\"<h1>Hello</h1>\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val name = StringEscapeUtils.escapeHtml4(request.getParameter(\"name\"))\n    response.writer.println(\"<h1>Hello $name</h1>\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var name = request.getParameter(\"name\")\n    name = \"guest\"\n    response.writer.println(\"<h1>Hello $name</h1>\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val name = request.getParameter(\"name\")\n    println(name)\n  }\n}\n"

@@ -1,0 +1,47 @@
+import type { Event, Message, MessageWithParts, PermissionRequest, SessionInfo } from "@bellucode/client";
+import { createStore, reconcile, unwrap } from "solid-js/store";
+import {
+  applyEvents,
+  createFrameBatcher,
+  initialSessionsState,
+  reduceSessions,
+  type FrameScheduler,
+  type SessionsState,
+} from "./reducers";
+
+/** Store for the Sessions screens (home list, new session, chat). */
+export function createSessionsStore(scheduler?: FrameScheduler) {
+  const [state, setState] = createStore<SessionsState>(initialSessionsState());
+  const set = (next: SessionsState) => setState(reconcile(next, { merge: true }));
+  // Reads the raw state via unwrap so reducers see plain objects.
+  const current = (): SessionsState => unwrap(state) as SessionsState;
+
+  const batcher = createFrameBatcher((events) => set(applyEvents(reduceSessions, current(), events)), scheduler);
+
+  return {
+    state,
+    /** Queues a live event; it is applied within the next animation frame. */
+    dispatch: (event: Event) => batcher.push(event),
+    flush: batcher.flush,
+    /** Replaces the session list with a fetched one. */
+    loadSessions(list: readonly SessionInfo[]) {
+      const prev = current();
+      set({ ...prev, sessions: Object.fromEntries(list.map((s) => [s.id, s])), stale: false });
+    },
+    /** Replaces one session's messages and their parts with fetched ones. */
+    loadMessages(sessionId: string, list: readonly MessageWithParts[]) {
+      const prev = current();
+      const messages: Message[] = list.map((m) => m.message).sort((a, b) => a.seq - b.seq);
+      const parts = { ...prev.parts };
+      for (const old of prev.messages[sessionId] ?? []) delete parts[old.id];
+      for (const m of list) parts[m.message.id] = [...(m.parts ?? [])].sort((a, b) => a.ordinal - b.ordinal);
+      set({ ...prev, messages: { ...prev.messages, [sessionId]: messages }, parts, stale: false });
+    },
+    /** Replaces the pending permission requests with fetched ones. */
+    loadPermissions(list: readonly PermissionRequest[]) {
+      set({ ...current(), permissions: Object.fromEntries(list.map((p) => [p.id, p])) });
+    },
+  };
+}
+
+export type SessionsStore = ReturnType<typeof createSessionsStore>;

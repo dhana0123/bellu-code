@@ -1,0 +1,8 @@
+main demo-1.0-1.rockspec
+pkg luasocket ~>3.0 direct unpinned
+pkg penlight 1.13.1 direct -
+pkg lpeg - direct unpinned
+pkg dkjson >=2.5,<3 direct unpinned
+pkg exact 2.0-1 direct -
+pkg luarocks-build-cpp >=0.2 direct unpinned
+pkg busted >=2.0 direct dev,unpinned

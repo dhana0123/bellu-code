@@ -1,0 +1,46 @@
+// generated legacy config case-057
+{
+  "default_agent": "plan",
+  "autoupdate": true,
+  "agent": {
+    "review0": {
+      "mode": "primary",
+      "color": "#299b1f"
+    },
+    "plan1": {
+      "model": "anthropic/claude-x0",
+      "color": "#78c137",
+      "steps": 43
+    },
+    "docs2": {
+      "mode": "subagent",
+      "color": "#135d92"
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do beta49",
+      "description": "d zeta55",
+      "agent": "kappa99"
+    },
+    "cmd1": {
+      "template": "do omega64",
+      "description": "d sigma32"
+    }
+  },
+  "permission": {
+    "edit": {
+      "*": "allow",
+      "src/**0": "ask"
+    },
+    "read": {
+      "*0": "ask"
+    }
+  },
+  "provider": {
+    "prov0": {},
+    "prov1": {
+      "name": "Name alpha66"
+    }
+  },
+}

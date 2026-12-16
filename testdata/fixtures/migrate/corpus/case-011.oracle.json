@@ -1,0 +1,15 @@
+{
+  "model": "google/m5",
+  "username": "omega51",
+  "update": "notify",
+  "agents": {
+    "plan0": {
+      "prompt": "prompt kappa74",
+      "color": "#19a3aa",
+      "steps": 46
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

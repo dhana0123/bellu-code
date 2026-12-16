@@ -1,0 +1,7 @@
+- hosts: all
+  tasks:
+    - name: place the config
+      ansible.builtin.copy:
+        src: app.conf
+        dest: /etc/app.conf
+        mode: "0640"

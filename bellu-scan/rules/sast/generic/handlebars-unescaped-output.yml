@@ -1,0 +1,24 @@
+id: code.generic.handlebars-unescaped-output
+title: "Handlebars output not escaped"
+languages: [generic]
+message: "A Handlebars template prints a variable with triple braces or an ampersand, so HTML in its value is not escaped"
+severity: medium
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss, template]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use double braces so the value is escaped, or sanitize the value in a helper before it is printed."
+files: ["*.hbs", "*.handlebars", "*.mustache"]
+generic:
+  regex: "(?:^|[^{])(\\{\\{\\{\\s*[A-Za-z@_]|\\{\\{&\\s*[A-Za-z@_])"
+  not_regex: "\\{\\{\\{?\\s*(sanitize|escape)\\w*\\b"
+examples:
+  positive:
+    - "<p>{{{comment.body}}}</p>\n"
+    - "<div>{{& query}}</div>\n"
+    - "  {{{ user.bio }}}\n"
+  negative:
+    - "<p>{{comment.body}}</p>\n"
+    - "{{{{raw}}}} {{x}} {{{{/raw}}}}\n"
+    - "<p>{{{sanitize comment.body}}}</p>\n"

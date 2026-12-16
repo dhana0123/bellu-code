@@ -1,0 +1,9 @@
+[project]
+name = "x"
+dependencies = ["requests>=2.0", "flask==2.0.1"]
+
+[project.optional-dependencies]
+extra = ["numpy"]
+
+[dependency-groups]
+test = ["pytest==7.4.0"]

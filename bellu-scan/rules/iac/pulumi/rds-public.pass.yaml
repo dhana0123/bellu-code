@@ -1,0 +1,8 @@
+name: demo
+runtime: yaml
+resources:
+  db:
+    type: aws:rds/instance:Instance
+    properties:
+      engine: postgres
+      publiclyAccessible: false

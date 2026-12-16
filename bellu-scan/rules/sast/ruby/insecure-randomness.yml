@@ -1,0 +1,29 @@
+id: code.ruby.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [ruby]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"call": "/^(rand|Kernel\\.rand|Random\\.rand|Random\\.new|Random\\.new_seed)$/"}
+    - {"attribute": "rand"}
+    - {"method": "(sample|shuffle)"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "def f(params)\n  token = rand(10**12).to_s\nend\n"
+    - "def f(params)\n  otp = Random.rand(100000..999999)\nend\n"
+    - "def f(params)\n  password = (\"a\"..\"z\").to_a.sample(12).join\nend\n"
+  negative:
+    - "def f(params)\n  token = SecureRandom.hex(16)\nend\n"
+    - "def f(params)\n  n = rand(6)\nend\n"
+    - "def f(params)\n  otp = SecureRandom.random_number(1_000_000)\nend\n"
+    - "def f(params)\n  salt = SecureRandom.random_bytes(16)\nend\n"

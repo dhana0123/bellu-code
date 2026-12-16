@@ -1,0 +1,38 @@
+// generated legacy config case-009
+{
+  "model": "anthropic/flash4",
+  "small_model": "anthropic/claude-x4",
+  "default_agent": "beta2",
+  "autoupdate": true,
+  "instructions": [
+    "docs/omega62.md",
+    "docs/zeta1.md"
+  ],
+  "agent": {
+    "docs0": {
+      "prompt": "prompt alpha59",
+      "description": "desc omega80"
+    },
+    "plan1": {
+      "prompt": "prompt gamma17",
+      "description": "desc alpha99",
+      "color": "#6cd8a8",
+      "steps": 46
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do gamma76"
+    },
+    "cmd1": {
+      "template": "do gamma0",
+      "description": "d gamma4",
+      "subtask": false
+    },
+    "cmd2": {
+      "template": "do kappa20",
+      "description": "d gamma17"
+    }
+  },
+  "permission": {},
+}

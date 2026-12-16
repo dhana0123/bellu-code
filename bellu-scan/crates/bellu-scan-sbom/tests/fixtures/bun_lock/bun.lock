@@ -1,0 +1,14 @@
+{
+  "lockfileVersion": 1,
+  // comments and trailing commas are allowed
+  "workspaces": {
+    "": { "name": "x", "dependencies": { "a": "^1.0.0", "b": "^2.0.0", "al": "npm:real@4.0.0" }, "devDependencies": { "d": "^1.0.0" } },
+  },
+  "packages": {
+    "a": ["a@1.0.0", "", { "dependencies": { "b": "^2.0.0" } }, "sha512-a"],
+    "b": ["b@2.0.0", "", {}, "sha512-b"],
+    "d": ["d@1.0.0", "", {}, "sha512-d"],
+    "a/b": ["b@2.1.0", "", {}, "sha512-b2"],
+    "al": ["al@npm:real@4.0.0", "", {}, "sha512-r"],
+  }
+}

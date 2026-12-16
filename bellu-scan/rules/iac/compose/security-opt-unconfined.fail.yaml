@@ -1,0 +1,5 @@
+services:
+  app:
+    image: app:1.0
+    security_opt:
+      - seccomp:unconfined

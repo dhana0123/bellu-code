@@ -1,0 +1,6 @@
+image: node
+stages: [build]
+build:
+  stage: build
+  script:
+    - npm ci

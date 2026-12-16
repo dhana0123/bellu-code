@@ -1,0 +1,8 @@
+{
+  "name": "numpy",
+  "version": "1.21.5",
+  "build": "py39h6c91a56_3",
+  "channel": "https://repo.anaconda.com/pkgs/main/linux-64",
+  "license": "BSD-3-Clause",
+  "depends": ["python >=3.9,<3.10.0a0"]
+}

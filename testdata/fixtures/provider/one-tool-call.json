@@ -1,0 +1,17 @@
+{
+  "turns": [
+    {
+      "parts": [
+        { "type": "text", "text": "I will list the files." },
+        { "type": "tool_call", "id": "call_1", "name": "glob", "arguments": { "pattern": "*.py" } },
+        { "type": "finish", "reason": "tool_calls" }
+      ]
+    },
+    {
+      "parts": [
+        { "type": "text", "text": "Done." },
+        { "type": "finish", "reason": "stop" }
+      ]
+    }
+  ]
+}

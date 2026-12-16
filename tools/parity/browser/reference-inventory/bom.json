@@ -1,0 +1,64 @@
+{
+  "screen": "BOM",
+  "viewport": "1440x900",
+  "recordedFrom": "bellu-code",
+  "labels": [
+    "Home",
+    "New session",
+    "Security",
+    "Findings",
+    "BOM",
+    "Scanners",
+    "Settings",
+    "SBOM",
+    "AI-BOM",
+    "Cloud-BOM",
+    "lodash#.#.#library"
+  ],
+  "controls": [
+    {
+      "role": "link",
+      "label": "Home"
+    },
+    {
+      "role": "link",
+      "label": "New session"
+    },
+    {
+      "role": "link",
+      "label": "Findings"
+    },
+    {
+      "role": "link",
+      "label": "BOM"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
+    },
+    {
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "role": "tab",
+      "label": "SBOM"
+    },
+    {
+      "role": "tab",
+      "label": "AI-BOM"
+    },
+    {
+      "role": "tab",
+      "label": "Cloud-BOM"
+    },
+    {
+      "role": "input:search",
+      "label": "Search components"
+    },
+    {
+      "role": "button",
+      "label": "lodash#.#.#library"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+// generated legacy config case-032
+{
+  "model": "mistral/gpt-y6",
+  "default_agent": "plan",
+  "agent": {
+    "docs0": {
+      "model": "google/m8",
+      "mode": "subagent",
+      "color": "#f5b199",
+      "steps": 7
+    },
+    "plan1": {
+      "prompt": "prompt kappa47",
+      "description": "desc zeta69",
+      "steps": 37
+    }
+  },
+  "permission": {
+    "*": "ask",
+    "edit": {
+      "*.md": "ask",
+      "src/**4": "ask",
+      "src/**2": "allow"
+    }
+  },
+  "provider": {
+    "prov0": {
+      "env": [
+        "ALPHA46_KEY"
+      ]
+    },
+    "prov1": {
+      "env": [
+        "ALPHA20_KEY"
+      ]
+    }
+  },
+}

@@ -1,0 +1,11 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: x
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+      - name: a
+        image: registry.example/app:1.0

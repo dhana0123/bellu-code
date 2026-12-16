@@ -1,0 +1,17 @@
+// generated legacy config case-007
+{
+  "small_model": "google/claude-x3",
+  "username": "gamma39",
+  "shell": "/bin/zsh",
+  "agent": {
+    "plan0": {
+      "color": "#f2d3d9",
+      "disable": true
+    },
+    "docs1": {
+      "prompt": "prompt alpha94",
+      "mode": "subagent",
+      "hidden": false
+    }
+  },
+}

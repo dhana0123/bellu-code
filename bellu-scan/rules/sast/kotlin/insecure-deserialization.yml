@@ -1,0 +1,39 @@
+id: code.kotlin.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [kotlin]
+message: "Request data is deserialized with a mechanism that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"call": "ObjectInputStream", "arg": 0}
+    - {"call": "java.io.ObjectInputStream", "arg": 0}
+    - {"call": "XMLDecoder", "arg": 0}
+    - {"call": "java.beans.XMLDecoder", "arg": 0}
+    - {"method": "(fromXML|unserialize)", "arg": 0}
+    - {"call": "/(^|\\.)(yaml|snakeYaml|snake|Yaml)\\.(load|loadAll|loadAs)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val ois = ObjectInputStream(request.getInputStream())\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val xml = request.getParameter(\"x\")\n    XStream().fromXML(xml)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val data = request.getParameter(\"d\")\n    Yaml().load(data)\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val ois = ObjectInputStream(FileInputStream(\"/tmp/x\"))\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    XStream().fromXML(\"<a/>\")\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var data = request.getParameter(\"d\")\n    data = \"a: 1\"\n    Yaml().load(data)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val data = request.getParameter(\"d\")\n    println(data)\n  }\n}\n"

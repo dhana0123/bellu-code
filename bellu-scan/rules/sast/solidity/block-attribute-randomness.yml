@@ -1,0 +1,27 @@
+id: code.solidity.block-attribute-randomness
+title: "Block attribute used as a random value"
+languages: [solidity]
+message: "A value that the miner or validator can influence, such as the block timestamp, feeds a hash or a random value"
+severity: medium
+cwe: [CWE-330]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a verifiable random source such as a VRF or a commit-reveal scheme."
+taint:
+  sources:
+    - {"attribute": "/^block\\.(timestamp|number|difficulty|prevrandao|coinbase|basefee)$/"}
+    - {"call": "blockhash"}
+  sinks:
+    - {"call": "/^(keccak256|sha256|sha3|ripemd160)$/", "arg": 0}
+    - {"pattern": {"assign": {"target": "/(?i)(rand|seed|winner|lottery|nonce)/"}}}
+examples:
+  positive:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    uint r = uint(keccak256(abi.encodePacked(block.timestamp)));\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    uint seed = block.number;\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    bytes32 h = keccak256(abi.encodePacked(blockhash(block.number - 1), msg.sender));\n  }\n}\n"
+  negative:
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    require(block.timestamp > 100);\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    uint r = uint(keccak256(abi.encodePacked(data)));\n  }\n}\n"
+    - "pragma solidity ^0.8.0;\ncontract C {\n  address owner;\n  function f(address a, bytes memory data) public payable {\n    uint t = block.timestamp + 1 days;\n  }\n}\n"

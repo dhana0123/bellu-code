@@ -1,0 +1,157 @@
+{
+  "language": "python",
+  "files": [
+    {
+      "path": "main.py"
+    },
+    {
+      "path": "models.py"
+    },
+    {
+      "path": "util.py"
+    }
+  ],
+  "symbols": [
+    {
+      "path": "main.py",
+      "qualified": "run",
+      "kind": "function",
+      "start_line": 5
+    },
+    {
+      "path": "models.py",
+      "qualified": "Account",
+      "kind": "class",
+      "start_line": 4
+    },
+    {
+      "path": "models.py",
+      "qualified": "Account.__init__",
+      "kind": "method",
+      "start_line": 5
+    },
+    {
+      "path": "models.py",
+      "qualified": "Account.balance",
+      "kind": "method",
+      "start_line": 8
+    },
+    {
+      "path": "util.py",
+      "qualified": "normalize",
+      "kind": "function",
+      "start_line": 1
+    },
+    {
+      "path": "util.py",
+      "qualified": "helper",
+      "kind": "function",
+      "start_line": 5
+    }
+  ],
+  "communities": [
+    [
+      "main.py::run",
+      "models.py::Account",
+      "models.py::Account.__init__",
+      "models.py::Account.balance"
+    ],
+    [
+      "util.py::helper",
+      "util.py::normalize"
+    ]
+  ],
+  "relations": [
+    {
+      "kind": "calls",
+      "from": "main.py::run",
+      "to": "models.py::Account",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "calls",
+      "from": "main.py::run",
+      "to": "models.py::Account.balance",
+      "confidence": "inferred"
+    },
+    {
+      "kind": "calls",
+      "from": "main.py::run",
+      "to": "util.py::helper",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "calls",
+      "from": "models.py::Account.__init__",
+      "to": "util.py::normalize",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "calls",
+      "from": "util.py::helper",
+      "to": "util.py::normalize",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "contains",
+      "from": "main.py",
+      "to": "main.py::run",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "contains",
+      "from": "models.py",
+      "to": "models.py::Account",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "contains",
+      "from": "models.py::Account",
+      "to": "models.py::Account.__init__",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "contains",
+      "from": "models.py::Account",
+      "to": "models.py::Account.balance",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "contains",
+      "from": "util.py",
+      "to": "util.py::helper",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "contains",
+      "from": "util.py",
+      "to": "util.py::normalize",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "imports",
+      "from": "main.py",
+      "to": "models.py",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "imports",
+      "from": "main.py",
+      "to": "util.py",
+      "confidence": "extracted"
+    },
+    {
+      "kind": "imports",
+      "from": "models.py",
+      "to": "util.py",
+      "confidence": "extracted"
+    }
+  ],
+  "finding_links": [
+    {
+      "finding": "fixture-finding-1",
+      "file": "util.py",
+      "symbol": "util.py::helper"
+    }
+  ]
+}

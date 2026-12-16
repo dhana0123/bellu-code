@@ -1,0 +1,50 @@
+{
+  "model": "openai/claude-x7",
+  "shell": "/bin/zsh",
+  "agents": {
+    "docs0": {
+      "prompt": "prompt beta44",
+      "disabled": false
+    }
+  },
+  "commands": {},
+  "permissions": {
+    "*": [
+      [
+        "src/**2",
+        "allow"
+      ],
+      [
+        "*2",
+        "allow"
+      ],
+      [
+        "rm *",
+        "deny"
+      ]
+    ],
+    "bash": [
+      [
+        "*",
+        "allow"
+      ]
+    ],
+    "edit": [
+      [
+        "*",
+        "allow"
+      ]
+    ],
+    "read": [
+      [
+        "git *",
+        "allow"
+      ],
+      [
+        "*.md2",
+        "allow"
+      ]
+    ]
+  },
+  "providers": {}
+}

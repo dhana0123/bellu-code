@@ -1,0 +1,26 @@
+{
+  "model": "google/m4",
+  "instructions": [
+    "docs/delta86.md",
+    "docs/sigma4.md",
+    "docs/sigma68.md"
+  ],
+  "agents": {},
+  "commands": {},
+  "permissions": {
+    "*": [
+      [
+        "*",
+        "allow"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {
+      "name": "Name delta77",
+      "env": [
+        "GAMMA57_KEY"
+      ]
+    }
+  }
+}

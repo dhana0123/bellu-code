@@ -1,0 +1,6 @@
+main rebar.lock
+pkg cowboy 2.9.0 direct -
+pkg cowlib 2.11.0 transitive -
+pkg ranch 1.8.0 transitive -
+pkg talentdeficit/jsx 4e8e1e1ba1e2ee1e8dcb1e1d3c0e1f1a4f2bd7c1 direct -
+warn 1

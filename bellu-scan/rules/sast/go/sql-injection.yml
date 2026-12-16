@@ -1,0 +1,32 @@
+id: code.go.sql-injection
+title: "SQL injection from request data"
+languages: [go]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"method": "(Query|QueryRow|Exec|Prepare|Raw|Where)", "arg": 0}
+    - {"method": "(QueryContext|QueryRowContext|ExecContext|PrepareContext)", "arg": 1}
+  sanitizers:
+    - {"call": "/(^|\\.)(Atoi|ParseInt|ParseUint|ParseFloat|ParseBool)$/"}
+examples:
+  positive:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tid := r.URL.Query().Get(\"id\")\n\trows, _ := db.Query(\"SELECT * FROM users WHERE id = \" + id)\n\t_ = rows\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tname := r.FormValue(\"name\")\n\tq := fmt.Sprintf(\"SELECT * FROM t WHERE name = '%s'\", name)\n\tdb.Exec(q)\n}\n"
+    - "package main\n\nfunc h(c *gin.Context) {\n\tid := c.Param(\"id\")\n\tdb.QueryRow(\"SELECT * FROM t WHERE id = \" + id)\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tid := r.URL.Query().Get(\"id\")\n\tdb.Query(\"SELECT * FROM users WHERE id = ?\", id)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tid, _ := strconv.Atoi(r.URL.Query().Get(\"id\"))\n\tdb.Query(\"SELECT * FROM users WHERE id = \" + strconv.Itoa(id))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tid := r.URL.Query().Get(\"id\")\n\tid = \"7\"\n\tdb.Query(\"SELECT * FROM users WHERE id = \" + id)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tdb.Query(\"SELECT 1\")\n}\n"

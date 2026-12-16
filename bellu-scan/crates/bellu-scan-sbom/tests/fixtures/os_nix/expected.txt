@@ -1,0 +1,5 @@
+main nix/var/nix/db/db.sqlite
+pkg glibc 2.38-27 unknown -
+pkg openssl 3.0.12 unknown -
+pkg bash 5.2-p15 unknown -
+warn 1

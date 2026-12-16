@@ -1,0 +1,10 @@
+name: ci
+on: [pull_request]
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: echo "$TITLE"
+      - run: echo "${{ github.event.pull_request.number }}"

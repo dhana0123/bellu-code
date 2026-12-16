@@ -1,0 +1,33 @@
+id: code.python.xxe
+title: "XML external entity processing of request data"
+languages: [python]
+message: "Request data is parsed with an XML parser that may resolve entities"
+severity: high
+cwe: [CWE-611]
+owasp: ["A05:2021"]
+tags: [xxe]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Disable DTDs and external entity resolution in the XML parser, or use a parser that does so by default."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"pattern": {"all": [{"call": {"callee": "etree.(fromstring|XML|parse)"}}, {"not": {"call": {"callee": "etree.(fromstring|XML|parse)", "args": {"keyword": {"parser": "..."}}}}}]}}
+    - {"pattern": {"all": [{"call": {"callee": "lxml.etree.(fromstring|XML|parse)"}}, {"not": {"call": {"callee": "lxml.etree.(fromstring|XML|parse)", "args": {"keyword": {"parser": "..."}}}}}]}}
+    - {"pattern": {"all": [{"call": {"callee": "objectify.(fromstring|XML|parse)"}}, {"not": {"call": {"callee": "objectify.(fromstring|XML|parse)", "args": {"keyword": {"parser": "..."}}}}}]}}
+    - {"pattern": {"all": [{"call": {"callee": "lxml.objectify.(fromstring|XML|parse)"}}, {"not": {"call": {"callee": "lxml.objectify.(fromstring|XML|parse)", "args": {"keyword": {"parser": "..."}}}}}]}}
+examples:
+  positive:
+    - "from lxml import etree\ndef h(request):\n    return etree.fromstring(request.data)\n"
+    - "from lxml import etree\nimport io\ndef h(request):\n    tree = etree.parse(io.BytesIO(request.body))\n"
+    - "from lxml import etree\ndef h(request):\n    root = etree.XML(request.form[\"x\"].encode())\n"
+  negative:
+    - "from lxml import etree\ndef h(request):\n    etree.fromstring(request.data, parser=etree.XMLParser(resolve_entities=False))\n"
+    - "import defusedxml.ElementTree\ndef h(request):\n    return defusedxml.ElementTree.fromstring(request.data)\n"
+    - "from lxml import etree\ndef h(request):\n    etree.fromstring(\"<a/>\")\n"
+    - "from lxml import etree\ndef h(request):\n    etree.parse(\"local.xml\")\n"

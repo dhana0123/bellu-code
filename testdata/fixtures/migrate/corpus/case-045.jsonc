@@ -1,0 +1,31 @@
+// generated legacy config case-045
+{
+  "model": "google/flash5",
+  "username": "alpha98",
+  "agent": {
+    "plan0": {
+      "prompt": "prompt alpha92",
+      "steps": 37,
+      "disable": false
+    },
+    "build1": {
+      "prompt": "prompt sigma57",
+      "description": "desc beta41",
+      "steps": 30
+    },
+    "build2": {
+      "description": "desc zeta4",
+      "mode": "primary",
+      "color": "#54e7ba"
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do delta15",
+      "model": "mistral/flash6"
+    },
+    "cmd1": {
+      "template": "do alpha31"
+    }
+  },
+}

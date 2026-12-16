@@ -1,0 +1,33 @@
+{
+  "username": "alpha59",
+  "agents": {
+    "build0": {
+      "model": "google/flash2",
+      "prompt": "prompt omega59",
+      "mode": "primary",
+      "hidden": false,
+      "color": "#9136ab"
+    },
+    "plan1": {
+      "prompt": "prompt alpha52",
+      "description": "desc omega89",
+      "hidden": false,
+      "color": "#11571a"
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do delta96",
+      "agent": "gamma96"
+    }
+  },
+  "permissions": {
+    "edit": [
+      [
+        "*",
+        "allow"
+      ]
+    ]
+  },
+  "providers": {}
+}

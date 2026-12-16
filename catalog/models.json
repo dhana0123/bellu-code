@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "providers": {
+    "anthropic": {
+      "name": "Anthropic",
+      "models": {
+        "claude-sonnet-4-5": {
+          "name": "Claude Sonnet 4.5",
+          "limit": { "context": 200000, "output": 64000 },
+          "cost": { "input": 3, "output": 15, "cache_read": 0.3, "cache_write": 3.75 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": true, "input": ["text", "image", "pdf"], "output": ["text"] }
+        },
+        "claude-haiku-4-5": {
+          "name": "Claude Haiku 4.5",
+          "limit": { "context": 200000, "output": 64000 },
+          "cost": { "input": 1, "output": 5, "cache_read": 0.1, "cache_write": 1.25 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": true, "input": ["text", "image", "pdf"], "output": ["text"] }
+        }
+      }
+    },
+    "openai": {
+      "name": "OpenAI",
+      "models": {
+        "gpt-5": {
+          "name": "GPT-5",
+          "limit": { "context": 400000, "input": 272000, "output": 128000 },
+          "cost": { "input": 1.25, "output": 10, "cache_read": 0.125 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": false, "input": ["text", "image"], "output": ["text"] }
+        },
+        "gpt-5-mini": {
+          "name": "GPT-5 Mini",
+          "limit": { "context": 400000, "input": 272000, "output": 128000 },
+          "cost": { "input": 0.25, "output": 2, "cache_read": 0.025 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": false, "input": ["text", "image"], "output": ["text"] }
+        }
+      }
+    },
+    "google": {
+      "name": "Google",
+      "models": {
+        "gemini-2.5-pro": {
+          "name": "Gemini 2.5 Pro",
+          "limit": { "context": 1048576, "output": 65536 },
+          "cost": { "input": 1.25, "output": 10, "cache_read": 0.31 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": true, "input": ["text", "image", "audio", "video", "pdf"], "output": ["text"] }
+        },
+        "gemini-2.5-flash": {
+          "name": "Gemini 2.5 Flash",
+          "limit": { "context": 1048576, "output": 65536 },
+          "cost": { "input": 0.3, "output": 2.5, "cache_read": 0.075 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": true, "input": ["text", "image", "audio", "video", "pdf"], "output": ["text"] }
+        }
+      }
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "models": {
+        "anthropic/claude-sonnet-4.5": {
+          "name": "Claude Sonnet 4.5 (OpenRouter)",
+          "limit": { "context": 1000000, "output": 64000 },
+          "cost": { "input": 3, "output": 15, "cache_read": 0.3, "cache_write": 3.75 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": true, "input": ["text", "image", "pdf"], "output": ["text"] }
+        }
+      }
+    },
+    "amazon-bedrock": {
+      "name": "Amazon Bedrock",
+      "models": {
+        "anthropic.claude-sonnet-4-5-20250929-v1:0": {
+          "name": "Claude Sonnet 4.5 (Bedrock)",
+          "limit": { "context": 200000, "output": 64000 },
+          "cost": { "input": 3, "output": 15, "cache_read": 0.3, "cache_write": 3.75 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": true, "input": ["text", "image", "pdf"], "output": ["text"] }
+        }
+      }
+    },
+    "github-copilot": {
+      "name": "GitHub Copilot",
+      "models": {
+        "gpt-5": {
+          "name": "GPT-5 (Copilot)",
+          "limit": { "context": 128000, "output": 64000 },
+          "cost": { "input": 0, "output": 0 },
+          "capabilities": { "tools": true, "reasoning": true, "attachment": true, "temperature": false, "input": ["text", "image"], "output": ["text"] }
+        }
+      }
+    }
+  }
+}

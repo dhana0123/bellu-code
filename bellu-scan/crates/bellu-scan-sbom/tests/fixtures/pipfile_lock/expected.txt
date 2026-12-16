@@ -1,0 +1,5 @@
+main Pipfile.lock
+pkg requests 2.31.0 unknown -
+pkg local - unknown unpinned
+pkg foo-bar 1.0 unknown -
+pkg pytest 7.4.0 unknown dev

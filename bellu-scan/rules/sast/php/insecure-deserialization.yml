@@ -1,0 +1,30 @@
+id: code.php.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [php]
+message: "Request data is deserialized with a mechanism that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  sources:
+    - {"attribute": "/^\\$_(GET|POST|REQUEST|COOKIE|FILES)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)^\\$(this\\.)?(request|req)(\\.(query|request|cookies|headers))?$/", "method": "/^(input|get|post|query|header|cookie|file|all|json|getQuery|getPost|getParam|getQueryParams|getParsedBody|getContent|getCookieParams|getHeaderLine|getUploadedFiles)$/"}}}
+    - {"call": "/^(filter_input|getallheaders|apache_request_headers)$/"}
+  sinks:
+    - {"call": "/^(unserialize|maybe_unserialize|yaml_parse|yaml_parse_url|igbinary_unserialize)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/^(intval|floatval|absint|abs|ctype_digit)$/"}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $o = unserialize($_COOKIE['prefs']);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $raw = base64_decode($_POST['data']);\n  $o = unserialize($raw);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $o = yaml_parse($request->input('doc'));\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $o = json_decode($_POST['data'], true);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $o = unserialize(file_get_contents(\"/etc/app/defaults.bin\"));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $d = $_POST['d'];\n  $d = \"a:0:{}\";\n  $o = unserialize($d);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $o = unserialize(intval($_GET['n']));\n}\n"

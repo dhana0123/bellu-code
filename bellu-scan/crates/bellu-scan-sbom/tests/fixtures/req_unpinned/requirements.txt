@@ -1,0 +1,15 @@
+# comment
+foo>=1.0
+foo2!=1.0
+epoch==1!2.0
+plain
+pin==2.0 --hash=sha256:aa --hash=sha256:bb
+Bar_Baz[extra]==1.0 ; python_version < "3"
+dep==${VERSION}
+-e .
+--index-url https://example.invalid/simple
+wild==1.*
+multi \
+  ==3.1 # inline
+git_ref @ https://example.com/g.zip
+trailing==4.0 \

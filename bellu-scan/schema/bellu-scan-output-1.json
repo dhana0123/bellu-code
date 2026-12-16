@@ -1,0 +1,1024 @@
+{
+  "$defs": {
+    "AdvisorySource": {
+      "description": "Where vulnerability data came from.",
+      "enum": [
+        "bskg",
+        "osv"
+      ],
+      "type": "string"
+    },
+    "AiInventoryDetails": {
+      "properties": {
+        "model_or_sdk": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "model_or_sdk"
+      ],
+      "type": "object"
+    },
+    "CodeDetails": {
+      "properties": {
+        "context": {
+          "description": "[S] surrounding code context.",
+          "type": "string"
+        },
+        "cwe": {
+          "type": "string"
+        },
+        "fix": {
+          "$ref": "#/$defs/FixSuggestion",
+          "description": "[L] suggested replacement from the rule's `fix` template (Req 21.5)."
+        },
+        "language": {
+          "type": "string"
+        },
+        "trace": {
+          "items": {
+            "$ref": "#/$defs/TraceStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "language",
+        "cwe",
+        "trace"
+      ],
+      "type": "object"
+    },
+    "CryptoAsset": {
+      "description": "One certificate or key, merged over every place it occurs.",
+      "properties": {
+        "algorithm": {
+          "description": "Public-key algorithm name, such as `RSA`, `EC` or `Ed25519`.",
+          "type": "string"
+        },
+        "curve": {
+          "description": "Elliptic curve name, when known.",
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/$defs/CryptoFormat"
+        },
+        "key_bits": {
+          "description": "RSA modulus length in bits, when known.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "key_digest": {
+          "description": "SHA-256 (hex) of the DER `SubjectPublicKeyInfo`. Absent for private\nkeys, whose public part is never rebuilt.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/CryptoAssetKind"
+        },
+        "not_after": {
+          "description": "Certificate `notAfter` as `YYYY-MM-DDTHH:MM:SSZ`.",
+          "type": "string"
+        },
+        "occurrences": {
+          "description": "Sorted, distinct.",
+          "items": {
+            "$ref": "#/$defs/CryptoOccurrence"
+          },
+          "type": "array"
+        },
+        "oid": {
+          "description": "Dotted OID of the public-key algorithm.",
+          "type": "string"
+        },
+        "parameter_set": {
+          "description": "Parameter set of a post-quantum key, such as `1024` (ML-KEM-1024),\n`87` (ML-DSA-87) or `SHA2-128s` (SLH-DSA).",
+          "type": "string"
+        },
+        "quantum_vulnerable": {
+          "description": "True when a quantum computer running Shor's algorithm breaks the key.",
+          "type": "boolean"
+        },
+        "signature_algorithm": {
+          "description": "Certificate signature algorithm, such as `sha256WithRSAEncryption`.",
+          "type": "string"
+        },
+        "signature_oid": {
+          "description": "Dotted OID of the signature algorithm.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "format",
+        "algorithm",
+        "quantum_vulnerable",
+        "occurrences"
+      ],
+      "type": "object"
+    },
+    "CryptoAssetKind": {
+      "description": "What a certificate or key file held.",
+      "enum": [
+        "certificate",
+        "public_key",
+        "private_key"
+      ],
+      "type": "string"
+    },
+    "CryptoFormat": {
+      "description": "File encoding of the asset.",
+      "enum": [
+        "pem",
+        "der"
+      ],
+      "type": "string"
+    },
+    "CryptoOccurrence": {
+      "description": "Where an asset was seen.",
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "line": {
+          "description": "1-based line of the PEM `BEGIN` line, 1 for DER.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line"
+      ],
+      "type": "object"
+    },
+    "DataClassificationDetails": {
+      "properties": {
+        "category": {
+          "description": "The data category; the matched value is never included.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "type": "object"
+    },
+    "Dependency": {
+      "description": "A dependency edge `from` → `to`, both purls of `packages[]` entries.",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "Details": {
+      "description": "Kind-specific fields of a Finding. The `type` tag equals the Kind name.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SbomDetails",
+          "properties": {
+            "type": {
+              "const": "sbom",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/VulnerabilityDetails",
+          "properties": {
+            "type": {
+              "const": "vulnerability",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/MisconfigurationDetails",
+          "properties": {
+            "type": {
+              "const": "misconfiguration",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/SecretDetails",
+          "properties": {
+            "type": {
+              "const": "secret",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/MisconfigurationDetails",
+          "properties": {
+            "type": {
+              "const": "posture",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/DataClassificationDetails",
+          "properties": {
+            "type": {
+              "const": "data_classification",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/AiInventoryDetails",
+          "properties": {
+            "type": {
+              "const": "ai_inventory",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/CodeDetails",
+          "properties": {
+            "type": {
+              "const": "code",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Engine": {
+      "description": "An Engine name as it appears in `--engines` and in a Finding's `engines`.\n\nVariants are declared in alphabetical order of their names so that the\nderived `Ord` sorts the same way as the strings do.",
+      "enum": [
+        "ai",
+        "code",
+        "crypto",
+        "iac",
+        "license",
+        "sbom",
+        "secrets",
+        "vuln"
+      ],
+      "type": "string"
+    },
+    "EngineState": {
+      "description": "Run status of one selected Engine (Requirement 2.10).",
+      "enum": [
+        "ran",
+        "skipped",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "EngineStatus": {
+      "description": "One `engines[]` entry. `reason` is present for `skipped` and `failed`.\n`data_source` and `unresolved_purls` are set by the vuln Engine only.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "skipped",
+              "failed"
+            ]
+          }
+        }
+      },
+      "properties": {
+        "data_source": {
+          "description": "Vuln Engine only: where advisory data came from.",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/Engine"
+        },
+        "reason": {
+          "description": "Required for `skipped` and `failed`.",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/EngineState"
+        },
+        "unresolved_purls": {
+          "description": "Vuln Engine only: purls no source could resolve.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "then": {
+        "required": [
+          "reason"
+        ]
+      },
+      "type": "object"
+    },
+    "Finding": {
+      "description": "One scan result (Finding_Format 1.0).",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/Details"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "engines": {
+          "items": {
+            "$ref": "#/$defs/Engine"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "evidence": {
+          "description": "At most 1000 characters; secret values are redacted.",
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "evidence_fingerprint": {
+          "description": "Rule- and Engine-independent evidence hash; the dedupe key part.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "resolution": {
+          "type": "string"
+        },
+        "rule_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "stable_id": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "start_line": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "rule_id",
+        "title",
+        "description",
+        "severity",
+        "file",
+        "start_line",
+        "end_line",
+        "evidence",
+        "stable_id",
+        "evidence_fingerprint",
+        "tags",
+        "engines",
+        "details"
+      ],
+      "type": "object"
+    },
+    "FixSuggestion": {
+      "description": "One suggested replacement of a byte range of the Finding's file.",
+      "properties": {
+        "end": {
+          "description": "Byte offset after the last replaced byte (`start..end`).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "replacement": {
+          "description": "The new text.",
+          "type": "string"
+        },
+        "source_sha256": {
+          "description": "Lower-case hex SHA-256 of the file content that `start` and `end`\nrefer to.",
+          "type": "string"
+        },
+        "start": {
+          "description": "Byte offset of the first replaced byte.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "replacement",
+        "source_sha256"
+      ],
+      "type": "object"
+    },
+    "Kind": {
+      "description": "The finding category. The eight values match the bellud kinds in\n`services/bellud/internal/scanners/types.go`.",
+      "enum": [
+        "sbom",
+        "vulnerability",
+        "misconfiguration",
+        "secret",
+        "posture",
+        "data_classification",
+        "ai_inventory",
+        "code"
+      ],
+      "type": "string"
+    },
+    "MisconfigurationDetails": {
+      "description": "Fields shared by `misconfiguration` and `posture` Findings.",
+      "properties": {
+        "resolution": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "resolution"
+      ],
+      "type": "object"
+    },
+    "Package": {
+      "description": "One package of the SBOM graph (`packages[]`). `purl` and `ecosystem` are\nkept as strings here; the SBOM Engine owns purl parsing.",
+      "properties": {
+        "cpe": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "licenses": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purl": {
+          "type": "string"
+        },
+        "relationship": {
+          "$ref": "#/$defs/Relationship"
+        },
+        "source_file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "ecosystem",
+        "purl",
+        "relationship",
+        "source_file"
+      ],
+      "type": "object"
+    },
+    "Reachable": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "const": "unknown",
+          "type": "string"
+        }
+      ],
+      "description": "true, false or \"unknown\""
+    },
+    "RelPath": {
+      "description": "Path relative to the Target with `/` separators; no leading `/`, no empty, `.` or `..` segment.",
+      "pattern": "^(?:[^/.][^/]*|\\.[^/.][^/]*|\\.\\.[^/]+)(?:/(?:[^/.][^/]*|\\.[^/.][^/]*|\\.\\.[^/]+))*$",
+      "type": "string"
+    },
+    "Relationship": {
+      "description": "How a package entered the dependency graph.",
+      "enum": [
+        "direct",
+        "transitive",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "SbomDetails": {
+      "properties": {
+        "cpe": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "licenses": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purl": {
+          "type": "string"
+        },
+        "relationship": {
+          "$ref": "#/$defs/Relationship"
+        },
+        "source_file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "ecosystem",
+        "purl",
+        "relationship",
+        "source_file"
+      ],
+      "type": "object"
+    },
+    "SecretDetails": {
+      "properties": {
+        "author": {
+          "description": "Author name of that commit; only with `--git-history` [S].",
+          "type": "string"
+        },
+        "commit": {
+          "description": "Commit that added the secret; only with `--git-history` [S].",
+          "type": "string"
+        },
+        "date": {
+          "description": "Commit date (ISO 8601) of that commit; only with `--git-history` [S].",
+          "type": "string"
+        },
+        "redacted": {
+          "description": "The redacted secret value: first 4 characters + `****`, or `****`\nalone for values of 8 characters or fewer.",
+          "type": "string"
+        },
+        "verification": {
+          "$ref": "#/$defs/Verification",
+          "description": "Omitted unless `--verify-secrets` was passed."
+        }
+      },
+      "required": [
+        "redacted"
+      ],
+      "type": "object"
+    },
+    "Severity": {
+      "description": "Finding severity. The derived `Ord` is ascending, so\n`Severity::Critical` is the greatest value and `Severity::Info` the least.",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    },
+    "SkipReason": {
+      "description": "Why the Walker did not scan a file.",
+      "enum": [
+        "too_large",
+        "unreadable",
+        "symlink_outside_target",
+        "binary"
+      ],
+      "type": "string"
+    },
+    "Skipped": {
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "reason": {
+          "$ref": "#/$defs/SkipReason"
+        }
+      },
+      "required": [
+        "file",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "SuppressedFinding": {
+      "description": "A suppressed Finding: every Finding field plus `suppression`.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/Details"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "engines": {
+          "items": {
+            "$ref": "#/$defs/Engine"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "evidence": {
+          "description": "At most 1000 characters; secret values are redacted.",
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "evidence_fingerprint": {
+          "description": "Rule- and Engine-independent evidence hash; the dedupe key part.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "resolution": {
+          "type": "string"
+        },
+        "rule_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "stable_id": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "start_line": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "suppression": {
+          "$ref": "#/$defs/Suppression"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "rule_id",
+        "title",
+        "description",
+        "severity",
+        "file",
+        "start_line",
+        "end_line",
+        "evidence",
+        "stable_id",
+        "evidence_fingerprint",
+        "tags",
+        "engines",
+        "details",
+        "suppression"
+      ],
+      "type": "object"
+    },
+    "Suppression": {
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SuppressionSource"
+        }
+      },
+      "required": [
+        "source",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "SuppressionSource": {
+      "description": "Where a suppression came from (Requirement 5.8).",
+      "enum": [
+        "inline",
+        "ignore_file",
+        "vex"
+      ],
+      "type": "string"
+    },
+    "Tool": {
+      "properties": {
+        "name": {
+          "description": "Always `bellu-scan`.",
+          "type": "string"
+        },
+        "rule_pack_version": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rule_pack_version"
+      ],
+      "type": "object"
+    },
+    "TraceStep": {
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "step": {
+          "$ref": "#/$defs/TraceStepKind"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "step"
+      ],
+      "type": "object"
+    },
+    "TraceStepKind": {
+      "description": "Role of a step in a taint trace.",
+      "enum": [
+        "source",
+        "propagate",
+        "sink"
+      ],
+      "type": "string"
+    },
+    "Verification": {
+      "description": "Live_Verification result [S].",
+      "enum": [
+        "active",
+        "inactive",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "VulnerabilityDetails": {
+      "properties": {
+        "advisory_id": {
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cvss": {
+          "format": "double",
+          "type": "number"
+        },
+        "cvss_vector": {
+          "type": "string"
+        },
+        "epss": {
+          "description": "Absent when unknown.",
+          "format": "double",
+          "type": "number"
+        },
+        "fixed_version": {
+          "description": "Empty when no fixed version is known.",
+          "type": "string"
+        },
+        "ignore_expired": {
+          "type": "boolean"
+        },
+        "installed_version": {
+          "type": "string"
+        },
+        "kev": {
+          "description": "Absent when unknown.",
+          "type": "boolean"
+        },
+        "purl": {
+          "type": "string"
+        },
+        "reachable": {
+          "$ref": "#/$defs/Reachable",
+          "description": "Symbol-level reachability (Requirement 16.8-16.10). Absent when the\nanalysis is off."
+        },
+        "source": {
+          "$ref": "#/$defs/AdvisorySource"
+        }
+      },
+      "required": [
+        "advisory_id",
+        "aliases",
+        "purl",
+        "installed_version",
+        "fixed_version",
+        "source"
+      ],
+      "type": "object"
+    },
+    "Warning": {
+      "description": "A non-fatal problem. `code` is a stable string such as\n`file_limit_reached`, `regex_timeout` or `invalid_cvss`.",
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "file": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "message": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "bellu-scan JSON output, schema_version 1.0 (MAJOR 1).",
+  "properties": {
+    "crypto_assets": {
+      "description": "Certificates and keys found by the crypto Engine, input of\n`--format cbom`. Additive to 1.0: omitted when empty.",
+      "items": {
+        "$ref": "#/$defs/CryptoAsset"
+      },
+      "type": "array"
+    },
+    "dependencies": {
+      "items": {
+        "$ref": "#/$defs/Dependency"
+      },
+      "type": "array"
+    },
+    "engines": {
+      "description": "One entry per selected Engine.",
+      "items": {
+        "$ref": "#/$defs/EngineStatus"
+      },
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "type": "array"
+    },
+    "packages": {
+      "items": {
+        "$ref": "#/$defs/Package"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "description": "`MAJOR.MINOR`; `1.0` for this format.",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "type": "string"
+    },
+    "skipped": {
+      "items": {
+        "$ref": "#/$defs/Skipped"
+      },
+      "type": "array"
+    },
+    "suppressed": {
+      "items": {
+        "$ref": "#/$defs/SuppressedFinding"
+      },
+      "type": "array"
+    },
+    "target": {
+      "description": "The Target as given on the command line.",
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/Tool"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/Warning"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "tool",
+    "target",
+    "findings",
+    "suppressed",
+    "skipped",
+    "warnings",
+    "engines",
+    "packages",
+    "dependencies"
+  ],
+  "title": "bellu-scan output",
+  "type": "object"
+}

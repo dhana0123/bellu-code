@@ -1,0 +1,17 @@
+/dist/
+/internal/webui/dist/
+/bin/
+*.exe
+*.test
+*.out
+coverage.*
+node_modules/
+web/**/dist/
+target/
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/
+/bellu
+__pycache__/

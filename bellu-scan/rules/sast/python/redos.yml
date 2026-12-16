@@ -1,0 +1,33 @@
+id: code.python.redos
+title: "Regular expression built from request data"
+languages: [python]
+message: "Request data is used as a regular expression, which allows catastrophic backtracking"
+severity: medium
+cwe: [CWE-1333]
+owasp: ["A04:2021"]
+tags: [redos]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted text before it becomes part of a pattern, or match it with a linear-time engine and a length limit."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "/^re\\.(compile|match|search|fullmatch|findall|finditer|sub|subn|split)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/^re\\.escape$/"}
+    - {"call": "(int|float)"}
+examples:
+  positive:
+    - "def h(request):\n    rx = re.compile(request.args[\"q\"])\n"
+    - "def h(request):\n    re.search(request.form[\"pattern\"], text)\n"
+    - "def h(request):\n    p = request.GET[\"p\"]\n    re.match(\"(\" + p + \")+\", text)\n"
+  negative:
+    - "def h(request):\n    rx = re.compile(r\"^[a-z]+$\")\n"
+    - "def h(request):\n    rx = re.compile(re.escape(request.args[\"q\"]))\n"
+    - "def h(request):\n    re.search(\"abc\", request.form[\"text\"])\n"
+    - "def h(request):\n    n = request.args[\"q\"]\n    return n\n"

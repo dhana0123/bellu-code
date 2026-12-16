@@ -1,0 +1,33 @@
+id: code.ruby.unsafe-reflection
+title: "Unsafe reflection from request data"
+languages: [ruby]
+message: "Request data selects the class, method or module that is loaded by reflection"
+severity: high
+cwe: [CWE-470]
+owasp: ["A03:2021"]
+tags: [unsafe-reflection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Map the request value to a fixed allow-list of names and look the target up in that list."
+taint:
+  frameworks: [rails]
+  sources:
+    - {"attribute": "(params|cookies|ARGV)"}
+    - {"call": "request.(params|query_parameters|request_parameters|GET|POST|body|raw_post|query_string|cookies|headers|env|referer|referrer|fullpath|original_url|url|path)"}
+    - {"call": "/^(gets|STDIN\\.gets|STDIN\\.read|ARGF\\.read)$/"}
+  sinks:
+    - {"method": "/^(send|public_send|__send__|const_get|instance_variable_get)$/"}
+    - {"call": "/^(Object|Kernel)\\.const_get$/"}
+  sanitizers:
+    - {"call": "(Integer|Float)"}
+    - {"method": "(to_i|to_f|to_r)"}
+examples:
+  positive:
+    - "def f(params)\n  obj.public_send(params[:action])\nend\n"
+    - "def f(params)\n  Object.const_get(params[:name])\nend\n"
+    - "def f(params)\n  name = params[:n]\n  obj.send(name)\nend\n"
+  negative:
+    - "def f(params)\n  obj.public_send(:show)\nend\n"
+    - "def f(params)\n  klass = 'User'.constantize\nend\n"
+    - "def f(params)\n  n = params[:n]\n  puts n\nend\n"
+    - "def f(params)\n  other.run(params[:action])\nend\n"

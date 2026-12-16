@@ -1,0 +1,78 @@
+{
+  "screen": "Scanners",
+  "viewport": "1440x900",
+  "recordedFrom": "bellu-code",
+  "labels": [
+    "Home",
+    "New session",
+    "Security",
+    "Findings",
+    "BOM",
+    "Scanners",
+    "Settings",
+    "Start scan",
+    "No CVE database installed",
+    "Name",
+    "Kind",
+    "Version",
+    "License"
+  ],
+  "controls": [
+    {
+      "role": "link",
+      "label": "Home"
+    },
+    {
+      "role": "link",
+      "label": "New session"
+    },
+    {
+      "role": "link",
+      "label": "Findings"
+    },
+    {
+      "role": "link",
+      "label": "BOM"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
+    },
+    {
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "role": "select",
+      "label": "Project"
+    },
+    {
+      "role": "button",
+      "label": "Start scan"
+    },
+    {
+      "role": "switch",
+      "label": "Run Secrets"
+    },
+    {
+      "role": "switch",
+      "label": "Run Infrastructure as code"
+    },
+    {
+      "role": "switch",
+      "label": "Run Cryptography"
+    },
+    {
+      "role": "switch",
+      "label": "Run SBOM"
+    },
+    {
+      "role": "switch",
+      "label": "Run AI"
+    },
+    {
+      "role": "switch",
+      "label": "Run Code analysis"
+    }
+  ]
+}

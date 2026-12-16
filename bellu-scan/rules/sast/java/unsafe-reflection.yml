@@ -1,0 +1,30 @@
+id: code.java.unsafe-reflection
+title: "Unsafe reflection from request data"
+languages: [java]
+message: "Request data selects the class, method or module that is loaded by reflection"
+severity: high
+cwe: [CWE-470]
+owasp: ["A03:2021"]
+tags: [unsafe-reflection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Map the request value to a fixed allow-list of names and look the target up in that list."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"call": "/(^|\\.)Class\\.forName$/"}
+    - {"method": "/^(loadClass|getMethod|getDeclaredMethod|getField|getDeclaredField)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf|Long\\.valueOf)$/"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Class<?> c = Class.forName(request.getParameter(\"cls\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Method m = target.getClass().getMethod(request.getParameter(\"m\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String n = request.getParameter(\"n\");\n    Object o = loader.loadClass(n).newInstance();\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Class<?> c = Class.forName(\"com.example.Fixed\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    Method m = target.getClass().getMethod(\"run\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String n = request.getParameter(\"n\");\n    response.getWriter().print(1);\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    other.run(request.getParameter(\"cls\"));\n  }\n}\n"

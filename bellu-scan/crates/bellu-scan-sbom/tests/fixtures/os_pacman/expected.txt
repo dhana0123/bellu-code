@@ -1,0 +1,2 @@
+main var/lib/pacman/local/openssl-3.1.4-1/desc
+pkg openssl 3.1.4-1 unknown -

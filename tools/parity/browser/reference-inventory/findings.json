@@ -1,0 +1,124 @@
+{
+  "screen": "Findings",
+  "viewport": "1440x900",
+  "recordedFrom": "bellu-code",
+  "labels": [
+    "Home",
+    "New session",
+    "Security",
+    "Findings",
+    "BOM",
+    "Scanners",
+    "Settings",
+    "# Critical",
+    "# High",
+    "# Medium",
+    "# Low",
+    "# Info",
+    "ProjectAll projectsrepository:#a#fed#a#e#c#f#",
+    "Refresh",
+    "HighOpenVulnerable dependency: lodash #.#.#repository:#a#fed#a#e#c#f#",
+    "×",
+    "Finding",
+    "File",
+    "Vulnerable dependency: lodash #.#.#",
+    "Copy fix prompt",
+    "Copy finding ID",
+    "Evidence (#)",
+    "package.json:#"
+  ],
+  "controls": [
+    {
+      "role": "link",
+      "label": "Home"
+    },
+    {
+      "role": "link",
+      "label": "New session"
+    },
+    {
+      "role": "link",
+      "label": "Findings"
+    },
+    {
+      "role": "link",
+      "label": "BOM"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
+    },
+    {
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "role": "button",
+      "label": "# Critical"
+    },
+    {
+      "role": "button",
+      "label": "# High"
+    },
+    {
+      "role": "button",
+      "label": "# Medium"
+    },
+    {
+      "role": "button",
+      "label": "# Low"
+    },
+    {
+      "role": "button",
+      "label": "# Info"
+    },
+    {
+      "role": "select",
+      "label": "Project"
+    },
+    {
+      "role": "input:search",
+      "label": "Search findings"
+    },
+    {
+      "role": "select",
+      "label": "Status"
+    },
+    {
+      "role": "input:text",
+      "label": "Package URL"
+    },
+    {
+      "role": "button",
+      "label": "Refresh"
+    },
+    {
+      "role": "button",
+      "label": "HighOpenVulnerable dependency: lodash #.#.#repository:#a#fed#a#e#c#f#"
+    },
+    {
+      "role": "button",
+      "label": "Close details"
+    },
+    {
+      "role": "tab",
+      "label": "Finding"
+    },
+    {
+      "role": "tab",
+      "label": "File"
+    },
+    {
+      "role": "button",
+      "label": "Copy fix prompt"
+    },
+    {
+      "role": "button",
+      "label": "Copy finding ID"
+    },
+    {
+      "role": "button",
+      "label": "package.json:#"
+    }
+  ]
+}

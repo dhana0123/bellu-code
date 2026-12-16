@@ -1,0 +1,39 @@
+// generated legacy config case-003
+{
+  "instructions": [
+    "docs/alpha44.md"
+  ],
+  "agent": {
+    "review0": {
+      "description": "desc gamma79",
+      "hidden": false,
+      "color": "#a772ed",
+      "maxSteps": 1
+    },
+    "build1": {
+      "model": "anthropic/flash5",
+      "prompt": "prompt gamma43",
+      "mode": "primary",
+      "color": "#461361"
+    },
+    "plan2": {
+      "description": "desc delta6",
+      "mode": "all",
+      "maxSteps": 34
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do zeta10"
+    },
+    "cmd1": {
+      "template": "do zeta10",
+      "description": "d delta42",
+      "agent": "zeta34"
+    }
+  },
+  "provider": {
+    "prov0": {},
+    "prov1": {}
+  },
+}

@@ -1,0 +1,6 @@
+- hosts: all
+  tasks:
+    - name: allow root
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        line: PermitRootLogin yes

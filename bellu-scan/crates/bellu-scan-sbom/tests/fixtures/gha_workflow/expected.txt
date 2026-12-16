@@ -1,0 +1,6 @@
+main .github/workflows/ci.yml
+pkg actions/cache v3 direct github-action
+pkg actions/checkout v4 direct github-action
+pkg actions/setup-node v4.0.2 direct github-action
+pkg example/tool main direct github-action,unpinned
+pkg octo-org/shared v2 direct github-action

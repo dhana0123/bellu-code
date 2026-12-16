@@ -1,0 +1,15 @@
+
+Crates reachable from `bellu-scan/crates/bellu-scan-cli` on the release targets listed in `tools/notices/about.toml`.
+{{#each licenses}}
+
+### {{name}} ({{id}})
+
+Used by:
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}
+{{/each}}
+
+~~~~~~~~
+{{{text}}}
+~~~~~~~~
+{{/each}}

@@ -1,0 +1,9 @@
+.{
+    .name = .demo,
+    .dependencies = .{
+        .zap = .{
+            .url = "https://github.com/zigzap/zap/archive/refs/tags/v0.9.1.tar.gz",
+            .hash = "zap-0.9.1-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        },
+        .broken = .{
+            .url = "https://exa

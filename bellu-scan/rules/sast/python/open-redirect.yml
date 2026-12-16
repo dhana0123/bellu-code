@@ -1,0 +1,36 @@
+id: code.python.open-redirect
+title: "Open redirect from request data"
+languages: [python]
+message: "Request data selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "/(^|\\.)(redirect|HttpResponseRedirect|HttpResponsePermanentRedirect|RedirectResponse)$/", "arg": 0}
+  sanitizers:
+    - {"call": "quote"}
+    - {"call": "urllib.parse.quote"}
+    - {"call": "url_for"}
+    - {"call": "reverse"}
+    - {"call": "int"}
+examples:
+  positive:
+    - "def h(request):\n    return redirect(request.args.get(\"next\"))\n"
+    - "def h(request):\n    nxt = request.GET[\"next\"]\n    return HttpResponseRedirect(nxt)\n"
+    - "def h(request):\n    url = request.form[\"u\"] + \"/dashboard\"\n    return redirect(url)\n"
+  negative:
+    - "def h(request):\n    return redirect(\"/home\")\n"
+    - "def h(request):\n    return redirect(url_for(\"index\", next=request.args[\"n\"]))\n"
+    - "def h(request):\n    return redirect(reverse(\"home\"))\n"
+    - "def h(request):\n    nxt = request.GET[\"next\"]\n    nxt = \"/home\"\n    return HttpResponseRedirect(nxt)\n"

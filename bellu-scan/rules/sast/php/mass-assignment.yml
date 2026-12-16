@@ -1,0 +1,22 @@
+id: code.php.mass-assignment
+title: "Mass assignment from request data"
+languages: [php]
+message: "The whole request payload is assigned to a model, so a client can set fields it should not control"
+severity: high
+cwe: [CWE-915]
+owasp: ["A01:2021"]
+tags: [mass-assignment]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Copy an explicit list of fields from the request, or use the framework's allow-list feature."
+pattern: {"any": [{"method": {"name": "(create|fill|forceFill|update|updateOrCreate|firstOrCreate|firstOrNew|insert)", "args": {"positional": ["$request->all()"]}}}, {"method": {"name": "(create|fill|forceFill|update|updateOrCreate|firstOrCreate|firstOrNew|insert)", "args": {"positional": ["$request->post()"]}}}, {"call": {"callee": "/(^|\\.)(create|updateOrCreate|firstOrCreate|firstOrNew)$/", "args": {"positional": ["$request->all()"]}}}, {"call": {"callee": "/(^|\\.)(create|updateOrCreate|firstOrCreate|firstOrNew)$/", "args": {"positional": ["$request->post()"]}}}]}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $user->fill($request->all());\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  User::create($request->all());\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $model->update($request->post());\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $user->fill($request->only(['name', 'email']));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  User::create($request->validated());\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  User::create(['name' => $request->input('name')]);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $cache->fill($other);\n}\n"

@@ -1,0 +1,25 @@
+{
+  "model": "mistral/gpt-y0",
+  "small_model": "anthropic/flash7",
+  "default_agent": "beta91",
+  "update": "notify",
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do sigma5",
+      "agent": "sigma98",
+      "model": "google/claude-x0"
+    },
+    "cmd1": {
+      "template": "do zeta24",
+      "description": "d alpha9",
+      "subagent": false
+    },
+    "cmd2": {
+      "template": "do beta43",
+      "subagent": false
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}

@@ -1,0 +1,30 @@
+id: code.rust.xss
+title: "Cross-site scripting from external input"
+languages: [rust]
+message: "External input is written to the response without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"call": "/(^|\\.)(Html|PreEscaped|RawHtml|reply\\.html)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(html_escape\\.(encode_text|encode_safe)|encode_text|encode_safe|ammonia\\.clean|escape_html|askama_escape\\.escape|v_htmlescape\\.escape)$/"}
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let name = req.query_string();\n    let page = Html(format!(\"<h1>Hello {}</h1>\", name));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let q = req.match_info().get(\"q\").unwrap();\n    let m = PreEscaped(q.to_string());\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let msg = std::env::var(\"MSG\").unwrap();\n    warp::reply::html(format!(\"<p>{msg}</p>\"));\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    Html(\"<h1>Hello</h1>\");\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let name = html_escape::encode_text(req.query_string());\n    Html(format!(\"<p>{}</p>\", name));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut name = req.query_string().to_string();\n    name = String::from(\"guest\");\n    Html(format!(\"<p>{}</p>\", name));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let name = req.query_string();\n    let json = Json(name);\n}\n"

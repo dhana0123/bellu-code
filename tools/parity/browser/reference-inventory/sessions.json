@@ -1,0 +1,83 @@
+{
+  "screen": "Sessions",
+  "viewport": "1440x900",
+  "recordedFrom": "bellu-code",
+  "labels": [
+    "Home",
+    "New session",
+    "Security",
+    "Findings",
+    "BOM",
+    "Scanners",
+    "Settings",
+    "Parity session",
+    "Rename",
+    "Fork",
+    "Revert",
+    "Delete",
+    "glob completed",
+    "Send"
+  ],
+  "controls": [
+    {
+      "role": "link",
+      "label": "Home"
+    },
+    {
+      "role": "link",
+      "label": "New session"
+    },
+    {
+      "role": "link",
+      "label": "Findings"
+    },
+    {
+      "role": "link",
+      "label": "BOM"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
+    },
+    {
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "role": "button",
+      "label": "Rename"
+    },
+    {
+      "role": "button",
+      "label": "Fork"
+    },
+    {
+      "role": "button",
+      "label": "Revert"
+    },
+    {
+      "role": "button",
+      "label": "Delete"
+    },
+    {
+      "role": "summary",
+      "label": "glob completed"
+    },
+    {
+      "role": "textarea",
+      "label": "Prompt"
+    },
+    {
+      "role": "select",
+      "label": "Agent"
+    },
+    {
+      "role": "select",
+      "label": "Model"
+    },
+    {
+      "role": "button",
+      "label": "Send"
+    }
+  ]
+}

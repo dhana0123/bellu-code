@@ -1,0 +1,10 @@
+{
+  "scanners": [
+    {
+      "id": "seed-sbom",
+      "kind": "sbom",
+      "name": "Seed SBOM scanner",
+      "target": { "type": "repository", "id": "seed-repo", "path": "codegraph/repo" }
+    }
+  ]
+}

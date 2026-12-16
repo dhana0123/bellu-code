@@ -1,0 +1,61 @@
+{
+  "model": "google/gpt-y8",
+  "username": "kappa55",
+  "update": "auto",
+  "instructions": [
+    "docs/kappa18.md",
+    "docs/alpha5.md",
+    "docs/kappa30.md"
+  ],
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do kappa93"
+    }
+  },
+  "permissions": {
+    "*": [
+      [
+        "*.md",
+        "allow"
+      ],
+      [
+        "*2",
+        "ask"
+      ]
+    ],
+    "bash": [
+      [
+        "*",
+        "ask"
+      ]
+    ],
+    "edit": [
+      [
+        "*",
+        "allow"
+      ]
+    ],
+    "read": [
+      [
+        "*",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {
+      "env": [
+        "ZETA73_KEY",
+        "DELTA88_KEY"
+      ]
+    },
+    "prov1": {
+      "name": "Name alpha2",
+      "env": [
+        "DELTA16_KEY",
+        "OMEGA72_KEY"
+      ]
+    }
+  }
+}

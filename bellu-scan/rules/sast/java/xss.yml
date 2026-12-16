@@ -1,0 +1,29 @@
+id: code.java.xss
+title: "Cross-site scripting from request data"
+languages: [java]
+message: "Request data is written to the response without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"pattern": {"all": [{"method": {"name": "(println|print|write|printf|append)"}}, {"not": {"receiver_call": {"receiver": "System.out", "method": "(println|print|printf)"}}}, {"not": {"receiver_call": {"receiver": "System.err", "method": "(println|print|printf)"}}}, {"not": {"receiver_call": {"receiver": "sb", "method": "append"}}}, {"not": {"receiver_call": {"receiver": "builder", "method": "append"}}}]}}
+  sanitizers:
+    - {"call": "/(^|\\.)(escapeHtml|escapeHtml4|escapeXml|escapeXml10|escapeXml11|encodeForHTML|encodeForHTMLAttribute|htmlEscape|forHtml|forHtmlContent|sanitize)$/"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    response.getWriter().println(\"<h1>\" + request.getParameter(\"n\") + \"</h1>\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String q = request.getParameter(\"q\");\n    PrintWriter out = response.getWriter();\n    out.write(\"<p>\" + q + \"</p>\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    response.getWriter().print(request.getHeader(\"Referer\"));\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    response.getWriter().println(\"<h1>\" + StringEscapeUtils.escapeHtml4(request.getParameter(\"n\")) + \"</h1>\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    PrintWriter out = response.getWriter();\n    out.println(\"ok\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    System.out.println(request.getParameter(\"x\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String q = request.getParameter(\"q\");\n    q = \"x\";\n    response.getWriter().println(q);\n  }\n}\n"

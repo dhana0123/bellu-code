@@ -1,0 +1,26 @@
+id: code.swift.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [swift]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "/^(rand|random|drand48|lrand48|mrand48)$/"}
+    - {"call": "/^(rand|random)$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "func f(req: Request) {\n  let token = String(rand())\n}\n"
+    - "func f(req: Request) {\n  let otp = random() % 1000000\n}\n"
+    - "func f(req: Request) {\n  let sessionId = drand48()\n}\n"
+  negative:
+    - "func f(req: Request) {\n  let token = UUID().uuidString\n}\n"
+    - "func f(req: Request) {\n  let n = rand() % 6\n}\n"
+    - "func f(req: Request) {\n  var salt = [UInt8](repeating: 0, count: 16)\n  _ = SecRandomCopyBytes(kSecRandomDefault, 16, &salt)\n}\n"

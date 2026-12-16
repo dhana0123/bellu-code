@@ -1,0 +1,47 @@
+{
+  "model": "mistral/flash8",
+  "small_model": "google/flash6",
+  "agents": {
+    "docs0": {
+      "model": "anthropic/claude-x1",
+      "disabled": true
+    },
+    "review1": {
+      "prompt": "prompt alpha4",
+      "mode": "primary",
+      "disabled": false
+    },
+    "plan2": {
+      "model": "google/flash3",
+      "steps": 11,
+      "disabled": true
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do zeta64",
+      "description": "d gamma80",
+      "model": "anthropic/gpt-y0",
+      "subagent": true
+    }
+  },
+  "permissions": {
+    "edit": [
+      [
+        "git *1",
+        "ask"
+      ],
+      [
+        "rm *",
+        "ask"
+      ]
+    ],
+    "read": [
+      [
+        "*",
+        "deny"
+      ]
+    ]
+  },
+  "providers": {}
+}

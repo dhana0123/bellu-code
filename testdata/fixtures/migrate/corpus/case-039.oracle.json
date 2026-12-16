@@ -1,0 +1,14 @@
+{
+  "small_model": "google/flash3",
+  "agents": {},
+  "commands": {},
+  "permissions": {},
+  "providers": {
+    "prov0": {
+      "env": [
+        "OMEGA77_KEY",
+        "KAPPA96_KEY"
+      ]
+    }
+  }
+}

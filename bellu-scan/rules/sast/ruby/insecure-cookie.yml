@@ -1,0 +1,28 @@
+id: code.ruby.insecure-cookie
+title: "Cookie without Secure or HttpOnly"
+languages: [ruby]
+message: "A cookie is set with the Secure or HttpOnly flag turned off"
+severity: medium
+cwe: [CWE-614]
+owasp: ["A05:2021"]
+tags: [insecure-cookie]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Set Secure and HttpOnly on session and authentication cookies, and SameSite where the browser supports it."
+pattern: {"assign": {"target": "/^cookies/", "value": {"metavar": "$V"}}}
+conditions:
+  - {"metavariable_regex": {"var": "$V", "regex": "(secure|httponly)\\s*(:|=>)\\s*false"}}
+fix_regex: {"regex": "\\b(secure|httponly)(\\s*(?::|=>)\\s*)false\\b", "replacement": "${1}${2}true"}
+examples:
+  positive:
+    - "def f(params)\n  cookies[:sid] = { value: token, secure: false }\nend\n"
+    - "def f(params)\n  cookies[:sid] = { value: token, httponly: false }\nend\n"
+    - "def f(params)\n  cookies[:sid] = { :value => token, :secure => false }\nend\n"
+  negative:
+    - "def f(params)\n  cookies[:sid] = { value: token, secure: true, httponly: true }\nend\n"
+    - "def f(params)\n  cookies[:theme] = 'dark'\nend\n"
+    - "def f(params)\n  cookies.delete(:sid)\nend\n"
+    - "def f(params)\n  other[:sid] = { secure: false }\nend\n"
+  fixed:
+    - {"from": "def f(params)\n  cookies[:sid] = { value: token, secure: false }\nend\n", "to": "def f(params)\n  cookies[:sid] = { value: token, secure: true }\nend\n"}
+    - {"from": "def f(params)\n  cookies[:sid] = { :value => token, :httponly => false }\nend\n", "to": "def f(params)\n  cookies[:sid] = { :value => token, :httponly => true }\nend\n"}

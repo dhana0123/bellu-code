@@ -1,0 +1,50 @@
+{
+  "small_model": "openai/m4",
+  "username": "kappa88",
+  "update": "disable",
+  "agents": {
+    "review0": {},
+    "review1": {
+      "mode": "all",
+      "steps": 49
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do beta54",
+      "model": "anthropic/claude-x3",
+      "subagent": false
+    },
+    "cmd1": {
+      "template": "do zeta77",
+      "description": "d sigma59"
+    }
+  },
+  "permissions": {
+    "*": [
+      [
+        "*",
+        "deny"
+      ]
+    ],
+    "bash": [
+      [
+        "*",
+        "deny"
+      ]
+    ],
+    "edit": [
+      [
+        "git *2",
+        "ask"
+      ],
+      [
+        "*.md2",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {}
+  }
+}

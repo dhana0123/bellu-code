@@ -1,0 +1,21 @@
+[package]
+name = "bellu-scan-rule-tests"
+description = "Example harness behind `bellu-scan rules test`, and the rule pack corpus tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bellu-scan-finding = { workspace = true }
+bellu-scan-rules = { workspace = true }
+bellu-scan-secrets = { workspace = true }
+bellu-scan-sast = { workspace = true }
+bellu-scan-iac = { workspace = true }
+regex = { workspace = true }
+[dev-dependencies]
+proptest = { workspace = true }

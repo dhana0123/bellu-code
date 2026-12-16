@@ -1,0 +1,6 @@
+main Gemfile.lock
+pkg nokogiri 1.15.4 transitive -
+pkg racc 1.7.1 transitive -
+pkg rails 7.0.0 direct -
+edge nokogiri@1.15.4 racc@1.7.1
+edge rails@7.0.0 nokogiri@1.15.4

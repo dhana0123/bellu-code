@@ -1,0 +1,16 @@
+{"engine":"iac","labels":[
+ {"class":"base-image-latest","file":"Dockerfile","line":1},
+ {"class":"secret-in-env","file":"Dockerfile","line":2},
+ {"class":"add-remote-url","file":"Dockerfile","line":3},
+ {"class":"curl-pipe-shell","file":"Dockerfile","line":4},
+ {"class":"expose-ssh","file":"Dockerfile","line":5},
+ {"class":"automount-token","file":"pod.yaml","line":5},
+ {"class":"host-network","file":"pod.yaml","line":6,"alt_lines":[5]},
+ {"class":"privilege-escalation","file":"pod.yaml","line":8},
+ {"class":"image-latest","file":"pod.yaml","line":9,"alt_lines":[8]},
+ {"class":"privileged","file":"pod.yaml","line":11},
+ {"class":"s3-no-logging","file":"main.tf","line":1},
+ {"class":"s3-public-acl","file":"main.tf","line":4},
+ {"class":"open-ingress","file":"main.tf","line":11,"alt_lines":[16]},
+ {"class":"workload-in-default-namespace","file":"pod.yaml","line":3}
+]}

@@ -1,0 +1,4 @@
+main packages.lock.json
+pkg Newtonsoft.Json 13.0.1 direct -
+pkg Serilog 2.12.0 transitive -
+edge Serilog@2.12.0 Newtonsoft.Json@13.0.1

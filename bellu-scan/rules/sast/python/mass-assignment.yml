@@ -1,0 +1,22 @@
+id: code.python.mass-assignment
+title: "Mass assignment from request data"
+languages: [python]
+message: "The whole request payload is assigned to a model, so a client can set fields it should not control"
+severity: high
+cwe: [CWE-915]
+owasp: ["A01:2021"]
+tags: [mass-assignment]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Copy an explicit list of fields from the request, or use the framework's allow-list feature."
+pattern: {"any": [{"call": {"callee": "/^[A-Z]\\w*$/", "args": {"positional": ["**request.POST"]}}}, {"call": {"callee": "/^[A-Z]\\w*$/", "args": {"positional": ["**request.data"]}}}, {"call": {"callee": "/^[A-Z]\\w*$/", "args": {"positional": ["**request.json"]}}}, {"call": {"callee": "/(^|\\.)objects\\.(create|update_or_create|get_or_create)$/", "args": {"positional": ["**request.POST"]}}}, {"call": {"callee": "/(^|\\.)objects\\.(create|update_or_create|get_or_create)$/", "args": {"positional": ["**request.data"]}}}, {"call": {"callee": "/(^|\\.)__dict__\\.update$/", "args": {"positional": ["request.json"]}}}, {"call": {"callee": "/(^|\\.)__dict__\\.update$/", "args": {"positional": ["request.POST"]}}}]}
+examples:
+  positive:
+    - "def h(request):\n    user = User(**request.POST)\n"
+    - "def h(request):\n    User.objects.create(**request.data)\n"
+    - "def h(request):\n    user.__dict__.update(request.json)\n"
+  negative:
+    - "def h(request):\n    user = User(name=request.POST[\"name\"])\n"
+    - "def h(request):\n    User.objects.create(name=request.data[\"name\"])\n"
+    - "def h(request):\n    user.name = request.json[\"name\"]\n"
+    - "def h(request):\n    log = dict(**other)\n"

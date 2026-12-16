@@ -1,0 +1,5 @@
+{"engine":"ai","labels":[
+ {"class":"sdk","file":"app.py","line":1,"alt_lines":[6]},
+ {"class":"model","file":"app.py","line":6},
+ {"class":"mcp-server","file":".cursor/mcp.json","line":3}
+]}

@@ -1,0 +1,32 @@
+id: code.c.ldap-injection
+title: "LDAP injection from external input"
+languages: [c]
+message: "External input flows into an LDAP search"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)stdin$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"call": "/(^|\\.)(ldap_search|ldap_search_s|ldap_search_st|ldap_search_ext|ldap_search_ext_s)$/", "arg": 3}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  char filter[128];\n  snprintf(filter, sizeof filter, \"(uid=%s)\", argv[1]);\n  ldap_search_s(ld, \"dc=x\", LDAP_SCOPE_SUBTREE, filter, 0, 0, &res);\n}\n"
+    - "void f(int argc, char **argv) {\n  char *u = getenv(\"LDAP_USER\");\n  ldap_search_ext_s(ld, \"dc=x\", LDAP_SCOPE_SUBTREE, u, 0, 0, 0, 0, 0, 0, &res);\n}\n"
+    - "void f(int argc, char **argv) {\n  char f[100] = \"(cn=\";\n  strcat(f, argv[1]);\n  strcat(f, \")\");\n  ldap_search(ld, \"dc=x\", LDAP_SCOPE_BASE, f, 0, 0);\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  ldap_search_s(ld, \"dc=x\", LDAP_SCOPE_SUBTREE, \"(objectClass=*)\", 0, 0, &res);\n}\n"
+    - "void f(int argc, char **argv) {\n  int uid = atoi(argv[1]);\n  char filter[64];\n  snprintf(filter, sizeof filter, \"(uidNumber=%d)\", uid);\n  ldap_search_s(ld, \"dc=x\", LDAP_SCOPE_SUBTREE, filter, 0, 0, &res);\n}\n"
+    - "void f(int argc, char **argv) {\n  char *u = getenv(\"U\");\n  u = \"(cn=bob)\";\n  ldap_search_s(ld, \"dc=x\", LDAP_SCOPE_SUBTREE, u, 0, 0, &res);\n}\n"
+    - "void f(int argc, char **argv) {\n  ldap_search_s(ld, argv[1], LDAP_SCOPE_BASE, \"(objectClass=*)\", 0, 0, &res);\n}\n"

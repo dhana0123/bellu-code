@@ -1,0 +1,36 @@
+// generated legacy config case-013
+{
+  "username": "kappa55",
+  "shell": "/bin/zsh",
+  "autoupdate": "notify",
+  "instructions": [
+    "docs/beta63.md"
+  ],
+  "agent": {
+    "review0": {
+      "description": "desc sigma21",
+      "maxSteps": 4,
+      "disable": false
+    },
+    "review1": {
+      "prompt": "prompt alpha27",
+      "description": "desc gamma2",
+      "color": "#da0297"
+    }
+  },
+  "permission": {
+    "*": {
+      "rm *2": "ask",
+      "*.md3": "deny"
+    },
+    "edit": "ask"
+  },
+  "provider": {
+    "prov0": {
+      "env": [
+        "GAMMA91_KEY",
+        "BETA54_KEY"
+      ]
+    }
+  },
+}

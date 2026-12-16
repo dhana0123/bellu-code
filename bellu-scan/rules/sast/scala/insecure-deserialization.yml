@@ -1,0 +1,32 @@
+id: code.scala.insecure-deserialization
+title: "Insecure deserialization of request data"
+languages: [scala]
+message: "Request data is deserialized with a mechanism that can run code"
+severity: critical
+cwe: [CWE-502]
+owasp: ["A08:2021"]
+tags: [deserialization]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not deserialize untrusted data with a format that can build arbitrary objects; use a data-only format such as JSON with a fixed schema."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getPathInfo|getInputStream|getReader)"}
+    - {"call": "/^(params|multiParams|queryString|param)$/"}
+    - {"call": "/(^|\\.)StdIn\\.(readLine|readLine[A-Za-z]*)$/"}
+    - {"attribute": "/(^|\\.)request\\.(body|queryString|headers|cookies)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(ObjectInputStream|XMLDecoder|ObjectInput)$/", "arg": 0}
+    - {"method": "fromXML", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|java\\.lang\\.Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"call": "/^(BigInt|BigDecimal)$/"}
+examples:
+  positive:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val in = request.getInputStream()\n    val o = new ObjectInputStream(in).readObject()\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val body = request.getParameter(\"data\")\n    val o = xstream.fromXML(body)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val in = request.getInputStream()\n    val d = new XMLDecoder(in)\n  }\n}\n"
+  negative:
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val o = new ObjectInputStream(new FileInputStream(\"/etc/state.bin\"))\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val body = request.getParameter(\"data\")\n    val o = Json.parse(body)\n  }\n}\n"
+    - "object A {\n  def f(request: HttpServletRequest): Unit = {\n    val d = new XMLDecoder(new FileInputStream(\"/etc/a.xml\"))\n  }\n}\n"

@@ -1,0 +1,27 @@
+id: code.rust.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [rust]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(SmallRng|StdRng\\.seed_from_u64|fastrand|oorandom|nanorand|Pcg32|Pcg64|XorShiftRng|Xoshiro256PlusPlus|Xoshiro128PlusPlus)(\\.|$)/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let mut rng = SmallRng::from_entropy();\n    let token: u64 = rng.gen();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let otp = fastrand::u32(100000..999999);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut rng = Pcg32::seed_from_u64(7);\n    let session_id = rng.next_u64().to_string();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let nonce = oorandom::Rand32::new(1).rand_u32();\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    let token: u64 = rand::random();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let n = fastrand::u32(1..7);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut salt = [0u8; 16];\n    OsRng.fill_bytes(&mut salt);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let token = uuid::Uuid::new_v4().to_string();\n}\n"

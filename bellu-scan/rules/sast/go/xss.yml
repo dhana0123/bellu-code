@@ -1,0 +1,38 @@
+id: code.go.xss
+title: "Cross-site scripting from request data"
+languages: [go]
+message: "Request data is written to the response as HTML without encoding"
+severity: high
+cwe: [CWE-79]
+owasp: ["A03:2021"]
+tags: [xss]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Encode untrusted data for the HTML context before it is written, or use a template that escapes by default."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"pattern": {"all": [{"call": {"callee": "fmt.(Fprintf|Fprint|Fprintln)", "args": {"positional": ["w"]}}}, {"not": {"inside": {"function": {"name": "/(?i)json/"}}}}]}}
+    - {"pattern": {"all": [{"call": {"callee": "fmt.(Fprintf|Fprint|Fprintln)", "args": {"positional": ["rw"]}}}, {"not": {"inside": {"function": {"name": "/(?i)json/"}}}}]}}
+    - {"pattern": {"all": [{"receiver_call": {"receiver": "/(^|\\.)(w|rw|writer|res|resp|Writer)$/", "method": "(Write|WriteString)"}}, {"not": {"inside": {"function": {"name": "/(?i)json/"}}}}]}}
+    - {"call": "io.WriteString", "arg": 1}
+    - {"call": "template.HTML", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(EscapeString|HTMLEscapeString|JSEscapeString|QueryEscape|Sanitize|SanitizeBytes)$/"}
+    - {"call": "json.(Marshal|MarshalIndent)"}
+examples:
+  positive:
+    - "package main\n\nimport \"fmt\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tfmt.Fprintf(w, \"<h1>Hello %s</h1>\", r.URL.Query().Get(\"name\"))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tw.Write([]byte(\"<p>\" + r.FormValue(\"q\") + \"</p>\"))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tmsg := r.URL.Query().Get(\"m\")\n\tio.WriteString(w, \"<b>\"+msg+\"</b>\")\n}\n"
+  negative:
+    - "package main\n\nfunc writeJSON(w http.ResponseWriter, r *http.Request) {\n\tw.Write([]byte(r.URL.Query().Get(\"q\")))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tb, _ := json.Marshal(r.URL.Query())\n\tw.Write(b)\n}\n"
+    - "package main\n\nimport \"fmt\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tname := r.URL.Query().Get(\"name\")\n\tfmt.Fprintf(w, \"<h1>Hello %s</h1>\", html.EscapeString(name))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tw.Write([]byte(\"ok\"))\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tname := r.URL.Query().Get(\"name\")\n\tname = \"x\"\n\tio.WriteString(w, name)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tjson.NewEncoder(w).Encode(r.URL.Query())\n}\n"

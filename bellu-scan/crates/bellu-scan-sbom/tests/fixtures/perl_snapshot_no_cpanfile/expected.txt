@@ -1,0 +1,4 @@
+main cpanfile.snapshot
+pkg Foo-Bar v1.2.3 unknown -
+pkg Baz 2.0 unknown -
+edge Foo-Bar@v1.2.3 Baz@2.0

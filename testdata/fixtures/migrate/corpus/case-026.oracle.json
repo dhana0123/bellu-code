@@ -1,0 +1,21 @@
+{
+  "model": "anthropic/claude-x8",
+  "small_model": "anthropic/claude-x1",
+  "username": "gamma57",
+  "instructions": [
+    "docs/gamma70.md",
+    "docs/delta28.md",
+    "docs/omega42.md"
+  ],
+  "agents": {
+    "docs0": {
+      "model": "openai/claude-x2",
+      "prompt": "prompt delta89"
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {
+    "prov0": {}
+  }
+}

@@ -1,0 +1,25 @@
+// generated legacy config case-059
+{
+  "shell": "/bin/zsh",
+  "agent": {
+    "build0": {
+      "disable": false
+    },
+    "plan1": {
+      "prompt": "prompt sigma13",
+      "mode": "primary"
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do alpha57",
+      "description": "d zeta79",
+      "subtask": false
+    },
+    "cmd1": {
+      "template": "do sigma25",
+      "model": "mistral/flash7",
+      "subtask": true
+    }
+  },
+}

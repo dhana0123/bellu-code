@@ -1,0 +1,6 @@
+main Project.toml
+pkg JSON 0.21,1 direct unpinned
+pkg HTTP 1.10 direct unpinned
+pkg Pinned 2.0.1 direct -
+pkg NoCompat - direct unpinned
+pkg Test - direct dev,unpinned

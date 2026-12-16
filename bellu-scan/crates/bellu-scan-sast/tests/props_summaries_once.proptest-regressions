@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 61c4d8a0782356a16a947d459d2bf8c67d123a9584226d4a6a429e97789b710f # shrinks to t = Target { files: [("pkg/m0.py", "def f0(x):\n    sink(x)\n    return x\n"), ("pkg/m1.py", "def f1(x):\n    sink(x)\n    return x\n")], functions: 0, nodes: 0, bound: 0 }

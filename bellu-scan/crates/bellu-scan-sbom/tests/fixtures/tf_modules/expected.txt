@@ -1,0 +1,11 @@
+main main.tf
+pkg example/short - direct terraform-module,unpinned
+pkg example/tf-mod v1.4.0 direct terraform-module
+pkg gitlab.com/example/tf-mod - direct terraform-module,unpinned
+pkg registry.example.com/org/name/provider >= 1.0, < 2.0 direct terraform-module,unpinned
+pkg registry.terraform.io/hashicorp/aws ~> 5.0 direct terraform-provider,unpinned
+pkg registry.terraform.io/hashicorp/legacy ~> 2.0 direct terraform-provider,unpinned
+pkg registry.terraform.io/hashicorp/nosrc - direct terraform-provider,unpinned
+pkg registry.terraform.io/hashicorp/random 3.6.0 direct terraform-provider
+pkg registry.terraform.io/terraform-aws-modules/s3-bucket/aws - direct terraform-module,unpinned
+pkg registry.terraform.io/terraform-aws-modules/vpc/aws 5.1.2 direct terraform-module

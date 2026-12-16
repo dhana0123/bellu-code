@@ -1,0 +1,22 @@
+id: crypto.python.inventory
+title: Quantum-vulnerable public-key algorithm in use
+languages: [python]
+message: A public-key algorithm (RSA, DSA, ECDSA, ECDH or Diffie-Hellman) is used here. It is listed for cryptographic inventory.
+severity: info
+cwe: [CWE-327]
+tags: [crypto, pqc-inventory]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Record the use. Plan a move to post-quantum algorithms where the data must stay secret for many years.
+pattern:
+  any:
+    - call: { callee: "cryptography.hazmat.primitives.asymmetric.(rsa|dsa|ec|dh).(generate_private_key|generate_parameters)" }
+    - call: { callee: "cryptography.hazmat.primitives.asymmetric.ec.ECDH" }
+    - call: { callee: "cryptography.hazmat.primitives.asymmetric.ec.ECDSA" }
+    - call: { callee: "(Crypto|Cryptodome).PublicKey.(RSA|DSA|ECC).generate" }
+examples:
+  positive:
+    - "from cryptography.hazmat.primitives.asymmetric import rsa\nk = rsa.generate_private_key(public_exponent=65537, key_size=3072)\n"
+    - "from Crypto.PublicKey import ECC\nk = ECC.generate(curve='P-256')\n"
+  negative:
+    - "from cryptography.hazmat.primitives.asymmetric import ed25519\nk = ed25519.Ed25519PrivateKey.generate()\n"

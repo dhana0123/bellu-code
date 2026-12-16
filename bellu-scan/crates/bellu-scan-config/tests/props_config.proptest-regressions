@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc f601f00bf5f4a42a1d26f5ef281aae0d088fba588614365082d828cae9c9291a # shrinks to bad = BadConfig { key: "rules", lines: ["rules: { enable: [true] }"], at: 0, kind: InvalidValue }, picks = [], order = Index(0), fillers = [[], [], [], [], [], [], [], [], [], [], [], []]

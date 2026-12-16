@@ -1,0 +1,8 @@
+include:
+  - project: group/templates
+    file: /ci/build.yml
+stages: [build]
+build:
+  stage: build
+  script:
+    - make

@@ -1,0 +1,108 @@
+import { MemoryRouter, Route } from "@solidjs/router";
+import { render, screen, waitFor } from "@solidjs/testing-library";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  ecosystemCounts,
+  EMPTY_FILTERS,
+  filterRows,
+  filtersFromQuery,
+  filtersToQuery,
+  listQuery,
+  listedRows,
+  queryObject,
+  SEVERITIES,
+  STATUSES,
+  type Filters,
+  type Finding,
+} from "../src/findings/store";
+import { FindingsPage } from "../src/findings/page";
+
+const finding = (over: Partial<Finding> = {}): Finding => ({
+  id: "f1",
+  ruleId: "r1",
+  title: "Prototype pollution",
+  description: "",
+  category: "vulnerabilities",
+  type: "vulnerability",
+  severity: "high",
+  status: "open",
+  assetId: "proj-a",
+  source: "scan",
+  firstSeen: "2024-01-01T00:00:00Z",
+  lastSeen: "2024-01-01T00:00:00Z",
+  occurrences: 1,
+  evidence: [{ kind: "package", ref: "pkg:npm/lodash@4.0.0" }],
+  ...over,
+});
+
+describe("findings store", () => {
+  it("round-trips filters through the URL query", () => {
+    const arbFilters = fc.record({
+      search: fc.string(),
+      severity: fc.constantFrom<Filters["severity"]>("all", ...SEVERITIES),
+      status: fc.constantFrom<Filters["status"]>("all", ...STATUSES),
+      purl: fc.string(),
+      ecosystem: fc.string(),
+      asset: fc.string(),
+    });
+    fc.assert(fc.property(arbFilters, (f) => {
+        expect(filtersFromQuery(filtersToQuery(f))).toEqual(f);
+      }));
+  });
+
+  it("sends only server-side filters, repeating nothing for defaults", () => {
+    expect(listQuery(EMPTY_FILTERS)).toBe("limit=500");
+    const q = listQuery({ ...EMPTY_FILTERS, severity: "high", asset: "a" }, "c1");
+    expect(queryObject(q)).toEqual({ severity: ["high"], asset: ["a"], limit: ["500"], cursor: ["c1"] });
+  });
+
+  it("filters loaded rows by ecosystem, purl and search", () => {
+    const rows = [finding(), finding({ id: "f2", title: "Leak", evidence: [{ kind: "package", ref: "pkg:golang/x/y@1" }] })];
+    expect(filterRows(rows, { ...EMPTY_FILTERS, ecosystem: "golang" }).map((r) => r.id)).toEqual(["f2"]);
+    expect(filterRows(rows, { ...EMPTY_FILTERS, purl: "pkg:npm/lodash@4.0.0" }).map((r) => r.id)).toEqual(["f1"]);
+    expect(filterRows(rows, { ...EMPTY_FILTERS, search: "LEAK" }).map((r) => r.id)).toEqual(["f2"]);
+    expect(ecosystemCounts(rows)).toEqual([
+      { key: "golang", count: 1 },
+      { key: "npm", count: 1 },
+    ]);
+  });
+
+  it("hides info rows unless the Info filter is on", () => {
+    const rows = [finding(), finding({ id: "i", severity: "info" })];
+    expect(listedRows(rows, "all")).toHaveLength(1);
+    expect(listedRows(rows, "info")).toHaveLength(2);
+  });
+});
+
+describe("FindingsPage", () => {
+  it("loads rows with the URL filters and shows counts and badges", async () => {
+    const queries: string[] = [];
+    const fetcher = async (query: string) => {
+      queries.push(query);
+      return { items: [finding(), finding({ id: "f2", title: "Other", severity: "critical" })], truncated: false };
+    };
+    render(() => (
+      <MemoryRouter>
+        <Route path="/" component={() => <FindingsPage fetcher={fetcher} />} />
+      </MemoryRouter>
+    ));
+    await waitFor(() => expect(screen.getByText("Prototype pollution")).toBeTruthy());
+    expect(queries[0]).toBe("limit=500");
+    expect(screen.getByText("Other")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /npm \(2\)/ })).toBeTruthy();
+  });
+
+  it("shows an unavailable banner on a 404", async () => {
+    const { RequestError } = await import("@bellucode/client");
+    const fetcher = async () => {
+      throw new RequestError("not_found", "x", 404, { error: { code: "nf", message: "off", retryable: false } });
+    };
+    render(() => (
+      <MemoryRouter>
+        <Route path="/" component={() => <FindingsPage fetcher={fetcher} />} />
+      </MemoryRouter>
+    ));
+    await waitFor(() => expect(screen.getByText("Findings are not available on this server.")).toBeTruthy());
+  });
+});

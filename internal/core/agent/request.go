@@ -1,0 +1,250 @@
+package agent
+
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+
+	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/session"
+)
+
+// ErrNoUserMessage is returned when the history has no user message.
+var ErrNoUserMessage = errors.New("agent: history has no user message")
+
+// RequestInput is everything BuildRequest needs.
+type RequestInput struct {
+	Agent Agent
+	// Model is the "provider/model" string sent as Request.Model.
+	Model string
+	// Instructions are the discovered instruction files in render order.
+	Instructions []InstructionFile
+	// History holds all stored messages of the session in order, ending
+	// with the user message of the turn (already committed).
+	History []session.MessageWithParts
+	// Tools are all tools on offer: built-in tools and the tools of
+	// connected MCP servers.
+	Tools []provider.ToolSpec
+	// MaxOut is the output token limit, 0 for the provider default.
+	MaxOut int
+	// Options are provider specific options.
+	Options map[string]any
+}
+
+// BuildRequest assembles a provider request in this order: the agent system
+// prompt, the project instructions, the history from the last compaction
+// onward, and the user message last. Tools are exactly those enabled for the
+// agent. The messages are never changed.
+func BuildRequest(in RequestInput) (provider.Request, error) {
+	history := FromLastCompaction(in.History)
+	if lastUser(history) < 0 {
+		return provider.Request{}, ErrNoUserMessage
+	}
+
+	system := []string{in.Agent.Prompt}
+	for _, f := range in.Instructions {
+		system = append(system, "Instructions from: "+f.Path+"\n"+f.Content)
+	}
+
+	req := provider.Request{
+		Model:    in.Model,
+		System:   system,
+		Messages: toProviderMessages(history.Summary, history.messages),
+		Tools:    FilterTools(in.Agent, in.Tools),
+		MaxOut:   in.MaxOut,
+		Options:  in.Options,
+	}
+	return req, nil
+}
+
+// FilterTools keeps the tools enabled for the agent, in their given order.
+func FilterTools(a Agent, tools []provider.ToolSpec) []provider.ToolSpec {
+	out := make([]provider.ToolSpec, 0, len(tools))
+	seen := make(map[string]bool, len(tools))
+	for _, t := range tools {
+		if seen[t.Name] || !a.ToolEnabled(t.Name) {
+			continue
+		}
+		seen[t.Name] = true
+		out = append(out, t)
+	}
+	return out
+}
+
+// CompactedHistory is the part of a history that the model sees.
+type CompactedHistory struct {
+	// Summary is the text of the last compaction, empty when none exists.
+	Summary string
+	// messages are the messages after the summarized ones.
+	messages []session.MessageWithParts
+}
+
+// Messages returns the messages after the compaction.
+func (h CompactedHistory) Messages() []session.MessageWithParts { return h.messages }
+
+type compactionData struct {
+	Summary          string `json:"summary"`
+	ThroughMessageID string `json:"through_message_id"`
+}
+
+// FromLastCompaction returns the history from the last compaction entry
+// onward: the summary and the messages that follow the last summarized
+// message. Without a compaction part the whole history is returned.
+func FromLastCompaction(msgs []session.MessageWithParts) CompactedHistory {
+	idx := -1
+	var cd compactionData
+	for i := len(msgs) - 1; i >= 0 && idx < 0; i-- {
+		for j := len(msgs[i].Parts) - 1; j >= 0; j-- {
+			p := msgs[i].Parts[j]
+			if p.Type != session.PartCompaction {
+				continue
+			}
+			var d compactionData
+			if json.Unmarshal(p.Data, &d) != nil {
+				continue
+			}
+			idx, cd = i, d
+			break
+		}
+	}
+	if idx < 0 {
+		return CompactedHistory{messages: msgs}
+	}
+	start := 0
+	for i, m := range msgs {
+		if m.Message.ID == cd.ThroughMessageID {
+			start = i + 1
+		}
+	}
+	rest := make([]session.MessageWithParts, 0, len(msgs)-start)
+	for i := start; i < len(msgs); i++ {
+		if i == idx {
+			continue // the message carrying the compaction part
+		}
+		rest = append(rest, msgs[i])
+	}
+	return CompactedHistory{Summary: cd.Summary, messages: rest}
+}
+
+func lastUser(h CompactedHistory) int {
+	for i := len(h.messages) - 1; i >= 0; i-- {
+		if h.messages[i].Message.Role == session.RoleUser {
+			return i
+		}
+	}
+	return -1
+}
+
+type toolData struct {
+	Tool   string          `json:"tool"`
+	Input  json.RawMessage `json:"input"`
+	Status string          `json:"status"`
+	Output string          `json:"output"`
+	Error  string          `json:"error"`
+}
+
+type textData struct {
+	Text string `json:"text"`
+	Name string `json:"name"`
+}
+
+func toProviderMessages(summary string, msgs []session.MessageWithParts) []provider.Message {
+	var out []provider.Message
+	if summary != "" {
+		out = append(out, provider.Message{
+			Role: provider.RoleUser,
+			Text: "Summary of the earlier conversation:\n" + summary,
+		})
+	}
+	for _, m := range msgs {
+		switch m.Message.Role {
+		case session.RoleUser:
+			if t := userText(m.Parts); t != "" {
+				out = append(out, provider.Message{Role: provider.RoleUser, Text: t})
+			}
+		case session.RoleAssistant:
+			out = appendAssistant(out, m.Parts)
+		}
+	}
+	return out
+}
+
+func userText(parts []session.Part) string {
+	var texts []string
+	for _, p := range parts {
+		var d textData
+		_ = json.Unmarshal(p.Data, &d)
+		switch p.Type {
+		case session.PartText:
+			texts = append(texts, d.Text)
+		case session.PartAttachment:
+			if d.Name != "" {
+				texts = append(texts, "[attachment: "+d.Name+"]")
+			}
+		}
+	}
+	return strings.Join(texts, "\n")
+}
+
+// appendAssistant adds one assistant message with its tool calls, then one
+// tool-result message per call. A call that never finished gets an error
+// result so that every call has a result.
+func appendAssistant(out []provider.Message, parts []session.Part) []provider.Message {
+	var texts []string
+	var calls []provider.ToolCall
+	var results []provider.Message
+	for _, p := range parts {
+		switch p.Type {
+		case session.PartText:
+			var d textData
+			_ = json.Unmarshal(p.Data, &d)
+			if d.Text != "" {
+				texts = append(texts, d.Text)
+			}
+		case session.PartTool:
+			var d toolData
+			if json.Unmarshal(p.Data, &d) != nil || p.CallID == "" {
+				continue
+			}
+			args := []byte(d.Input)
+			if len(args) == 0 {
+				args = []byte("{}")
+			}
+			calls = append(calls, provider.ToolCall{ID: p.CallID, Name: d.Tool, Arguments: args})
+			results = append(results, toolResult(p.CallID, d))
+		}
+	}
+	if len(texts) == 0 && len(calls) == 0 {
+		return out
+	}
+	out = append(out, provider.Message{
+		Role:      provider.RoleAssistant,
+		Text:      strings.Join(texts, "\n"),
+		ToolCalls: calls,
+	})
+	return append(out, results...)
+}
+
+func toolResult(callID string, d toolData) provider.Message {
+	m := provider.Message{Role: provider.RoleToolResult, ToolCallID: callID}
+	switch d.Status {
+	case "completed":
+		m.Text = d.Output
+	case "error":
+		m.IsError, m.Text = true, orDefault(d.Error, "tool failed")
+	case "denied":
+		m.IsError, m.Text = true, orDefault(d.Error, "permission denied")
+	case "rejected":
+		m.IsError, m.Text = true, orDefault(d.Error, "the user rejected this tool call")
+	default: // pending, awaiting_permission, running: the turn ended first
+		m.IsError, m.Text = true, "tool call was interrupted before it finished"
+	}
+	return m
+}
+
+func orDefault(s, def string) string {
+	if s == "" {
+		return def
+	}
+	return s
+}

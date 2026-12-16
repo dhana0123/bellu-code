@@ -1,0 +1,4 @@
+{"engine":"crypto","labels":[
+ {"class":"weak-hash","file":"hash.py","line":4},
+ {"class":"weak-cipher","file":"Cipher.java","line":5}
+]}

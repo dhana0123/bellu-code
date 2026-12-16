@@ -1,0 +1,24 @@
+# This file is machine-generated - editing it directly is not advised
+julia_version = "1.10.0"
+manifest_format = "2.0"
+
+[[deps.JSON]]
+deps = ["Dates", "Mmap", "Parsers", "Unicode"]
+git-tree-sha1 = "31e996f0a15c7b280ba9f76636b3ff9e2ae58c9a"
+uuid = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+version = "0.21.4"
+
+[[deps.Parsers]]
+deps = ["Dates"]
+uuid = "69de0a69-1ddd-5017-9359-2bf0b02dc9f0"
+version = "2.8.1"
+
+[[deps.Dates]]
+deps = ["Printf"]
+uuid = "ade2ca70-3891-5945-98fb-dc099432e06a"
+
+[[deps.Custom]]
+git-tree-sha1 = "abc"
+repo-url = "https://example.com/Custom.jl.git"
+uuid = "22222222-2222-2222-2222-222222222222"
+version = "0.3.0"

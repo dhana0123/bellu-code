@@ -1,0 +1,6 @@
+main package-lock.json
+pkg a 1.0.0 unknown -
+pkg b 1.5.0 unknown -
+pkg b 2.0.0 unknown dev
+pkg real 3.0.0 unknown -
+edge a@1.0.0 b@1.5.0

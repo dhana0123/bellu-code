@@ -1,0 +1,2 @@
+main snap/core22/1033/meta/snap.yaml
+pkg core22 20231123 unknown -

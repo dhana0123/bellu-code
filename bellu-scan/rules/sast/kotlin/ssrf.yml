@@ -1,0 +1,44 @@
+id: code.kotlin.ssrf
+title: "Server-side request forgery from request data"
+languages: [kotlin]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+    - {"call": "/(^|\\.)call\\.receive(Text|Parameters|OrNull|Stream)?$/"}
+    - {"attribute": "/(^|\\.)call\\.(request\\.)?(queryParameters|parameters|headers|cookies)$/"}
+    - {"call": "/(^|\\.)(readLine|readln|readlnOrNull)$/"}
+  sinks:
+    - {"call": "URL", "arg": 0}
+    - {"call": "URI", "arg": 0}
+    - {"call": "URI.create", "arg": 0}
+    - {"call": "HttpGet", "arg": 0}
+    - {"call": "HttpPost", "arg": 0}
+    - {"call": "HttpPut", "arg": 0}
+    - {"call": "HttpDelete", "arg": 0}
+    - {"call": "Socket", "arg": 0}
+    - {"method": "(getForObject|getForEntity|postForObject|postForEntity)", "arg": 0}
+    - {"call": "/(^|\\.)(client|httpClient|http)\\.(get|post|put|delete|patch|head|request)$/", "arg": 0}
+  sanitizers:
+    - {"call": "URLEncoder.encode"}
+    - {"call": "/(^|\\.)(toInt|toLong|toShort|toDouble|toFloat|toBoolean|toIntOrNull|toLongOrNull|toDoubleOrNull|toBigDecimal|toBigInteger)$/"}
+    - {"call": "Integer.parseInt"}
+    - {"call": "Long.parseLong"}
+    - {"call": "Integer.valueOf"}
+examples:
+  positive:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val u = request.getParameter(\"u\")\n    URL(u).openStream()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val target = request.getParameter(\"t\")\n    client.get(target)\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    restTemplate.getForObject(request.getParameter(\"u\"), String::class.java)\n  }\n}\n"
+  negative:
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    URL(\"https://example.com\").openStream()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val port = request.getParameter(\"p\").toInt()\n    URL(\"http://internal:$port/\").openStream()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    var u = request.getParameter(\"u\")\n    u = \"https://example.com\"\n    URL(u).openStream()\n  }\n}\n"
+    - "class A {\n  fun f(request: HttpServletRequest, response: HttpServletResponse) {\n    val u = request.getParameter(\"u\")\n    println(u)\n  }\n}\n"

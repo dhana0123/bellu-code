@@ -1,0 +1,15 @@
+{
+  "model": "mistral/gpt-y5",
+  "default_agent": "plan",
+  "username": "omega24",
+  "agents": {
+    "docs0": {
+      "description": "desc alpha32",
+      "mode": "primary",
+      "disabled": true
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

@@ -1,0 +1,8 @@
+# 2026/12/16 05:46:54.257016 [TestCompatFrontDoorTransparent] [rapid] draw fixture: contract.Fixture{OperationID:"server.connect", Name:"connect-bad-code", Method:"GET", Path:"/auth/connect/not-a-real-code", Request:struct { Headers map[string]string "json:\"headers\""; Body interface {} "json:\"body,omitempty\"" }{Headers:map[string]string{"accept":"application/json"}, Body:interface {}(nil)}, Status:401, ContentType:"application/json", Body:map[string]interface {}{"_tag":"UnauthorizedError", "message":"Pairing link expired or already used"}, Events:[]map[string]interface {}(nil)}
+# 2026/12/16 05:46:54.257037 [TestCompatFrontDoorTransparent] [rapid] draw noise: false
+# 2026/12/16 05:46:54.262035 [TestCompatFrontDoorTransparent] server.connect/connect-bad-code: status direct=401 routed=500 recorded=401
+# 
+v0.4.8#10643890331010672984
+0x38e38e38e38e4
+0x2
+0x0

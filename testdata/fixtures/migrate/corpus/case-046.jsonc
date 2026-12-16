@@ -1,0 +1,9 @@
+// generated legacy config case-046
+{
+  "model": "openai/m3",
+  "default_agent": "plan",
+  "shell": "fish",
+  "permission": {
+    "bash": "ask"
+  },
+}

@@ -1,0 +1,18 @@
+{
+  "default_agent": "zeta97",
+  "username": "alpha67",
+  "shell": "/bin/bash",
+  "agents": {
+    "plan0": {
+      "prompt": "prompt beta52",
+      "steps": 40
+    },
+    "plan1": {
+      "mode": "primary",
+      "disabled": true
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

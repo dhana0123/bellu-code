@@ -1,0 +1,23 @@
+id: crypto.javascript.hardcoded-iv-or-key
+title: Hard-coded initialization vector or encryption key
+languages: [javascript, typescript]
+message: A string literal is used as the key or IV of a cipher. A fixed value defeats the cipher.
+severity: high
+cwe: [CWE-321, CWE-329]
+owasp: [A02:2021]
+tags: [crypto]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Take keys from a key store or environment at run time and create a fresh random IV for each message.
+# The pattern selects the cipher constructors. The crypto Engine keeps a match
+# only when $KEY is a string literal or `Buffer.from("literal")`.
+pattern:
+  any:
+    - call: { callee: "crypto.(createCipheriv|createDecipheriv)", args: { positional: ["...", "$KEY", "..."] } }
+    - call: { callee: "crypto.(createCipheriv|createDecipheriv)", args: { positional: ["...", "...", "$KEY"] } }
+examples:
+  positive:
+    - "const crypto = require('crypto');\ncrypto.createCipheriv('aes-256-cbc', 'secretsecretsecretsecretsecret12', iv);\n"
+    - "const crypto = require('crypto');\ncrypto.createCipheriv('aes-256-cbc', key, Buffer.from('0123456789abcdef'));\n"
+  negative:
+    - "const crypto = require('crypto');\ncrypto.createHash('sha256');\n"

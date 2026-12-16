@@ -1,0 +1,22 @@
+// generated legacy config case-005
+{
+  "model": "anthropic/claude-x7",
+  "username": "kappa17",
+  "command": {
+    "cmd0": {
+      "template": "do beta90",
+      "subtask": false
+    },
+    "cmd1": {
+      "template": "do beta38",
+      "agent": "kappa49"
+    }
+  },
+  "provider": {
+    "prov0": {
+      "env": [
+        "ZETA6_KEY"
+      ]
+    }
+  },
+}

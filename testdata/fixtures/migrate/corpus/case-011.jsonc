@@ -1,0 +1,13 @@
+// generated legacy config case-011
+{
+  "model": "google/m5",
+  "username": "omega51",
+  "autoupdate": "notify",
+  "agent": {
+    "plan0": {
+      "prompt": "prompt kappa74",
+      "color": "#19a3aa",
+      "steps": 46
+    }
+  },
+}

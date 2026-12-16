@@ -1,0 +1,10 @@
+// generated legacy config case-050
+{
+  "model": "openai/m6",
+  "small_model": "mistral/claude-x1",
+  "username": "alpha62",
+  "permission": {
+    "*": "deny",
+    "bash": "ask"
+  },
+}

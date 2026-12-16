@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: Pets
+  version: '1.0'
+components:
+  securitySchemes:
+    o:
+      type: oauth2
+      flows:
+        implicit:
+          authorizationUrl: https://auth.example.org/authorize
+          scopes: {}
+paths:
+  /pets:
+    get:
+      responses:
+        '200':
+          description: ok

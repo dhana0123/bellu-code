@@ -1,0 +1,29 @@
+id: code.csharp.insecure-cookie
+title: "Cookie without Secure or HttpOnly"
+languages: [csharp]
+message: "A cookie is set with the Secure or HttpOnly flag turned off"
+severity: medium
+cwe: [CWE-614]
+owasp: ["A05:2021"]
+tags: [insecure-cookie]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Set Secure and HttpOnly on session and authentication cookies, and SameSite where the browser supports it."
+pattern: {"assign": {"target": "/(^|\\.)(Secure|HttpOnly)$/", "value": {"metavar": "$V"}}}
+conditions:
+  - {"metavariable_regex": {"var": "$V", "regex": "^(false|False|FALSE|0)$"}}
+fix_regex: {"regex": "(=\\s*)(?:false|False|FALSE|0)\\b", "replacement": "${1}true"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.Secure = false;\n  }\n}\n"
+    - "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.HttpOnly = false;\n  }\n}\n"
+    - "class A {\n  void F() {\n    var o = new CookieOptions { Secure = false, HttpOnly = true };\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.Secure = true;\n    o.HttpOnly = true;\n  }\n}\n"
+    - "class A {\n  void F() {\n    var o = new CookieOptions { Secure = true, HttpOnly = true };\n  }\n}\n"
+    - "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.Path = \"/\";\n  }\n}\n"
+    - "class A {\n  void F() {\n    x.Name = false;\n  }\n}\n"
+  fixed:
+    - {"from": "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.Secure = false;\n  }\n}\n", "to": "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.Secure = true;\n  }\n}\n"}
+    - {"from": "class A {\n  void F() {\n    var o = new CookieOptions { Secure = false, HttpOnly = true };\n  }\n}\n", "to": "class A {\n  void F() {\n    var o = new CookieOptions { Secure = true, HttpOnly = true };\n  }\n}\n"}
+    - {"from": "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.HttpOnly = false;\n    o.Secure = false;\n  }\n}\n", "to": "class A {\n  void F() {\n    var o = new CookieOptions();\n    o.HttpOnly = true;\n    o.Secure = true;\n  }\n}\n"}

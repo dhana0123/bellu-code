@@ -1,0 +1,7 @@
+name: core22
+version: '20231123'
+summary: base
+architectures:
+- amd64
+type: base
+grade: stable

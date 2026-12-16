@@ -1,0 +1,4 @@
+main Manifest.toml
+pkg Example 0.5.3 unknown -
+pkg Other 1.0.0 unknown -
+edge Other@1.0.0 Example@0.5.3

@@ -1,0 +1,646 @@
+{
+  "$defs": {
+    "Agent": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "subagent",
+            "primary",
+            "all"
+          ],
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+          "type": "string"
+        },
+        "permissions": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "enum": [
+                  "allow",
+                  "ask",
+                  "deny"
+                ],
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "enum": [
+                    "allow",
+                    "ask",
+                    "deny"
+                  ],
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "description": "Agent rules; they override the global rules",
+          "type": "object"
+        },
+        "prompt": {
+          "description": "System prompt of the agent",
+          "type": "string"
+        },
+        "steps": {
+          "description": "Maximum agent steps per turn",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tools": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "Tool name to enabled flag",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "BSKG": {
+      "additionalProperties": false,
+      "properties": {
+        "api_key": {
+          "description": "Bearer key; never printed in logs or API responses",
+          "type": "string"
+        },
+        "backoff_initial": {
+          "default": "1m",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
+          "type": "string"
+        },
+        "backoff_max": {
+          "default": "60m",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
+          "type": "string"
+        },
+        "batch_size": {
+          "default": 100,
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "requests_per_minute": {
+          "default": 60,
+          "maximum": 600,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "ttl_hours": {
+          "default": 24,
+          "description": "Hours before a cached lookup is stale",
+          "maximum": 720,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "url": {
+          "default": "https://graph.belluai.com",
+          "pattern": "^https?://",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Command": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+          "type": "string"
+        },
+        "subagent": {
+          "type": "boolean"
+        },
+        "template": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "template"
+      ],
+      "type": "object"
+    },
+    "Compaction": {
+      "additionalProperties": false,
+      "properties": {
+        "auto": {
+          "default": true,
+          "description": "Compact automatically when the context window is nearly full",
+          "type": "boolean"
+        },
+        "reserve_tokens": {
+          "default": 20000,
+          "description": "Tokens kept free below the model context window before compaction",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Endpoints": {
+      "additionalProperties": false,
+      "properties": {
+        "account": {
+          "description": "Account link target shown in the app",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "catalog": {
+          "description": "Model_Catalog source URL",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "console": {
+          "description": "Console link target shown in the app",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "inference": {
+          "description": "Inference endpoint of the Bellu-hosted provider",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "install": {
+          "description": "Install script URL",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "release": {
+          "default": "https://github.com/dhana0123/bellu-code/releases",
+          "description": "Release location",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "update": {
+          "description": "Update API endpoint",
+          "pattern": "^https?://",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "MCPServer": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "local"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "command"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "remote"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "url"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "command": {
+          "description": "Command and arguments of a local server",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "cwd": {
+          "description": "Working directory of a local server",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Environment of a local server",
+          "type": "object"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Headers sent to a remote server",
+          "type": "object"
+        },
+        "timeout": {
+          "default": 30,
+          "description": "Seconds allowed to connect and to run one call",
+          "maximum": 3600,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "local",
+            "remote"
+          ],
+          "type": "string"
+        },
+        "url": {
+          "description": "Streamable HTTP URL of a remote server",
+          "pattern": "^https?://",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "ModelCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "description": "Input modalities, for example text, image",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "output": {
+          "description": "Output modalities",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reasoning": {
+          "type": "boolean"
+        },
+        "temperature": {
+          "type": "boolean"
+        },
+        "tools": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ModelCost": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_read": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "cache_write": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "input": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "output": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "ModelLimit": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "input": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "output": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ModelOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "$ref": "#/$defs/ModelCapabilities"
+        },
+        "cost": {
+          "$ref": "#/$defs/ModelCost"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "limit": {
+          "$ref": "#/$defs/ModelLimit"
+        },
+        "name": {
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {},
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Paths": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {
+          "description": "Absolute paths outside the project that tools may access",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Provider": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "env": {
+          "description": "Environment variables that may hold the credential",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "models": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ModelOverride"
+          },
+          "description": "Per-model overrides merged over the Model_Catalog entry",
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {},
+          "description": "Provider specific settings",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Runtime": {
+      "additionalProperties": false,
+      "properties": {
+        "max_retries": {
+          "default": 3,
+          "description": "Retries after the first request for retryable errors",
+          "maximum": 10,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stream_idle_timeout_s": {
+          "default": 120,
+          "description": "Seconds without a stream part before the request fails",
+          "maximum": 600,
+          "minimum": 10,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Scanner": {
+      "additionalProperties": false,
+      "properties": {
+        "bellu_scan_path": {
+          "description": "Path of the bellu-scan binary; empty uses the bundled copy",
+          "type": "string"
+        },
+        "job_timeout": {
+          "default": "1h",
+          "description": "Duration after which a scan job is cancelled",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Server": {
+      "additionalProperties": false,
+      "properties": {
+        "cors": {
+          "description": "Allowed CORS origin",
+          "type": "string"
+        },
+        "hostname": {
+          "default": "127.0.0.1",
+          "description": "Listen address; a non-loopback address needs a password",
+          "type": "string"
+        },
+        "password": {
+          "description": "Basic auth password (user bellu)",
+          "type": "string"
+        },
+        "port": {
+          "default": 4096,
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://belluai.com/schema/config.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "JSON schema reference for configuration validation",
+      "type": "string"
+    },
+    "agents": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Agent"
+      },
+      "description": "Built-in agent overrides and custom agent definitions",
+      "type": "object"
+    },
+    "bskg": {
+      "$ref": "#/$defs/BSKG",
+      "description": "Bellu Security Knowledge Graph lookup settings"
+    },
+    "commands": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Command"
+      },
+      "description": "Named slash command definitions",
+      "type": "object"
+    },
+    "compaction": {
+      "$ref": "#/$defs/Compaction",
+      "description": "Conversation compaction behavior"
+    },
+    "default_agent": {
+      "description": "Default primary agent when no session agent is selected",
+      "type": "string"
+    },
+    "endpoints": {
+      "$ref": "#/$defs/Endpoints",
+      "description": "Bellu service endpoints; a feature whose endpoint is unset is disabled"
+    },
+    "instructions": {
+      "description": "Extra paths supplying ambient instructions",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "mcp": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MCPServer"
+      },
+      "description": "MCP servers by name",
+      "type": "object"
+    },
+    "model": {
+      "description": "Default model as provider/model, optionally followed by #variant",
+      "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+      "type": "string"
+    },
+    "paths": {
+      "$ref": "#/$defs/Paths",
+      "description": "Filesystem access settings for tools"
+    },
+    "permissions": {
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "enum": [
+              "allow",
+              "ask",
+              "deny"
+            ],
+            "type": "string"
+          },
+          {
+            "additionalProperties": {
+              "enum": [
+                "allow",
+                "ask",
+                "deny"
+              ],
+              "type": "string"
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "description": "Tool permission rules: tool name (or *) to an action or to an ordered map of glob pattern to action; the last matching pattern wins",
+      "type": "object"
+    },
+    "providers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Provider"
+      },
+      "description": "Provider configuration by provider id",
+      "type": "object"
+    },
+    "runtime": {
+      "$ref": "#/$defs/Runtime",
+      "description": "Model request runtime limits"
+    },
+    "scanner": {
+      "$ref": "#/$defs/Scanner",
+      "description": "Bellu_Scan settings"
+    },
+    "server": {
+      "$ref": "#/$defs/Server",
+      "description": "HTTP listener settings"
+    },
+    "shell": {
+      "description": "Default shell for the shell tool",
+      "type": "string"
+    },
+    "skills": {
+      "description": "Extra folders to discover skills in",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "small_model": {
+      "description": "Model used for small tasks such as titles",
+      "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+      "type": "string"
+    },
+    "update": {
+      "description": "Disable updates, notify when one is available, or install automatically",
+      "enum": [
+        "disable",
+        "notify",
+        "auto"
+      ],
+      "type": "string"
+    },
+    "username": {
+      "description": "Username shown in conversations",
+      "type": "string"
+    }
+  },
+  "title": "Bellu Code configuration",
+  "type": "object"
+}

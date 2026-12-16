@@ -1,0 +1,32 @@
+id: code.csharp.ldap-injection
+title: "LDAP injection from request data"
+languages: [csharp]
+message: "Request data flows into an LDAP search"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"attribute": "/(^|\\.)Request\\.(Query|Form|Headers|Cookies|QueryString|Params|Body|Path|RouteValues|Url|RawUrl|InputStream|Files|ServerVariables)$/"}
+    - {"call": "/(^|\\.)(Console\\.ReadLine|Environment\\.GetCommandLineArgs)$/"}
+  sinks:
+    - {"call": "/(^|\\.)(DirectorySearcher|DirectoryEntry|SearchRequest)$/"}
+    - {"attribute": "/(?i)(search|ds)[a-z]*\\.Filter$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)((int|Int32|long|Int64|Guid|decimal|Decimal|double|Double)\\.Parse|Convert\\.To(Int32|Int64|Decimal|Double|Boolean))$/"}
+    - {"call": "/(^|\\.)(Encoder\\.LdapFilterEncode|LdapEncoder\\.FilterEncode|AntiXss\\.LdapFilterEncode|Encoder\\.LdapDistinguishedNameEncode|LdapFilterEncode|FilterEncode|EscapeLdapSearchFilter)$/"}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var searcher = new DirectorySearcher(entry);\n    searcher.Filter = \"(uid=\" + Request.Query[\"u\"] + \")\";\n  }\n}\n"
+    - "class A {\n  void F() {\n    var f = \"(&(cn=\" + Request.Form[\"cn\"] + \")(objectClass=person))\";\n    var s = new DirectorySearcher(entry, f);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var e = new DirectoryEntry(\"LDAP://\" + Request.Query[\"host\"]);\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var u = Encoder.LdapFilterEncode(Request.Query[\"u\"]);\n    var searcher = new DirectorySearcher(entry);\n    searcher.Filter = \"(uid=\" + u + \")\";\n  }\n}\n"
+    - "class A {\n  void F() {\n    var searcher = new DirectorySearcher(entry);\n    searcher.Filter = \"(objectClass=person)\";\n  }\n}\n"
+    - "class A {\n  void F() {\n    var u = Request.Query[\"u\"];\n    u = \"admin\";\n    var s = new DirectorySearcher(entry, \"(uid=\" + u + \")\");\n  }\n}\n"
+    - "class A {\n  void F() {\n    var id = int.Parse(Request.Query[\"id\"]);\n    var s = new DirectorySearcher(entry, \"(uidNumber=\" + id + \")\");\n  }\n}\n"

@@ -1,0 +1,40 @@
+{
+  "model": "openai/claude-x2",
+  "username": "zeta56",
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do sigma16",
+      "description": "d delta40",
+      "model": "mistral/m1"
+    },
+    "cmd1": {
+      "template": "do beta87"
+    }
+  },
+  "permissions": {
+    "*": [
+      [
+        "git *0",
+        "ask"
+      ],
+      [
+        "*.md0",
+        "allow"
+      ]
+    ],
+    "edit": [
+      [
+        "*",
+        "deny"
+      ]
+    ],
+    "read": [
+      [
+        "*",
+        "deny"
+      ]
+    ]
+  },
+  "providers": {}
+}

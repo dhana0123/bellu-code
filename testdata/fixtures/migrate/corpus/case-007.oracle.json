@@ -1,0 +1,19 @@
+{
+  "small_model": "google/claude-x3",
+  "username": "gamma39",
+  "shell": "/bin/zsh",
+  "agents": {
+    "plan0": {
+      "color": "#f2d3d9",
+      "disabled": true
+    },
+    "docs1": {
+      "prompt": "prompt alpha94",
+      "mode": "subagent",
+      "hidden": false
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

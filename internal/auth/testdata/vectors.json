@@ -1,0 +1,449 @@
+{
+  "generatedBy": "services/bellud/script/gen-auth-vectors.ts (packages/server/src/auth.ts)",
+  "excluded": [
+    "empty password: TS signs/accepts tokens with an empty key, Go rejects everything",
+    "non-decimal expiry such as 1e12, 0x.., +N, leading zeros, whitespace: TS uses Number(), Go uses strict decimal parsing"
+  ],
+  "issued": [
+    {
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0"
+    },
+    {
+      "password": "hunter2",
+      "now": 1700000000999,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0"
+    },
+    {
+      "password": "hunter2",
+      "now": 0,
+      "token": "2592000.J9Sy1ceHRIf4AP5ZixLb8MnfUY2_B_UhGRhEiEyqCx4"
+    },
+    {
+      "password": "hunter2",
+      "now": 86400000,
+      "token": "2678400.7Fx2Jp7VebYFMG-ZkP31oilYxvIGDBiimiMUBq3PHzE"
+    },
+    {
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40"
+    },
+    {
+      "password": "pässwörd ✓",
+      "now": 1700000000999,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40"
+    },
+    {
+      "password": "pässwörd ✓",
+      "now": 0,
+      "token": "2592000.M5RWFIsAD4DqAoRrdAoVCbqbsfriIqV64B3urxMn7Ps"
+    },
+    {
+      "password": "pässwörd ✓",
+      "now": 86400000,
+      "token": "2678400.37uDRA2a45R8_Lne1jRfWqGX-pX69EY46bW3GmtTIq4"
+    },
+    {
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660"
+    },
+    {
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000999,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660"
+    },
+    {
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 0,
+      "token": "2592000.G2eo2JH10FZDlQkzX0QPp9szMcVRZr6sVA5QbS2-Kt8"
+    },
+    {
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 86400000,
+      "token": "2678400.s5jJDku8wlCL81b2BlF6CmzTkkioGsrgbri9PCIr6mI"
+    }
+  ],
+  "cases": [
+    {
+      "name": "valid at issue time",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": true
+    },
+    {
+      "name": "valid just before expiry",
+      "password": "hunter2",
+      "now": 1702591999999,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": true
+    },
+    {
+      "name": "rejected at expiry boundary",
+      "password": "hunter2",
+      "now": 1702592000000,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected after expiry",
+      "password": "hunter2",
+      "now": 1702592000001,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected tampered signature",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijUA",
+      "expected": false
+    },
+    {
+      "name": "rejected truncated signature",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUij",
+      "expected": false
+    },
+    {
+      "name": "rejected extended expiry",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592001.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected token from other password",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.fwpyst8E9q1HpBfJAmUlk065ud-cbX_aSnKWZJhFevw",
+      "expected": false
+    },
+    {
+      "name": "rejected empty token",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "",
+      "expected": false
+    },
+    {
+      "name": "rejected no separator",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000",
+      "expected": false
+    },
+    {
+      "name": "rejected extra segment",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0.x",
+      "expected": false
+    },
+    {
+      "name": "rejected empty signature",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.",
+      "expected": false
+    },
+    {
+      "name": "rejected empty expiry",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": ".Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected non-numeric expiry",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "abc.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected negative expiry",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "-1.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected fractional expiry",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "1702592000.5.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected unsafe integer expiry",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "9007199254740993.Rj6yF6RmXfJ5UpCr3nKZ3fHsDGjXCo6k31c7BdUijU0",
+      "expected": false
+    },
+    {
+      "name": "rejected password as token",
+      "password": "hunter2",
+      "now": 1700000000000,
+      "token": "hunter2",
+      "expected": false
+    },
+    {
+      "name": "valid at issue time",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": true
+    },
+    {
+      "name": "valid just before expiry",
+      "password": "pässwörd ✓",
+      "now": 1702591999999,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": true
+    },
+    {
+      "name": "rejected at expiry boundary",
+      "password": "pässwörd ✓",
+      "now": 1702592000000,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected after expiry",
+      "password": "pässwörd ✓",
+      "now": 1702592000001,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected tampered signature",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch4A",
+      "expected": false
+    },
+    {
+      "name": "rejected truncated signature",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch",
+      "expected": false
+    },
+    {
+      "name": "rejected extended expiry",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592001.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected token from other password",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.tHJahNNi8k9U55jeJzfpLmAjYaJYM3Qa-qJ8WzujzWw",
+      "expected": false
+    },
+    {
+      "name": "rejected empty token",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "",
+      "expected": false
+    },
+    {
+      "name": "rejected no separator",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000",
+      "expected": false
+    },
+    {
+      "name": "rejected extra segment",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40.x",
+      "expected": false
+    },
+    {
+      "name": "rejected empty signature",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.",
+      "expected": false
+    },
+    {
+      "name": "rejected empty expiry",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": ".KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected non-numeric expiry",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "abc.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected negative expiry",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "-1.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected fractional expiry",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "1702592000.5.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected unsafe integer expiry",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "9007199254740993.KKhjArxF9bxle_gUHltCxk3u3wO_59bgs1Vt9B4ch40",
+      "expected": false
+    },
+    {
+      "name": "rejected password as token",
+      "password": "pässwörd ✓",
+      "now": 1700000000000,
+      "token": "pässwörd ✓",
+      "expected": false
+    },
+    {
+      "name": "valid at issue time",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": true
+    },
+    {
+      "name": "valid just before expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1702591999999,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": true
+    },
+    {
+      "name": "rejected at expiry boundary",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1702592000000,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected after expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1702592000001,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected tampered signature",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq66A",
+      "expected": false
+    },
+    {
+      "name": "rejected truncated signature",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq6",
+      "expected": false
+    },
+    {
+      "name": "rejected extended expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592001.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected token from other password",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.uH1y_ocu87_oTzdmwqFKXh_NyOKoIb-TBE6Tgv_jhDE",
+      "expected": false
+    },
+    {
+      "name": "rejected empty token",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "",
+      "expected": false
+    },
+    {
+      "name": "rejected no separator",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000",
+      "expected": false
+    },
+    {
+      "name": "rejected extra segment",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660.x",
+      "expected": false
+    },
+    {
+      "name": "rejected empty signature",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.",
+      "expected": false
+    },
+    {
+      "name": "rejected empty expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": ".7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected non-numeric expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "abc.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected negative expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "-1.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected fractional expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "1702592000.5.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected unsafe integer expiry",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "9007199254740993.7kHvvFxkOlmkdZ3Xgltp0F4Ed3gWDI8D8Jdra9Lq660",
+      "expected": false
+    },
+    {
+      "name": "rejected password as token",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "now": 1700000000000,
+      "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": false
+    }
+  ]
+}

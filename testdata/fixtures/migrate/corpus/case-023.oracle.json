@@ -1,0 +1,26 @@
+{
+  "username": "omega55",
+  "instructions": [
+    "docs/beta99.md"
+  ],
+  "agents": {
+    "docs0": {
+      "steps": 6,
+      "disabled": false
+    },
+    "review1": {
+      "model": "google/flash1",
+      "steps": 22
+    },
+    "plan2": {
+      "model": "mistral/m1",
+      "description": "desc delta67",
+      "hidden": true,
+      "steps": 47,
+      "disabled": false
+    }
+  },
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

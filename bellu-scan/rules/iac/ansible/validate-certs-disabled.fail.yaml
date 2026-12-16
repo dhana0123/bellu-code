@@ -1,0 +1,7 @@
+- hosts: all
+  tasks:
+    - name: fetch the installer
+      ansible.builtin.get_url:
+        url: https://example.org/installer.tgz
+        dest: /tmp/installer.tgz
+        validate_certs: false

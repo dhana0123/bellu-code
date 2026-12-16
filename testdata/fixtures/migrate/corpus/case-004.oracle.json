@@ -1,0 +1,30 @@
+{
+  "small_model": "google/claude-x6",
+  "username": "zeta96",
+  "update": "auto",
+  "instructions": [
+    "docs/gamma3.md",
+    "docs/alpha19.md"
+  ],
+  "agents": {
+    "plan0": {
+      "model": "openai/gpt-y1",
+      "mode": "primary",
+      "color": "#eebc58",
+      "steps": 44,
+      "disabled": true
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do gamma51",
+      "model": "google/gpt-y0"
+    },
+    "cmd1": {
+      "template": "do kappa65",
+      "model": "google/flash6"
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}

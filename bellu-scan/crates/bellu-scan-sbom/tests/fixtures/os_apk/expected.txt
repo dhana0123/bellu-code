@@ -1,0 +1,8 @@
+main lib/apk/db/installed
+pkg musl 1.2.4_git20230717-r4 unknown -
+pkg libssl3 3.1.4-r5 unknown -
+pkg busybox 1.36.1-r15 unknown -
+edge libssl3@3.1.4-r5 musl@1.2.4_git20230717-r4
+edge busybox@1.36.1-r15 musl@1.2.4_git20230717-r4
+edge busybox@1.36.1-r15 libssl3@3.1.4-r5
+warn 1

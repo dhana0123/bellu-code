@@ -1,0 +1,30 @@
+id: code.javascript.unsafe-reflection
+title: "Unsafe reflection from request data"
+languages: [javascript, typescript]
+message: "Request data selects the class, method or module that is loaded by reflection"
+severity: high
+cwe: [CWE-470]
+owasp: ["A03:2021"]
+tags: [unsafe-reflection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Map the request value to a fixed allow-list of names and look the target up in that list."
+taint:
+  frameworks: [express]
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "/^(require|Reflect\\.(construct|apply|get|set))$/"}
+    - {"call": "/(^|\\.)(import)$/"}
+  sanitizers:
+    - {"call": "(Number|parseInt|parseFloat)"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  const m = require(req.query.module);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const C = Reflect.construct(models[req.body.name], []);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const name = req.params.name;\n  const mod = require('./plugins/' + name);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  const m = require('./fixed');\n});\n"
+    - "app.get('/x', (req, res) => {\n  const m = require(allowed[0]);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const n = req.query.n;\n  res.send(n);\n});\n"
+    - "app.get('/x', (req, res) => {\n  other.load(req.query.module);\n});\n"

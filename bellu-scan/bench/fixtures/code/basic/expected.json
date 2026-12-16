@@ -1,0 +1,5 @@
+{"engine":"code","labels":[
+ {"class":"sql-injection","file":"app.py","line":13},
+ {"class":"command-injection","file":"app.py","line":19},
+ {"class":"command-injection","file":"server.js","line":7}
+]}

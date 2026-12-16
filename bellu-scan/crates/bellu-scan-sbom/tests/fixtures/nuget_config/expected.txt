@@ -1,0 +1,3 @@
+main packages.config
+pkg Foo 1.0.0 unknown -
+pkg Tool 2.0.0 unknown dev

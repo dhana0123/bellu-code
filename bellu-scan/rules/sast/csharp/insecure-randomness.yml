@@ -1,0 +1,28 @@
+id: code.csharp.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [csharp]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  frameworks: [aspnet]
+  sources:
+    - {"call": "/(^|\\.)Random$/"}
+    - {"attribute": "/(^|\\.)Random\\.Shared$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "class A {\n  void F() {\n    var token = new Random().Next().ToString();\n  }\n}\n"
+    - "class A {\n  void F() {\n    var r = new Random();\n    var otp = r.Next(100000, 999999);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var password = Random.Shared.Next(1000000).ToString();\n  }\n}\n"
+  negative:
+    - "class A {\n  void F() {\n    var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));\n  }\n}\n"
+    - "class A {\n  void F() {\n    var n = new Random().Next(6);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var otp = RandomNumberGenerator.GetInt32(100000, 999999);\n  }\n}\n"
+    - "class A {\n  void F() {\n    var salt = new byte[16];\n    RandomNumberGenerator.Fill(salt);\n  }\n}\n"

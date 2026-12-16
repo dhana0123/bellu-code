@@ -1,0 +1,7 @@
+[package]
+name = "a"
+workspace = "../../.."
+
+[dependencies]
+up = { path = "../../../up" }
+abs = { path = "/opt/abs" }

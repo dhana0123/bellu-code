@@ -1,0 +1,41 @@
+// generated legacy config case-043
+{
+  "small_model": "google/gpt-y2",
+  "default_agent": "plan",
+  "username": "sigma0",
+  "agent": {
+    "plan0": {
+      "hidden": false,
+      "steps": 49
+    },
+    "review1": {
+      "model": "google/gpt-y2",
+      "hidden": true,
+      "color": "#9bd8c4"
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do alpha18",
+      "agent": "zeta90"
+    },
+    "cmd1": {
+      "template": "do zeta52",
+      "description": "d kappa36",
+      "agent": "omega60"
+    }
+  },
+  "permission": {
+    "*": {
+      "src/**1": "allow"
+    },
+    "bash": {
+      "src/**0": "allow"
+    },
+    "edit": {
+      "git *": "ask",
+      "*.md": "deny"
+    },
+    "read": "deny"
+  },
+}

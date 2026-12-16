@@ -1,0 +1,9 @@
+main environment.yml
+pkg flask >=2.0 direct unpinned
+pkg numpy 1.21.0 direct -
+pkg pandas >=1.3 direct unpinned
+pkg pip - direct unpinned
+pkg python 3.9 direct -
+pkg requests 2.31.0 direct -
+pkg scipy 1.7.3 direct -
+pkg six 1.* direct unpinned

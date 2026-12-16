@@ -1,0 +1,7 @@
+main bun.lock
+pkg a 1.0.0 direct -
+pkg b 2.0.0 direct -
+pkg b 2.1.0 transitive -
+pkg d 1.0.0 direct dev
+pkg real 4.0.0 direct -
+edge a@1.0.0 b@2.1.0

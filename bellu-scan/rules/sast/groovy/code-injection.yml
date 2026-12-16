@@ -1,0 +1,33 @@
+id: code.groovy.code-injection
+title: "Code injection from request data"
+languages: [groovy]
+message: "Request data is evaluated as code"
+severity: critical
+cwe: [CWE-94]
+owasp: ["A03:2021"]
+tags: [code-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Do not evaluate request data as code; map the input to a fixed set of actions."
+taint:
+  sources:
+    - {"method": "(getParameter|getParameterValues|getHeader|getQueryString|getCookies|getRequestURI|getInputStream|getReader)"}
+    - {"attribute": "/^(params|request\\.(queryString|parameters|JSON|XML))(\\.\\w+)?$/"}
+    - {"call": "/^(params|multiParams)$/"}
+  sinks:
+    - {"call": "/(^|\\.)Eval\\.me$/", "arg": 0}
+    - {"call": "/(^|\\.)Eval\\.x$/", "arg": 1}
+    - {"method": "evaluate", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(Integer\\.parseInt|Long\\.parseLong|Integer\\.valueOf)$/"}
+    - {"method": "(toInteger|toLong|toBigDecimal|toDouble)"}
+examples:
+  positive:
+    - "def e = params.expr\nEval.me(e)\n"
+    - "def e = request.getParameter(\"e\")\nnew GroovyShell().evaluate(e)\n"
+    - "def e = params.script\nshell.evaluate(\"def x = 1; \" + e)\n"
+  negative:
+    - "Eval.me(\"1 + 1\")\n"
+    - "def e = params.expr\ne = \"1\"\nEval.me(e)\n"
+    - "def n = Integer.parseInt(params.n)\nEval.me(\"\" + n)\n"
+    - "def e = params.expr\nprintln(e)\n"

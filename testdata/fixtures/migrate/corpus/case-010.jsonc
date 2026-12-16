@@ -1,0 +1,26 @@
+// generated legacy config case-010
+{
+  "model": "mistral/m4",
+  "small_model": "anthropic/gpt-y6",
+  "username": "omega97",
+  "agent": {
+    "review0": {
+      "description": "desc sigma14",
+      "mode": "all",
+      "color": "#b7972e",
+      "maxSteps": 14
+    },
+    "review1": {
+      "model": "anthropic/m1",
+      "prompt": "prompt zeta45",
+      "description": "desc delta33",
+      "mode": "subagent"
+    },
+    "plan2": {
+      "description": "desc delta88",
+      "mode": "primary",
+      "color": "#584e36",
+      "maxSteps": 24
+    }
+  },
+}

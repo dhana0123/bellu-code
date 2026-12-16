@@ -1,0 +1,8 @@
+[package]
+name = "a"
+readme = "../../README.md"
+# A comment may mention ../../../../outside freely.
+description = "Mentions /usr/lib but is not a path key"
+
+[dependencies]
+b = { path = "../b" }

@@ -1,0 +1,45 @@
+{
+  "model": "openai/gpt-y6",
+  "username": "kappa48",
+  "shell": "/bin/zsh",
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do kappa91"
+    }
+  },
+  "permissions": {
+    "*": [
+      [
+        "*",
+        "allow"
+      ]
+    ],
+    "edit": [
+      [
+        "*",
+        "ask"
+      ]
+    ],
+    "read": [
+      [
+        "rm *1",
+        "allow"
+      ],
+      [
+        "rm *2",
+        "allow"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {
+      "env": [
+        "KAPPA15_KEY"
+      ]
+    },
+    "prov1": {
+      "name": "Name gamma24"
+    }
+  }
+}

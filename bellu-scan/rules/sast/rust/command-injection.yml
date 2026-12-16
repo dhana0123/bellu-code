@@ -1,0 +1,32 @@
+id: code.rust.command-injection
+title: "OS command injection from external input"
+languages: [rust]
+message: "External input flows into an operating system command"
+severity: critical
+cwe: [CWE-78]
+owasp: ["A03:2021"]
+tags: [command-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Avoid the shell: pass a fixed program and a list of arguments, and validate untrusted values against an allow-list."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"call": "/(^|\\.)Command\\.new$/", "arg": 0}
+    - {"call": "/(^|\\.)Command\\.new(\\.[a-z_]+)*\\.(arg|args)$/"}
+    - {"call": "/(^|\\.)(cmd|command|c|proc|process|child)(\\.[a-z_]+)*\\.(arg|args)$/"}
+  sanitizers:
+    - {"call": "/(^|\\.)(shlex\\.(try_)?quote|shell_escape\\.(unix\\.)?escape)$/"}
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let host = req.query_string();\n    let out = Command::new(\"sh\").arg(\"-c\").arg(format!(\"ping {}\", host)).output();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let prog = std::env::args().nth(1).unwrap();\n    Command::new(prog).spawn().unwrap();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let name = std::env::var(\"TARGET\").unwrap_or_default();\n    let mut c = Command::new(\"sh\");\n    c.arg(\"-c\").arg(name);\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    Command::new(\"ls\").arg(\"-l\").output();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let n: u32 = req.query_string().parse().unwrap();\n    Command::new(\"sleep\").arg(n.to_string()).status();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut host = req.query_string().to_string();\n    host = String::from(\"localhost\");\n    Command::new(\"ping\").arg(host).status();\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let v = req.query_string();\n    println!(\"{}\", v);\n}\n"

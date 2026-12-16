@@ -1,0 +1,22 @@
+{
+  "model": "openai/m6",
+  "small_model": "mistral/claude-x1",
+  "username": "alpha62",
+  "agents": {},
+  "commands": {},
+  "permissions": {
+    "*": [
+      [
+        "*",
+        "deny"
+      ]
+    ],
+    "bash": [
+      [
+        "*",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {}
+}

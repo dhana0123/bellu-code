@@ -1,0 +1,14 @@
+// generated legacy config case-019
+{
+  "model": "mistral/gpt-y8",
+  "small_model": "mistral/claude-x1",
+  "default_agent": "plan",
+  "autoupdate": true,
+  "agent": {
+    "plan0": {
+      "model": "mistral/gpt-y0",
+      "prompt": "prompt zeta56",
+      "mode": "all"
+    }
+  },
+}

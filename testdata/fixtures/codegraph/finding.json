@@ -1,0 +1,12 @@
+{
+  "id": "fixture-finding-1",
+  "rule_id": "fixture.unsafe-int-cast",
+  "title": "Unchecked conversion in helper",
+  "description": "normalize() result is used without a range check.",
+  "type": "code_vulnerability",
+  "severity": "medium",
+  "status": "open",
+  "evidence": [
+    { "kind": "file", "ref": "util.py", "line": 6, "excerpt": "return normalize(value) + 1" }
+  ]
+}

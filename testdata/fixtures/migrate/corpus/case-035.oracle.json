@@ -1,0 +1,45 @@
+{
+  "small_model": "google/flash0",
+  "default_agent": "kappa40",
+  "instructions": [
+    "docs/zeta33.md"
+  ],
+  "agents": {
+    "docs0": {
+      "model": "openai/claude-x7",
+      "prompt": "prompt kappa55",
+      "description": "desc kappa55",
+      "mode": "subagent"
+    },
+    "build1": {
+      "model": "google/gpt-y3",
+      "mode": "subagent"
+    }
+  },
+  "commands": {},
+  "permissions": {
+    "bash": [
+      [
+        "git *",
+        "ask"
+      ]
+    ],
+    "edit": [
+      [
+        "*.md0",
+        "allow"
+      ],
+      [
+        "git *0",
+        "ask"
+      ]
+    ],
+    "read": [
+      [
+        "*",
+        "deny"
+      ]
+    ]
+  },
+  "providers": {}
+}

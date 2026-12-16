@@ -1,0 +1,31 @@
+id: code.javascript.log-injection
+title: "Log injection from request data"
+languages: [javascript, typescript]
+message: "Request data is written to a log without removing line breaks"
+severity: medium
+cwe: [CWE-117]
+owasp: ["A09:2021"]
+tags: [log-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Remove or encode CR and LF characters in untrusted values before they are logged, or log them as structured fields."
+taint:
+  frameworks: [express]
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"pattern": {"receiver_call": {"receiver": "(console|logger|log|winston|bunyan|pino)", "method": "(log|info|warn|error|debug|trace|fatal|verbose)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(sanitizeLog|escapeLog|stripNewlines|encodeURIComponent|JSON\\.stringify)$/"}
+    - {"method": "(replace|replaceAll)"}
+    - {"call": "(Number|parseInt|parseFloat)"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  console.log('login failed for ' + req.body.user);\n});\n"
+    - "app.get('/x', (req, res) => {\n  logger.info(`search ${req.query.q}`);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const u = req.headers['x-user'];\n  logger.warn('user ' + u);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  console.log('login failed');\n});\n"
+    - "app.get('/x', (req, res) => {\n  logger.info('search ' + JSON.stringify(req.query.q));\n});\n"
+    - "app.get('/x', (req, res) => {\n  logger.info('u ' + req.body.user.replace(/[\\r\\n]/g, ''));\n});\n"
+    - "app.get('/x', (req, res) => {\n  other.log(req.body.user);\n});\n"

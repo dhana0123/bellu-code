@@ -1,0 +1,26 @@
+id: ai.hf-unpinned-revision
+title: Hugging Face model reference without a pinned revision
+languages: [python]
+message: A Hugging Face repository is loaded without a commit hash in `revision`, so the model or dataset can change under the same name
+severity: low
+cwe: [CWE-494]
+tags: [ai-security, huggingface, supply-chain]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: Pass `revision` with the 40-character commit hash of the version you reviewed.
+pattern:
+  any:
+    - call: { callee: "/(^|\\.)from_pretrained$/", args: { positional: [ { literal: string } ] } }
+    - call: { callee: "/(^|\\.)(hf_hub_download|snapshot_download)$/", args: { positional: [ { literal: string } ] } }
+    - call: { callee: "/(^|\\.)(hf_hub_download|snapshot_download)$/", args: { keyword: { repo_id: { literal: string } } } }
+    - call: { callee: "/(^|\\.)pipeline$/", args: { keyword: { model: { literal: string } } } }
+    - call: { callee: "/(^|\\.)pipeline$/", args: { positional: [ "...", { literal: string } ] } }
+    - call: { callee: "/(^|\\.)(SentenceTransformer|load_dataset)$/", args: { positional: [ { literal: string } ] } }
+examples:
+  positive:
+    - "from transformers import AutoModel\nm = AutoModel.from_pretrained('bert-base-uncased')\n"
+    - "from huggingface_hub import snapshot_download\np = snapshot_download(repo_id='org/model', revision='main')\n"
+    - "from transformers import pipeline\np = pipeline('text-generation', model='org/model')\n"
+  negative:
+    - "from transformers import AutoModel\nm = AutoModel.from_pretrained(model_name)\n"
+    - "import json\nd = json.loads('{}')\n"

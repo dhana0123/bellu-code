@@ -1,0 +1,22 @@
+framework: django
+languages: [python]
+author: bellu-scan-maintainers
+source: bellu-code-team
+sources:
+  - match: {"attribute": "/(^|\\.)request\\.(GET|POST|COOKIES|META|body|FILES|headers|path|path_info|query_params|data)$/"}
+sinks:
+  - cwe: [CWE-89]
+    match: {"call": "/(^|\\.)RawSQL$/", "arg": 0}
+  - cwe: [CWE-89]
+    match: {"method": "(raw|extra)", "arg": 0}
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)(mark_safe|SafeString|SafeText)$/", "arg": 0}
+  - cwe: [CWE-601]
+    match: {"call": "/(^|\\.)(HttpResponseRedirect|HttpResponsePermanentRedirect|redirect)$/", "arg": 0}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)FileResponse$/", "arg": 0}
+sanitizers:
+  - cwe: [CWE-79]
+    match: {"call": "/(^|\\.)(escape|conditional_escape|format_html|strip_tags|escapejs|json_script)$/"}
+  - cwe: [CWE-22]
+    match: {"call": "/(^|\\.)(get_valid_filename|safe_join)$/"}

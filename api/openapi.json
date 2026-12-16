@@ -1,0 +1,6007 @@
+{
+  "components": {
+    "schemas": {
+      "AgentEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "builtin": {
+            "type": "boolean"
+          },
+          "color": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "mode",
+          "hidden",
+          "builtin"
+        ],
+        "type": "object"
+      },
+      "BSKGStatusData": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "fresh": {
+            "type": "boolean"
+          },
+          "last_error": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "fresh",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "BuildReport": {
+        "additionalProperties": false,
+        "properties": {
+          "ambiguous": {
+            "type": "integer"
+          },
+          "cause": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "entities": {
+            "type": "integer"
+          },
+          "relations": {
+            "type": "integer"
+          },
+          "repo_id": {
+            "type": "string"
+          },
+          "retired": {
+            "type": "integer"
+          },
+          "revision": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedFile"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo_id",
+          "status",
+          "entities",
+          "relations",
+          "retired",
+          "ambiguous"
+        ],
+        "type": "object"
+      },
+      "CodeBuildRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "description": "Repository root to build; defaults to the working directory of the server",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CodegraphBuildData": {
+        "additionalProperties": false,
+        "properties": {
+          "repo_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "Config": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "JSON schema reference for configuration validation",
+            "minLength": 1,
+            "type": "string"
+          },
+          "agents": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ConfigAgent"
+            },
+            "description": "Built-in agent overrides and custom agent definitions",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "bskg": {
+            "$ref": "#/components/schemas/ConfigBSKG",
+            "description": "Bellu Security Knowledge Graph lookup settings"
+          },
+          "commands": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ConfigCommand"
+            },
+            "description": "Named slash command definitions",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "compaction": {
+            "$ref": "#/components/schemas/ConfigCompaction",
+            "description": "Conversation compaction behavior"
+          },
+          "default_agent": {
+            "description": "Default primary agent when no session agent is selected",
+            "minLength": 1,
+            "type": "string"
+          },
+          "endpoints": {
+            "$ref": "#/components/schemas/ConfigEndpoints",
+            "description": "Bellu service endpoints; a feature whose endpoint is unset is disabled"
+          },
+          "instructions": {
+            "description": "Extra paths supplying ambient instructions",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "mcp": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ConfigMCPServer"
+            },
+            "description": "MCP servers by name",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "model": {
+            "description": "Default model as provider/model, optionally followed by #variant",
+            "minLength": 1,
+            "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+            "type": "string"
+          },
+          "paths": {
+            "$ref": "#/components/schemas/ConfigPaths",
+            "description": "Filesystem access settings for tools"
+          },
+          "permissions": {
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "ask",
+                    "deny"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": {
+                    "enum": [
+                      "allow",
+                      "ask",
+                      "deny"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "object"
+                }
+              ]
+            },
+            "description": "Tool permission rules: tool name (or *) to an action or to an ordered map of glob pattern to action; the last matching pattern wins",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "providers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ConfigProvider"
+            },
+            "description": "Provider configuration by provider id",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/ConfigRuntime",
+            "description": "Model request runtime limits"
+          },
+          "scanner": {
+            "$ref": "#/components/schemas/ConfigScanner",
+            "description": "Bellu_Scan settings"
+          },
+          "server": {
+            "$ref": "#/components/schemas/ConfigServer",
+            "description": "HTTP listener settings"
+          },
+          "shell": {
+            "description": "Default shell for the shell tool",
+            "minLength": 1,
+            "type": "string"
+          },
+          "skills": {
+            "description": "Extra folders to discover skills in",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "small_model": {
+            "description": "Model used for small tasks such as titles",
+            "minLength": 1,
+            "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+            "type": "string"
+          },
+          "update": {
+            "description": "Disable updates, notify when one is available, or install automatically",
+            "enum": [
+              "disable",
+              "notify",
+              "auto"
+            ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "username": {
+            "description": "Username shown in conversations",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigAgent": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "minLength": 1,
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
+          "description": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "subagent",
+              "primary",
+              "all"
+            ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+            "type": "string"
+          },
+          "permissions": {
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "ask",
+                    "deny"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": {
+                    "enum": [
+                      "allow",
+                      "ask",
+                      "deny"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "object"
+                }
+              ]
+            },
+            "description": "Agent rules; they override the global rules",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "prompt": {
+            "description": "System prompt of the agent",
+            "minLength": 1,
+            "type": "string"
+          },
+          "steps": {
+            "description": "Maximum agent steps per turn",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tools": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Tool name to enabled flag",
+            "minProperties": 1,
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigBSKG": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": {
+            "description": "Bearer key; never printed in logs or API responses",
+            "minLength": 1,
+            "type": "string"
+          },
+          "backoff_initial": {
+            "default": "1m",
+            "minLength": 1,
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
+            "type": "string"
+          },
+          "backoff_max": {
+            "default": "60m",
+            "minLength": 1,
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
+            "type": "string"
+          },
+          "batch_size": {
+            "default": 100,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "requests_per_minute": {
+            "default": 60,
+            "maximum": 600,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ttl_hours": {
+            "default": 24,
+            "description": "Hours before a cached lookup is stale",
+            "maximum": 720,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "url": {
+            "default": "https://graph.belluai.com",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
+            "type": "string"
+          },
+          "subagent": {
+            "type": "boolean"
+          },
+          "template": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "template"
+        ],
+        "type": "object"
+      },
+      "ConfigCompaction": {
+        "additionalProperties": false,
+        "properties": {
+          "auto": {
+            "default": true,
+            "description": "Compact automatically when the context window is nearly full",
+            "type": "boolean"
+          },
+          "reserve_tokens": {
+            "default": 20000,
+            "description": "Tokens kept free below the model context window before compaction",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigEndpoints": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "description": "Account link target shown in the app",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "catalog": {
+            "description": "Model_Catalog source URL",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "console": {
+            "description": "Console link target shown in the app",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "inference": {
+            "description": "Inference endpoint of the Bellu-hosted provider",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "install": {
+            "description": "Install script URL",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "release": {
+            "default": "https://github.com/dhana0123/bellu-code/releases",
+            "description": "Release location",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "update": {
+            "description": "Update API endpoint",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigErrorPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "col": {
+            "anyOf": [
+              {
+                "maximum": -1,
+                "type": "integer"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "type": "integer"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "maximum": -1,
+                "type": "integer"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "type": "integer"
+          },
+          "path": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ConfigInvalidPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigErrorPayload"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "errors"
+        ],
+        "type": "object"
+      },
+      "ConfigMCPServer": {
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "local"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "command"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "remote"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "url"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "command": {
+            "description": "Command and arguments of a local server",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "cwd": {
+            "description": "Working directory of a local server",
+            "minLength": 1,
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "type": "boolean"
+          },
+          "env": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Environment of a local server",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Headers sent to a remote server",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "timeout": {
+            "default": 30,
+            "description": "Seconds allowed to connect and to run one call",
+            "maximum": 3600,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "local",
+              "remote"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "Streamable HTTP URL of a remote server",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "ConfigModelCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "description": "Input modalities, for example text, image",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "output": {
+            "description": "Output modalities",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "reasoning": {
+            "type": "boolean"
+          },
+          "temperature": {
+            "type": "boolean"
+          },
+          "tools": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigModelCost": {
+        "additionalProperties": false,
+        "properties": {
+          "cache_read": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "cache_write": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "input": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "output": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigModelLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "input": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "output": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigModelOverride": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/ConfigModelCapabilities"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/ConfigModelCost"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "minProperties": 1,
+            "type": "object"
+          },
+          "limit": {
+            "$ref": "#/components/schemas/ConfigModelLimit"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "options": {
+            "additionalProperties": {},
+            "minProperties": 1,
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigPaths": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed": {
+            "description": "Absolute paths outside the project that tools may access",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigProvider": {
+        "additionalProperties": false,
+        "properties": {
+          "endpoint": {
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "env": {
+            "description": "Environment variables that may hold the credential",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "minProperties": 1,
+            "type": "object"
+          },
+          "models": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ConfigModelOverride"
+            },
+            "description": "Per-model overrides merged over the Model_Catalog entry",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "options": {
+            "additionalProperties": {},
+            "description": "Provider specific settings",
+            "minProperties": 1,
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigRuntime": {
+        "additionalProperties": false,
+        "properties": {
+          "max_retries": {
+            "default": 3,
+            "description": "Retries after the first request for retryable errors",
+            "maximum": 10,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stream_idle_timeout_s": {
+            "default": 120,
+            "description": "Seconds without a stream part before the request fails",
+            "maximum": 600,
+            "minimum": 10,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigScanner": {
+        "additionalProperties": false,
+        "properties": {
+          "bellu_scan_path": {
+            "description": "Path of the bellu-scan binary; empty uses the bundled copy",
+            "minLength": 1,
+            "type": "string"
+          },
+          "job_timeout": {
+            "default": "1h",
+            "description": "Duration after which a scan job is cancelled",
+            "minLength": 1,
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigServer": {
+        "additionalProperties": false,
+        "properties": {
+          "cors": {
+            "description": "Allowed CORS origin",
+            "minLength": 1,
+            "type": "string"
+          },
+          "hostname": {
+            "default": "127.0.0.1",
+            "description": "Listen address; a non-loopback address needs a password",
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "description": "Basic auth password (user bellu)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "port": {
+            "default": 4096,
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ConfigUpdatedPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "type": "object"
+      },
+      "CredentialRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "access": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "expires": {
+            "anyOf": [
+              {
+                "maximum": -1,
+                "type": "integer"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "Unix milliseconds",
+            "type": "integer"
+          },
+          "key": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "refresh": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "description": "key (default) or oauth",
+            "enum": [
+              "key",
+              "oauth"
+            ],
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DataListAgentEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEntry"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListMcpStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/McpStatus"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListMessageWithParts": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MessageWithParts"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListModelEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ModelEntry"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListPermissionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionRequest"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListProviderEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderEntry"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListSessionInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SessionInfo"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ErrorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
+        "type": "object"
+      },
+      "Event": {
+        "description": "One Event_Stream message. On the wire the SSE event name is type and the data line is data.",
+        "discriminator": {
+          "mapping": {
+            "bskg.status": "#/components/schemas/EventBskgStatus",
+            "codegraph.build": "#/components/schemas/EventCodegraphBuild",
+            "config.invalid": "#/components/schemas/EventConfigInvalid",
+            "config.updated": "#/components/schemas/EventConfigUpdated",
+            "job.updated": "#/components/schemas/EventJobUpdated",
+            "mcp.status": "#/components/schemas/EventMcpStatus",
+            "message.part.updated": "#/components/schemas/EventMessagePartUpdated",
+            "message.updated": "#/components/schemas/EventMessageUpdated",
+            "permission.replied": "#/components/schemas/EventPermissionReplied",
+            "permission.requested": "#/components/schemas/EventPermissionRequested",
+            "scan.progress": "#/components/schemas/EventScanProgress",
+            "server.connected": "#/components/schemas/EventServerConnected",
+            "server.heartbeat": "#/components/schemas/EventServerHeartbeat",
+            "server.resync": "#/components/schemas/EventServerResync",
+            "session.created": "#/components/schemas/EventSessionCreated",
+            "session.deleted": "#/components/schemas/EventSessionDeleted",
+            "session.error": "#/components/schemas/EventSessionError",
+            "session.idle": "#/components/schemas/EventSessionIdle",
+            "session.updated": "#/components/schemas/EventSessionUpdated"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EventBskgStatus"
+          },
+          {
+            "$ref": "#/components/schemas/EventCodegraphBuild"
+          },
+          {
+            "$ref": "#/components/schemas/EventConfigInvalid"
+          },
+          {
+            "$ref": "#/components/schemas/EventConfigUpdated"
+          },
+          {
+            "$ref": "#/components/schemas/EventJobUpdated"
+          },
+          {
+            "$ref": "#/components/schemas/EventMcpStatus"
+          },
+          {
+            "$ref": "#/components/schemas/EventMessagePartUpdated"
+          },
+          {
+            "$ref": "#/components/schemas/EventMessageUpdated"
+          },
+          {
+            "$ref": "#/components/schemas/EventPermissionReplied"
+          },
+          {
+            "$ref": "#/components/schemas/EventPermissionRequested"
+          },
+          {
+            "$ref": "#/components/schemas/EventScanProgress"
+          },
+          {
+            "$ref": "#/components/schemas/EventServerConnected"
+          },
+          {
+            "$ref": "#/components/schemas/EventServerHeartbeat"
+          },
+          {
+            "$ref": "#/components/schemas/EventServerResync"
+          },
+          {
+            "$ref": "#/components/schemas/EventSessionCreated"
+          },
+          {
+            "$ref": "#/components/schemas/EventSessionDeleted"
+          },
+          {
+            "$ref": "#/components/schemas/EventSessionError"
+          },
+          {
+            "$ref": "#/components/schemas/EventSessionIdle"
+          },
+          {
+            "$ref": "#/components/schemas/EventSessionUpdated"
+          }
+        ]
+      },
+      "EventBskgStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BSKGStatusData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "bskg.status"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventCodegraphBuild": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CodegraphBuildData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "codegraph.build"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventConfigInvalid": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ConfigInvalidPayload"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "config.invalid"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventConfigUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ConfigUpdatedPayload"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "config.updated"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventJobUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/JobUpdatedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "job.updated"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventMcpStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/McpStatus"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "mcp.status"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventMessagePartUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MessagePartUpdatedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "message.part.updated"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventMessageUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MessageUpdatedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "message.updated"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventPermissionReplied": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PermissionReplied"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "permission.replied"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventPermissionRequested": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PermissionRequest"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "permission.requested"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "last_event_id": {
+            "description": "Resume after this event id",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EventScanProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ScanProgressData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "scan.progress"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventServerConnected": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ServerConnectedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "server.connected"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventServerHeartbeat": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ServerHeartbeatData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "server.heartbeat"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventServerResync": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ServerResyncData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "server.resync"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventSessionCreated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SessionCreatedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "session.created"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventSessionDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SessionDeletedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "session.deleted"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventSessionError": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SessionErrorData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "session.error"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventSessionIdle": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SessionIdleData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "session.idle"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventSessionUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SessionUpdatedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "session.updated"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "FieldError": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Graph.Attributes": {
+        "type": "object"
+      },
+      "Graph.Change": {
+        "additionalProperties": false,
+        "properties": {
+          "entity": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "from": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Graph.ChangeKind"
+          },
+          "observed_at": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "recorded_at": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "relation_type": {
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/Graph.ChangeSubject"
+          },
+          "to": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "subject",
+          "observed_at",
+          "recorded_at"
+        ],
+        "type": "object"
+      },
+      "Graph.ChangeKind": {
+        "enum": [
+          "added",
+          "changed",
+          "removed"
+        ],
+        "type": "string"
+      },
+      "Graph.ChangePage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.Change"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "total": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "truncated",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "Graph.ChangeSubject": {
+        "enum": [
+          "entity",
+          "relation"
+        ],
+        "type": "string"
+      },
+      "Graph.ChildState": {
+        "enum": [
+          "starting",
+          "ready",
+          "restarting",
+          "degraded",
+          "stopped"
+        ],
+        "type": "string"
+      },
+      "Graph.Confidence": {
+        "enum": [
+          "extracted",
+          "inferred"
+        ],
+        "type": "string"
+      },
+      "Graph.Diff": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.Entity"
+            },
+            "type": "array"
+          },
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.Entity"
+            },
+            "type": "array"
+          },
+          "from": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "removed": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "to": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "added",
+          "changed",
+          "removed",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "Graph.Direction": {
+        "enum": [
+          "out",
+          "in",
+          "both"
+        ],
+        "type": "string"
+      },
+      "Graph.Edge": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/Graph.Direction"
+          },
+          "from": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "hops": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "code_extracted",
+              "code_inferred"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "type",
+          "direction",
+          "hops"
+        ],
+        "type": "object"
+      },
+      "Graph.EdgePage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.Edge"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "total": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "truncated",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "Graph.EngineState": {
+        "enum": [
+          "disabled",
+          "starting",
+          "ready",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "Graph.Entity": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/Graph.Attributes"
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "observed_at": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "recorded_at": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "attributes",
+          "observed_at",
+          "recorded_at"
+        ],
+        "type": "object"
+      },
+      "Graph.EntityPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.Entity"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "total": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "truncated",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "Graph.IntelState": {
+        "enum": [
+          "not_configured",
+          "disabled",
+          "idle",
+          "syncing",
+          "ok",
+          "error"
+        ],
+        "type": "string"
+      },
+      "Graph.IntelStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "last_error": {
+            "type": "string"
+          },
+          "last_synced_at": {
+            "type": "string"
+          },
+          "records": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Graph.IntelState"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "records",
+          "last_synced_at",
+          "last_error"
+        ],
+        "type": "object"
+      },
+      "Graph.Lens": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "layout": {
+            "enum": [
+              "force",
+              "radial",
+              "chain"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.LensParam"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "layout",
+          "default",
+          "params"
+        ],
+        "type": "object"
+      },
+      "Graph.LensEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "$ref": "#/components/schemas/Graph.Confidence"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "from": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string"
+          },
+          "to": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "type",
+          "confidence"
+        ],
+        "type": "object"
+      },
+      "Graph.LensGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "members"
+        ],
+        "type": "object"
+      },
+      "Graph.LensNode": {
+        "additionalProperties": false,
+        "properties": {
+          "attrs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hops": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Graph.LensRisk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "group",
+          "hops",
+          "attrs",
+          "risk"
+        ],
+        "type": "object"
+      },
+      "Graph.LensParam": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "required"
+        ],
+        "type": "object"
+      },
+      "Graph.LensPath": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "$ref": "#/components/schemas/Graph.Confidence"
+          },
+          "nodes": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes",
+          "confidence"
+        ],
+        "type": "object"
+      },
+      "Graph.LensRisk": {
+        "additionalProperties": false,
+        "properties": {
+          "cvss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "epss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "kev": {
+            "type": "boolean"
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "severity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "score",
+          "severity",
+          "cvss",
+          "epss",
+          "kev",
+          "reachable"
+        ],
+        "type": "object"
+      },
+      "Graph.LensSlice": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": false,
+            "properties": {
+              "edges": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "nodes": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "omitted_nodes": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "omitted_rules": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "nodes",
+              "edges",
+              "omitted_nodes"
+            ],
+            "type": "object"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.LensEdge"
+            },
+            "type": "array"
+          },
+          "generated_at": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.LensGroup"
+            },
+            "type": "array"
+          },
+          "lens": {
+            "type": "string"
+          },
+          "missing_data": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.LensNode"
+            },
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.LensPath"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lens",
+          "generated_at",
+          "truncated",
+          "counts",
+          "nodes",
+          "edges",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "Graph.OverlayAction": {
+        "enum": [
+          "focus_node",
+          "walk_path",
+          "proposed_change"
+        ],
+        "type": "string"
+      },
+      "Graph.OverlayEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Graph.OverlayAction"
+          },
+          "entity": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "path": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "entity",
+          "action",
+          "explanation"
+        ],
+        "type": "object"
+      },
+      "Graph.OverlayEventEncoded": {
+        "contentMediaType": "application/json",
+        "contentSchema": {
+          "$ref": "#/components/schemas/Graph.OverlayEvent"
+        },
+        "type": "string"
+      },
+      "Graph.SchemaSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_types": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.SchemaType"
+            },
+            "type": "array"
+          },
+          "relation_types": {
+            "items": {
+              "$ref": "#/components/schemas/Graph.SchemaType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "entity_types",
+          "relation_types"
+        ],
+        "type": "object"
+      },
+      "Graph.SchemaType": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "type": "object"
+      },
+      "Graph.Status": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "engine": {
+            "$ref": "#/components/schemas/Graph.EngineState"
+          },
+          "ts_child": {
+            "$ref": "#/components/schemas/Graph.ChildState"
+          }
+        },
+        "required": [
+          "engine",
+          "ts_child"
+        ],
+        "type": "object"
+      },
+      "HttpapiInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "links",
+          "notices"
+        ],
+        "type": "object"
+      },
+      "InvalidRequestErrorEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "InvalidRequestError"
+            ],
+            "type": "string"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "message"
+        ],
+        "type": "object"
+      },
+      "JobUpdatedData": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "Links": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "console": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "McpStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "type": "object"
+      },
+      "Message": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "error": {},
+          "finish_reason": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "model_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "outcome": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "provider_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "time_completed": {
+            "type": "integer"
+          },
+          "time_created": {
+            "type": "integer"
+          },
+          "tokens_input": {
+            "type": "integer"
+          },
+          "tokens_output": {
+            "type": "integer"
+          },
+          "turn_id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "seq",
+          "role",
+          "time_created"
+        ],
+        "type": "object"
+      },
+      "MessagePartUpdatedData": {
+        "additionalProperties": false,
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/Part"
+          }
+        },
+        "required": [
+          "part"
+        ],
+        "type": "object"
+      },
+      "MessageUpdatedData": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "MessageWithParts": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "parts"
+        ],
+        "type": "object"
+      },
+      "ModelEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "attachments": {
+            "type": "boolean"
+          },
+          "context_limit": {
+            "type": "integer"
+          },
+          "input_price": {
+            "type": "number"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "output_limit": {
+            "type": "integer"
+          },
+          "output_price": {
+            "type": "number"
+          },
+          "provider_id": {
+            "type": "string"
+          },
+          "reasoning": {
+            "type": "boolean"
+          },
+          "tool_call": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider_id",
+          "model_id",
+          "name",
+          "context_limit",
+          "output_limit",
+          "input_price",
+          "output_price",
+          "tool_call",
+          "reasoning",
+          "attachments"
+        ],
+        "type": "object"
+      },
+      "ModelListQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "description": "Only models of this provider id",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ModelRef": {
+        "additionalProperties": false,
+        "properties": {
+          "model_id": {
+            "type": "string"
+          },
+          "provider_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "model_id"
+        ],
+        "type": "object"
+      },
+      "Part": {
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "data": {},
+          "id": {
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "time_created": {
+            "type": "integer"
+          },
+          "time_updated": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "message_id",
+          "session_id",
+          "ordinal",
+          "type",
+          "data",
+          "time_created",
+          "time_updated"
+        ],
+        "type": "object"
+      },
+      "PermissionListQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "session": {
+            "description": "Only requests of this session",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PermissionReplied": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "reply"
+        ],
+        "type": "object"
+      },
+      "PermissionReply": {
+        "additionalProperties": false,
+        "properties": {
+          "reply": {
+            "enum": [
+              "allow-once",
+              "allow-always",
+              "reject"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reply"
+        ],
+        "type": "object"
+      },
+      "PermissionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "tool",
+          "target"
+        ],
+        "type": "object"
+      },
+      "PromptAccepted": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string"
+          },
+          "turn_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "turn_id"
+        ],
+        "type": "object"
+      },
+      "PromptRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "description": "Agent for this turn; defaults to the session agent",
+            "minLength": 1,
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelRef",
+            "description": "Model for this turn; defaults to the agent, session or configured model"
+          },
+          "text": {
+            "description": "The user message",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ProviderEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "has_credentials": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "has_credentials"
+        ],
+        "type": "object"
+      },
+      "Revert": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "type": "object"
+      },
+      "ScanProgressData": {
+        "additionalProperties": false,
+        "properties": {
+          "line": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "line"
+        ],
+        "type": "object"
+      },
+      "ServerConnectedData": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "ServerHeartbeatData": {
+        "additionalProperties": false,
+        "properties": {
+          "time": {
+            "description": "RFC 3339 time of the heartbeat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "type": "object"
+      },
+      "ServerResyncData": {
+        "additionalProperties": false,
+        "properties": {
+          "oldest_id": {
+            "description": "Oldest event id still replayable",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "oldest_id"
+        ],
+        "type": "object"
+      },
+      "ServiceUnavailableErrorEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "ServiceUnavailableError"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "message"
+        ],
+        "type": "object"
+      },
+      "SessionCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelRef"
+          },
+          "project_id": {
+            "description": "Project id; defaults to the project of the working directory",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "description": "1 to 256 characters after trimming; a default title is used when omitted",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionCreatedData": {
+        "additionalProperties": false,
+        "properties": {
+          "session": {
+            "additionalProperties": false,
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "cost": {
+                "type": "number"
+              },
+              "forked_from": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "model": {
+                "$ref": "#/components/schemas/ModelRef"
+              },
+              "parent_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "project_id": {
+                "type": "string"
+              },
+              "revert": {
+                "$ref": "#/components/schemas/Revert"
+              },
+              "time_created": {
+                "type": "integer"
+              },
+              "time_updated": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              },
+              "tokens_input": {
+                "type": "integer"
+              },
+              "tokens_output": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "project_id",
+              "title",
+              "agent",
+              "tokens_input",
+              "tokens_output",
+              "cost",
+              "time_created",
+              "time_updated"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "SessionDeletedData": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "type": "object"
+      },
+      "SessionErrorData": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "description": "Provider error, or an object with a message"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "provider_id": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "provider_id",
+          "model_id",
+          "error"
+        ],
+        "type": "object"
+      },
+      "SessionForkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "description": "Copy the history before this message; empty copies all settled messages",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionIdleData": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "turn_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "turn_id",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "SessionInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "forked_from": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelRef"
+          },
+          "parent_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "revert": {
+            "$ref": "#/components/schemas/Revert"
+          },
+          "time_created": {
+            "type": "integer"
+          },
+          "time_updated": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tokens_input": {
+            "type": "integer"
+          },
+          "tokens_output": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "title",
+          "agent",
+          "tokens_input",
+          "tokens_output",
+          "cost",
+          "time_created",
+          "time_updated",
+          "busy"
+        ],
+        "type": "object"
+      },
+      "SessionListQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project id; defaults to the project of the working directory",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionRevertRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "type": "object"
+      },
+      "SessionUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "description": "1 to 256 characters after trimming",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "SessionUpdatedData": {
+        "additionalProperties": false,
+        "properties": {
+          "session": {
+            "additionalProperties": false,
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "cost": {
+                "type": "number"
+              },
+              "forked_from": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "model": {
+                "$ref": "#/components/schemas/ModelRef"
+              },
+              "parent_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "project_id": {
+                "type": "string"
+              },
+              "revert": {
+                "$ref": "#/components/schemas/Revert"
+              },
+              "time_created": {
+                "type": "integer"
+              },
+              "time_updated": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              },
+              "tokens_input": {
+                "type": "integer"
+              },
+              "tokens_output": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "project_id",
+              "title",
+              "agent",
+              "tokens_input",
+              "tokens_output",
+              "cost",
+              "time_created",
+              "time_updated"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "SkillInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "path",
+          "content"
+        ],
+        "type": "object"
+      },
+      "SkillResult": {
+        "additionalProperties": false,
+        "properties": {
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillInfo"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Warning"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "skills",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "SkippedFile": {
+        "additionalProperties": false,
+        "properties": {
+          "Cause": {
+            "type": "string"
+          },
+          "Path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "Path",
+          "Cause"
+        ],
+        "type": "object"
+      },
+      "UnauthorizedErrorEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "_tag": {
+            "enum": [
+              "UnauthorizedError"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "message"
+        ],
+        "type": "object"
+      },
+      "Warning": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "HTTP API of the Bellu server: sessions, config, providers, events and the security routes.",
+    "title": "Bellu Code API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/agent": {
+      "get": {
+        "operationId": "agent.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListAgentEntry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/config": {
+      "get": {
+        "operationId": "config.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Config"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "config"
+        ]
+      },
+      "patch": {
+        "operationId": "config.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Config"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/credential/{provider}": {
+      "delete": {
+        "operationId": "credential.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "credential"
+        ]
+      },
+      "put": {
+        "operationId": "credential.set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "credential"
+        ]
+      }
+    },
+    "/api/event": {
+      "get": {
+        "operationId": "event.subscribe",
+        "parameters": [
+          {
+            "description": "Resume after this event id",
+            "in": "query",
+            "name": "last_event_id",
+            "required": false,
+            "schema": {
+              "description": "Resume after this event id",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Server-sent events. The SSE event name is the message type and the data line is its payload."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "event"
+        ]
+      }
+    },
+    "/api/experimental/graph/changes": {
+      "get": {
+        "description": "List graph changes within a time window. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.changes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "RFC 3339 lower bound (inclusive)."
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "RFC 3339 upper bound (exclusive)."
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Filter by entity or relation type."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Maximum number of items to return (1-1000)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.ChangePage"
+                }
+              }
+            },
+            "description": "Graph.ChangePage"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "List graph changes",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/code/build": {
+      "post": {
+        "operationId": "codegraph.build",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeBuildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "codegraph"
+        ]
+      }
+    },
+    "/api/experimental/graph/diff": {
+      "get": {
+        "description": "Compare the graph between two points in time. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.diff",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "RFC 3339 start timestamp.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "RFC 3339 end timestamp.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Filter by entity type."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Maximum number of items to return (1-1000)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.Diff"
+                }
+              }
+            },
+            "description": "Graph.Diff"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Diff graph",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/entities": {
+      "get": {
+        "description": "Search graph entities by type or text. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.find",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Filter by entity type."
+            }
+          },
+          {
+            "in": "query",
+            "name": "match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Match against entity id, label, or attributes."
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "RFC 3339 timestamp; read the graph as it was valid at this time."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Maximum number of items to return (1-1000)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.EntityPage"
+                }
+              }
+            },
+            "description": "Graph.EntityPage"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Find graph entities",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/entities/{id}": {
+      "get": {
+        "description": "Get one graph entity by id. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.entity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "RFC 3339 timestamp; read the graph as it was valid at this time."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.Entity"
+                }
+              }
+            },
+            "description": "Graph.Entity"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Get graph entity",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/entities/{id}/history": {
+      "get": {
+        "description": "List changes recorded for a graph entity. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "RFC 3339 lower bound (inclusive)."
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "RFC 3339 upper bound (exclusive)."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Maximum number of items to return (1-1000)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.ChangePage"
+                }
+              }
+            },
+            "description": "Graph.ChangePage"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Get entity history",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/entities/{id}/neighbors": {
+      "get": {
+        "description": "List edges connected to a graph entity. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.neighbors",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Graph.Direction"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Filter by relation type."
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "RFC 3339 timestamp; read the graph as it was valid at this time."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Maximum number of items to return (1-1000)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.EdgePage"
+                }
+              }
+            },
+            "description": "Graph.EdgePage"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "List entity neighbors",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/intel/status": {
+      "get": {
+        "description": "Report vulnerability intelligence sync state. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.intelStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.IntelStatus"
+                }
+              }
+            },
+            "description": "Graph.IntelStatus"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Get intel status",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/lenses": {
+      "get": {
+        "description": "List the lenses available for graph slices. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.lenses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Graph.Lens"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "List graph lenses",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/overlay": {
+      "get": {
+        "description": "Subscribe to transient agent overlay events as server-sent events. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.overlay",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "replay",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Script id to replay for this connection (for example demo)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Graph.OverlayEventEncoded"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "type": "object"
+                },
+                "x-effect-stream": {
+                  "causeSchema": {
+                    "items": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "_tag": {
+                              "enum": [
+                                "Fail"
+                              ],
+                              "type": "string"
+                            },
+                            "error": {
+                              "not": {}
+                            }
+                          },
+                          "required": [
+                            "_tag",
+                            "error"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "_tag": {
+                              "enum": [
+                                "Die"
+                              ],
+                              "type": "string"
+                            },
+                            "defect": {}
+                          },
+                          "required": [
+                            "_tag",
+                            "defect"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "_tag": {
+                              "enum": [
+                                "Interrupt"
+                              ],
+                              "type": "string"
+                            },
+                            "fiberId": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "_tag",
+                            "fiberId"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "encoding": "sse",
+                  "errorSchema": {
+                    "not": {}
+                  },
+                  "failureEvent": "effect/http-api/stream/failure"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Stream agent overlay events",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/schema": {
+      "get": {
+        "description": "Summarize entity and relation types in the graph. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.schema",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.SchemaSummary"
+                }
+              }
+            },
+            "description": "Graph.SchemaSummary"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Get graph schema",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/slice": {
+      "get": {
+        "description": "Build a bounded graph slice for one lens. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.slice",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lens",
+            "required": true,
+            "schema": {
+              "description": "Lens id from the lens catalog.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Root entity id for the lens."
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Target entity id for path lenses."
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Target resource type for the attack-path lens, for example rds:instance."
+            }
+          },
+          {
+            "in": "query",
+            "name": "collapse_rules",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "true",
+                    "false"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "description": "Replace security group rule nodes with group-to-peer edges; overrides the lens default."
+            }
+          },
+          {
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Traversal depth; clamped by the server."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Maximum number of nodes; clamped by the server."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.LensSlice"
+                }
+              }
+            },
+            "description": "Graph.LensSlice"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Get lens slice",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/experimental/graph/status": {
+      "get": {
+        "description": "Report graph engine and child process state. Experimental: may change without compatibility guarantees.",
+        "operationId": "experimental.graph.status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph.Status"
+                }
+              }
+            },
+            "description": "Graph.Status"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            },
+            "description": "InvalidRequestError"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            },
+            "description": "UnauthorizedError"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            },
+            "description": "ServiceUnavailableError"
+          }
+        },
+        "security": [],
+        "summary": "Get graph status",
+        "tags": [
+          "experimental"
+        ]
+      }
+    },
+    "/api/info": {
+      "get": {
+        "operationId": "info.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpapiInfo"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "info"
+        ]
+      }
+    },
+    "/api/mcp": {
+      "get": {
+        "operationId": "mcp.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListMcpStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/api/model": {
+      "get": {
+        "operationId": "model.list",
+        "parameters": [
+          {
+            "description": "Only models of this provider id",
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "description": "Only models of this provider id",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListModelEntry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "model"
+        ]
+      }
+    },
+    "/api/permission/request": {
+      "get": {
+        "operationId": "permission.list",
+        "parameters": [
+          {
+            "description": "Only requests of this session",
+            "in": "query",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "description": "Only requests of this session",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListPermissionRequest"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "permission"
+        ]
+      }
+    },
+    "/api/provider": {
+      "get": {
+        "operationId": "provider.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListProviderEntry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "provider"
+        ]
+      }
+    },
+    "/api/session": {
+      "get": {
+        "operationId": "session.list",
+        "parameters": [
+          {
+            "description": "Project id; defaults to the project of the working directory",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "description": "Project id; defaults to the project of the working directory",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListSessionInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      },
+      "post": {
+        "operationId": "session.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}": {
+      "delete": {
+        "operationId": "session.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      },
+      "get": {
+        "operationId": "session.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      },
+      "patch": {
+        "operationId": "session.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/fork": {
+      "post": {
+        "operationId": "session.fork",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionForkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/interrupt": {
+      "post": {
+        "operationId": "session.interrupt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/message": {
+      "get": {
+        "operationId": "message.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListMessageWithParts"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "message"
+        ]
+      }
+    },
+    "/api/session/{id}/permission/{request_id}/reply": {
+      "post": {
+        "operationId": "permission.reply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionReply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "permission"
+        ]
+      }
+    },
+    "/api/session/{id}/prompt": {
+      "post": {
+        "operationId": "session.prompt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptAccepted"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/revert": {
+      "post": {
+        "operationId": "session.revert",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRevertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/skill": {
+      "get": {
+        "operationId": "skill.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "skill"
+        ]
+      }
+    }
+  }
+}

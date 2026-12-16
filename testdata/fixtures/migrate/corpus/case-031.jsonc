@@ -1,0 +1,19 @@
+// generated legacy config case-031
+{
+  "model": "anthropic/flash4",
+  "username": "kappa71",
+  "autoupdate": "notify",
+  "agent": {
+    "docs0": {
+      "prompt": "prompt sigma81",
+      "description": "desc gamma26",
+      "color": "#fe7efa"
+    }
+  },
+  "command": {
+    "cmd0": {
+      "template": "do gamma75",
+      "agent": "delta46"
+    }
+  },
+}

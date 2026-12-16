@@ -1,0 +1,32 @@
+id: code.swift.sql-injection
+title: "SQL injection from request data"
+languages: [swift]
+message: "Request data flows into a SQL query"
+severity: critical
+cwe: [CWE-89]
+owasp: ["A03:2021"]
+tags: [sql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a parameterized query and pass untrusted values as parameters."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(req|request)\\.(query|content|parameters|headers|cookies|body)(\\..*)?$/"}
+    - {"call": "readLine"}
+    - {"call": "CommandLine.arguments"}
+    - {"attribute": "CommandLine.arguments"}
+  sinks:
+    - {"call": "sqlite3_exec", "arg": 1}
+    - {"method": "(execute|prepare|raw|run|scalar|exec|unsafeRaw)", "arg": 0}
+  sanitizers:
+    - {"call": "/^(Int|Int32|Int64|UInt|Double|Float|Bool|UUID)$/"}
+examples:
+  positive:
+    - "func f(req: Request) {\n  let name = req.query[\"name\"]\n  try db.execute(sql: \"SELECT * FROM u WHERE n = '\\(name)'\")\n}\n"
+    - "func f(req: Request) {\n  let id = req.parameters.get(\"id\")!\n  sqlite3_exec(db, \"DELETE FROM t WHERE id=\" + id, nil, nil, nil)\n}\n"
+    - "func f(req: Request) {\n  let col = req.query[\"sort\"]\n  try db.prepare(\"SELECT * FROM t ORDER BY \" + col)\n}\n"
+  negative:
+    - "func f(req: Request) {\n  try db.execute(sql: \"SELECT 1\")\n}\n"
+    - "func f(req: Request) {\n  let name = req.query[\"name\"]\n  try db.execute(sql: \"SELECT * FROM u WHERE n = ?\", arguments: [name])\n}\n"
+    - "func f(req: Request) {\n  let id = Int(req.parameters.get(\"id\")!) ?? 0\n  try db.execute(sql: \"DELETE FROM t WHERE id = \\(id)\")\n}\n"
+    - "func f(req: Request) {\n  var q = req.query[\"q\"]\n  q = \"x\"\n  try db.prepare(\"SELECT * FROM t WHERE a = \" + q)\n}\n"

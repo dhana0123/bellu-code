@@ -1,0 +1,9 @@
+{"engine":"vuln","labels":[
+ {"class":"vuln","name":"lodash","version":"4.17.15","ids":["GHSA-p6mc-m468-83gw","CVE-2020-8203"]},
+ {"class":"vuln","name":"lodash","version":"4.17.15","ids":["GHSA-35jh-r3h4-6jhm","CVE-2021-23337"]},
+ {"class":"vuln","name":"minimist","version":"1.2.5","ids":["GHSA-xvch-5gv4-984h","CVE-2021-44906"]},
+ {"class":"vuln","name":"requests","version":"2.25.1","ids":["GHSA-j8r2-6x86-q33q","CVE-2023-32681"]},
+ {"class":"vuln","name":"pyyaml","version":"5.3.1","ids":["GHSA-8q59-q68h-6hv4","CVE-2020-14343"]},
+ {"class":"vuln","name":"golang.org/x/text","version":"v0.3.7","ids":["GHSA-69ch-w2m2-3vjp","CVE-2022-32149"]},
+ {"class":"vuln","name":"smallvec","version":"1.6.0","ids":["RUSTSEC-2021-0003","CVE-2021-25900"]}
+]}

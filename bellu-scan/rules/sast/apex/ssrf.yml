@@ -1,0 +1,31 @@
+id: code.apex.ssrf
+title: "Server-side request forgery from request data"
+languages: [apex]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  sources:
+    - {"method": "(getParameters|getHeaders)"}
+    - {"attribute": "/(^|\\.)RestContext\\.request\\.(params|headers|requestBody|requestURI)$/"}
+    - {"method": "(getRequestBody|getBody)"}
+  sinks:
+    - {"method": "setEndpoint", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)String\\.escapeSingleQuotes$/"}
+    - {"method": "escapeSingleQuotes"}
+    - {"call": "/(^|\\.)(Integer|Decimal|Id|Long|Double)\\.valueOf$/"}
+examples:
+  positive:
+    - "public class C {\n  public void f(String host) {\n    String t = ApexPages.currentPage().getParameters().get('url');\n    HttpRequest r = new HttpRequest();\n    r.setEndpoint(t);\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String t = RestContext.request.params.get('host');\n    HttpRequest r = new HttpRequest();\n    r.setEndpoint('https://' + t + '/api');\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String t = ApexPages.currentPage().getParameters().get('t');\n    req.setEndpoint('callout:Legacy' + t);\n  }\n}\n"
+  negative:
+    - "public class C {\n  public void f(String host) {\n    HttpRequest r = new HttpRequest();\n    r.setEndpoint('https://api.example.com/v1');\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    String t = ApexPages.currentPage().getParameters().get('t');\n    t = 'x';\n    req.setEndpoint('https://example.com/' + t);\n  }\n}\n"
+    - "public class C {\n  public void f(String host) {\n    Integer n = Integer.valueOf(ApexPages.currentPage().getParameters().get('n'));\n    req.setEndpoint('https://example.com/items/' + n);\n  }\n}\n"

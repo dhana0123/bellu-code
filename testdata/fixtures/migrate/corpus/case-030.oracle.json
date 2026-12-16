@@ -1,0 +1,7 @@
+{
+  "default_agent": "build",
+  "agents": {},
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

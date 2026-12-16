@@ -1,0 +1,32 @@
+id: code.c.nosql-injection
+title: "NoSQL injection from external input"
+languages: [c]
+message: "External input is parsed as a NoSQL query or script"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  sources:
+    - {"call": "/(^|\\.)(getenv|secure_getenv|readline|getpass)$/"}
+    - {"attribute": "/(^|\\.)stdin$/"}
+    - {"param": "argv"}
+  sinks:
+    - {"call": "/(^|\\.)(bson_new_from_json|bson_init_from_json|bson_new_from_data)$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(atoi|atol|atoll|strtol|strtoul|strtoll|strtoull|strtod|strtof|stoi|stol|stoul|stoll|stoull|stod|stof)$/"}
+  propagators:
+    - {"call": "/(^|\\.)(fgets|fread|fscanf|getline|getdelim|strcpy|strncpy|strcat|strncat|memcpy|memmove|sprintf|snprintf|vsnprintf|stpcpy|strlcpy|strlcat)$/", "from": "arg", "to": "arg"}
+examples:
+  positive:
+    - "void f(int argc, char **argv) {\n  bson_error_t err;\n  bson_t *b = bson_new_from_json((const uint8_t *)argv[1], -1, &err);\n}\n"
+    - "void f(int argc, char **argv) {\n  char *f = getenv(\"FILTER\");\n  bson_t *b = bson_new_from_json((const uint8_t *)f, -1, &err);\n}\n"
+    - "void f(int argc, char **argv) {\n  char json[256];\n  snprintf(json, sizeof json, \"{\\\"name\\\": \\\"%s\\\"}\", argv[1]);\n  bson_t *b = bson_new_from_json((const uint8_t *)json, -1, &err);\n}\n"
+  negative:
+    - "void f(int argc, char **argv) {\n  bson_t *b = bson_new_from_json((const uint8_t *)\"{\\\"a\\\": 1}\", -1, &err);\n}\n"
+    - "void f(int argc, char **argv) {\n  int id = atoi(argv[1]);\n  char json[64];\n  snprintf(json, sizeof json, \"{\\\"id\\\": %d}\", id);\n  bson_t *b = bson_new_from_json((const uint8_t *)json, -1, &err);\n}\n"
+    - "void f(int argc, char **argv) {\n  char *f = getenv(\"FILTER\");\n  f = \"{}\";\n  bson_t *b = bson_new_from_json((const uint8_t *)f, -1, &err);\n}\n"
+    - "void f(int argc, char **argv) {\n  bson_t *b = bson_new();\n  BSON_APPEND_UTF8(b, \"name\", argv[1]);\n}\n"

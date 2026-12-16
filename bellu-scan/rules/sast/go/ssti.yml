@@ -1,0 +1,30 @@
+id: code.go.ssti
+title: "Server-side template injection from request data"
+languages: [go]
+message: "Request data is parsed as a template"
+severity: critical
+cwe: [CWE-1336]
+owasp: ["A03:2021"]
+tags: [ssti]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Never build a template from untrusted text; pass untrusted values as template variables."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"call": "template.Must"}
+    - {"pattern": {"receiver_call": {"receiver": "(tmpl|tpl|t|templ)", "method": "Parse"}}}
+examples:
+  positive:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tt := template.Must(template.New(\"x\").Parse(\"<p>\" + r.URL.Query().Get(\"n\") + \"</p>\"))\n\t_ = t\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\ttpl := r.FormValue(\"tpl\")\n\ttmpl := template.New(\"x\")\n\ttmpl.Parse(tpl)\n}\n"
+    - "package main\n\nfunc h(c *gin.Context) {\n\tbody := c.PostForm(\"body\")\n\ttpl := template.New(\"e\")\n\ttpl.Parse(body)\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tt := template.Must(template.New(\"x\").Parse(\"<p>{{.}}</p>\"))\n\t_ = t\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\ttmpl := template.New(\"x\")\n\ttmpl.Parse(\"static\")\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu, _ := url.Parse(r.FormValue(\"u\"))\n\t_ = u\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\ttpl := r.FormValue(\"tpl\")\n\ttpl = \"x\"\n\ttmpl := template.New(\"x\")\n\ttmpl.Parse(tpl)\n}\n"

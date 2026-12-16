@@ -1,0 +1,17 @@
+{
+  "findings": [
+    {
+      "id": "seed-finding-1",
+      "rule_id": "seed.vulnerable-dependency",
+      "title": "Vulnerable dependency: lodash 4.17.20",
+      "description": "lodash 4.17.20 is affected by CVE-2021-23337 (command injection in template).",
+      "type": "vulnerability",
+      "severity": "high",
+      "status": "open",
+      "source": "seed",
+      "evidence": [
+        { "kind": "file", "ref": "package.json", "line": 1, "excerpt": "\"lodash\": \"4.17.20\"" }
+      ]
+    }
+  ]
+}

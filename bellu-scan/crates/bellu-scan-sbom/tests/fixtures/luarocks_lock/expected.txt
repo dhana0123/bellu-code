@@ -1,0 +1,4 @@
+main luarocks.lock
+pkg lua 5.4-1 unknown -
+pkg luafilesystem 1.8.0-1 unknown -
+pkg penlight 1.13.1-1 unknown -

@@ -1,0 +1,235 @@
+name: ci
+# Every job runs on every push and pull request, on any branch.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+jobs:
+  namecheck:
+    name: namecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      # Forbidden names, reference paths, manifest rules, package names, URLs, single go.mod.
+      - name: Name_Check
+        run: go run ./tools/namecheck
+      # Every upstream-named Reference_Repo dependency has a replacement or a `dropped` reason.
+      - name: Dependency report
+        run: go test ./tools/namecheck/... -run TestDependencyReport
+
+  go:
+    name: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+      - name: Contract tests
+        run: |
+          go test -count=1 ./internal/contract/...
+          go test -count=1 ./internal/core/httpapi/ -run Contract
+      # A deleted or renamed bellud test, or a new skip marker, fails.
+      - name: Test accounting
+        run: tools/parity/gotests.sh
+
+  code-graph:
+    name: code-graph
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      # Replaces the Reference_Repo legacy code-graph workflow (Requirement 14.20).
+      - name: Code graph, code link and fixture tests
+        run: go test -count=1 ./internal/codegraph/... ./internal/codelink/... ./internal/bellugraph/...
+
+  rust:
+    name: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      # bellu-scan/rust-toolchain.toml pins the channel; rustup installs it on first use.
+      - name: Rust toolchain
+        working-directory: bellu-scan
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: bellu-scan
+      - name: Test
+        working-directory: bellu-scan
+        run: cargo test --locked --workspace
+      # Fewer tests than the baseline, or more ignored tests, fails.
+      - name: Test accounting
+        run: tools/parity/rusttests.sh
+
+  web:
+    name: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # The pnpm version comes from `packageManager` in web/package.json.
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      # Fails and names each differing file when the committed client is stale.
+      - name: Client generation check
+        run: go run ./tools/clientgen -check
+      - name: Typecheck
+        working-directory: web
+        run: pnpm run typecheck
+      - name: Lint
+        working-directory: web
+        run: pnpm -r --if-present run lint
+      - name: Unit tests
+        working-directory: web
+        run: pnpm run test
+
+  notices:
+    name: notices
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Rust toolchain
+        working-directory: bellu-scan
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: bellu-scan
+      - name: Install go-licenses and cargo-about
+        run: |
+          go install github.com/google/go-licenses@v1.6.0
+          cargo install cargo-about --locked --features cli
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # Needs network for the module cache and crate sources. Regenerates THIRD_PARTY_NOTICES.md
+      # and fails with a diff when the committed file differs.
+      - name: Check THIRD_PARTY_NOTICES.md
+        run: tools/notices/gen.sh --check
+
+  fresh-clone-build:
+    name: fresh-clone-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          path: src
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: src/go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Rust toolchain
+        working-directory: src/bellu-scan
+        run: rustup show active-toolchain || rustup toolchain install
+      # Requirement 1: the clone builds with no other repository present.
+      - name: No Reference_Repo on the runner
+        run: test ! -e "$HOME/bellucode"
+      - name: Build bellu
+        working-directory: src
+        env:
+          GOFLAGS: -mod=readonly
+        run: go build -trimpath -o dist/bellu ./cmd/bellu
+      - name: Build bellu-scan
+        working-directory: src/bellu-scan
+        run: cargo build --locked --workspace
+      - name: Build web
+        working-directory: src/web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Smoke test
+        working-directory: src
+        run: test -x dist/bellu
+  # The Parity_Suite (Requirement 20): Go, Rust, web and bellud test groups, the
+  # browser checks of the five Main_Screens, the code-graph and BSKG fixture
+  # checks and the Name_Check. `go run ./tools/parity` exits non-zero unless
+  # every check passed, so the job fails when the build is not at parity.
+  #
+  # NOTE: the label and control inventories in
+  # tools/parity/browser/reference-inventory/*.json were recorded from the Bellu
+  # app itself, not from the Reference_Repo app. The browser label comparison is
+  # therefore a regression guard against the recorded Bellu screens. It does not
+  # prove label parity with the reference. Re-record from the reference with
+  # BELLU_PARITY_RECORD=1 to get that evidence.
+  parity:
+    name: parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Rust toolchain
+        working-directory: bellu-scan
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: bellu-scan
+      - name: Install web dependencies
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright browser
+        working-directory: web/packages/app
+        run: pnpm exec playwright install --with-deps chromium
+      # The runner builds bellu, bellu-scan (placed next to bellu) and the app,
+      # runs every check without stopping at the first failure and writes the
+      # reports and failure screenshots into parity-out/.
+      - name: Parity_Suite
+        run: go run ./tools/parity -root . -out parity-out
+      - name: Upload parity reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-report
+          path: |
+            parity-out/parity-report.json
+            parity-out/parity-report.md
+            parity-out/parity-screenshots/
+          if-no-files-found: warn

@@ -1,0 +1,204 @@
+{
+  "$defs": {
+    "ColorValue": {
+      "description": "A hex color or a CSS variable reference",
+      "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\\(--[a-z0-9-]+\\))$",
+      "type": "string"
+    },
+    "HexColor": {
+      "description": "A hex color like #fff, #ffff, #ffffff or #ffffffff",
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+      "type": "string"
+    },
+    "ThemePaletteColors": {
+      "additionalProperties": false,
+      "description": "A compact semantic palette used to derive the full theme programmatically",
+      "properties": {
+        "accent": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Optional extra accent for syntax and rich content"
+        },
+        "diffAdd": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Optional diff-add seed; falls back to a softened success color"
+        },
+        "diffDelete": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Optional diff-delete seed; falls back to error"
+        },
+        "error": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Error or critical state color"
+        },
+        "info": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Informational state color"
+        },
+        "ink": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Foreground or chrome color used to derive text and border tones"
+        },
+        "interactive": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Optional interactive color; falls back to primary"
+        },
+        "neutral": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Base neutral color for generating the gray scale"
+        },
+        "primary": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Primary brand color"
+        },
+        "success": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Success state color"
+        },
+        "warning": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Warning state color"
+        }
+      },
+      "required": [
+        "neutral",
+        "ink",
+        "primary",
+        "success",
+        "warning",
+        "error",
+        "info"
+      ],
+      "type": "object"
+    },
+    "ThemeSeedColors": {
+      "additionalProperties": false,
+      "description": "The legacy semantic seed set used to generate a theme",
+      "properties": {
+        "diffAdd": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Color for diff additions"
+        },
+        "diffDelete": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Color for diff deletions"
+        },
+        "error": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Error or critical state color"
+        },
+        "info": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Informational state color"
+        },
+        "interactive": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Interactive element color (links, buttons)"
+        },
+        "neutral": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Base neutral color for generating the gray scale"
+        },
+        "primary": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Primary brand/accent color"
+        },
+        "success": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Success state color"
+        },
+        "warning": {
+          "$ref": "#/$defs/HexColor",
+          "description": "Warning state color"
+        }
+      },
+      "required": [
+        "neutral",
+        "primary",
+        "success",
+        "warning",
+        "error",
+        "info",
+        "interactive",
+        "diffAdd",
+        "diffDelete"
+      ],
+      "type": "object"
+    },
+    "ThemeVariant": {
+      "additionalProperties": false,
+      "description": "A theme variant (light or dark) with either a compact palette or legacy seeds and optional overrides",
+      "oneOf": [
+        {
+          "required": [
+            "seeds"
+          ]
+        },
+        {
+          "required": [
+            "palette"
+          ]
+        }
+      ],
+      "properties": {
+        "overrides": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ColorValue"
+          },
+          "description": "Direct overrides for any CSS variable (without the -- prefix)",
+          "type": "object"
+        },
+        "palette": {
+          "$ref": "#/$defs/ThemePaletteColors",
+          "description": "Compact palette used to derive the full token set"
+        },
+        "seeds": {
+          "$ref": "#/$defs/ThemeSeedColors",
+          "description": "Legacy seed colors used to generate the full palette"
+        },
+        "v2Overrides": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Direct overrides for any v2 CSS variable (without the -- prefix)",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://belluai.com/schema/theme.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A theme definition for Bellu Code",
+  "properties": {
+    "$schema": {
+      "description": "JSON Schema reference",
+      "type": "string"
+    },
+    "dark": {
+      "$ref": "#/$defs/ThemeVariant",
+      "description": "Dark mode color variant"
+    },
+    "id": {
+      "description": "Unique theme identifier (slug)",
+      "pattern": "^[a-z0-9-]+$",
+      "type": "string"
+    },
+    "light": {
+      "$ref": "#/$defs/ThemeVariant",
+      "description": "Light mode color variant"
+    },
+    "name": {
+      "description": "Human-readable theme name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "id",
+    "light",
+    "dark"
+  ],
+  "title": "Bellu Code theme",
+  "type": "object"
+}

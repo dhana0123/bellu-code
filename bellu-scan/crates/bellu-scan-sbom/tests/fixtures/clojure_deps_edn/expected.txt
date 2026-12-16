@@ -1,0 +1,5 @@
+main deps.edn
+pkg org.clojure:clojure 1.11.1 direct -
+pkg ring:ring-core 1.10.0 direct -
+pkg cheshire:cheshire 5.12.0 direct -
+pkg lambdaisland:kaocha 1.87.1366 direct dev

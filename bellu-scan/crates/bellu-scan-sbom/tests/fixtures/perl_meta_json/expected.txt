@@ -1,0 +1,2 @@
+main home/.cpan/build/Foo-Bar-1.5/META.json
+pkg Foo-Bar 1.5 unknown -

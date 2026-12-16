@@ -1,0 +1,29 @@
+{
+  "small_model": "mistral/m5",
+  "username": "omega97",
+  "agents": {},
+  "commands": {},
+  "permissions": {
+    "*": [
+      [
+        "*2",
+        "ask"
+      ]
+    ],
+    "edit": [
+      [
+        "git *0",
+        "deny"
+      ],
+      [
+        "*.md4",
+        "allow"
+      ],
+      [
+        "git *",
+        "deny"
+      ]
+    ]
+  },
+  "providers": {}
+}

@@ -1,0 +1,33 @@
+id: code.python.nosql-injection
+title: "NoSQL injection from request data"
+languages: [python]
+message: "Request data flows into a NoSQL query filter"
+severity: high
+cwe: [CWE-943]
+owasp: ["A03:2021"]
+tags: [nosql-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Cast request values to the expected scalar type before they are used in a query, and never pass a request object as the filter."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"method": "(find_one|find_one_and_update|find_one_and_delete|update_one|update_many|delete_one|delete_many|count_documents|replace_one)", "arg": 0}
+    - {"pattern": {"receiver_call": {"receiver": "/(?i)(coll|col$|mongo|mgo|db|users|items)/", "method": "(find|aggregate|distinct)"}}}
+  sanitizers:
+    - {"call": "(str|int|float|bool)"}
+examples:
+  positive:
+    - "def h(request):\n    users.find_one({\"user\": request.json[\"user\"], \"pw\": request.json[\"pw\"]})\n"
+    - "def h(request):\n    q = request.args.get(\"q\")\n    db.items.find({\"$where\": q})\n"
+    - "def h(request):\n    flt = request.get_json()\n    coll.delete_many(flt)\n"
+  negative:
+    - "def h(request):\n    users.find_one({\"user\": str(request.json[\"user\"])})\n"
+    - "def h(request):\n    users.find_one({\"user\": \"admin\"})\n"
+    - "def h(request):\n    n = int(request.args[\"n\"])\n    coll.find({\"n\": n})\n"
+    - "def h(request):\n    flt = request.get_json()\n    flt = {\"a\": 1}\n    coll.delete_many(flt)\n"

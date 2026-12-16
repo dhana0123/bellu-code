@@ -1,0 +1,47 @@
+{
+  "username": "kappa55",
+  "update": "notify",
+  "shell": "/bin/zsh",
+  "instructions": [
+    "docs/beta63.md"
+  ],
+  "agents": {
+    "review0": {
+      "description": "desc sigma21",
+      "steps": 4,
+      "disabled": false
+    },
+    "review1": {
+      "prompt": "prompt alpha27",
+      "description": "desc gamma2",
+      "color": "#da0297"
+    }
+  },
+  "commands": {},
+  "permissions": {
+    "*": [
+      [
+        "rm *2",
+        "ask"
+      ],
+      [
+        "*.md3",
+        "deny"
+      ]
+    ],
+    "edit": [
+      [
+        "*",
+        "ask"
+      ]
+    ]
+  },
+  "providers": {
+    "prov0": {
+      "env": [
+        "GAMMA91_KEY",
+        "BETA54_KEY"
+      ]
+    }
+  }
+}

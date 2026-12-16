@@ -1,0 +1,31 @@
+// generated legacy config case-037
+{
+  "default_agent": "plan",
+  "username": "delta19",
+  "command": {
+    "cmd0": {
+      "template": "do alpha29"
+    },
+    "cmd1": {
+      "template": "do gamma86"
+    }
+  },
+  "permission": {
+    "bash": {
+      "src/**2": "allow",
+      "*4": "allow"
+    },
+    "edit": "ask"
+  },
+  "provider": {
+    "prov0": {
+      "env": [
+        "ALPHA1_KEY",
+        "ZETA90_KEY"
+      ]
+    },
+    "prov1": {
+      "name": "Name gamma54"
+    }
+  },
+}

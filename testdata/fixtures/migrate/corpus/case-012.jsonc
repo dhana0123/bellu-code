@@ -1,0 +1,26 @@
+// generated legacy config case-012
+{
+  "small_model": "anthropic/claude-x0",
+  "default_agent": "plan",
+  "agent": {
+    "review0": {
+      "model": "anthropic/gpt-y2",
+      "prompt": "prompt gamma12",
+      "description": "desc sigma94",
+      "disable": false
+    },
+    "plan1": {
+      "model": "anthropic/gpt-y0",
+      "mode": "all",
+      "color": "#3f4658",
+      "steps": 3
+    },
+    "docs2": {
+      "model": "openai/claude-x0",
+      "prompt": "prompt zeta75",
+      "description": "desc zeta61",
+      "mode": "primary",
+      "hidden": true
+    }
+  },
+}

@@ -1,0 +1,375 @@
+{
+ "schema_version": "1.0",
+ "tool": {
+  "name": "bellu-scan",
+  "version": "0.1.0",
+  "rule_pack_version": "2025.1.0"
+ },
+ "target": "/work/project",
+ "findings": [
+  {
+   "kind": "secret",
+   "rule_id": "secrets.aws.access-key",
+   "title": "secrets.aws.access-key",
+   "description": "desc secrets.aws.access-key",
+   "severity": "critical",
+   "file": "config/app.env",
+   "start_line": 3,
+   "end_line": 3,
+   "evidence": "KEY=AKIA****",
+   "stable_id": "a68a02928dc1d58502460118cccb5e6bad6308580dbe52fd438430a322a16060",
+   "evidence_fingerprint": "4146229cb5b71a7371985912b3588dc9ee0de28dadabe6850a38db3a28cd57b5",
+   "tags": [],
+   "engines": [
+    "secrets"
+   ],
+   "details": {
+    "redacted": "AKIA****",
+    "type": "secret"
+   }
+  },
+  {
+   "kind": "vulnerability",
+   "rule_id": "CVE-2024-0001",
+   "title": "CVE-2024-0001",
+   "description": "desc CVE-2024-0001",
+   "severity": "high",
+   "file": "requirements.txt",
+   "start_line": 1,
+   "end_line": 1,
+   "evidence": "",
+   "stable_id": "7b8b986f0b204d1cdfd080c2da56a14dd70b97346ed04edf811564f479790b9d",
+   "evidence_fingerprint": "d9ecb6b686c6ced4a9f0bc6c40247a2c17c4918a0e0685c1637bd768122cd8d3",
+   "tags": [],
+   "engines": [
+    "vuln"
+   ],
+   "details": {
+    "advisory_id": "CVE-2024-0001",
+    "aliases": [
+     "GHSA-xxxx"
+    ],
+    "purl": "pkg:pypi/openai@1.0.0",
+    "installed_version": "1.0.0",
+    "fixed_version": "1.0.1",
+    "source": "osv",
+    "cvss": 8.1,
+    "kev": false,
+    "type": "vulnerability"
+   }
+  },
+  {
+   "kind": "code",
+   "rule_id": "crypto.python.weak-hash",
+   "title": "crypto.python.weak-hash",
+   "description": "desc crypto.python.weak-hash",
+   "severity": "medium",
+   "file": "a.py",
+   "start_line": 4,
+   "end_line": 4,
+   "evidence": "hashlib.md5(x)",
+   "stable_id": "e5d23fdf129b4f7045173c5e1d673434d90b8b4ad96c7f230e415abc16e913ac",
+   "evidence_fingerprint": "ffbfdf98ef1a077c308824bb758b598536e900a0ef5e4beeb74964d2ae03407c",
+   "tags": [],
+   "engines": [
+    "crypto"
+   ],
+   "details": {
+    "language": "python",
+    "cwe": "CWE-328",
+    "trace": [],
+    "type": "code"
+   }
+  },
+  {
+   "kind": "code",
+   "rule_id": "ai.code.hf-remote-code",
+   "title": "ai.code.hf-remote-code",
+   "description": "desc ai.code.hf-remote-code",
+   "severity": "high",
+   "file": "a.py",
+   "start_line": 9,
+   "end_line": 9,
+   "evidence": "trust_remote_code=True",
+   "stable_id": "413c27774b6a5518c631f02aa9e220854259af92d3c595012cf19d0531574118",
+   "evidence_fingerprint": "13abec026d260a92024098996d2f11e6735be7de614dacd05fd4c9f969a1794b",
+   "tags": [],
+   "engines": [
+    "ai"
+   ],
+   "details": {
+    "language": "python",
+    "cwe": "CWE-94",
+    "trace": [
+     {
+      "file": "a.py",
+      "line": 9,
+      "step": "sink"
+     }
+    ],
+    "type": "code"
+   }
+  },
+  {
+   "kind": "misconfiguration",
+   "rule_id": "ai.pickle-model",
+   "title": "ai.pickle-model",
+   "description": "desc ai.pickle-model",
+   "severity": "high",
+   "file": "model.pkl",
+   "start_line": 1,
+   "end_line": 1,
+   "evidence": "",
+   "stable_id": "f059845ee05d87935c29a2dd5e8b7bd05b5819cb262edbaf9b72cbe73906fcd0",
+   "evidence_fingerprint": "cb8d81a98a88b4f6f9531e9f81b6eca460d42161291712d20a9b9ca689e2b06f",
+   "tags": [],
+   "engines": [
+    "ai"
+   ],
+   "details": {
+    "resolution": "use safetensors",
+    "resource": "model.pkl",
+    "type": "misconfiguration"
+   },
+   "resolution": "use safetensors"
+  },
+  {
+   "kind": "misconfiguration",
+   "rule_id": "iac.docker.base-image-latest-tag",
+   "title": "iac.docker.base-image-latest-tag",
+   "description": "desc iac.docker.base-image-latest-tag",
+   "severity": "high",
+   "file": "Dockerfile",
+   "start_line": 1,
+   "end_line": 1,
+   "evidence": "",
+   "stable_id": "18a545dc4cf49d369abe781fb798cc663bb6e242271395072e33bea6a77b85f4",
+   "evidence_fingerprint": "45822d2ba42e77faa26b69582db96526e4184e4482893e049f786d8746fc6468",
+   "tags": [],
+   "engines": [
+    "iac"
+   ],
+   "details": {
+    "resolution": "pin the tag",
+    "type": "misconfiguration"
+   },
+   "resolution": "pin the tag"
+  },
+  {
+   "kind": "posture",
+   "rule_id": "iac.posture.root-user",
+   "title": "iac.posture.root-user",
+   "description": "desc iac.posture.root-user",
+   "severity": "low",
+   "file": "Dockerfile",
+   "start_line": 2,
+   "end_line": 2,
+   "evidence": "",
+   "stable_id": "7afc79e2d94b62f06c4eab6ee3ab01d9a62f286049f8005cd6fd68dcb57d4d78",
+   "evidence_fingerprint": "8b56fc21b52720f6a7d5545d4de0b5cef61558acaaefdecc8ddb003cefe9749e",
+   "tags": [],
+   "engines": [
+    "iac"
+   ],
+   "details": {
+    "resolution": "drop root",
+    "type": "posture"
+   }
+  },
+  {
+   "kind": "data_classification",
+   "rule_id": "secrets.data.email",
+   "title": "secrets.data.email",
+   "description": "desc secrets.data.email",
+   "severity": "low",
+   "file": "data.csv",
+   "start_line": 1,
+   "end_line": 1,
+   "evidence": "",
+   "stable_id": "18a8c7b7d446047d9c699acb63ed269acc27eb4788f28f03b37d5d4976b0d865",
+   "evidence_fingerprint": "f795905d2c4e4983923b5ce5f9fe30ee413d9085611c6028e9347b33fe1073c5",
+   "tags": [],
+   "engines": [
+    "secrets"
+   ],
+   "details": {
+    "category": "pii",
+    "type": "data_classification"
+   }
+  },
+  {
+   "kind": "ai_inventory",
+   "rule_id": "ai.inventory",
+   "title": "ai.inventory",
+   "description": "desc ai.inventory",
+   "severity": "info",
+   "file": "a.py",
+   "start_line": 2,
+   "end_line": 2,
+   "evidence": "",
+   "stable_id": "828980012900e22713086dc943a02b85e4808bf9fb4c8687752ce6eaad3d057f",
+   "evidence_fingerprint": "bb021cb243f3922cf422ea8a67faab7565677b92417ed7122ee22cddf74eb191",
+   "tags": [],
+   "engines": [
+    "ai"
+   ],
+   "details": {
+    "provider": "openai",
+    "model_or_sdk": "openai",
+    "type": "ai_inventory"
+   }
+  },
+  {
+   "kind": "ai_inventory",
+   "rule_id": "ai.inventory",
+   "title": "ai.inventory",
+   "description": "desc ai.inventory",
+   "severity": "info",
+   "file": "a.py",
+   "start_line": 20,
+   "end_line": 20,
+   "evidence": "",
+   "stable_id": "fcdd56970a5601cdcf96c7e77bb8d95377244061d24a7c471205f7c5f0932d2c",
+   "evidence_fingerprint": "bb021cb243f3922cf422ea8a67faab7565677b92417ed7122ee22cddf74eb191",
+   "tags": [],
+   "engines": [
+    "ai"
+   ],
+   "details": {
+    "provider": "openai",
+    "model_or_sdk": "openai",
+    "type": "ai_inventory"
+   }
+  },
+  {
+   "kind": "sbom",
+   "rule_id": "sbom.package",
+   "title": "sbom.package",
+   "description": "desc sbom.package",
+   "severity": "info",
+   "file": "requirements.txt",
+   "start_line": 1,
+   "end_line": 1,
+   "evidence": "",
+   "stable_id": "834380134c7b0c3c82769f00261d803c3896d7355fab0de15c2b103ec5df5a32",
+   "evidence_fingerprint": "e6ee1ac037d592d9ca709ef71bc7c5f2f1c51fc957c9260df23fae51c2a2935d",
+   "tags": [],
+   "engines": [
+    "sbom"
+   ],
+   "details": {
+    "name": "openai",
+    "version": "1.0.0",
+    "ecosystem": "pypi",
+    "purl": "pkg:pypi/openai@1.0.0",
+    "relationship": "direct",
+    "source_file": "requirements.txt",
+    "type": "sbom"
+   }
+  }
+ ],
+ "suppressed": [
+  {
+   "kind": "code",
+   "rule_id": "crypto.python.weak-hash",
+   "title": "crypto.python.weak-hash",
+   "description": "desc crypto.python.weak-hash",
+   "severity": "medium",
+   "file": "b.py",
+   "start_line": 7,
+   "end_line": 7,
+   "evidence": "md5",
+   "stable_id": "8ff85956fe39e85fbe6841ec4b04aa9cc50415f2482c906d30d4af8194ae9ba1",
+   "evidence_fingerprint": "2bb69bd993f1c5deba4d2e09a05c1230cecc06f52a40e129b3118516dfecdfbc",
+   "tags": [],
+   "engines": [
+    "crypto"
+   ],
+   "details": {
+    "language": "python",
+    "cwe": "CWE-328",
+    "trace": [],
+    "type": "code"
+   },
+   "suppression": {
+    "source": "inline",
+    "reason": "bellu-scan:ignore"
+   }
+  }
+ ],
+ "skipped": [
+  {
+   "file": "big.bin",
+   "reason": "too_large"
+  }
+ ],
+ "warnings": [
+  {
+   "code": "file_limit_reached",
+   "message": "x"
+  },
+  {
+   "code": "file_limit_reached",
+   "message": "y"
+  }
+ ],
+ "engines": [
+  {
+   "name": "ai",
+   "status": "ran"
+  },
+  {
+   "name": "code",
+   "status": "ran"
+  },
+  {
+   "name": "crypto",
+   "status": "ran"
+  },
+  {
+   "name": "iac",
+   "status": "ran"
+  },
+  {
+   "name": "sbom",
+   "status": "ran"
+  },
+  {
+   "name": "secrets",
+   "status": "ran"
+  },
+  {
+   "name": "vuln",
+   "status": "ran",
+   "data_source": "osv",
+   "unresolved_purls": 2
+  }
+ ],
+ "packages": [
+  {
+   "name": "openai",
+   "version": "1.0.0",
+   "ecosystem": "pypi",
+   "purl": "pkg:pypi/openai@1.0.0",
+   "relationship": "direct",
+   "source_file": "requirements.txt",
+   "licenses": [
+    "MIT"
+   ]
+  },
+  {
+   "name": "httpx",
+   "version": "0.27.0",
+   "ecosystem": "pypi",
+   "purl": "pkg:pypi/httpx@0.27.0",
+   "relationship": "transitive",
+   "source_file": "requirements.txt"
+  }
+ ],
+ "dependencies": [
+  {
+   "from": "pkg:pypi/openai@1.0.0",
+   "to": "pkg:pypi/httpx@0.27.0"
+  }
+ ]
+}

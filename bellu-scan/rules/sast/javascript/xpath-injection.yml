@@ -1,0 +1,31 @@
+id: code.javascript.xpath-injection
+title: "XPath injection from request data"
+languages: [javascript, typescript]
+message: "Request data flows into an XPath expression"
+severity: high
+cwe: [CWE-643]
+owasp: ["A03:2021"]
+tags: [xpath-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Pass untrusted values as XPath variables or escape them for the XPath string context before they are added to an expression."
+taint:
+  frameworks: [express]
+  sources:
+    - {"attribute": "(req|request).(query|body|params|headers|cookies)"}
+  sinks:
+    - {"call": "/^xpath\\.(select|select1|evaluate|parse)$/"}
+    - {"pattern": {"receiver_call": {"receiver": "(doc|document|xmlDoc|dom)", "method": "(evaluate|selectNodes|selectSingleNode)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(escapeXPath|xpathEscape|escapeXpath)$/"}
+    - {"call": "(Number|parseInt|parseFloat)"}
+examples:
+  positive:
+    - "app.get('/x', (req, res) => {\n  xpath.select(\"//user[name='\" + req.query.n + \"']\", doc);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const q = `//u[@id='${req.body.id}']`;\n  const nodes = xpath.select(q, doc);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const r = document.evaluate(\"//a[@k='\" + req.params.k + \"']\", document, null, 0, null);\n});\n"
+  negative:
+    - "app.get('/x', (req, res) => {\n  xpath.select(\"//user[name='admin']\", doc);\n});\n"
+    - "app.get('/x', (req, res) => {\n  xpath.select(\"//user[name='\" + escapeXPath(req.query.n) + \"']\", doc);\n});\n"
+    - "app.get('/x', (req, res) => {\n  \"abc\".search(req.query.x);\n});\n"
+    - "app.get('/x', (req, res) => {\n  const n = req.query.n;\n  res.json({ n });\n});\n"

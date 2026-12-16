@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+  - "../tools/parity/browser"
+
+# Build scripts of these dependencies are required (esbuild binary download).
+onlyBuiltDependencies:
+  - esbuild

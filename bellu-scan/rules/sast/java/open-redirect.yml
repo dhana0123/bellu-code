@@ -1,0 +1,31 @@
+id: code.java.open-redirect
+title: "Open redirect from request data"
+languages: [java]
+message: "Request data selects the target of a redirect"
+severity: medium
+cwe: [CWE-601]
+owasp: ["A01:2021"]
+tags: [open-redirect]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Redirect only to relative paths or to hosts on an allow-list; do not use a user value as the redirect target."
+taint:
+  frameworks: [spring]
+  sources:
+    - {"method": "(getParameter|getParameterValues|getParameterMap|getHeader|getQueryString|getRequestURI|getPathInfo|getCookies|getReader|getInputStream|getRequestURL)"}
+  sinks:
+    - {"method": "sendRedirect", "arg": 0}
+    - {"call": "RedirectView", "arg": 0}
+  sanitizers:
+    - {"call": "URLEncoder.encode"}
+    - {"call": "Integer.parseInt"}
+examples:
+  positive:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    response.sendRedirect(request.getParameter(\"next\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String t = request.getParameter(\"t\");\n    response.sendRedirect(t + \"/home\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    new RedirectView(request.getParameter(\"u\"));\n  }\n}\n"
+  negative:
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    response.sendRedirect(\"/home\");\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    response.sendRedirect(\"/login?next=\" + URLEncoder.encode(request.getParameter(\"n\"), \"UTF-8\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    response.sendRedirect(response.encodeRedirectURL(\"/a\"));\n  }\n}\n"
+    - "class A {\n  void f(HttpServletRequest request, HttpServletResponse response) throws Exception {\n    String t = request.getParameter(\"t\");\n    t = \"/home\";\n    response.sendRedirect(t);\n  }\n}\n"

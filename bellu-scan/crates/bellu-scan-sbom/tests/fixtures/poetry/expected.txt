@@ -1,0 +1,7 @@
+main poetry.lock
+pkg certifi 2023.7.22 transitive -
+pkg pytest 7.4.0 direct dev
+pkg requests 2.31.0 direct -
+pkg urllib3 2.0.7 transitive -
+edge requests@2.31.0 certifi@2023.7.22
+edge requests@2.31.0 urllib3@2.0.7

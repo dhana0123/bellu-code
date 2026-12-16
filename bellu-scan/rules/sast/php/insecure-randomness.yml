@@ -1,0 +1,26 @@
+id: code.php.insecure-randomness
+title: "Predictable random value used as a secret"
+languages: [php]
+message: "A non-cryptographic random value is stored in a security-sensitive variable"
+severity: medium
+cwe: [CWE-338]
+owasp: ["A02:2021"]
+tags: [randomness]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Use a cryptographically secure random generator for tokens, passwords, nonces and salts."
+taint:
+  sources:
+    - {"call": "/^(rand|mt_rand|uniqid|lcg_value|str_shuffle|array_rand|shuffle)$/"}
+  sinks:
+    - {"pattern": {"assign": {"target": "/(?i)(token|secret|password|passwd|pwd|otp|nonce|salt|apikey|api_key|csrf|sessionid|session_id|resetcode|reset_code|verification)/"}}}
+examples:
+  positive:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $token = md5(uniqid());\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $otp = mt_rand(100000, 999999);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $password = substr(str_shuffle(\"abcdefghijklmnop0123456789\"), 0, 12);\n}\n"
+  negative:
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $token = bin2hex(random_bytes(16));\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $n = mt_rand(1, 6);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $otp = random_int(100000, 999999);\n}\n"
+    - "<?php\nfunction f($request, $db, $pdo) {\n  $salt = openssl_random_pseudo_bytes(16);\n}\n"

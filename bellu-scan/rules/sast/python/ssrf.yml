@@ -1,0 +1,41 @@
+id: code.python.ssrf
+title: "Server-side request forgery from request data"
+languages: [python]
+message: "Request data selects the target of an outgoing request"
+severity: high
+cwe: [CWE-918]
+owasp: ["A10:2021"]
+tags: [ssrf]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Validate the target host against an allow-list and block private and link-local addresses before the request is made."
+taint:
+  frameworks: [django, fastapi, flask]
+  sources:
+    - {"attribute": "request.(args|form|values|json|cookies|headers|data|files|GET|POST|COOKIES|META|body)"}
+    - {"call": "request.get_json"}
+    - {"call": "input"}
+    - {"attribute": "sys.argv"}
+  sinks:
+    - {"call": "(requests|httpx).(get|post|put|patch|delete|head|options|stream)", "arg": 0}
+    - {"call": "(requests|httpx).request", "arg": 1}
+    - {"call": "urllib.request.(urlopen|Request|urlretrieve)", "arg": 0}
+    - {"call": "urllib2.urlopen", "arg": 0}
+    - {"call": "urllib.urlopen", "arg": 0}
+    - {"call": "urllib.urlretrieve", "arg": 0}
+  sanitizers:
+    - {"call": "quote"}
+    - {"call": "int"}
+    - {"call": "urllib.parse.quote"}
+    - {"call": "validate_url"}
+    - {"call": "is_allowed_url"}
+examples:
+  positive:
+    - "import requests\ndef h(request):\n    requests.get(request.args[\"url\"])\n"
+    - "from urllib.request import urlopen\ndef h(request):\n    u = request.form.get(\"u\")\n    return urlopen(u).read()\n"
+    - "import requests\ndef h(request):\n    host = request.GET[\"host\"]\n    requests.post(f\"http://{host}/hook\", json={})\n"
+  negative:
+    - "import requests\ndef h(request):\n    requests.get(\"https://api.example.com\")\n"
+    - "import requests\nfrom urllib.parse import quote\ndef h(request):\n    requests.get(\"https://api.example.com/u/\" + quote(request.args[\"id\"]))\n"
+    - "import requests\ndef h(request):\n    url = request.args[\"u\"]\n    url = \"https://example.com\"\n    requests.get(url)\n"
+    - "def h(request):\n    u = request.args[\"u\"]\n    return jsonify(u=u)\n"

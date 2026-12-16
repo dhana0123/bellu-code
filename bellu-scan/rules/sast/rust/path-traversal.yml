@@ -1,0 +1,30 @@
+id: code.rust.path-traversal
+title: "Path traversal from external input"
+languages: [rust]
+message: "External input flows into a file system path"
+severity: high
+cwe: [CWE-22]
+owasp: ["A01:2021"]
+tags: [path-traversal]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Resolve the path against a fixed base directory and reject results outside it, or use only the base name of the user value."
+taint:
+  sources:
+    - {"call": "/(^|\\.)env\\.(args|var|var_os|args_os)$/"}
+    - {"method": "(query_string|match_info|cookie|cookies|headers|uri|param|get_param|get_header|query_param|path_param)"}
+  sinks:
+    - {"call": "/(^|\\.)(fs\\.(read|read_to_string|read_dir|write|remove_file|remove_dir|remove_dir_all|create_dir|create_dir_all|copy|rename|metadata)|File\\.(open|create)|NamedFile\\.(open|open_async))$/", "arg": 0}
+  sanitizers:
+    - {"call": "/(^|\\.)(file_name|sanitize_filename(\\.sanitize)?)$/"}
+    - {"call": "/(^|\\.)parse$/"}
+examples:
+  positive:
+    - "fn f(req: &HttpRequest) {\n    let name = req.match_info().get(\"file\").unwrap();\n    let data = std::fs::read_to_string(format!(\"/srv/files/{}\", name));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let p = req.query_string();\n    let f = File::open(p);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let p = std::env::args().nth(1).unwrap();\n    fs::remove_file(PathBuf::from(&p).join(\"x\"));\n}\n"
+  negative:
+    - "fn f(req: &HttpRequest) {\n    fs::read_to_string(\"/etc/hostname\");\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let n = req.query_string();\n    let safe = Path::new(n).file_name().unwrap();\n    fs::read(Path::new(\"/srv\").join(safe));\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let mut p = req.query_string().to_string();\n    p = String::from(\"/etc/hostname\");\n    File::open(p);\n}\n"
+    - "fn f(req: &HttpRequest) {\n    let id: u32 = req.query_string().parse().unwrap();\n    File::open(format!(\"/srv/{}.txt\", id));\n}\n"

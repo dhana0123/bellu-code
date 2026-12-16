@@ -1,0 +1,9 @@
+{
+  "small_model": "mistral/claude-x8",
+  "update": "disable",
+  "shell": "fish",
+  "agents": {},
+  "commands": {},
+  "permissions": {},
+  "providers": {}
+}

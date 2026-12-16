@@ -1,0 +1,26 @@
+{
+  "small_model": "google/claude-x3",
+  "default_agent": "alpha90",
+  "update": "disable",
+  "agents": {
+    "review0": {
+      "model": "mistral/m4",
+      "mode": "subagent",
+      "disabled": true
+    }
+  },
+  "commands": {
+    "cmd0": {
+      "template": "do gamma35",
+      "description": "d delta71",
+      "agent": "beta36"
+    }
+  },
+  "permissions": {},
+  "providers": {
+    "prov0": {},
+    "prov1": {
+      "name": "Name beta92"
+    }
+  }
+}

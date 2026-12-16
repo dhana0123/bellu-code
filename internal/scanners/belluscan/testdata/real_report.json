@@ -1,0 +1,176 @@
+{
+ "schema_version": "1.0",
+ "tool": {
+  "name": "bellu-scan",
+  "version": "0.1.0",
+  "rule_pack_version": "2025.1.0"
+ },
+ "target": "/work/project",
+ "findings": [
+  {
+   "kind": "misconfiguration",
+   "rule_id": "iac.docker.base-image-latest-tag",
+   "title": "Base image is untagged or uses latest",
+   "description": "Base image is untagged or uses latest. The build is not reproducible and can pull in breaking or unreviewed changes. base image ubuntu is not pinned",
+   "severity": "high",
+   "file": "Dockerfile",
+   "start_line": 1,
+   "end_line": 2,
+   "evidence": "FROM ubuntu",
+   "stable_id": "69f06ba7413bb7d082c58536cd5819dd0e05f9352b08008c657f85c7b1cd5d2c",
+   "evidence_fingerprint": "de1521894e0f85974df4dce8f18e10ae7917a941e088cc314add87a4f3f6620e",
+   "tags": [],
+   "engines": [
+    "iac"
+   ],
+   "resolution": "Pin the base image to a version tag or digest.",
+   "details": {
+    "type": "misconfiguration",
+    "resolution": "Pin the base image to a version tag or digest."
+   }
+  },
+  {
+   "kind": "code",
+   "rule_id": "crypto.python.weak-hash",
+   "title": "Broken hash function",
+   "description": "MD4, MD5 or SHA-1 is used here. These hash functions have practical collision attacks.",
+   "severity": "medium",
+   "file": "a.py",
+   "start_line": 4,
+   "end_line": 4,
+   "evidence": "hashlib.md5(b\"x\")",
+   "stable_id": "50a17ee6e7864581ec41505389bbacc0fc5ae4780b9fbcae10f184e46b80c550",
+   "evidence_fingerprint": "491c44ef8478104147b920caf8a781be1a81f7a968bac9ecaa21e25658796bcf",
+   "tags": [
+    "A02:2021",
+    "CWE-327",
+    "CWE-328",
+    "crypto"
+   ],
+   "engines": [
+    "crypto"
+   ],
+   "resolution": "Use SHA-256 or stronger (SHA-2, SHA-3, BLAKE2). For passwords use a password hash such as scrypt or argon2.",
+   "details": {
+    "type": "code",
+    "language": "python",
+    "cwe": "CWE-327",
+    "trace": []
+   }
+  },
+  {
+   "kind": "ai_inventory",
+   "rule_id": "ai.inventory",
+   "title": "AI usage: openai openai",
+   "description": "SDK or service `openai` from openai is used in a.py",
+   "severity": "info",
+   "file": "a.py",
+   "start_line": 2,
+   "end_line": 2,
+   "evidence": "import openai",
+   "stable_id": "d23c71b5a6523440077dd02056396d3bf948b129236046bdc109c8100863c714",
+   "evidence_fingerprint": "7452a70bb30e847c5806dcbb7cd14847ece747f9d2d22045b4f2071f85df594c",
+   "tags": [
+    "ai:sdk"
+   ],
+   "engines": [
+    "ai"
+   ],
+   "details": {
+    "type": "ai_inventory",
+    "provider": "openai",
+    "model_or_sdk": "openai"
+   }
+  },
+  {
+   "kind": "ai_inventory",
+   "rule_id": "ai.inventory",
+   "title": "AI usage: openai openai",
+   "description": "SDK or service `openai` from openai is used in requirements.txt",
+   "severity": "info",
+   "file": "requirements.txt",
+   "start_line": 1,
+   "end_line": 1,
+   "evidence": "openai==1.0.0",
+   "stable_id": "d837f821a1c00c649e52de27f9b5f67ce8aa2064a86e0482df3e20c0f23ef114",
+   "evidence_fingerprint": "7452a70bb30e847c5806dcbb7cd14847ece747f9d2d22045b4f2071f85df594c",
+   "tags": [
+    "ai:sdk"
+   ],
+   "engines": [
+    "ai"
+   ],
+   "details": {
+    "type": "ai_inventory",
+    "provider": "openai",
+    "model_or_sdk": "openai"
+   }
+  },
+  {
+   "kind": "sbom",
+   "rule_id": "sbom.package",
+   "title": "Package openai 1.0.0",
+   "description": "pypi package pkg:pypi/openai@1.0.0 declared in requirements.txt (Unknown dependency).",
+   "severity": "info",
+   "file": "requirements.txt",
+   "start_line": 1,
+   "end_line": 1,
+   "evidence": "openai@1.0.0",
+   "stable_id": "639d72dcbcd3430ba91a8b1dd28097dabbcf1f5900627e20c31c55667e9c491f",
+   "evidence_fingerprint": "31943bede7904b39ce02e958b2d73517f47cfa5fe5122cd823e583c415c6edba",
+   "tags": [],
+   "engines": [
+    "sbom"
+   ],
+   "details": {
+    "type": "sbom",
+    "name": "openai",
+    "version": "1.0.0",
+    "ecosystem": "pypi",
+    "purl": "pkg:pypi/openai@1.0.0",
+    "relationship": "unknown",
+    "source_file": "requirements.txt"
+   }
+  }
+ ],
+ "suppressed": [],
+ "skipped": [],
+ "warnings": [],
+ "engines": [
+  {
+   "name": "ai",
+   "status": "ran"
+  },
+  {
+   "name": "code",
+   "status": "ran"
+  },
+  {
+   "name": "crypto",
+   "status": "ran"
+  },
+  {
+   "name": "iac",
+   "status": "ran"
+  },
+  {
+   "name": "sbom",
+   "status": "ran"
+  },
+  {
+   "name": "secrets",
+   "status": "ran"
+  }
+ ],
+ "packages": [
+  {
+   "name": "openai",
+   "version": "1.0.0",
+   "ecosystem": "pypi",
+   "purl": "pkg:pypi/openai@1.0.0",
+   "relationship": "unknown",
+   "source_file": "requirements.txt"
+  }
+ ],
+ "dependencies": []
+}

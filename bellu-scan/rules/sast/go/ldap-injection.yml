@@ -1,0 +1,32 @@
+id: code.go.ldap-injection
+title: "LDAP injection from request data"
+languages: [go]
+message: "Request data flows into an LDAP search or bind"
+severity: high
+cwe: [CWE-90]
+owasp: ["A03:2021"]
+tags: [ldap-injection]
+author: bellu-scan-maintainers
+source: bellu-code-team
+resolution: "Escape untrusted values for the LDAP filter or DN context before they are added to a query."
+taint:
+  sources:
+    - {"attribute": "(r|req|request).(URL|Form|PostForm|Header|Body|Host|RequestURI|MultipartForm)"}
+    - {"method": "(FormValue|PostFormValue)"}
+    - {"call": "(c|ctx).(Query|Param|PostForm|DefaultQuery|DefaultPostForm|QueryParam|FormValue|GetHeader|Cookie|Params)"}
+    - {"attribute": "os.Args"}
+  sinks:
+    - {"call": "ldap.NewSearchRequest"}
+    - {"pattern": {"receiver_call": {"receiver": "(l|conn|lc|ldapConn)", "method": "(Bind|SimpleBind|Compare)"}}}
+  sanitizers:
+    - {"call": "/(^|\\.)(EscapeFilter|EscapeDN)$/"}
+examples:
+  positive:
+    - "package main\n\nimport \"fmt\"\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tfilter := fmt.Sprintf(\"(uid=%s)\", r.FormValue(\"user\"))\n\treq := ldap.NewSearchRequest(base, ldap.ScopeWholeSubtree, 0, 0, 0, false, filter, nil, nil)\n\t_ = req\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.URL.Query().Get(\"u\")\n\tldap.NewSearchRequest(\"dc=ex\", 2, 0, 0, 0, false, \"(cn=\"+u+\")\", []string{\"dn\"}, nil)\n}\n"
+    - "package main\n\nfunc h(c *gin.Context) {\n\tuser := c.PostForm(\"user\")\n\tl.Bind(\"uid=\"+user+\",dc=ex\", pw)\n}\n"
+  negative:
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.URL.Query().Get(\"u\")\n\tldap.NewSearchRequest(\"dc=ex\", 2, 0, 0, 0, false, \"(cn=\"+ldap.EscapeFilter(u)+\")\", nil, nil)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tldap.NewSearchRequest(base, 2, 0, 0, 0, false, \"(uid=bob)\", nil, nil)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.FormValue(\"u\")\n\tu = \"bob\"\n\tldap.NewSearchRequest(base, 2, 0, 0, 0, false, \"(uid=\"+u+\")\", nil, nil)\n}\n"
+    - "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tu := r.FormValue(\"u\")\n\tfmt.Println(u)\n}\n"

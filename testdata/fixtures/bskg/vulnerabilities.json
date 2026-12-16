@@ -1,0 +1,77 @@
+{
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2021-23337",
+      "cvssV3": 7.2,
+      "description": "Fake: lodash template command injection.",
+      "exploitability": "low",
+      "exploits": [
+        {
+          "eid": "EDB-49999",
+          "platform": "nodejs",
+          "title": "Fake lodash template injection",
+          "type": "local"
+        }
+      ],
+      "products": [
+        {
+          "product": "lodash",
+          "vendor": "lodash",
+          "versions": "< 4.17.21"
+        }
+      ],
+      "published": "2021-02-15T13:15:00Z",
+      "severity": "HIGH",
+      "sources": [
+        "nvd",
+        "cwe",
+        "exploitdb"
+      ],
+      "weaknesses": [
+        {
+          "cweID": "CWE-94",
+          "name": "Improper Control of Generation of Code"
+        }
+      ]
+    },
+    {
+      "cveID": "CVE-2021-44228",
+      "cvssV3": 10,
+      "description": "Fake: Log4j JNDI lookup remote code execution.",
+      "exploitability": "high",
+      "exploits": [
+        {
+          "eid": "EDB-50592",
+          "platform": "java",
+          "title": "Fake Log4Shell RCE",
+          "type": "remote"
+        }
+      ],
+      "kev": true,
+      "products": [
+        {
+          "product": "log4j",
+          "vendor": "apache",
+          "versions": "2.0-beta9 to 2.15.0"
+        }
+      ],
+      "published": "2021-12-10T10:15:00Z",
+      "severity": "CRITICAL",
+      "sources": [
+        "nvd",
+        "cwe",
+        "exploitdb"
+      ],
+      "weaknesses": [
+        {
+          "cweID": "CWE-502",
+          "name": "Deserialization of Untrusted Data"
+        },
+        {
+          "cweID": "CWE-917",
+          "name": "Expression Language Injection"
+        }
+      ]
+    }
+  ]
+}

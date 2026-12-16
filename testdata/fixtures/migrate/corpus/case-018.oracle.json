@@ -1,0 +1,25 @@
+{
+  "model": "mistral/m8",
+  "agents": {},
+  "commands": {
+    "cmd0": {
+      "template": "do zeta42",
+      "description": "d beta60",
+      "agent": "delta76",
+      "model": "anthropic/claude-x3"
+    },
+    "cmd1": {
+      "template": "do alpha16",
+      "description": "d omega87",
+      "agent": "alpha35",
+      "subagent": true
+    },
+    "cmd2": {
+      "template": "do gamma21",
+      "description": "d beta18",
+      "subagent": false
+    }
+  },
+  "permissions": {},
+  "providers": {}
+}
