@@ -36,6 +36,7 @@ const (
 const (
 	TestInputSize = 10 * 1024
 	MaxEvalTime   = 50 * time.Millisecond
+	evalAttempts  = 3
 )
 
 //go:embed patterns.yaml
@@ -154,9 +155,18 @@ func build(s spec, limit time.Duration) (pattern, error) {
 		return pattern{}, fmt.Errorf("does not compile: %w", err)
 	}
 	in := testInput()
-	start := time.Now()
-	re.MatchString(in)
-	if d := time.Since(start); d > limit {
+	// Take the best of a few runs: a single wall-clock sample also counts
+	// scheduler pauses and GC on a loaded machine. A truly slow pattern is
+	// slow on every run (Go regexp is linear-time), so the limit is unchanged.
+	best := time.Duration(1<<63 - 1)
+	for i := 0; i < evalAttempts && best > limit; i++ {
+		start := time.Now()
+		re.MatchString(in)
+		if d := time.Since(start); d < best {
+			best = d
+		}
+	}
+	if d := best; d > limit {
 		return pattern{}, fmt.Errorf("took %s on a %d byte input, limit is %s", d.Round(time.Millisecond), TestInputSize, limit)
 	}
 	return pattern{id: s.ID, class: s.Class, field: field, re: re}, nil

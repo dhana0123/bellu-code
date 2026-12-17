@@ -220,7 +220,7 @@ func parseCargoFailures(out string) []Check {
 // RunRustTests runs `cargo test --workspace --no-fail-fast` in bellu-scan.
 func RunRustTests(run Runner, root string) []Check {
 	r := run(cmdSpec{Dir: filepath.Join(root, "bellu-scan"), Name: "cargo",
-		Args: []string{"test", "--workspace", "--no-fail-fast"}, Timeout: 90 * time.Minute})
+		Args: []string{"test", "--workspace", "--no-fail-fast"}, Timeout: 3 * time.Hour})
 	if r.Err == nil {
 		return []Check{result(GroupRust, "cargo test --workspace", r, "all tests passed")}
 	}

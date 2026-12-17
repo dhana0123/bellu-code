@@ -138,7 +138,7 @@ const PHONE_RULE: &str = "secrets.data-classification.phone";
 
 fn sprite_text() -> String {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../packages/ui/src/components/provider-icons/sprite.svg");
+        .join("tests/fixtures/sprite.svg");
     std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("read {}: {e}", p.display()))
 }
 

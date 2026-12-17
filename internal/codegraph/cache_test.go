@@ -35,10 +35,22 @@ func TestCacheRoundTripAndMisses(t *testing.T) {
 		t.Fatalf("round trip differs:\n%+v\n%+v", got, res)
 	}
 	if _, ok := c.Get(sha, LangPython, "a.py"); ok {
-		t.Fatal("grammar mismatch must miss")
+		t.Fatal("other language must miss")
 	}
+	// Same content under another language gets its own entry and does not evict the first.
+	pyRes := Extract(LangPython, "a.py", src)
+	if err := c.Put(sha, LangPython, pyRes); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Get(sha, LangGo, "a.go"); !ok {
+		t.Fatal("python Put evicted go entry")
+	}
+	if _, ok := c.Get(sha, LangPython, "a.py"); !ok {
+		t.Fatal("python entry missing")
+	}
+	os.Remove(filepath.Join(c.Dir(), sha+".python.json"))
 
-	file := filepath.Join(c.Dir(), sha+".json")
+	file := filepath.Join(c.Dir(), sha+".go.json")
 	data, _ := os.ReadFile(file)
 	for _, old := range []string{`"format":1`, `"extractor":"` + ExtractorVersion + `"`} {
 		if !strings.Contains(string(data), old) {
@@ -73,5 +85,12 @@ func TestCacheRejectsBadKey(t *testing.T) {
 	}
 	if _, ok := c.Get("../evil", LangGo, "x"); ok {
 		t.Fatal("non-hex key must miss")
+	}
+	good := strings.Repeat("a", 64)
+	if err := c.Put(good, Lang("../x"), FileResult{}); err == nil {
+		t.Fatal("expected error for unsafe language")
+	}
+	if _, ok := c.Get(good, Lang("a/b"), "x"); ok {
+		t.Fatal("unsafe language must miss")
 	}
 }

@@ -49,17 +49,35 @@ func validSHA(s string) bool {
 	return true
 }
 
-func (c *Cache) file(sha string) string { return filepath.Join(c.dir, sha+".json") }
+// validLang reports whether l is a safe identifier for use in a file name.
+func validLang(l Lang) bool {
+	s := string(l)
+	if s == "" || len(s) > 32 {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+// file returns the entry path <sha256>.<lang>.json, so one content hash can
+// hold an entry per language without the entries overwriting each other.
+func (c *Cache) file(sha string, lang Lang) string {
+	return filepath.Join(c.dir, sha+"."+string(lang)+".json")
+}
 
 // Get returns the cached result for the file content with the given lowercase
 // hex SHA256, relabelled with path. Any problem is a miss: no entry, an
 // unreadable or corrupt entry, or a format, extractor or grammar version that
 // differs from the current one.
 func (c *Cache) Get(sha string, lang Lang, path string) (FileResult, bool) {
-	if c == nil || !validSHA(sha) {
+	if c == nil || !validSHA(sha) || !validLang(lang) {
 		return FileResult{}, false
 	}
-	data, err := os.ReadFile(c.file(sha))
+	data, err := os.ReadFile(c.file(sha, lang))
 	if err != nil {
 		return FileResult{}, false
 	}
@@ -84,6 +102,9 @@ func (c *Cache) Put(sha string, lang Lang, res FileResult) error {
 	if !validSHA(sha) {
 		return fmt.Errorf("codegraph: invalid cache key %q", sha)
 	}
+	if !validLang(lang) {
+		return fmt.Errorf("codegraph: invalid cache language %q", string(lang))
+	}
 	if err := os.MkdirAll(c.dir, 0o755); err != nil {
 		return err
 	}
@@ -105,7 +126,7 @@ func (c *Cache) Put(sha string, lang Lang, res FileResult) error {
 		os.Remove(name)
 		return err
 	}
-	if err := os.Rename(name, c.file(sha)); err != nil {
+	if err := os.Rename(name, c.file(sha, lang)); err != nil {
 		os.Remove(name)
 		return err
 	}

@@ -42,6 +42,9 @@ func run(args []string, stdout, stderr io.Writer, runner Runner) int {
 		}
 		*root = wd
 	}
+	if abs, err := filepath.Abs(*root); err == nil {
+		*root = abs // child processes run in other directories
+	}
 	if *out == "" {
 		*out = *root
 	}
