@@ -10,4 +10,4 @@ See [docs/build.md](docs/build.md) for external dependencies and the full build.
 
 ## License
 
-Copyright (c) 2025 Bellu AI Private Ltd. Released under the MIT License; see [LICENSE](LICENSE).
+Copyright (c) 2025 Bellu Technologies Pvt Ltd. Released under the MIT License; see [LICENSE](LICENSE).
