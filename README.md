@@ -7,3 +7,7 @@ Single Go module (`github.com/dhana0123/bellu-code`) with a Rust scanner workspa
     go build -trimpath -o dist/bellu ./cmd/bellu
 
 See [docs/build.md](docs/build.md) for external dependencies and the full build.
+
+## License
+
+Copyright (c) 2025 Bellu AI Private Ltd. Released under the MIT License; see [LICENSE](LICENSE).
