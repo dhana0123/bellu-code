@@ -10,11 +10,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
+
+	"github.com/dhana0123/bellu-code/internal/core/hook"
 )
 
 const (
@@ -41,6 +44,9 @@ type Shell struct {
 	paths *Paths
 	// Env is added to the environment of every command (KEY=VALUE).
 	Env []string
+	// Hooks fires shell.before for every command; its handlers may change
+	// the working folder and the added environment. Nil fires nothing.
+	Hooks *hook.Runner
 }
 
 // NewShell builds the shell tool. Commands start in the project root unless a
@@ -101,6 +107,16 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 		}
 		dir = abs
 	}
+	added := append([]string{"AGENT=1", "BELLU=1", "BELLU_SESSION_ID=" + call.SessionID}, s.Env...)
+	if s.Hooks.Has(hook.ShellBefore) {
+		edit := &hook.ShellEdit{Command: in.Command, Dir: dir, Env: envMap(added)}
+		_ = s.Hooks.Fire(ctx, &hook.Event{Point: hook.ShellBefore, SessionID: call.SessionID,
+			Tool: ShellName, CallID: call.ID, Shell: edit})
+		if edit.Dir != "" {
+			dir = edit.Dir
+		}
+		added = envList(edit.Env)
+	}
 	if st, err := os.Stat(dir); err != nil {
 		return ErrorResult("Working directory does not exist: %s", dir), nil
 	} else if !st.IsDir() {
@@ -121,8 +137,7 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 	sh := selectShell()
 	cmd := exec.CommandContext(runCtx, sh.path, append(append([]string{}, sh.args...), in.Command)...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "AGENT=1", "BELLU=1", "BELLU_SESSION_ID="+call.SessionID)
-	cmd.Env = append(cmd.Env, s.Env...)
+	cmd.Env = append(os.Environ(), added...)
 	var out tailBuffer
 	out.limit = shellMaxOutput
 	cmd.Stdout = &out
@@ -153,6 +168,29 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 	}
 	meta["exit"] = 0
 	return Result{Text: text, Metadata: meta}, nil
+}
+
+// envMap turns KEY=VALUE entries into a map; later entries win.
+func envMap(kv []string) map[string]string {
+	m := make(map[string]string, len(kv))
+	for _, e := range kv {
+		if k, v, ok := strings.Cut(e, "="); ok && k != "" {
+			m[k] = v
+		}
+	}
+	return m
+}
+
+// envList turns a map into KEY=VALUE entries sorted by key.
+func envList(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k, v := range m {
+		if k != "" && !strings.Contains(k, "=") {
+			out = append(out, k+"="+v)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 func joinShellText(output, notice string) string {
@@ -247,4 +285,11 @@ func selectShell() shellChoice {
 		return shellChoice{p, []string{"-c"}}
 	}
 	return shellChoice{"/bin/sh", []string{"-c"}}
+}
+
+// WithPaths returns the tool working in the folder of p.
+func (s *Shell) WithPaths(p *Paths) Tool {
+	c := *s
+	c.paths = p
+	return &c
 }

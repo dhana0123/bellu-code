@@ -3,7 +3,6 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -68,8 +67,10 @@ func TestWiringDeniedThenRejectedEndsTurn(t *testing.T) {
 	if err := r.Wait(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if runs.Load() != 0 {
-		t.Fatalf("tools ran %d times", runs.Load())
+	// Calls run in parallel: the free call ran; the denied and the rejected
+	// call did not.
+	if runs.Load() != 1 {
+		t.Fatalf("tools ran %d times, want only the free call", runs.Load())
 	}
 	msgs, _ := st.Messages(context.Background(), sid)
 	got := map[string]string{}
@@ -84,8 +85,8 @@ func TestWiringDeniedThenRejectedEndsTurn(t *testing.T) {
 		_ = json.Unmarshal(m.Data, &d)
 		got[m.CallID] = d.Status + ":" + d.Error
 	}
-	if got["c1"] != "error:denied by configuration" || got["c2"] != "error:rejected by user" ||
-		!strings.HasPrefix(got["c3"], "error:not run") {
+	if got["c1"] != "error:denied by configuration" || got["c2"] != "error:The user declined this tool call" ||
+		got["c3"] != "completed:" {
 		t.Fatalf("results = %v", got)
 	}
 	if n := len(p.Requests()); n != 1 {

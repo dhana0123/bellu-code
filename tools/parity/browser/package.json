@@ -7,6 +7,7 @@
   "repository": "https://github.com/dhana0123/bellu-code",
   "homepage": "https://belluai.com",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.60.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.8.3"

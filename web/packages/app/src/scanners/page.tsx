@@ -1,5 +1,23 @@
 import { createRequester, createScansApi } from "@bellucode/client";
-import { For, Show, onCleanup, onMount } from "solid-js";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Icon,
+  Progress,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+} from "@bellucode/ui";
+import { For, Show, createEffect, on, onCleanup, onMount } from "solid-js";
 import { useEvents, type EventListener } from "../events/provider";
 import { ScreenError, describeError } from "../shell/errors";
 import { createCveState, describeCve } from "./cve";
@@ -10,8 +28,8 @@ const busy = (root: { status: string }) => root.status === "queued" || root.stat
 const defaultApi = () => createScansApi(createRequester({ baseUrl: "" }));
 
 /**
- * Scanners screen: project switcher, the engine list with status indicators and enable toggles, and the scanners the
- * server offers. Scan start and live progress arrive with the projects module.
+ * Scanners screen: project switcher, engine toggle cards, start button with progress, CVE data status and the
+ * scanners the server offers. Results of a run arrive as toasts.
  */
 export function ScannersPage(props: { api?: ScannersApi; listen?: (listener: EventListener) => () => void }) {
   const api = props.api ?? defaultApi();
@@ -24,59 +42,104 @@ export function ScannersPage(props: { api?: ScannersApi; listen?: (listener: Eve
     void cve.load();
   });
 
+  // A project that was running and no longer is: report how the run ended.
+  createEffect(
+    on(
+      () => [store.project()?.path, store.project()?.status] as const,
+      ([path, status], previous) => {
+        if (!previous || previous[0] !== path || !previous[1] || !status) return;
+        const wasBusy = previous[1] === "queued" || previous[1] === "running";
+        if (!wasBusy || status === "queued" || status === "running") return;
+        if (status === "failed") toast.error(`Scan of ${path} failed.`);
+        else toast.success(`Scan of ${path} finished.`);
+      },
+    ),
+  );
+  createEffect(() => {
+    const failure = store.startError();
+    if (failure) toast.error(describeError(failure));
+  });
+  createEffect(() => {
+    const notice = store.notice();
+    if (notice) toast.info(notice);
+  });
+
+  const cveData = () => {
+    const current = cve.state();
+    return current.type === "unsupported" ? undefined : current.data;
+  };
+
   return (
-    <div data-component="security-scanners">
-      <header data-slot="topbar">
+    <section data-screen="Scanners" aria-label="Scanners" class="flex flex-col gap-4 p-6">
+      <header class="flex items-center gap-3">
+        <h1 class="text-2xl font-semibold text-foreground">Scanners</h1>
         <Show when={store.roots().length > 0}>
-          <select
-            data-slot="project-switcher"
-            aria-label="Project"
-            value={store.project()?.path}
-            onChange={(event) => store.pick(event.currentTarget.value)}
-          >
-            <For each={store.roots()}>{(root) => <option value={root.path}>{root.path}</option>}</For>
-          </select>
-          <span data-slot="crumb-sep" aria-hidden="true">
-            /
-          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger as={Button} variant="outline" size="sm" aria-label={`${store.project()?.path ?? ""}, project`}>
+              {store.project()?.path}
+              <Icon name="chevron-down" size={16} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <For each={store.roots()}>
+                {(root) => <DropdownMenuItem onSelect={() => store.pick(root.path)}>{root.path}</DropdownMenuItem>}
+              </For>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </Show>
-        <span data-slot="crumb-page">Scanners</span>
       </header>
       <ScreenError error={store.error()} onRetry={() => void store.load()}>
         <Show when={store.loading() && store.scanners().length === 0 && store.roots().length === 0}>
-          <p role="status">Loading scanners</p>
+          <p role="status" class="text-sm text-muted-foreground">
+            Loading scanners
+          </p>
+        </Show>
+        <Show when={cve.state().type !== "unsupported"}>
+          <Show
+            when={cveData() && !cveData()!.dbInstalled}
+            fallback={
+              <p data-state={cve.state().type} role="status" class="text-sm text-muted-foreground">
+                {(() => {
+                  const current = cve.state();
+                  const data = cveData();
+                  if (current.type === "loading") return data ? describeCve(data) : "Loading CVE data";
+                  if (current.type === "ready") return describeCve(current.data);
+                  return "CVE data status is unavailable";
+                })()}
+              </p>
+            }
+          >
+            {/* Passive information, not an error: a polite status keeps it out of role=alert. */}
+            <Alert variant="warning" role="status">
+              <AlertDescription>{describeCve(cveData()!)}</AlertDescription>
+            </Alert>
+          </Show>
         </Show>
         <Show when={store.project()}>
           {(root) => (
             <>
-              <p data-slot="engine-total">
-                {store.selected().length} selected · ~{formatDuration(totalMs(store.selected(), root()))}
-              </p>
-              <div data-slot="scan-actions">
-                <button
-                  type="button"
-                  data-slot="scan-start"
+              <div class="flex flex-wrap items-center gap-4">
+                <Button
                   disabled={store.starting() || busy(root()) || store.selected().length === 0}
                   onClick={() => void store.start()}
                 >
                   {busy(root()) ? "Scanning" : "Start scan"}
-                </button>
-                <Show when={busy(root())}>
-                  <span data-slot="scan-progress" role="status">
+                </Button>
+                <p class="text-sm text-muted-foreground">
+                  {store.selected().length} selected · ~{formatDuration(totalMs(store.selected(), root()))}
+                </p>
+              </div>
+              <Show when={busy(root())}>
+                <div class="flex items-center gap-3">
+                  <Progress
+                    aria-label="Scan progress"
+                    value={store.progress()?.percent}
+                    class="max-w-md"
+                  />
+                  <span role="status" class="text-sm text-muted-foreground">
                     {store.progress()?.percent === undefined ? "Running" : `${store.progress()?.percent}%`}
                   </span>
-                </Show>
-                <Show when={store.startError()}>
-                  <p data-slot="scan-error" role="alert">
-                    {describeError(store.startError())}
-                  </p>
-                </Show>
-                <Show when={store.notice()}>
-                  <p data-slot="scan-notice" role="status">
-                    {store.notice()}
-                  </p>
-                </Show>
-              </div>
+                </div>
+              </Show>
               <EngineList
                 root={root()}
                 engines={store.available()}
@@ -87,41 +150,31 @@ export function ScannersPage(props: { api?: ScannersApi; listen?: (listener: Eve
             </>
           )}
         </Show>
-        <Show when={cve.state().type !== "unsupported"}>
-          <p data-slot="cve-status" data-state={cve.state().type} role="status">
-            {(() => {
-              const current = cve.state();
-              if (current.type === "loading") return current.data ? describeCve(current.data) : "Loading CVE data";
-              if (current.type === "ready") return describeCve(current.data);
-              return "CVE data status is unavailable";
-            })()}
-          </p>
-        </Show>
         <Show when={store.scanners().length > 0}>
-          <table data-slot="scanner-table" aria-label="Scanners">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Kind</th>
-                <th>Version</th>
-                <th>License</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table aria-label="Scanners">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Kind</TableHead>
+                <TableHead>Version</TableHead>
+                <TableHead>License</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <For each={store.scanners()}>
                 {(scanner) => (
-                  <tr>
-                    <td>{scanner.name}</td>
-                    <td>{scanner.kind}</td>
-                    <td>{scanner.version}</td>
-                    <td>{scanner.license}</td>
-                  </tr>
+                  <TableRow>
+                    <TableCell>{scanner.name}</TableCell>
+                    <TableCell>{scanner.kind}</TableCell>
+                    <TableCell>{scanner.version}</TableCell>
+                    <TableCell>{scanner.license}</TableCell>
+                  </TableRow>
                 )}
               </For>
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </Show>
       </ScreenError>
-    </div>
+    </section>
   );
 }

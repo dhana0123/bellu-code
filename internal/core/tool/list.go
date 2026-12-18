@@ -103,3 +103,6 @@ func (t *listTool) Run(ctx context.Context, call Call) (Result, error) {
 	}
 	return Result{Text: text, Metadata: map[string]any{"count": len(items), "truncated": truncated}}, nil
 }
+
+// WithPaths returns the tool working in the folder of p.
+func (*listTool) WithPaths(p *Paths) Tool { return &listTool{paths: p} }

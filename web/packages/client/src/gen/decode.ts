@@ -223,6 +223,132 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "Artifact": {
+    "additionalProperties": false,
+    "properties": {
+      "entry": {
+        "type": "string"
+      },
+      "files": {
+        "items": {
+          "$ref": "SessionArtifactFile"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "time_created": {
+        "type": "integer"
+      },
+      "time_updated": {
+        "type": "integer"
+      },
+      "title": {
+        "type": "string"
+      },
+      "version": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "session_id",
+      "title",
+      "entry",
+      "files",
+      "version",
+      "time_created",
+      "time_updated"
+    ],
+    "type": "object"
+  },
+  "ArtifactDeletedData": {
+    "additionalProperties": false,
+    "properties": {
+      "artifact_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "artifact_id",
+      "session_id"
+    ],
+    "type": "object"
+  },
+  "ArtifactFileQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "ArtifactListQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id"
+    ],
+    "type": "object"
+  },
+  "ArtifactPreview": {
+    "additionalProperties": false,
+    "properties": {
+      "content": {
+        "type": "string"
+      },
+      "content_type": {
+        "type": "string"
+      },
+      "encoding": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "entry": {
+        "type": "string"
+      },
+      "version": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "entry",
+      "content_type",
+      "content",
+      "version"
+    ],
+    "type": "object"
+  },
+  "ArtifactUpdatedData": {
+    "additionalProperties": false,
+    "properties": {
+      "artifact": {
+        "$ref": "Artifact"
+      }
+    },
+    "required": [
+      "artifact"
+    ],
+    "type": "object"
+  },
   "BSKGStatusData": {
     "additionalProperties": false,
     "properties": {
@@ -244,6 +370,26 @@ const schemas: { [name: string]: Schema } = {
       "configured",
       "fresh",
       "failed"
+    ],
+    "type": "object"
+  },
+  "BackgroundChild": {
+    "additionalProperties": false,
+    "properties": {
+      "agent": {
+        "type": "string"
+      },
+      "parent_session_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "parent_session_id",
+      "agent"
     ],
     "type": "object"
   },
@@ -320,6 +466,43 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "CompactAccepted": {
+    "additionalProperties": false,
+    "properties": {
+      "inbox_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "inbox_id"
+    ],
+    "type": "object"
+  },
+  "CompactionData": {
+    "additionalProperties": false,
+    "properties": {
+      "error": {},
+      "inbox_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "message_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "reason"
+    ],
+    "type": "object"
+  },
   "Config": {
     "additionalProperties": false,
     "properties": {
@@ -337,6 +520,9 @@ const schemas: { [name: string]: Schema } = {
       "bskg": {
         "$ref": "ConfigBSKG"
       },
+      "codemode": {
+        "$ref": "ConfigCodemode"
+      },
       "commands": {
         "additionalProperties": {
           "$ref": "ConfigCommand"
@@ -353,6 +539,46 @@ const schemas: { [name: string]: Schema } = {
       },
       "endpoints": {
         "$ref": "ConfigEndpoints"
+      },
+      "formatters": {
+        "oneOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "command": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "disabled": {
+                  "type": "boolean"
+                },
+                "environment": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "extensions": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "type": "object"
+          }
+        ]
       },
       "instructions": {
         "items": {
@@ -403,6 +629,13 @@ const schemas: { [name: string]: Schema } = {
         "minProperties": 1,
         "type": "object"
       },
+      "plugins": {
+        "additionalProperties": {
+          "$ref": "ConfigPlugin"
+        },
+        "minProperties": 1,
+        "type": "object"
+      },
       "providers": {
         "additionalProperties": {
           "$ref": "ConfigProvider"
@@ -435,6 +668,12 @@ const schemas: { [name: string]: Schema } = {
         "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
         "type": "string"
       },
+      "snapshot": {
+        "$ref": "ConfigSnapshotSettings"
+      },
+      "tool_output": {
+        "$ref": "ConfigToolOutput"
+      },
       "update": {
         "enum": [
           "disable",
@@ -447,6 +686,32 @@ const schemas: { [name: string]: Schema } = {
       "username": {
         "minLength": 1,
         "type": "string"
+      },
+      "websearch": {
+        "oneOf": [
+          {
+            "enum": [
+              false
+            ],
+            "type": "boolean"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "provider": {
+                "enum": [
+                  "exa",
+                  "tavily"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider"
+            ],
+            "type": "object"
+          }
+        ]
       }
     },
     "type": "object"
@@ -568,6 +833,25 @@ const schemas: { [name: string]: Schema } = {
     },
     "type": "object"
   },
+  "ConfigCodemode": {
+    "additionalProperties": false,
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "mcp": {
+        "type": "boolean"
+      },
+      "tools": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
   "ConfigCommand": {
     "additionalProperties": false,
     "properties": {
@@ -603,9 +887,25 @@ const schemas: { [name: string]: Schema } = {
       "auto": {
         "type": "boolean"
       },
-      "reserve_tokens": {
+      "keep_tokens": {
+        "maximum": 100000,
         "minimum": 0,
         "type": "integer"
+      },
+      "precompute": {
+        "type": "boolean"
+      },
+      "reserve_tokens": {
+        "oneOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "pattern": "^[0-9]+(\\.[0-9]+)?%$",
+            "type": "string"
+          }
+        ]
       }
     },
     "type": "object"
@@ -915,6 +1215,45 @@ const schemas: { [name: string]: Schema } = {
     },
     "type": "object"
   },
+  "ConfigPlugin": {
+    "additionalProperties": false,
+    "properties": {
+      "command": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "cwd": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "env": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "minProperties": 1,
+        "type": "object"
+      },
+      "shell_env": {
+        "const": true,
+        "type": "boolean"
+      },
+      "timeout": {
+        "maximum": 3600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "command"
+    ],
+    "type": "object"
+  },
   "ConfigProvider": {
     "additionalProperties": false,
     "properties": {
@@ -968,6 +1307,11 @@ const schemas: { [name: string]: Schema } = {
         "maximum": 600,
         "minimum": 10,
         "type": "integer"
+      },
+      "subagent_depth": {
+        "maximum": 5,
+        "minimum": 0,
+        "type": "integer"
       }
     },
     "type": "object"
@@ -1004,6 +1348,29 @@ const schemas: { [name: string]: Schema } = {
       },
       "port": {
         "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "ConfigSnapshotSettings": {
+    "additionalProperties": false,
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
+  "ConfigToolOutput": {
+    "additionalProperties": false,
+    "properties": {
+      "max_bytes": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "max_lines": {
         "minimum": 1,
         "type": "integer"
       }
@@ -1073,6 +1440,60 @@ const schemas: { [name: string]: Schema } = {
       "data": {
         "items": {
           "$ref": "AgentEntry"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListArtifact": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "Artifact"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListBackgroundChild": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "BackgroundChild"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListInboxItem": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "InboxItem"
         },
         "type": [
           "null",
@@ -1157,12 +1578,66 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "DataListPermissionRule": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "PermissionRule"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
   "DataListProviderEntry": {
     "additionalProperties": false,
     "properties": {
       "data": {
         "items": {
           "$ref": "ProviderEntry"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "QuestionRequest"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListSchedule": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "Schedule"
         },
         "type": [
           "null",
@@ -1190,6 +1665,66 @@ const schemas: { [name: string]: Schema } = {
     },
     "required": [
       "data"
+    ],
+    "type": "object"
+  },
+  "DataListStatus": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "PluginStatus"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListWorktree": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "Worktree"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DefaultModel": {
+    "additionalProperties": false,
+    "properties": {
+      "model_id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "provider_id": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "provider_id",
+      "model_id",
+      "name",
+      "source"
     ],
     "type": "object"
   },
@@ -1235,29 +1770,64 @@ const schemas: { [name: string]: Schema } = {
   "Event": {
     "discriminator": {
       "mapping": {
+        "artifact.deleted": "EventArtifactDeleted",
+        "artifact.updated": "EventArtifactUpdated",
         "bskg.status": "EventBskgStatus",
         "codegraph.build": "EventCodegraphBuild",
+        "compaction.ended": "EventCompactionEnded",
+        "compaction.failed": "EventCompactionFailed",
+        "compaction.started": "EventCompactionStarted",
         "config.invalid": "EventConfigInvalid",
         "config.updated": "EventConfigUpdated",
+        "inbox.added": "EventInboxAdded",
+        "inbox.changed": "EventInboxChanged",
+        "inbox.delivered": "EventInboxDelivered",
+        "inbox.removed": "EventInboxRemoved",
         "job.updated": "EventJobUpdated",
         "mcp.status": "EventMcpStatus",
         "message.part.updated": "EventMessagePartUpdated",
+        "message.removed": "EventMessageRemoved",
         "message.updated": "EventMessageUpdated",
         "permission.replied": "EventPermissionReplied",
         "permission.requested": "EventPermissionRequested",
+        "permission.rule.removed": "EventPermissionRuleRemoved",
+        "permission.rule.saved": "EventPermissionRuleSaved",
+        "plugin.status": "EventPluginStatus",
+        "question.asked": "EventQuestionAsked",
+        "question.replied": "EventQuestionReplied",
+        "reasoning.delta": "EventReasoningDelta",
         "scan.progress": "EventScanProgress",
+        "schedule.deleted": "EventScheduleDeleted",
+        "schedule.updated": "EventScheduleUpdated",
         "server.connected": "EventServerConnected",
         "server.heartbeat": "EventServerHeartbeat",
         "server.resync": "EventServerResync",
         "session.created": "EventSessionCreated",
         "session.deleted": "EventSessionDeleted",
+        "session.diff": "EventSessionDiff",
         "session.error": "EventSessionError",
         "session.idle": "EventSessionIdle",
-        "session.updated": "EventSessionUpdated"
+        "session.retry": "EventSessionRetry",
+        "session.updated": "EventSessionUpdated",
+        "step.ended": "EventStepEnded",
+        "step.started": "EventStepStarted",
+        "subagent.background.ended": "EventSubagentBackgroundEnded",
+        "subagent.background.started": "EventSubagentBackgroundStarted",
+        "text.delta": "EventTextDelta",
+        "tool.input.delta": "EventToolInputDelta",
+        "tool.input.ended": "EventToolInputEnded",
+        "tool.input.started": "EventToolInputStarted",
+        "turn.started": "EventTurnStarted"
       },
       "propertyName": "type"
     },
     "oneOf": [
+      {
+        "$ref": "EventArtifactDeleted"
+      },
+      {
+        "$ref": "EventArtifactUpdated"
+      },
       {
         "$ref": "EventBskgStatus"
       },
@@ -1265,10 +1835,31 @@ const schemas: { [name: string]: Schema } = {
         "$ref": "EventCodegraphBuild"
       },
       {
+        "$ref": "EventCompactionEnded"
+      },
+      {
+        "$ref": "EventCompactionFailed"
+      },
+      {
+        "$ref": "EventCompactionStarted"
+      },
+      {
         "$ref": "EventConfigInvalid"
       },
       {
         "$ref": "EventConfigUpdated"
+      },
+      {
+        "$ref": "EventInboxAdded"
+      },
+      {
+        "$ref": "EventInboxChanged"
+      },
+      {
+        "$ref": "EventInboxDelivered"
+      },
+      {
+        "$ref": "EventInboxRemoved"
       },
       {
         "$ref": "EventJobUpdated"
@@ -1280,6 +1871,9 @@ const schemas: { [name: string]: Schema } = {
         "$ref": "EventMessagePartUpdated"
       },
       {
+        "$ref": "EventMessageRemoved"
+      },
+      {
         "$ref": "EventMessageUpdated"
       },
       {
@@ -1289,7 +1883,31 @@ const schemas: { [name: string]: Schema } = {
         "$ref": "EventPermissionRequested"
       },
       {
+        "$ref": "EventPermissionRuleRemoved"
+      },
+      {
+        "$ref": "EventPermissionRuleSaved"
+      },
+      {
+        "$ref": "EventPluginStatus"
+      },
+      {
+        "$ref": "EventQuestionAsked"
+      },
+      {
+        "$ref": "EventQuestionReplied"
+      },
+      {
+        "$ref": "EventReasoningDelta"
+      },
+      {
         "$ref": "EventScanProgress"
+      },
+      {
+        "$ref": "EventScheduleDeleted"
+      },
+      {
+        "$ref": "EventScheduleUpdated"
       },
       {
         "$ref": "EventServerConnected"
@@ -1307,15 +1925,88 @@ const schemas: { [name: string]: Schema } = {
         "$ref": "EventSessionDeleted"
       },
       {
+        "$ref": "EventSessionDiff"
+      },
+      {
         "$ref": "EventSessionError"
       },
       {
         "$ref": "EventSessionIdle"
       },
       {
+        "$ref": "EventSessionRetry"
+      },
+      {
         "$ref": "EventSessionUpdated"
+      },
+      {
+        "$ref": "EventStepEnded"
+      },
+      {
+        "$ref": "EventStepStarted"
+      },
+      {
+        "$ref": "EventSubagentBackgroundEnded"
+      },
+      {
+        "$ref": "EventSubagentBackgroundStarted"
+      },
+      {
+        "$ref": "EventTextDelta"
+      },
+      {
+        "$ref": "EventToolInputDelta"
+      },
+      {
+        "$ref": "EventToolInputEnded"
+      },
+      {
+        "$ref": "EventToolInputStarted"
+      },
+      {
+        "$ref": "EventTurnStarted"
       }
     ]
+  },
+  "EventArtifactDeleted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ArtifactDeletedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "artifact.deleted"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventArtifactUpdated": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ArtifactUpdatedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "artifact.updated"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
   },
   "EventBskgStatus": {
     "additionalProperties": false,
@@ -1357,6 +2048,66 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "EventCompactionEnded": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "CompactionData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "compaction.ended"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventCompactionFailed": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "CompactionData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "compaction.failed"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventCompactionStarted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "CompactionData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "compaction.started"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
   "EventConfigInvalid": {
     "additionalProperties": false,
     "properties": {
@@ -1389,6 +2140,86 @@ const schemas: { [name: string]: Schema } = {
       },
       "type": {
         "const": "config.updated"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventInboxAdded": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "InboxItemData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "inbox.added"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventInboxChanged": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "InboxItemData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "inbox.changed"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventInboxDelivered": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "InboxItemData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "inbox.delivered"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventInboxRemoved": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "InboxItemData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "inbox.removed"
       }
     },
     "required": [
@@ -1457,6 +2288,26 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "EventMessageRemoved": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "MessageRemovedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "message.removed"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
   "EventMessageUpdated": {
     "additionalProperties": false,
     "properties": {
@@ -1517,6 +2368,66 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "EventPermissionRuleRemoved": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "PermissionRule"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "permission.rule.removed"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventPermissionRuleSaved": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "PermissionRule"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "permission.rule.saved"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventPluginStatus": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "PluginStatus"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "plugin.status"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
   "EventQuery": {
     "additionalProperties": false,
     "properties": {
@@ -1525,6 +2436,66 @@ const schemas: { [name: string]: Schema } = {
         "type": "string"
       }
     },
+    "type": "object"
+  },
+  "EventQuestionAsked": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "QuestionRequest"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "question.asked"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventQuestionReplied": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "Replied"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "question.replied"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventReasoningDelta": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "PartDeltaData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "reasoning.delta"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
     "type": "object"
   },
   "EventScanProgress": {
@@ -1539,6 +2510,46 @@ const schemas: { [name: string]: Schema } = {
       },
       "type": {
         "const": "scan.progress"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventScheduleDeleted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ScheduleDeletedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "schedule.deleted"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventScheduleUpdated": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ScheduleUpdatedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "schedule.updated"
       }
     },
     "required": [
@@ -1647,6 +2658,26 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "EventSessionDiff": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "SessionDiffData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "session.diff"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
   "EventSessionError": {
     "additionalProperties": false,
     "properties": {
@@ -1687,6 +2718,26 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "EventSessionRetry": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "SessionRetryData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "session.retry"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
   "EventSessionUpdated": {
     "additionalProperties": false,
     "properties": {
@@ -1699,6 +2750,186 @@ const schemas: { [name: string]: Schema } = {
       },
       "type": {
         "const": "session.updated"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventStepEnded": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "StepEndedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "step.ended"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventStepStarted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "StepStartedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "step.started"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventSubagentBackgroundEnded": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "SubagentBackgroundData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "subagent.background.ended"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventSubagentBackgroundStarted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "SubagentBackgroundData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "subagent.background.started"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventTextDelta": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "PartDeltaData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "text.delta"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventToolInputDelta": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ToolInputDeltaData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "tool.input.delta"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventToolInputEnded": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ToolInputEndedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "tool.input.ended"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventToolInputStarted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ToolInputStartedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "tool.input.started"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventTurnStarted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "TurnStartedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "turn.started"
       }
     },
     "required": [
@@ -1720,6 +2951,38 @@ const schemas: { [name: string]: Schema } = {
     "required": [
       "path",
       "reason"
+    ],
+    "type": "object"
+  },
+  "FileChange": {
+    "additionalProperties": false,
+    "properties": {
+      "additions": {
+        "type": "integer"
+      },
+      "binary": {
+        "const": true,
+        "type": "boolean"
+      },
+      "deletions": {
+        "type": "integer"
+      },
+      "patch": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "status",
+      "additions",
+      "deletions"
     ],
     "type": "object"
   },
@@ -2527,6 +3790,30 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "HttpapiArtifactFile": {
+    "additionalProperties": false,
+    "properties": {
+      "content": {
+        "type": "string"
+      },
+      "content_type": {
+        "type": "string"
+      },
+      "encoding": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "content_type",
+      "content"
+    ],
+    "type": "object"
+  },
   "HttpapiInfo": {
     "additionalProperties": false,
     "properties": {
@@ -2550,6 +3837,90 @@ const schemas: { [name: string]: Schema } = {
       "version",
       "links",
       "notices"
+    ],
+    "type": "object"
+  },
+  "InboxItem": {
+    "additionalProperties": false,
+    "properties": {
+      "agent": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "delivery": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "message_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "seq": {
+        "type": "integer"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "type": "boolean"
+      },
+      "text": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "time_created": {
+        "type": "integer"
+      },
+      "time_updated": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "session_id",
+      "seq",
+      "kind",
+      "delivery",
+      "status",
+      "time_created",
+      "time_updated"
+    ],
+    "type": "object"
+  },
+  "InboxItemData": {
+    "additionalProperties": false,
+    "properties": {
+      "item": {
+        "$ref": "InboxItem"
+      }
+    },
+    "required": [
+      "item"
+    ],
+    "type": "object"
+  },
+  "InboxUpdateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "delivery": {
+        "enum": [
+          "steer",
+          "queue"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "delivery"
     ],
     "type": "object"
   },
@@ -2589,6 +3960,36 @@ const schemas: { [name: string]: Schema } = {
     "required": [
       "_tag",
       "message"
+    ],
+    "type": "object"
+  },
+  "Item": {
+    "additionalProperties": false,
+    "properties": {
+      "header": {
+        "type": "string"
+      },
+      "multiple": {
+        "type": "boolean"
+      },
+      "options": {
+        "items": {
+          "$ref": "Option"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "header",
+      "text",
+      "options",
+      "multiple"
     ],
     "type": "object"
   },
@@ -2653,6 +4054,16 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "changed_files": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "cost": {
+        "type": "number"
+      },
       "error": {},
       "finish_reason": {
         "minLength": 1,
@@ -2682,10 +4093,28 @@ const schemas: { [name: string]: Schema } = {
       "session_id": {
         "type": "string"
       },
+      "snapshot_end": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "snapshot_start": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "type": "boolean"
+      },
       "time_completed": {
         "type": "integer"
       },
       "time_created": {
+        "type": "integer"
+      },
+      "tokens_cache_read": {
+        "type": "integer"
+      },
+      "tokens_cache_write": {
         "type": "integer"
       },
       "tokens_input": {
@@ -2708,6 +4137,16 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "MessageListQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "include_reverted": {
+        "const": true,
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
   "MessagePartUpdatedData": {
     "additionalProperties": false,
     "properties": {
@@ -2717,6 +4156,22 @@ const schemas: { [name: string]: Schema } = {
     },
     "required": [
       "part"
+    ],
+    "type": "object"
+  },
+  "MessageRemovedData": {
+    "additionalProperties": false,
+    "properties": {
+      "message_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id"
     ],
     "type": "object"
   },
@@ -2828,6 +4283,22 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "Option": {
+    "additionalProperties": false,
+    "properties": {
+      "description": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "label"
+    ],
+    "type": "object"
+  },
   "Part": {
     "additionalProperties": false,
     "properties": {
@@ -2870,6 +4341,30 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "PartDeltaData": {
+    "additionalProperties": false,
+    "properties": {
+      "delta": {
+        "type": "string"
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "part_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id",
+      "part_id",
+      "delta"
+    ],
+    "type": "object"
+  },
   "PermissionListQuery": {
     "additionalProperties": false,
     "properties": {
@@ -2903,6 +4398,11 @@ const schemas: { [name: string]: Schema } = {
   "PermissionReply": {
     "additionalProperties": false,
     "properties": {
+      "message": {
+        "maxLength": 4000,
+        "minLength": 1,
+        "type": "string"
+      },
       "reply": {
         "enum": [
           "allow-once",
@@ -2923,6 +4423,13 @@ const schemas: { [name: string]: Schema } = {
       "id": {
         "type": "string"
       },
+      "save": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
       "session_id": {
         "type": "string"
       },
@@ -2941,26 +4448,132 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
-  "PromptAccepted": {
+  "PermissionRule": {
     "additionalProperties": false,
     "properties": {
-      "message_id": {
+      "id": {
         "type": "string"
       },
-      "turn_id": {
+      "pattern": {
+        "type": "string"
+      },
+      "project_id": {
+        "type": "string"
+      },
+      "time_created": {
+        "type": "integer"
+      },
+      "time_updated": {
+        "type": "integer"
+      },
+      "tool": {
         "type": "string"
       }
     },
     "required": [
-      "message_id",
-      "turn_id"
+      "id",
+      "project_id",
+      "tool",
+      "pattern",
+      "time_created",
+      "time_updated"
     ],
+    "type": "object"
+  },
+  "PluginStatus": {
+    "additionalProperties": false,
+    "properties": {
+      "config": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "error": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "hooks": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "providers": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "restarts": {
+        "type": "integer"
+      },
+      "status": {
+        "type": "string"
+      },
+      "tools": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "name",
+      "status",
+      "tools",
+      "hooks",
+      "providers",
+      "config",
+      "restarts"
+    ],
+    "type": "object"
+  },
+  "PromptAccepted": {
+    "additionalProperties": false,
+    "properties": {
+      "inbox_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "message_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "turn_id": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
     "type": "object"
   },
   "PromptRequest": {
     "additionalProperties": false,
     "properties": {
       "agent": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "delivery": {
+        "enum": [
+          "steer",
+          "queue"
+        ],
         "minLength": 1,
         "type": "string"
       },
@@ -2997,16 +4610,201 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
-  "Revert": {
+  "QuestionDismissBody": {
     "additionalProperties": false,
     "properties": {
-      "message_id": {
+      "message": {
+        "maxLength": 4000,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "QuestionListQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "session": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "QuestionReplyBody": {
+    "additionalProperties": false,
+    "properties": {
+      "answers": {
+        "items": {
+          "items": {
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "answers"
+    ],
+    "type": "object"
+  },
+  "QuestionRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "call_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "items": {
+        "items": {
+          "$ref": "Item"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "kind": {
+        "type": "string"
+      },
+      "session_id": {
         "type": "string"
       }
     },
     "required": [
-      "message_id"
+      "id",
+      "session_id",
+      "kind",
+      "items"
     ],
+    "type": "object"
+  },
+  "Replied": {
+    "additionalProperties": false,
+    "properties": {
+      "answers": {
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "dismissed": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "message": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "session_id",
+      "dismissed"
+    ],
+    "type": "object"
+  },
+  "Revert": {
+    "additionalProperties": false,
+    "properties": {
+      "files": {
+        "items": {
+          "$ref": "RevertFile"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "snapshot": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "tracked": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "message_id",
+      "files",
+      "tracked"
+    ],
+    "type": "object"
+  },
+  "RevertFile": {
+    "additionalProperties": false,
+    "properties": {
+      "additions": {
+        "type": "integer"
+      },
+      "deletions": {
+        "type": "integer"
+      },
+      "path": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "status",
+      "additions",
+      "deletions"
+    ],
+    "type": "object"
+  },
+  "RuleListQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "project": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "RuleUpdateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "pattern": {
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "tool": {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
     "type": "object"
   },
   "ScanProgressData": {
@@ -3023,6 +4821,246 @@ const schemas: { [name: string]: Schema } = {
       "root",
       "line"
     ],
+    "type": "object"
+  },
+  "Schedule": {
+    "additionalProperties": false,
+    "properties": {
+      "approved": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "check_count": {
+        "type": "integer"
+      },
+      "check_state": {},
+      "ends": {
+        "$ref": "ScheduleEnds"
+      },
+      "ends_at": {
+        "type": "integer"
+      },
+      "id": {
+        "type": "string"
+      },
+      "if": {
+        "$ref": "ScheduleCondition"
+      },
+      "last_error": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "last_fired": {
+        "type": "integer"
+      },
+      "last_outcome": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "last_output": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "name": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "next_due": {
+        "type": "integer"
+      },
+      "prompt": {
+        "type": "string"
+      },
+      "remaining": {
+        "type": "integer"
+      },
+      "run_count": {
+        "type": "integer"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "time_created": {
+        "type": "integer"
+      },
+      "time_updated": {
+        "type": "integer"
+      },
+      "until": {
+        "$ref": "ScheduleCondition"
+      },
+      "when": {
+        "$ref": "ScheduleWhen"
+      }
+    },
+    "required": [
+      "id",
+      "session_id",
+      "when",
+      "prompt",
+      "status",
+      "run_count",
+      "check_count",
+      "time_created",
+      "time_updated"
+    ],
+    "type": "object"
+  },
+  "ScheduleCondition": {
+    "additionalProperties": false,
+    "properties": {
+      "changes": {
+        "const": true,
+        "type": "boolean"
+      },
+      "code": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "is": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "matches": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "run": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "ScheduleCreateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "ends": {
+        "$ref": "ScheduleEnds"
+      },
+      "if": {
+        "$ref": "ScheduleCondition"
+      },
+      "name": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "prompt": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "until": {
+        "$ref": "ScheduleCondition"
+      },
+      "when": {
+        "$ref": "ScheduleWhen"
+      }
+    },
+    "required": [
+      "session_id",
+      "prompt"
+    ],
+    "type": "object"
+  },
+  "ScheduleDeletedData": {
+    "additionalProperties": false,
+    "properties": {
+      "schedule_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "schedule_id",
+      "session_id"
+    ],
+    "type": "object"
+  },
+  "ScheduleEnds": {
+    "additionalProperties": false,
+    "properties": {
+      "after": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "at": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "times": {
+        "anyOf": [
+          {
+            "maximum": -1,
+            "type": "integer"
+          },
+          {
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "ScheduleListQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id"
+    ],
+    "type": "object"
+  },
+  "ScheduleUpdatedData": {
+    "additionalProperties": false,
+    "properties": {
+      "schedule": {
+        "$ref": "Schedule"
+      }
+    },
+    "required": [
+      "schedule"
+    ],
+    "type": "object"
+  },
+  "ScheduleWhen": {
+    "additionalProperties": false,
+    "properties": {
+      "at": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "cron": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "every": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "in": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "tz": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
     "type": "object"
   },
   "ServerConnectedData": {
@@ -3083,6 +5121,40 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SessionArtifactFile": {
+    "additionalProperties": false,
+    "properties": {
+      "binary": {
+        "const": true,
+        "type": "boolean"
+      },
+      "path": {
+        "type": "string"
+      },
+      "size": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path",
+      "size"
+    ],
+    "type": "object"
+  },
+  "SessionCompactRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "delivery": {
+        "enum": [
+          "steer",
+          "queue"
+        ],
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
   "SessionCreateRequest": {
     "additionalProperties": false,
     "properties": {
@@ -3117,6 +5189,10 @@ const schemas: { [name: string]: Schema } = {
           "cost": {
             "type": "number"
           },
+          "directory": {
+            "minLength": 1,
+            "type": "string"
+          },
           "forked_from": {
             "minLength": 1,
             "type": "string"
@@ -3146,6 +5222,15 @@ const schemas: { [name: string]: Schema } = {
           "title": {
             "type": "string"
           },
+          "title_auto": {
+            "type": "boolean"
+          },
+          "tokens_cache_read": {
+            "type": "integer"
+          },
+          "tokens_cache_write": {
+            "type": "integer"
+          },
           "tokens_input": {
             "type": "integer"
           },
@@ -3160,9 +5245,12 @@ const schemas: { [name: string]: Schema } = {
           "agent",
           "tokens_input",
           "tokens_output",
+          "tokens_cache_read",
+          "tokens_cache_write",
           "cost",
           "time_created",
-          "time_updated"
+          "time_updated",
+          "title_auto"
         ],
         "type": "object"
       }
@@ -3181,6 +5269,80 @@ const schemas: { [name: string]: Schema } = {
     },
     "required": [
       "session_id"
+    ],
+    "type": "object"
+  },
+  "SessionDiff": {
+    "additionalProperties": false,
+    "properties": {
+      "files": {
+        "items": {
+          "$ref": "FileChange"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "mode": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "mode",
+      "files"
+    ],
+    "type": "object"
+  },
+  "SessionDiffData": {
+    "additionalProperties": false,
+    "properties": {
+      "files": {
+        "items": {
+          "$ref": "FileChange"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id",
+      "files"
+    ],
+    "type": "object"
+  },
+  "SessionDiffQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "message_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "patch": {
+        "const": true,
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
+  "SessionDirectoryRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "directory": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "directory"
     ],
     "type": "object"
   },
@@ -3248,6 +5410,10 @@ const schemas: { [name: string]: Schema } = {
       "cost": {
         "type": "number"
       },
+      "directory": {
+        "minLength": 1,
+        "type": "string"
+      },
       "forked_from": {
         "minLength": 1,
         "type": "string"
@@ -3277,6 +5443,15 @@ const schemas: { [name: string]: Schema } = {
       "title": {
         "type": "string"
       },
+      "title_auto": {
+        "type": "boolean"
+      },
+      "tokens_cache_read": {
+        "type": "integer"
+      },
+      "tokens_cache_write": {
+        "type": "integer"
+      },
       "tokens_input": {
         "type": "integer"
       },
@@ -3291,9 +5466,12 @@ const schemas: { [name: string]: Schema } = {
       "agent",
       "tokens_input",
       "tokens_output",
+      "tokens_cache_read",
+      "tokens_cache_write",
       "cost",
       "time_created",
       "time_updated",
+      "title_auto",
       "busy"
     ],
     "type": "object"
@@ -3308,9 +5486,52 @@ const schemas: { [name: string]: Schema } = {
     },
     "type": "object"
   },
+  "SessionResumeRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "agent": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "SessionRetryData": {
+    "additionalProperties": false,
+    "properties": {
+      "at": {
+        "type": "integer"
+      },
+      "attempt": {
+        "type": "integer"
+      },
+      "delay_ms": {
+        "type": "integer"
+      },
+      "error": {},
+      "message_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id",
+      "attempt",
+      "delay_ms",
+      "at",
+      "error"
+    ],
+    "type": "object"
+  },
   "SessionRevertRequest": {
     "additionalProperties": false,
     "properties": {
+      "files": {
+        "type": "boolean"
+      },
       "message_id": {
         "minLength": 1,
         "type": "string"
@@ -3347,6 +5568,10 @@ const schemas: { [name: string]: Schema } = {
           "cost": {
             "type": "number"
           },
+          "directory": {
+            "minLength": 1,
+            "type": "string"
+          },
           "forked_from": {
             "minLength": 1,
             "type": "string"
@@ -3376,6 +5601,15 @@ const schemas: { [name: string]: Schema } = {
           "title": {
             "type": "string"
           },
+          "title_auto": {
+            "type": "boolean"
+          },
+          "tokens_cache_read": {
+            "type": "integer"
+          },
+          "tokens_cache_write": {
+            "type": "integer"
+          },
           "tokens_input": {
             "type": "integer"
           },
@@ -3390,9 +5624,12 @@ const schemas: { [name: string]: Schema } = {
           "agent",
           "tokens_input",
           "tokens_output",
+          "tokens_cache_read",
+          "tokens_cache_write",
           "cost",
           "time_created",
-          "time_updated"
+          "time_updated",
+          "title_auto"
         ],
         "type": "object"
       }
@@ -3470,6 +5707,205 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "StepEndedData": {
+    "additionalProperties": false,
+    "properties": {
+      "cost": {
+        "type": "number"
+      },
+      "finish_reason": {
+        "type": "string"
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "step": {
+        "type": "integer"
+      },
+      "tokens_cache_read": {
+        "type": "integer"
+      },
+      "tokens_cache_write": {
+        "type": "integer"
+      },
+      "tokens_input": {
+        "type": "integer"
+      },
+      "tokens_output": {
+        "type": "integer"
+      },
+      "turn_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "turn_id",
+      "message_id",
+      "step",
+      "finish_reason",
+      "tokens_input",
+      "tokens_output",
+      "tokens_cache_read",
+      "tokens_cache_write"
+    ],
+    "type": "object"
+  },
+  "StepStartedData": {
+    "additionalProperties": false,
+    "properties": {
+      "message_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "step": {
+        "type": "integer"
+      },
+      "turn_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "turn_id",
+      "message_id",
+      "step"
+    ],
+    "type": "object"
+  },
+  "SubagentBackgroundData": {
+    "additionalProperties": false,
+    "properties": {
+      "agent": {
+        "type": "string"
+      },
+      "outcome": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "parent_session_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "parent_session_id",
+      "session_id",
+      "agent"
+    ],
+    "type": "object"
+  },
+  "ToolInputDeltaData": {
+    "additionalProperties": false,
+    "properties": {
+      "call_id": {
+        "type": "string"
+      },
+      "delta": {
+        "type": "string"
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "part_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id",
+      "part_id",
+      "call_id",
+      "delta"
+    ],
+    "type": "object"
+  },
+  "ToolInputEndedData": {
+    "additionalProperties": false,
+    "properties": {
+      "call_id": {
+        "type": "string"
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "part_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id",
+      "part_id",
+      "call_id"
+    ],
+    "type": "object"
+  },
+  "ToolInputStartedData": {
+    "additionalProperties": false,
+    "properties": {
+      "call_id": {
+        "type": "string"
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "part_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "tool": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id",
+      "part_id",
+      "call_id",
+      "tool"
+    ],
+    "type": "object"
+  },
+  "TurnStartedData": {
+    "additionalProperties": false,
+    "properties": {
+      "inbox_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "turn_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "turn_id",
+      "message_id"
+    ],
+    "type": "object"
+  },
   "UnauthorizedErrorEncoded": {
     "additionalProperties": false,
     "properties": {
@@ -3505,14 +5941,110 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "Worktree": {
+    "additionalProperties": false,
+    "properties": {
+      "branch": {
+        "type": "string"
+      },
+      "directory": {
+        "type": "string"
+      },
+      "head": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "directory",
+      "branch"
+    ],
+    "type": "object"
+  },
+  "WorktreeCreateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "branch": {
+        "type": "string"
+      },
+      "session_id": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "branch"
+    ],
+    "type": "object"
+  },
+  "WorktreeFinishRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "directory": {
+        "type": "string"
+      },
+      "merge": {
+        "const": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "directory"
+    ],
+    "type": "object"
+  },
+  "WorktreeRemoveRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "directory": {
+        "type": "string"
+      },
+      "force": {
+        "const": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "directory"
+    ],
+    "type": "object"
+  },
 };
 
 export function decodeAgentEntry(x: unknown): Result<T.AgentEntry> {
   return run<T.AgentEntry>({ $ref: "AgentEntry" }, x);
 }
 
+export function decodeArtifact(x: unknown): Result<T.Artifact> {
+  return run<T.Artifact>({ $ref: "Artifact" }, x);
+}
+
+export function decodeArtifactDeletedData(x: unknown): Result<T.ArtifactDeletedData> {
+  return run<T.ArtifactDeletedData>({ $ref: "ArtifactDeletedData" }, x);
+}
+
+export function decodeArtifactFileQuery(x: unknown): Result<T.ArtifactFileQuery> {
+  return run<T.ArtifactFileQuery>({ $ref: "ArtifactFileQuery" }, x);
+}
+
+export function decodeArtifactListQuery(x: unknown): Result<T.ArtifactListQuery> {
+  return run<T.ArtifactListQuery>({ $ref: "ArtifactListQuery" }, x);
+}
+
+export function decodeArtifactPreview(x: unknown): Result<T.ArtifactPreview> {
+  return run<T.ArtifactPreview>({ $ref: "ArtifactPreview" }, x);
+}
+
+export function decodeArtifactUpdatedData(x: unknown): Result<T.ArtifactUpdatedData> {
+  return run<T.ArtifactUpdatedData>({ $ref: "ArtifactUpdatedData" }, x);
+}
+
 export function decodeBSKGStatusData(x: unknown): Result<T.BSKGStatusData> {
   return run<T.BSKGStatusData>({ $ref: "BSKGStatusData" }, x);
+}
+
+export function decodeBackgroundChild(x: unknown): Result<T.BackgroundChild> {
+  return run<T.BackgroundChild>({ $ref: "BackgroundChild" }, x);
 }
 
 export function decodeBuildReport(x: unknown): Result<T.BuildReport> {
@@ -3527,6 +6059,14 @@ export function decodeCodegraphBuildData(x: unknown): Result<T.CodegraphBuildDat
   return run<T.CodegraphBuildData>({ $ref: "CodegraphBuildData" }, x);
 }
 
+export function decodeCompactAccepted(x: unknown): Result<T.CompactAccepted> {
+  return run<T.CompactAccepted>({ $ref: "CompactAccepted" }, x);
+}
+
+export function decodeCompactionData(x: unknown): Result<T.CompactionData> {
+  return run<T.CompactionData>({ $ref: "CompactionData" }, x);
+}
+
 export function decodeConfig(x: unknown): Result<T.Config> {
   return run<T.Config>({ $ref: "Config" }, x);
 }
@@ -3537,6 +6077,10 @@ export function decodeConfigAgent(x: unknown): Result<T.ConfigAgent> {
 
 export function decodeConfigBSKG(x: unknown): Result<T.ConfigBSKG> {
   return run<T.ConfigBSKG>({ $ref: "ConfigBSKG" }, x);
+}
+
+export function decodeConfigCodemode(x: unknown): Result<T.ConfigCodemode> {
+  return run<T.ConfigCodemode>({ $ref: "ConfigCodemode" }, x);
 }
 
 export function decodeConfigCommand(x: unknown): Result<T.ConfigCommand> {
@@ -3583,6 +6127,10 @@ export function decodeConfigPaths(x: unknown): Result<T.ConfigPaths> {
   return run<T.ConfigPaths>({ $ref: "ConfigPaths" }, x);
 }
 
+export function decodeConfigPlugin(x: unknown): Result<T.ConfigPlugin> {
+  return run<T.ConfigPlugin>({ $ref: "ConfigPlugin" }, x);
+}
+
 export function decodeConfigProvider(x: unknown): Result<T.ConfigProvider> {
   return run<T.ConfigProvider>({ $ref: "ConfigProvider" }, x);
 }
@@ -3599,6 +6147,14 @@ export function decodeConfigServer(x: unknown): Result<T.ConfigServer> {
   return run<T.ConfigServer>({ $ref: "ConfigServer" }, x);
 }
 
+export function decodeConfigSnapshotSettings(x: unknown): Result<T.ConfigSnapshotSettings> {
+  return run<T.ConfigSnapshotSettings>({ $ref: "ConfigSnapshotSettings" }, x);
+}
+
+export function decodeConfigToolOutput(x: unknown): Result<T.ConfigToolOutput> {
+  return run<T.ConfigToolOutput>({ $ref: "ConfigToolOutput" }, x);
+}
+
 export function decodeConfigUpdatedPayload(x: unknown): Result<T.ConfigUpdatedPayload> {
   return run<T.ConfigUpdatedPayload>({ $ref: "ConfigUpdatedPayload" }, x);
 }
@@ -3609,6 +6165,18 @@ export function decodeCredentialRequest(x: unknown): Result<T.CredentialRequest>
 
 export function decodeDataListAgentEntry(x: unknown): Result<T.DataListAgentEntry> {
   return run<T.DataListAgentEntry>({ $ref: "DataListAgentEntry" }, x);
+}
+
+export function decodeDataListArtifact(x: unknown): Result<T.DataListArtifact> {
+  return run<T.DataListArtifact>({ $ref: "DataListArtifact" }, x);
+}
+
+export function decodeDataListBackgroundChild(x: unknown): Result<T.DataListBackgroundChild> {
+  return run<T.DataListBackgroundChild>({ $ref: "DataListBackgroundChild" }, x);
+}
+
+export function decodeDataListInboxItem(x: unknown): Result<T.DataListInboxItem> {
+  return run<T.DataListInboxItem>({ $ref: "DataListInboxItem" }, x);
 }
 
 export function decodeDataListMcpStatus(x: unknown): Result<T.DataListMcpStatus> {
@@ -3627,12 +6195,36 @@ export function decodeDataListPermissionRequest(x: unknown): Result<T.DataListPe
   return run<T.DataListPermissionRequest>({ $ref: "DataListPermissionRequest" }, x);
 }
 
+export function decodeDataListPermissionRule(x: unknown): Result<T.DataListPermissionRule> {
+  return run<T.DataListPermissionRule>({ $ref: "DataListPermissionRule" }, x);
+}
+
 export function decodeDataListProviderEntry(x: unknown): Result<T.DataListProviderEntry> {
   return run<T.DataListProviderEntry>({ $ref: "DataListProviderEntry" }, x);
 }
 
+export function decodeDataListRequest(x: unknown): Result<T.DataListRequest> {
+  return run<T.DataListRequest>({ $ref: "DataListRequest" }, x);
+}
+
+export function decodeDataListSchedule(x: unknown): Result<T.DataListSchedule> {
+  return run<T.DataListSchedule>({ $ref: "DataListSchedule" }, x);
+}
+
 export function decodeDataListSessionInfo(x: unknown): Result<T.DataListSessionInfo> {
   return run<T.DataListSessionInfo>({ $ref: "DataListSessionInfo" }, x);
+}
+
+export function decodeDataListStatus(x: unknown): Result<T.DataListStatus> {
+  return run<T.DataListStatus>({ $ref: "DataListStatus" }, x);
+}
+
+export function decodeDataListWorktree(x: unknown): Result<T.DataListWorktree> {
+  return run<T.DataListWorktree>({ $ref: "DataListWorktree" }, x);
+}
+
+export function decodeDefaultModel(x: unknown): Result<T.DefaultModel> {
+  return run<T.DefaultModel>({ $ref: "DefaultModel" }, x);
 }
 
 export function decodeErrorBody(x: unknown): Result<T.ErrorBody> {
@@ -3647,6 +6239,14 @@ export function decodeEvent(x: unknown): Result<T.Event> {
   return run<T.Event>({ $ref: "Event" }, x);
 }
 
+export function decodeEventArtifactDeleted(x: unknown): Result<T.EventArtifactDeleted> {
+  return run<T.EventArtifactDeleted>({ $ref: "EventArtifactDeleted" }, x);
+}
+
+export function decodeEventArtifactUpdated(x: unknown): Result<T.EventArtifactUpdated> {
+  return run<T.EventArtifactUpdated>({ $ref: "EventArtifactUpdated" }, x);
+}
+
 export function decodeEventBskgStatus(x: unknown): Result<T.EventBskgStatus> {
   return run<T.EventBskgStatus>({ $ref: "EventBskgStatus" }, x);
 }
@@ -3655,12 +6255,40 @@ export function decodeEventCodegraphBuild(x: unknown): Result<T.EventCodegraphBu
   return run<T.EventCodegraphBuild>({ $ref: "EventCodegraphBuild" }, x);
 }
 
+export function decodeEventCompactionEnded(x: unknown): Result<T.EventCompactionEnded> {
+  return run<T.EventCompactionEnded>({ $ref: "EventCompactionEnded" }, x);
+}
+
+export function decodeEventCompactionFailed(x: unknown): Result<T.EventCompactionFailed> {
+  return run<T.EventCompactionFailed>({ $ref: "EventCompactionFailed" }, x);
+}
+
+export function decodeEventCompactionStarted(x: unknown): Result<T.EventCompactionStarted> {
+  return run<T.EventCompactionStarted>({ $ref: "EventCompactionStarted" }, x);
+}
+
 export function decodeEventConfigInvalid(x: unknown): Result<T.EventConfigInvalid> {
   return run<T.EventConfigInvalid>({ $ref: "EventConfigInvalid" }, x);
 }
 
 export function decodeEventConfigUpdated(x: unknown): Result<T.EventConfigUpdated> {
   return run<T.EventConfigUpdated>({ $ref: "EventConfigUpdated" }, x);
+}
+
+export function decodeEventInboxAdded(x: unknown): Result<T.EventInboxAdded> {
+  return run<T.EventInboxAdded>({ $ref: "EventInboxAdded" }, x);
+}
+
+export function decodeEventInboxChanged(x: unknown): Result<T.EventInboxChanged> {
+  return run<T.EventInboxChanged>({ $ref: "EventInboxChanged" }, x);
+}
+
+export function decodeEventInboxDelivered(x: unknown): Result<T.EventInboxDelivered> {
+  return run<T.EventInboxDelivered>({ $ref: "EventInboxDelivered" }, x);
+}
+
+export function decodeEventInboxRemoved(x: unknown): Result<T.EventInboxRemoved> {
+  return run<T.EventInboxRemoved>({ $ref: "EventInboxRemoved" }, x);
 }
 
 export function decodeEventJobUpdated(x: unknown): Result<T.EventJobUpdated> {
@@ -3675,6 +6303,10 @@ export function decodeEventMessagePartUpdated(x: unknown): Result<T.EventMessage
   return run<T.EventMessagePartUpdated>({ $ref: "EventMessagePartUpdated" }, x);
 }
 
+export function decodeEventMessageRemoved(x: unknown): Result<T.EventMessageRemoved> {
+  return run<T.EventMessageRemoved>({ $ref: "EventMessageRemoved" }, x);
+}
+
 export function decodeEventMessageUpdated(x: unknown): Result<T.EventMessageUpdated> {
   return run<T.EventMessageUpdated>({ $ref: "EventMessageUpdated" }, x);
 }
@@ -3687,12 +6319,44 @@ export function decodeEventPermissionRequested(x: unknown): Result<T.EventPermis
   return run<T.EventPermissionRequested>({ $ref: "EventPermissionRequested" }, x);
 }
 
+export function decodeEventPermissionRuleRemoved(x: unknown): Result<T.EventPermissionRuleRemoved> {
+  return run<T.EventPermissionRuleRemoved>({ $ref: "EventPermissionRuleRemoved" }, x);
+}
+
+export function decodeEventPermissionRuleSaved(x: unknown): Result<T.EventPermissionRuleSaved> {
+  return run<T.EventPermissionRuleSaved>({ $ref: "EventPermissionRuleSaved" }, x);
+}
+
+export function decodeEventPluginStatus(x: unknown): Result<T.EventPluginStatus> {
+  return run<T.EventPluginStatus>({ $ref: "EventPluginStatus" }, x);
+}
+
 export function decodeEventQuery(x: unknown): Result<T.EventQuery> {
   return run<T.EventQuery>({ $ref: "EventQuery" }, x);
 }
 
+export function decodeEventQuestionAsked(x: unknown): Result<T.EventQuestionAsked> {
+  return run<T.EventQuestionAsked>({ $ref: "EventQuestionAsked" }, x);
+}
+
+export function decodeEventQuestionReplied(x: unknown): Result<T.EventQuestionReplied> {
+  return run<T.EventQuestionReplied>({ $ref: "EventQuestionReplied" }, x);
+}
+
+export function decodeEventReasoningDelta(x: unknown): Result<T.EventReasoningDelta> {
+  return run<T.EventReasoningDelta>({ $ref: "EventReasoningDelta" }, x);
+}
+
 export function decodeEventScanProgress(x: unknown): Result<T.EventScanProgress> {
   return run<T.EventScanProgress>({ $ref: "EventScanProgress" }, x);
+}
+
+export function decodeEventScheduleDeleted(x: unknown): Result<T.EventScheduleDeleted> {
+  return run<T.EventScheduleDeleted>({ $ref: "EventScheduleDeleted" }, x);
+}
+
+export function decodeEventScheduleUpdated(x: unknown): Result<T.EventScheduleUpdated> {
+  return run<T.EventScheduleUpdated>({ $ref: "EventScheduleUpdated" }, x);
 }
 
 export function decodeEventServerConnected(x: unknown): Result<T.EventServerConnected> {
@@ -3715,6 +6379,10 @@ export function decodeEventSessionDeleted(x: unknown): Result<T.EventSessionDele
   return run<T.EventSessionDeleted>({ $ref: "EventSessionDeleted" }, x);
 }
 
+export function decodeEventSessionDiff(x: unknown): Result<T.EventSessionDiff> {
+  return run<T.EventSessionDiff>({ $ref: "EventSessionDiff" }, x);
+}
+
 export function decodeEventSessionError(x: unknown): Result<T.EventSessionError> {
   return run<T.EventSessionError>({ $ref: "EventSessionError" }, x);
 }
@@ -3723,12 +6391,56 @@ export function decodeEventSessionIdle(x: unknown): Result<T.EventSessionIdle> {
   return run<T.EventSessionIdle>({ $ref: "EventSessionIdle" }, x);
 }
 
+export function decodeEventSessionRetry(x: unknown): Result<T.EventSessionRetry> {
+  return run<T.EventSessionRetry>({ $ref: "EventSessionRetry" }, x);
+}
+
 export function decodeEventSessionUpdated(x: unknown): Result<T.EventSessionUpdated> {
   return run<T.EventSessionUpdated>({ $ref: "EventSessionUpdated" }, x);
 }
 
+export function decodeEventStepEnded(x: unknown): Result<T.EventStepEnded> {
+  return run<T.EventStepEnded>({ $ref: "EventStepEnded" }, x);
+}
+
+export function decodeEventStepStarted(x: unknown): Result<T.EventStepStarted> {
+  return run<T.EventStepStarted>({ $ref: "EventStepStarted" }, x);
+}
+
+export function decodeEventSubagentBackgroundEnded(x: unknown): Result<T.EventSubagentBackgroundEnded> {
+  return run<T.EventSubagentBackgroundEnded>({ $ref: "EventSubagentBackgroundEnded" }, x);
+}
+
+export function decodeEventSubagentBackgroundStarted(x: unknown): Result<T.EventSubagentBackgroundStarted> {
+  return run<T.EventSubagentBackgroundStarted>({ $ref: "EventSubagentBackgroundStarted" }, x);
+}
+
+export function decodeEventTextDelta(x: unknown): Result<T.EventTextDelta> {
+  return run<T.EventTextDelta>({ $ref: "EventTextDelta" }, x);
+}
+
+export function decodeEventToolInputDelta(x: unknown): Result<T.EventToolInputDelta> {
+  return run<T.EventToolInputDelta>({ $ref: "EventToolInputDelta" }, x);
+}
+
+export function decodeEventToolInputEnded(x: unknown): Result<T.EventToolInputEnded> {
+  return run<T.EventToolInputEnded>({ $ref: "EventToolInputEnded" }, x);
+}
+
+export function decodeEventToolInputStarted(x: unknown): Result<T.EventToolInputStarted> {
+  return run<T.EventToolInputStarted>({ $ref: "EventToolInputStarted" }, x);
+}
+
+export function decodeEventTurnStarted(x: unknown): Result<T.EventTurnStarted> {
+  return run<T.EventTurnStarted>({ $ref: "EventTurnStarted" }, x);
+}
+
 export function decodeFieldError(x: unknown): Result<T.FieldError> {
   return run<T.FieldError>({ $ref: "FieldError" }, x);
+}
+
+export function decodeFileChange(x: unknown): Result<T.FileChange> {
+  return run<T.FileChange>({ $ref: "FileChange" }, x);
 }
 
 export function decodeGraphAttributes(x: unknown): Result<T.GraphAttributes> {
@@ -3851,12 +6563,32 @@ export function decodeGraphStatus(x: unknown): Result<T.GraphStatus> {
   return run<T.GraphStatus>({ $ref: "Graph.Status" }, x);
 }
 
+export function decodeHttpapiArtifactFile(x: unknown): Result<T.HttpapiArtifactFile> {
+  return run<T.HttpapiArtifactFile>({ $ref: "HttpapiArtifactFile" }, x);
+}
+
 export function decodeHttpapiInfo(x: unknown): Result<T.HttpapiInfo> {
   return run<T.HttpapiInfo>({ $ref: "HttpapiInfo" }, x);
 }
 
+export function decodeInboxItem(x: unknown): Result<T.InboxItem> {
+  return run<T.InboxItem>({ $ref: "InboxItem" }, x);
+}
+
+export function decodeInboxItemData(x: unknown): Result<T.InboxItemData> {
+  return run<T.InboxItemData>({ $ref: "InboxItemData" }, x);
+}
+
+export function decodeInboxUpdateRequest(x: unknown): Result<T.InboxUpdateRequest> {
+  return run<T.InboxUpdateRequest>({ $ref: "InboxUpdateRequest" }, x);
+}
+
 export function decodeInvalidRequestErrorEncoded(x: unknown): Result<T.InvalidRequestErrorEncoded> {
   return run<T.InvalidRequestErrorEncoded>({ $ref: "InvalidRequestErrorEncoded" }, x);
+}
+
+export function decodeItem(x: unknown): Result<T.Item> {
+  return run<T.Item>({ $ref: "Item" }, x);
 }
 
 export function decodeJobUpdatedData(x: unknown): Result<T.JobUpdatedData> {
@@ -3875,8 +6607,16 @@ export function decodeMessage(x: unknown): Result<T.Message> {
   return run<T.Message>({ $ref: "Message" }, x);
 }
 
+export function decodeMessageListQuery(x: unknown): Result<T.MessageListQuery> {
+  return run<T.MessageListQuery>({ $ref: "MessageListQuery" }, x);
+}
+
 export function decodeMessagePartUpdatedData(x: unknown): Result<T.MessagePartUpdatedData> {
   return run<T.MessagePartUpdatedData>({ $ref: "MessagePartUpdatedData" }, x);
+}
+
+export function decodeMessageRemovedData(x: unknown): Result<T.MessageRemovedData> {
+  return run<T.MessageRemovedData>({ $ref: "MessageRemovedData" }, x);
 }
 
 export function decodeMessageUpdatedData(x: unknown): Result<T.MessageUpdatedData> {
@@ -3899,8 +6639,16 @@ export function decodeModelRef(x: unknown): Result<T.ModelRef> {
   return run<T.ModelRef>({ $ref: "ModelRef" }, x);
 }
 
+export function decodeOption(x: unknown): Result<T.Option> {
+  return run<T.Option>({ $ref: "Option" }, x);
+}
+
 export function decodePart(x: unknown): Result<T.Part> {
   return run<T.Part>({ $ref: "Part" }, x);
+}
+
+export function decodePartDeltaData(x: unknown): Result<T.PartDeltaData> {
+  return run<T.PartDeltaData>({ $ref: "PartDeltaData" }, x);
 }
 
 export function decodePermissionListQuery(x: unknown): Result<T.PermissionListQuery> {
@@ -3919,6 +6667,14 @@ export function decodePermissionRequest(x: unknown): Result<T.PermissionRequest>
   return run<T.PermissionRequest>({ $ref: "PermissionRequest" }, x);
 }
 
+export function decodePermissionRule(x: unknown): Result<T.PermissionRule> {
+  return run<T.PermissionRule>({ $ref: "PermissionRule" }, x);
+}
+
+export function decodePluginStatus(x: unknown): Result<T.PluginStatus> {
+  return run<T.PluginStatus>({ $ref: "PluginStatus" }, x);
+}
+
 export function decodePromptAccepted(x: unknown): Result<T.PromptAccepted> {
   return run<T.PromptAccepted>({ $ref: "PromptAccepted" }, x);
 }
@@ -3931,12 +6687,76 @@ export function decodeProviderEntry(x: unknown): Result<T.ProviderEntry> {
   return run<T.ProviderEntry>({ $ref: "ProviderEntry" }, x);
 }
 
+export function decodeQuestionDismissBody(x: unknown): Result<T.QuestionDismissBody> {
+  return run<T.QuestionDismissBody>({ $ref: "QuestionDismissBody" }, x);
+}
+
+export function decodeQuestionListQuery(x: unknown): Result<T.QuestionListQuery> {
+  return run<T.QuestionListQuery>({ $ref: "QuestionListQuery" }, x);
+}
+
+export function decodeQuestionReplyBody(x: unknown): Result<T.QuestionReplyBody> {
+  return run<T.QuestionReplyBody>({ $ref: "QuestionReplyBody" }, x);
+}
+
+export function decodeQuestionRequest(x: unknown): Result<T.QuestionRequest> {
+  return run<T.QuestionRequest>({ $ref: "QuestionRequest" }, x);
+}
+
+export function decodeReplied(x: unknown): Result<T.Replied> {
+  return run<T.Replied>({ $ref: "Replied" }, x);
+}
+
 export function decodeRevert(x: unknown): Result<T.Revert> {
   return run<T.Revert>({ $ref: "Revert" }, x);
 }
 
+export function decodeRevertFile(x: unknown): Result<T.RevertFile> {
+  return run<T.RevertFile>({ $ref: "RevertFile" }, x);
+}
+
+export function decodeRuleListQuery(x: unknown): Result<T.RuleListQuery> {
+  return run<T.RuleListQuery>({ $ref: "RuleListQuery" }, x);
+}
+
+export function decodeRuleUpdateRequest(x: unknown): Result<T.RuleUpdateRequest> {
+  return run<T.RuleUpdateRequest>({ $ref: "RuleUpdateRequest" }, x);
+}
+
 export function decodeScanProgressData(x: unknown): Result<T.ScanProgressData> {
   return run<T.ScanProgressData>({ $ref: "ScanProgressData" }, x);
+}
+
+export function decodeSchedule(x: unknown): Result<T.Schedule> {
+  return run<T.Schedule>({ $ref: "Schedule" }, x);
+}
+
+export function decodeScheduleCondition(x: unknown): Result<T.ScheduleCondition> {
+  return run<T.ScheduleCondition>({ $ref: "ScheduleCondition" }, x);
+}
+
+export function decodeScheduleCreateRequest(x: unknown): Result<T.ScheduleCreateRequest> {
+  return run<T.ScheduleCreateRequest>({ $ref: "ScheduleCreateRequest" }, x);
+}
+
+export function decodeScheduleDeletedData(x: unknown): Result<T.ScheduleDeletedData> {
+  return run<T.ScheduleDeletedData>({ $ref: "ScheduleDeletedData" }, x);
+}
+
+export function decodeScheduleEnds(x: unknown): Result<T.ScheduleEnds> {
+  return run<T.ScheduleEnds>({ $ref: "ScheduleEnds" }, x);
+}
+
+export function decodeScheduleListQuery(x: unknown): Result<T.ScheduleListQuery> {
+  return run<T.ScheduleListQuery>({ $ref: "ScheduleListQuery" }, x);
+}
+
+export function decodeScheduleUpdatedData(x: unknown): Result<T.ScheduleUpdatedData> {
+  return run<T.ScheduleUpdatedData>({ $ref: "ScheduleUpdatedData" }, x);
+}
+
+export function decodeScheduleWhen(x: unknown): Result<T.ScheduleWhen> {
+  return run<T.ScheduleWhen>({ $ref: "ScheduleWhen" }, x);
 }
 
 export function decodeServerConnectedData(x: unknown): Result<T.ServerConnectedData> {
@@ -3955,6 +6775,14 @@ export function decodeServiceUnavailableErrorEncoded(x: unknown): Result<T.Servi
   return run<T.ServiceUnavailableErrorEncoded>({ $ref: "ServiceUnavailableErrorEncoded" }, x);
 }
 
+export function decodeSessionArtifactFile(x: unknown): Result<T.SessionArtifactFile> {
+  return run<T.SessionArtifactFile>({ $ref: "SessionArtifactFile" }, x);
+}
+
+export function decodeSessionCompactRequest(x: unknown): Result<T.SessionCompactRequest> {
+  return run<T.SessionCompactRequest>({ $ref: "SessionCompactRequest" }, x);
+}
+
 export function decodeSessionCreateRequest(x: unknown): Result<T.SessionCreateRequest> {
   return run<T.SessionCreateRequest>({ $ref: "SessionCreateRequest" }, x);
 }
@@ -3965,6 +6793,22 @@ export function decodeSessionCreatedData(x: unknown): Result<T.SessionCreatedDat
 
 export function decodeSessionDeletedData(x: unknown): Result<T.SessionDeletedData> {
   return run<T.SessionDeletedData>({ $ref: "SessionDeletedData" }, x);
+}
+
+export function decodeSessionDiff(x: unknown): Result<T.SessionDiff> {
+  return run<T.SessionDiff>({ $ref: "SessionDiff" }, x);
+}
+
+export function decodeSessionDiffData(x: unknown): Result<T.SessionDiffData> {
+  return run<T.SessionDiffData>({ $ref: "SessionDiffData" }, x);
+}
+
+export function decodeSessionDiffQuery(x: unknown): Result<T.SessionDiffQuery> {
+  return run<T.SessionDiffQuery>({ $ref: "SessionDiffQuery" }, x);
+}
+
+export function decodeSessionDirectoryRequest(x: unknown): Result<T.SessionDirectoryRequest> {
+  return run<T.SessionDirectoryRequest>({ $ref: "SessionDirectoryRequest" }, x);
 }
 
 export function decodeSessionErrorData(x: unknown): Result<T.SessionErrorData> {
@@ -3985,6 +6829,14 @@ export function decodeSessionInfo(x: unknown): Result<T.SessionInfo> {
 
 export function decodeSessionListQuery(x: unknown): Result<T.SessionListQuery> {
   return run<T.SessionListQuery>({ $ref: "SessionListQuery" }, x);
+}
+
+export function decodeSessionResumeRequest(x: unknown): Result<T.SessionResumeRequest> {
+  return run<T.SessionResumeRequest>({ $ref: "SessionResumeRequest" }, x);
+}
+
+export function decodeSessionRetryData(x: unknown): Result<T.SessionRetryData> {
+  return run<T.SessionRetryData>({ $ref: "SessionRetryData" }, x);
 }
 
 export function decodeSessionRevertRequest(x: unknown): Result<T.SessionRevertRequest> {
@@ -4011,10 +6863,54 @@ export function decodeSkippedFile(x: unknown): Result<T.SkippedFile> {
   return run<T.SkippedFile>({ $ref: "SkippedFile" }, x);
 }
 
+export function decodeStepEndedData(x: unknown): Result<T.StepEndedData> {
+  return run<T.StepEndedData>({ $ref: "StepEndedData" }, x);
+}
+
+export function decodeStepStartedData(x: unknown): Result<T.StepStartedData> {
+  return run<T.StepStartedData>({ $ref: "StepStartedData" }, x);
+}
+
+export function decodeSubagentBackgroundData(x: unknown): Result<T.SubagentBackgroundData> {
+  return run<T.SubagentBackgroundData>({ $ref: "SubagentBackgroundData" }, x);
+}
+
+export function decodeToolInputDeltaData(x: unknown): Result<T.ToolInputDeltaData> {
+  return run<T.ToolInputDeltaData>({ $ref: "ToolInputDeltaData" }, x);
+}
+
+export function decodeToolInputEndedData(x: unknown): Result<T.ToolInputEndedData> {
+  return run<T.ToolInputEndedData>({ $ref: "ToolInputEndedData" }, x);
+}
+
+export function decodeToolInputStartedData(x: unknown): Result<T.ToolInputStartedData> {
+  return run<T.ToolInputStartedData>({ $ref: "ToolInputStartedData" }, x);
+}
+
+export function decodeTurnStartedData(x: unknown): Result<T.TurnStartedData> {
+  return run<T.TurnStartedData>({ $ref: "TurnStartedData" }, x);
+}
+
 export function decodeUnauthorizedErrorEncoded(x: unknown): Result<T.UnauthorizedErrorEncoded> {
   return run<T.UnauthorizedErrorEncoded>({ $ref: "UnauthorizedErrorEncoded" }, x);
 }
 
 export function decodeWarning(x: unknown): Result<T.Warning> {
   return run<T.Warning>({ $ref: "Warning" }, x);
+}
+
+export function decodeWorktree(x: unknown): Result<T.Worktree> {
+  return run<T.Worktree>({ $ref: "Worktree" }, x);
+}
+
+export function decodeWorktreeCreateRequest(x: unknown): Result<T.WorktreeCreateRequest> {
+  return run<T.WorktreeCreateRequest>({ $ref: "WorktreeCreateRequest" }, x);
+}
+
+export function decodeWorktreeFinishRequest(x: unknown): Result<T.WorktreeFinishRequest> {
+  return run<T.WorktreeFinishRequest>({ $ref: "WorktreeFinishRequest" }, x);
+}
+
+export function decodeWorktreeRemoveRequest(x: unknown): Result<T.WorktreeRemoveRequest> {
+  return run<T.WorktreeRemoveRequest>({ $ref: "WorktreeRemoveRequest" }, x);
 }

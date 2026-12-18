@@ -1,27 +1,32 @@
 import { Route, Router } from "@solidjs/router";
-import { render, screen, waitFor, fireEvent } from "@solidjs/testing-library";
+import { cleanup, render, screen, waitFor, fireEvent } from "@solidjs/testing-library";
 import { RequestError, type SessionInfo } from "@bellucode/client";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppEventsProvider, type BelluClient } from "../src/events/provider";
-import { Home, sortSessions } from "../src/home/home";
+import { Home, formatRelative, sortSessions } from "../src/home/home";
 import { NewSession, titleProblem } from "../src/new-session/new-session";
+import { FOCUS_SEARCH_EVENT } from "../src/shell/nav-sidebar";
+import { ShellDataProvider } from "../src/shell/shell-data";
 
 const info = (id: string, updated: number): SessionInfo => ({
   agent: "build", busy: false, cost: 0, id, project_id: "p", time_created: 1, time_updated: updated,
-  title: `T-${id}`, tokens_input: 0, tokens_output: 0,
+  title: `T-${id}`, tokens_input: 0, tokens_output: 0, tokens_cache_read: 0, tokens_cache_write: 0, title_auto: false,
 });
 
+afterEach(cleanup);
 function fake(session: Record<string, unknown>): BelluClient {
   return { session, subscribe: () => () => {} } as unknown as BelluClient;
 }
 function mount(client: BelluClient) {
   return render(() => (
     <AppEventsProvider client={client}>
-      <Router>
-        <Route path="/" component={Home} />
-        <Route path="/new-session" component={NewSession} />
-        <Route path="/session/:id" component={() => <p>opened</p>} />
-      </Router>
+      <ShellDataProvider>
+        <Router>
+          <Route path="/" component={Home} />
+          <Route path="/new-session" component={NewSession} />
+          <Route path="/session/:id" component={() => <p>opened</p>} />
+        </Router>
+      </ShellDataProvider>
     </AppEventsProvider>
   ));
 }
@@ -32,17 +37,35 @@ describe("sortSessions", () => {
   });
 });
 
-describe("Home", () => {
-  it("lists sessions newest first", async () => {
-    mount(fake({ list: async () => ({ data: [info("a", 1), info("b", 5)] }) }));
-    await waitFor(() => expect(screen.getByText("T-a")).toBeTruthy());
-    const items = document.querySelectorAll("[data-session-id]");
-    expect([...items].map((i) => i.getAttribute("data-session-id"))).toEqual(["b", "a"]);
+describe("formatRelative", () => {
+  it("formats minutes, hours and days", () => {
+    expect(formatRelative(0, 5 * 60000)).toBe("5m ago");
+    expect(formatRelative(0, 3 * 3600000)).toBe("3h ago");
+    expect(formatRelative(0, 2 * 86400000)).toBe("2d ago");
   });
-  it("shows an empty state and an error banner on failure", async () => {
-    const body = { error: { code: "x", message: "boom", retryable: false } };
-    mount(fake({ list: async () => { throw new RequestError("server", "op", 500, body); } }));
-    await waitFor(() => expect(screen.getByText("boom")).toBeTruthy());
+});
+describe("Home", () => {
+  it("shows the brand, the start options and the composer", async () => {
+    window.history.pushState({}, "", "/");
+    mount(fake({ list: async () => ({ data: [] }) }));
+    expect(screen.getByText("bellu code")).toBeTruthy();
+    expect(screen.getByText("Start from scratch")).toBeTruthy();
+    expect(screen.getByLabelText("Prompt")).toBeTruthy();
+    expect(screen.getByText("Start with a plan")).toBeTruthy();
+  });
+  it("focuses the prompt when session search is requested", async () => {
+    window.history.pushState({}, "", "/");
+    mount(fake({ list: async () => ({ data: [] }) }));
+    const box = screen.getByLabelText("Prompt");
+    window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
+    expect(document.activeElement).toBe(box);
+  });
+  it("lists recent projects in the start menu", async () => {
+    window.history.pushState({}, "", "/");
+    mount(fake({ list: async () => ({ data: [info("a", 1)] }) }));
+    fireEvent.click(screen.getByText("Start from scratch"));
+    await waitFor(() => expect(screen.getByText("Recents")).toBeTruthy());
+    expect(screen.getByText("Current project")).toBeTruthy();
   });
 });
 

@@ -3,6 +3,7 @@ package config
 import (
 	"bytes"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -22,7 +23,9 @@ func rtKey() *rapid.Generator[string]  { return rapid.StringMatching(`[a-z][a-z0
 func rtModel() *rapid.Generator[string] {
 	return rapid.StringMatching(`[a-z]{1,6}/[a-z0-9.-]{1,8}(#[a-z0-9]{1,5})?`)
 }
-func rtURL() *rapid.Generator[string] { return rapid.StringMatching(`https?://[a-z]{1,8}\.example/[a-z]{0,6}`) }
+func rtURL() *rapid.Generator[string] {
+	return rapid.StringMatching(`https?://[a-z]{1,8}\.example/[a-z]{0,6}`)
+}
 func rtDur() *rapid.Generator[string] {
 	return rapid.StringMatching(`[1-9][0-9]{0,2}(ms|s|m|h)`)
 }
@@ -223,8 +226,13 @@ func rtConfig() *rapid.Generator[Config] {
 		}
 		if rapid.Bool().Draw(t, "compaction?") {
 			c.Compaction = &Compaction{
-				Auto:          rtOpt(t, "auto", rapid.Bool()),
-				ReserveTokens: rtOpt(t, "reserve", rapid.IntRange(0, 1_000_000)),
+				Auto: rtOpt(t, "auto", rapid.Bool()),
+				ReserveTokens: rtOpt(t, "reserve", rapid.OneOf(
+					rapid.Map(rapid.IntRange(0, 1_000_000), func(n int) ReserveTokens { return ReserveTokens(strconv.Itoa(n)) }),
+					rapid.Map(rapid.StringMatching(`[0-9]{1,2}(\.[0-9]{1,2})?%`), func(s string) ReserveTokens { return ReserveTokens(s) }),
+				)),
+				KeepTokens: rtOpt(t, "keep", rapid.IntRange(0, 100_000)),
+				Precompute: rtOpt(t, "precompute", rapid.Bool()),
 			}
 		}
 		if rapid.Bool().Draw(t, "server?") {
@@ -250,6 +258,7 @@ func rtConfig() *rapid.Generator[Config] {
 			c.Runtime = &Runtime{
 				StreamIdleTimeoutS: rtInt(t, "idle", 10, 600),
 				MaxRetries:         rtOpt(t, "retries", rapid.IntRange(0, 10)),
+				SubagentDepth:      rtOpt(t, "depth", rapid.IntRange(0, 5)),
 			}
 		}
 		if rapid.Bool().Draw(t, "paths?") {

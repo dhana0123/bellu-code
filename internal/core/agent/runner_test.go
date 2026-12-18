@@ -20,14 +20,14 @@ type echoTools struct{}
 func (echoTools) Specs() []provider.ToolSpec {
 	return []provider.ToolSpec{{Name: "read"}, {Name: "write"}}
 }
-func (echoTools) Run(_ context.Context, c provider.ToolCall) (string, error) {
+func (echoTools) Run(_ context.Context, c provider.ToolCall, _ func(map[string]any)) (agent.ToolOutput, error) {
 	if string(c.Arguments) == `{"bad":true}` {
-		return "", errors.New("bad arguments")
+		return agent.ToolOutput{}, errors.New("bad arguments")
 	}
-	return "ok:" + c.ID, nil
+	return agent.ToolOutput{Text: "ok:" + c.ID}, nil
 }
 
-func setup(t *testing.T, p provider.Provider) (*agent.Runner, *session.Store, *event.Bus, string) {
+func setup(t *testing.T, p provider.Provider, opts ...func(*agent.Deps)) (*agent.Runner, *session.Store, *event.Bus, string) {
 	t.Helper()
 	ctx := context.Background()
 	db, err := session.Open(ctx, filepath.Join(t.TempDir(), "bellu.db"))
@@ -44,7 +44,11 @@ func setup(t *testing.T, p provider.Provider) (*agent.Runner, *session.Store, *e
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := agent.NewRunner(agent.Deps{Store: st, Bus: bus, SessionID: s.ID, Provider: p, Tools: echoTools{}})
+	d := agent.Deps{Store: st, Bus: bus, SessionID: s.ID, Provider: p, Tools: echoTools{}}
+	for _, o := range opts {
+		o(&d)
+	}
+	r := agent.NewRunner(d)
 	return r, st, bus, s.ID
 }
 
@@ -158,12 +162,17 @@ func TestBusyAndAbort(t *testing.T) {
 	}
 	<-b.started
 	before, _ := st.Messages(context.Background(), sid)
-	if _, err := r.Start(context.Background(), prompt()); !errors.Is(err, agent.ErrBusy) {
-		t.Fatalf("err = %v", err)
+	// A prompt during a turn is accepted into the Inbox (steer), not refused.
+	sub, err := r.Submit(context.Background(), prompt(), "")
+	if err != nil || sub.InboxID == "" || sub.TurnID != "" {
+		t.Fatalf("busy submit = %+v, %v", sub, err)
 	}
 	after, _ := st.Messages(context.Background(), sid)
 	if len(before) != len(after) {
-		t.Fatal("busy prompt changed the session")
+		t.Fatal("busy prompt added a message before the step boundary")
+	}
+	if items, _ := st.PendingInbox(context.Background(), sid); len(items) != 1 || items[0].Delivery != session.DeliverySteer {
+		t.Fatalf("pending = %+v", items)
 	}
 	if !r.Abort() {
 		t.Fatal("abort found no turn")
@@ -179,5 +188,12 @@ func TestBusyAndAbort(t *testing.T) {
 	}
 	if count(bus, event.TypeSessionIdle) != 1 || count(bus, event.TypeSessionError) != 0 {
 		t.Fatal("unexpected events after abort")
+	}
+	// The aborted turn parks the item: it stays pending and starts nothing.
+	if items, _ := st.PendingInbox(context.Background(), sid); len(items) != 1 {
+		t.Fatalf("pending after abort = %+v", items)
+	}
+	if n := count(bus, event.TypeTurnStarted); n != 1 {
+		t.Fatalf("turn.started = %d", n)
 	}
 }

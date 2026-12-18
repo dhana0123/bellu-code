@@ -49836,4 +49836,290 @@ authorization of the copyright holder.
 
 ## JavaScript (Bellu_App bundle)
 
-No JavaScript package ships in the Bellu_App bundle: no package under `web/` declares a production dependency.
+### @corvu/utils 0.4.2
+
+License: MIT
+
+### @esbuild/linux-x64 0.28.2
+
+License: MIT
+
+### @floating-ui/core 1.8.0
+
+License: MIT
+
+### @floating-ui/dom 1.8.0
+
+License: MIT
+
+### @floating-ui/utils 0.2.12
+
+License: MIT
+
+### @fontsource-variable/inter 5.3.2
+
+License: OFL-1.1
+
+### @fontsource/ibm-plex-mono 5.3.2
+
+License: OFL-1.1
+
+### @internationalized/number 3.6.10
+
+License: Apache-2.0
+
+### @jridgewell/gen-mapping 0.3.13
+
+License: MIT
+
+### @jridgewell/remapping 2.3.5
+
+License: MIT
+
+### @jridgewell/resolve-uri 3.1.3
+
+License: MIT
+
+### @jridgewell/sourcemap-codec 1.6.0
+
+License: MIT
+
+### @jridgewell/trace-mapping 0.3.31
+
+License: MIT
+
+### @kobalte/core 0.13.15
+
+License: MIT
+
+### @kobalte/utils 0.9.3
+
+License: MIT
+
+### @rollup/rollup-linux-x64-gnu 4.71.1
+
+License: MIT
+
+### @rollup/rollup-linux-x64-musl 4.71.1
+
+License: MIT
+
+### @solid-primitives/event-listener 2.4.8
+
+License: MIT
+
+### @solid-primitives/keyed 1.5.3
+
+License: MIT
+
+### @solid-primitives/map 0.4.13
+
+License: MIT
+
+### @solid-primitives/media 2.3.8
+
+License: MIT
+
+### @solid-primitives/props 3.2.6
+
+License: MIT
+
+### @solid-primitives/refs 1.1.6
+
+License: MIT
+
+### @solid-primitives/resize-observer 2.2.2
+
+License: MIT
+
+### @solid-primitives/rootless 1.5.6
+
+License: MIT
+
+### @solid-primitives/static-store 0.1.6
+
+License: MIT
+
+### @solid-primitives/trigger 1.2.6
+
+License: MIT
+
+### @solid-primitives/utils 6.4.3
+
+License: MIT
+
+### @solidjs/router 0.15.4
+
+License: MIT
+
+### @swc/helpers 0.5.24
+
+License: Apache-2.0
+
+### @tailwindcss/node 4.3.5
+
+License: MIT
+
+### @tailwindcss/oxide 4.3.5
+
+License: MIT
+
+### @tailwindcss/oxide-linux-x64-gnu 4.3.5
+
+License: MIT
+
+### @tailwindcss/oxide-linux-x64-musl 4.3.5
+
+License: MIT
+
+### @tailwindcss/oxide-wasm32-wasi 4.3.5
+
+License: MIT
+
+### @tailwindcss/vite 4.3.5
+
+License: MIT
+
+### @types/estree 1.0.11
+
+License: MIT
+
+### @types/node 22.20.8
+
+License: MIT
+
+### clsx 2.1.1
+
+License: MIT
+
+### commander 15.1.0
+
+License: MIT
+
+### csstype 3.2.4
+
+License: MIT
+
+### detect-libc 2.1.2
+
+License: Apache-2.0
+
+### enhanced-resolve 5.27.3
+
+License: MIT
+
+### esbuild 0.28.2
+
+License: MIT
+
+### fdir 6.5.0
+
+License: MIT
+
+### graceful-fs 4.2.12
+
+License: BlueOak-1.0.0
+
+### jiti 2.7.0
+
+License: MIT
+
+### katex 0.19.1
+
+License: MIT
+
+### lightningcss 1.33.0
+
+License: MPL-2.0
+
+### lightningcss-linux-x64-gnu 1.33.0
+
+License: MPL-2.0
+
+### lightningcss-linux-x64-musl 1.33.0
+
+License: MPL-2.0
+
+### lucide-solid 1.94.0
+
+License: ISC
+
+### magic-string 1.5.1
+
+License: MIT
+
+### marked 18.4.2
+
+License: MIT
+
+### nanoid 3.3.20
+
+License: MIT
+
+### picocolors 1.1.1
+
+License: ISC
+
+### picomatch 4.0.7
+
+License: MIT
+
+### postcss 8.5.35
+
+License: MIT
+
+### rollup 4.71.1
+
+License: MIT
+
+### seroval 1.6.12
+
+License: MIT
+
+### seroval-plugins 1.6.12
+
+License: MIT
+
+### solid-js 1.9.21
+
+License: MIT
+
+### solid-presence 0.2.0
+
+License: MIT
+
+### solid-prevent-scroll 0.1.11
+
+License: MIT
+
+### source-map-js 1.3.0
+
+License: BSD-3-Clause
+
+### tailwind-merge 3.7.3
+
+License: MIT
+
+### tailwindcss 4.3.5
+
+License: MIT
+
+### tapable 2.3.6
+
+License: MIT
+
+### tinyglobby 0.2.17
+
+License: MIT
+
+### tw-animate-css 1.5.0
+
+License: MIT
+
+### undici-types 6.21.0
+
+License: MIT
+
+### vite 7.3.8
+
+License: MIT

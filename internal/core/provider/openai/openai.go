@@ -114,7 +114,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		yield(nil, provider.FromStatus(ID, req.Model, resp.StatusCode, errorMessage(raw)))
+		yield(nil, provider.FromStatus(ID, req.Model, resp.StatusCode, errorMessage(raw)).WithRetryAfter(resp.Header, time.Now()))
 		return
 	}
 	rc := provider.NewIdleReader(resp.Body, p.cfg.IdleTimeout, ID, req.Model)
@@ -223,6 +223,11 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 	if req.MaxOut > 0 {
 		body["max_output_tokens"] = req.MaxOut
 	}
+	// The Responses API caches prefixes on its own; the key routes the
+	// requests of one session to the same cache.
+	if key := req.Cache.CacheKey(); key != "" {
+		body["prompt_cache_key"] = key
+	}
 	if len(req.Tools) > 0 {
 		tools := make([]map[string]any, 0, len(req.Tools))
 		for _, t := range req.Tools {
@@ -236,15 +241,32 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			})
 		}
 		body["tools"] = tools
+		if req.ToolChoice == provider.ToolChoiceNone {
+			body["tool_choice"] = "none"
+		}
 	}
 	return body
 }
 
 // ---- response ----
 
+// usageWire is the Responses usage object. input_tokens is the total input;
+// the cached part is reported in input_tokens_details. The API reports no
+// cache writes.
 type usageWire struct {
-	InputTokens  int `json:"input_tokens"`
-	OutputTokens int `json:"output_tokens"`
+	InputTokens        int `json:"input_tokens"`
+	OutputTokens       int `json:"output_tokens"`
+	InputTokensDetails *struct {
+		CachedTokens int `json:"cached_tokens"`
+	} `json:"input_tokens_details"`
+}
+
+func (u *usageWire) part() provider.Usage {
+	out := provider.Usage{InputTokens: u.InputTokens, OutputTokens: u.OutputTokens}
+	if d := u.InputTokensDetails; d != nil {
+		out.CacheReadTokens = min(max(d.CachedTokens, 0), max(u.InputTokens, 0))
+	}
+	return out
 }
 
 type itemWire struct {
@@ -288,6 +310,7 @@ type pendingCall struct {
 	callID  string
 	name    string
 	args    strings.Builder
+	started bool // ToolInputStart was yielded
 	emitted bool
 }
 
@@ -363,10 +386,22 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			if ev.Item != nil && ev.Item.Type == "function_call" {
 				c := start(ev.Item)
 				c.args.WriteString(ev.Item.Arguments)
+				if c.callID != "" && !c.started && !c.emitted {
+					c.started = true
+					if !yield(provider.ToolInputStart{ID: c.callID, Name: c.name}, nil) {
+						return
+					}
+					if ev.Item.Arguments != "" && !yield(provider.ToolInputDelta{ID: c.callID, Text: ev.Item.Arguments}, nil) {
+						return
+					}
+				}
 			}
 		case "response.function_call_arguments.delta":
 			if c := calls[ev.ItemID]; c != nil {
 				c.args.WriteString(ev.Delta)
+				if c.started && !c.emitted && ev.Delta != "" && !yield(provider.ToolInputDelta{ID: c.callID, Text: ev.Delta}, nil) {
+					return
+				}
 			}
 		case "response.function_call_arguments.done":
 			if c := calls[ev.ItemID]; c != nil && ev.Arguments != nil {
@@ -415,12 +450,12 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 					return
 				}
 			}
-			var in, out int
+			var use provider.Usage
 			reason := ""
 			if ev.Response != nil {
 				if u := ev.Response.Usage; u != nil {
-					in, out = u.InputTokens, u.OutputTokens
-					if !yield(provider.Usage{InputTokens: in, OutputTokens: out}, nil) {
+					use = u.part()
+					if !yield(use, nil) {
 						return
 					}
 				}
@@ -428,7 +463,8 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 					reason = d.Reason
 				}
 			}
-			yield(provider.Finish{Reason: mapReason(reason, sawCall), InputTokens: in, OutputTokens: out}, nil)
+			yield(provider.Finish{Reason: mapReason(reason, sawCall), InputTokens: use.InputTokens, OutputTokens: use.OutputTokens,
+				CacheReadTokens: use.CacheReadTokens}, nil)
 			return
 		case "response.failed":
 			var e errWire
@@ -464,11 +500,14 @@ func mapReason(incomplete string, sawCall bool) provider.FinishReason {
 		return provider.FinishLength
 	case "content_filter":
 		return provider.FinishError
+	case "":
+		// A completed response has no incomplete reason.
+		if sawCall {
+			return provider.FinishToolCalls
+		}
+		return provider.FinishStop
 	}
-	if sawCall {
-		return provider.FinishToolCalls
-	}
-	return provider.FinishStop
+	return provider.FinishUnknown
 }
 
 // streamError turns a response.failed or error frame into a typed error.
@@ -497,5 +536,5 @@ func streamError(model string, status int, code, msg, raw string) error {
 	if status >= 400 {
 		return provider.FromStatus(ID, model, status, text)
 	}
-	return provider.NewError(ID, model, 0, provider.KindServer, text)
+	return provider.StreamError(ID, model, 0, provider.KindServer, text)
 }

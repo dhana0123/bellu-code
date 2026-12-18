@@ -89,6 +89,23 @@ describe("FindingsPage dock", () => {
     expect(document.querySelector('[data-finding="f2"]')?.getAttribute("data-selected")).toBe("true");
     expect(document.querySelector('[data-finding="f1"]')?.getAttribute("data-selected")).toBeNull();
   });
+
+  it("shows description, monospace evidence and a copy-fix-prompt button, and switches to the file tab", async () => {
+    const withFile = finding({
+      id: "f3",
+      title: "SQL injection",
+      description: "User input reaches a query.",
+      evidence: [{ kind: "file", ref: "src/db.ts", line: 12, excerpt: "query(input)" }],
+    });
+    mount(async () => ({ items: [withFile], truncated: false }));
+    await waitFor(() => expect(screen.getByText("SQL injection")).toBeTruthy());
+    fireEvent.click(screen.getByText("SQL injection"));
+    await waitFor(() => expect(screen.getByText("User input reaches a query.")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Copy fix prompt" })).toBeTruthy();
+    expect(document.querySelector("pre")?.textContent).toBe("query(input)");
+    fireEvent.click(screen.getByRole("tab", { name: "File" }));
+    await waitFor(() => expect(document.querySelector('[data-slot="file-excerpt"]')).not.toBeNull());
+  });
 });
 
 describe("load errors", () => {

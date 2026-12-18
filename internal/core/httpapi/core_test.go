@@ -143,8 +143,16 @@ func TestPromptRunsTurn(t *testing.T) {
 	if rec = e.do("POST", "/api/session/ses_missing/prompt", `{"text":"hi"}`); rec.Code != 404 {
 		t.Fatalf("missing session: %d", rec.Code)
 	}
-	if rec = e.do("POST", "/api/session/"+s.ID+"/prompt", `{"text":"hi"}`); rec.Code != 400 {
-		t.Fatalf("no model: %d %s", rec.Code, rec.Body)
+	// The first prompt stored fake/m on the session (a model switch), so a
+	// prompt without a model runs on it.
+	if got := decode[SessionInfo](t, e.do("GET", "/api/session/"+s.ID, "")); got.Model == nil || got.Model.ProviderID != "fake" {
+		t.Fatalf("session model = %+v", got.Model)
+	}
+	if rec = e.do("POST", "/api/session/"+s.ID+"/prompt", `{"text":"hi"}`); rec.Code != 202 {
+		t.Fatalf("prompt without model: %d %s", rec.Code, rec.Body)
+	}
+	if err := rn.Wait(ctx); err != nil {
+		t.Fatal(err)
 	}
 	if rec = e.do("POST", "/api/session/"+s.ID+"/interrupt", ""); rec.Code != 204 {
 		t.Fatalf("interrupt: %d", rec.Code)
@@ -163,6 +171,66 @@ func TestPromptNeedsCredentials(t *testing.T) {
 	}
 	if msgs := decode[DataList[session.MessageWithParts]](t, e.do("GET", "/api/session/"+s.ID+"/message", "")); len(msgs.Data) != 0 {
 		t.Fatalf("history changed: %+v", msgs.Data)
+	}
+}
+
+func TestPromptWithoutUsableModelFailsTurn(t *testing.T) {
+	e := newEnv(t)
+	s := decode[SessionInfo](t, e.do("POST", "/api/session", `{}`))
+	if s.Model != nil {
+		t.Fatalf("a session created without a model stores none: %+v", s.Model)
+	}
+	// The test catalog is empty, so no Default_Model exists.
+	if rec := e.do("GET", "/api/model/default", ""); rec.Code != 404 ||
+		decode[ErrorBody](t, rec).Error.Fields[0].Reason != "no_usable_provider" {
+		t.Fatalf("default: %d %s", rec.Code, rec.Body)
+	}
+	rec := e.do("POST", "/api/session/"+s.ID+"/prompt", `{"text":"hi"}`)
+	if rec.Code != 202 {
+		t.Fatalf("prompt: %d %s", rec.Code, rec.Body)
+	}
+	rn, _ := e.core.existingRunner(s.ID)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := rn.Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var kind string
+	for _, ev := range e.bus.Snapshot() {
+		if ev.Type != "session.error" {
+			continue
+		}
+		var d struct {
+			Error struct {
+				Kind string `json:"kind"`
+			} `json:"error"`
+		}
+		_ = json.Unmarshal(ev.Data, &d)
+		kind = d.Error.Kind
+	}
+	if kind != "no_model" {
+		t.Fatalf("session.error kind = %q", kind)
+	}
+}
+
+func TestModelDefaultUsesConfigModel(t *testing.T) {
+	e := newEnv(t)
+	cfgFile := filepath.Join(e.dir, ".bellu", "bellu.jsonc")
+	if err := os.MkdirAll(filepath.Dir(cfgFile), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfgFile, []byte(`{"model":"fake/m"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.core.d.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	rec := e.do("GET", "/api/model/default", "")
+	if rec.Code != 200 {
+		t.Fatalf("default: %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[DefaultModel](t, rec); got.ProviderID != "fake" || got.ModelID != "m" || got.Source != "config" {
+		t.Fatalf("default = %+v", got)
 	}
 }
 

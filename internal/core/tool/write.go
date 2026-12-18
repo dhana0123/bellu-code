@@ -75,3 +75,6 @@ func (t *writeTool) Run(ctx context.Context, call Call) (Result, error) {
 		Metadata: map[string]any{"existed": existed, "path": filepath.ToSlash(abs)},
 	}, nil
 }
+
+// WithPaths returns the tool working in the folder of p.
+func (*writeTool) WithPaths(p *Paths) Tool { return &writeTool{paths: p} }

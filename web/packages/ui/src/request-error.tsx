@@ -1,5 +1,5 @@
 import { Show, type JSX } from "solid-js"
-import { Button } from "./button"
+import { Button } from "./components/button"
 
 export interface RequestErrorProps {
   /** Error to show; the banner is hidden when absent. */

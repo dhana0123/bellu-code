@@ -9,8 +9,9 @@ const (
 	DefaultReleaseURL         = "https://github.com/dhana0123/bellu-code/releases"
 	DefaultBSKGURL            = "https://graph.belluai.com"
 	DefaultStreamIdleTimeoutS = 120
-	DefaultMaxRetries         = 3
-	DefaultReserveTokens      = 20000
+	DefaultMaxRetries         = 10
+	DefaultSubagentDepth      = 1
+	DefaultKeepTokens         = 15000
 	DefaultMCPTimeoutS        = 30
 	DefaultJobTimeout         = "1h"
 	DefaultBSKGTTLHours       = 24
@@ -18,6 +19,8 @@ const (
 	DefaultBSKGRequestsPerMin = 60
 	DefaultBSKGBackoffInitial = "1m"
 	DefaultBSKGBackoffMax     = "60m"
+	DefaultToolOutputLines    = 2000
+	DefaultToolOutputBytes    = 50 * 1024
 )
 
 // Default returns the lowest-precedence configuration layer. Each call returns
@@ -25,14 +28,17 @@ const (
 func Default() Config {
 	auto := true
 	retries := DefaultMaxRetries
-	reserve := DefaultReserveTokens
+	depth := DefaultSubagentDepth
+	keep := DefaultKeepTokens
+	precompute := false
 	return Config{
 		Schema:     SchemaURL,
-		Compaction: &Compaction{Auto: &auto, ReserveTokens: &reserve},
+		Compaction: &Compaction{Auto: &auto, KeepTokens: &keep, Precompute: &precompute},
 		Server:     &Server{Hostname: DefaultHostname, Port: DefaultPort},
 		Endpoints:  &Endpoints{Release: DefaultReleaseURL},
-		Runtime:    &Runtime{StreamIdleTimeoutS: DefaultStreamIdleTimeoutS, MaxRetries: &retries},
+		Runtime:    &Runtime{StreamIdleTimeoutS: DefaultStreamIdleTimeoutS, MaxRetries: &retries, SubagentDepth: &depth},
 		Paths:      &Paths{},
+		ToolOutput: &ToolOutput{MaxLines: DefaultToolOutputLines, MaxBytes: DefaultToolOutputBytes},
 		Scanner:    &Scanner{JobTimeout: DefaultJobTimeout},
 		BSKG: &BSKG{
 			URL:               DefaultBSKGURL,

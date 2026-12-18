@@ -1,7 +1,8 @@
 import { render, screen } from "@solidjs/testing-library";
 import { RequestError } from "@bellucode/client";
 import { describe, expect, it } from "vitest";
-import { ScreenError } from "../src/shell/errors";
+import { createRequester } from "@bellucode/client";
+import { describeError, ScreenError } from "../src/shell/errors";
 import { resolveLink } from "../src/shell/links";
 
 const body = (message: string) => ({ error: { code: "x", message, retryable: false } });
@@ -28,6 +29,29 @@ describe("ScreenError", () => {
   });
 });
 
+describe("describeError", () => {
+  const fail = async (status: number, statusText: string, payload: string) => {
+    const requester = createRequester({
+      baseUrl: "",
+      fetch: (async () => new Response(payload, { status, statusText })) as typeof fetch,
+    });
+    try {
+      await requester({ method: "POST", path: "/x", operation: "op" } as never);
+    } catch (e) {
+      return describeError(e);
+    }
+    return "";
+  };
+  it("shows the server message for a 400 with an envelope body", async () => {
+    expect(await fail(400, "Bad Request", JSON.stringify(body("title is required")))).toBe("title is required");
+  });
+  it("shows the server message for a flat body", async () => {
+    expect(await fail(400, "Bad Request", JSON.stringify({ message: "bad limit", code: "invalid_request" }))).toBe("bad limit");
+  });
+  it("falls back to the status text when the body has no message", async () => {
+    expect(await fail(400, "Bad Request", "")).toBe("Bad Request");
+  });
+});
 describe("resolveLink", () => {
   it("uses the server-provided target", () => {
     expect(resolveLink({ console: "https://c.example" }, "console")).toEqual({

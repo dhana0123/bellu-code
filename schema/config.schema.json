@@ -118,6 +118,29 @@
       },
       "type": "object"
     },
+    "Codemode": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Offer the codemode tool when it has tools to wrap",
+          "type": "boolean"
+        },
+        "mcp": {
+          "default": true,
+          "description": "Wrap the tools of MCP servers behind codemode",
+          "type": "boolean"
+        },
+        "tools": {
+          "description": "Built-in tool names to wrap behind codemode as well; by default built-in tools stay direct calls",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Command": {
       "additionalProperties": false,
       "properties": {
@@ -152,11 +175,30 @@
           "description": "Compact automatically when the context window is nearly full",
           "type": "boolean"
         },
-        "reserve_tokens": {
-          "default": 20000,
-          "description": "Tokens kept free below the model context window before compaction",
+        "keep_tokens": {
+          "default": 15000,
+          "description": "Tokens of the newest messages kept word for word when compacting",
+          "maximum": 100000,
           "minimum": 0,
           "type": "integer"
+        },
+        "precompute": {
+          "default": false,
+          "description": "Write the summary in the background before the context window is full",
+          "type": "boolean"
+        },
+        "reserve_tokens": {
+          "description": "Tokens kept free below the model context window, as a token count or a share such as \"10%\"; unset keeps 15% of the window and at least 16000 tokens on windows of 32000 or more. A value not smaller than the window is ignored",
+          "oneOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "pattern": "^[0-9]+(\\.[0-9]+)?%$",
+              "type": "string"
+            }
+          ]
         }
       },
       "type": "object"
@@ -404,6 +446,49 @@
       },
       "type": "object"
     },
+    "Plugin": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "Command and arguments that start the plugin",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "cwd": {
+          "description": "Working directory; the project folder by default",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables added to the plugin's environment",
+          "type": "object"
+        },
+        "shell_env": {
+          "description": "Let the plugin use the shell.before hook, which can change the folder and environment of every shell command",
+          "type": "boolean"
+        },
+        "timeout": {
+          "default": 60,
+          "description": "Seconds allowed for one tool call",
+          "maximum": 3600,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "type": "object"
+    },
     "Provider": {
       "additionalProperties": false,
       "properties": {
@@ -446,8 +531,8 @@
       "additionalProperties": false,
       "properties": {
         "max_retries": {
-          "default": 3,
-          "description": "Retries after the first request for retryable errors",
+          "default": 10,
+          "description": "Retries per step after the first request for retryable errors",
           "maximum": 10,
           "minimum": 0,
           "type": "integer"
@@ -457,6 +542,13 @@
           "description": "Seconds without a stream part before the request fails",
           "maximum": 600,
           "minimum": 10,
+          "type": "integer"
+        },
+        "subagent_depth": {
+          "default": 1,
+          "description": "How many levels of subagent sessions may be nested below a session; 0 turns subagents off",
+          "maximum": 5,
+          "minimum": 0,
           "type": "integer"
         }
       },
@@ -502,6 +594,35 @@
         }
       },
       "type": "object"
+    },
+    "SnapshotSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Record the work tree of git projects at each agent step so changes can be shown and undone",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ToolOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "max_bytes": {
+          "default": 51200,
+          "description": "Most bytes of one tool output sent to the model",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_lines": {
+          "default": 2000,
+          "description": "Most lines of one tool output sent to the model",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
     }
   },
   "$id": "https://belluai.com/schema/config.json",
@@ -523,6 +644,10 @@
       "$ref": "#/$defs/BSKG",
       "description": "Bellu Security Knowledge Graph lookup settings"
     },
+    "codemode": {
+      "$ref": "#/$defs/Codemode",
+      "description": "Codemode: the model writes one JavaScript program that calls tools and gets back only its result"
+    },
     "commands": {
       "additionalProperties": {
         "$ref": "#/$defs/Command"
@@ -541,6 +666,51 @@
     "endpoints": {
       "$ref": "#/$defs/Endpoints",
       "description": "Bellu service endpoints; a feature whose endpoint is unset is disabled"
+    },
+    "formatters": {
+      "description": "Format files after the agent writes them: unset or false runs none, true enables the built-in formatters whose tools are found, an object enables them plus its named entries (command, extensions, environment, disabled)",
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "description": "Command and arguments, run without a shell; $FILE is replaced by the absolute path of the changed file",
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "disabled": {
+                "description": "Remove this formatter, built-in or not",
+                "type": "boolean"
+              },
+              "environment": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Variables added to the server environment",
+                "type": "object"
+              },
+              "extensions": {
+                "description": "File name endings the formatter handles, for example .go",
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "object"
+        }
+      ]
     },
     "instructions": {
       "description": "Extra paths supplying ambient instructions",
@@ -592,6 +762,13 @@
       "description": "Tool permission rules: tool name (or *) to an action or to an ordered map of glob pattern to action; the last matching pattern wins",
       "type": "object"
     },
+    "plugins": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Plugin"
+      },
+      "description": "Plugins by name: local programs that add tools and hooks, spoken to with JSON-RPC over stdin and stdout",
+      "type": "object"
+    },
     "providers": {
       "additionalProperties": {
         "$ref": "#/$defs/Provider"
@@ -627,6 +804,14 @@
       "pattern": "^[^/#]+/[^#]+(#[^#]+)?$",
       "type": "string"
     },
+    "snapshot": {
+      "$ref": "#/$defs/SnapshotSettings",
+      "description": "Workspace snapshots for undoing the agent's file changes"
+    },
+    "tool_output": {
+      "$ref": "#/$defs/ToolOutput",
+      "description": "Size limits of the tool output sent to the model; longer output is cut and saved to a file"
+    },
     "update": {
       "description": "Disable updates, notify when one is available, or install automatically",
       "enum": [
@@ -639,6 +824,33 @@
     "username": {
       "description": "Username shown in conversations",
       "type": "string"
+    },
+    "websearch": {
+      "description": "Web search: false turns the websearch tool off, {\"provider\": \"exa\"} or {\"provider\": \"tavily\"} picks the backend; unset asks the user on first use",
+      "oneOf": [
+        {
+          "enum": [
+            false
+          ],
+          "type": "boolean"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "provider": {
+              "enum": [
+                "exa",
+                "tavily"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "provider"
+          ],
+          "type": "object"
+        }
+      ]
     }
   },
   "title": "Bellu Code configuration",

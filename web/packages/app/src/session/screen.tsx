@@ -1,11 +1,24 @@
 import { useParams } from "@solidjs/router";
-import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js";
+import type { Message } from "@bellucode/client";
+import { ArrowDown, Brush, Clock, Diff, Files, Globe, LayoutTemplate, MessageCircle, Redo2, SquareTerminal } from "lucide-solid";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { useClient, useEvents } from "../events/provider";
-import { ScreenError } from "../shell/errors";
+import { describeError, ScreenError } from "../shell/errors";
+import { HeaderContent } from "../shell/header-slot";
+import { useDock } from "../shell/right-dock";
+import { useShellData } from "../shell/shell-data";
+import { SessionTitleChip } from "./title-chip";
 import { createSessionsStore } from "../state/sessions";
-import { Composer } from "./composer";
-import { SessionHeader } from "./header";
+import { createSessionActions, messageText, turnStart } from "./actions";
+import { revertSummary } from "./logic/diff";
+import { AddProviderKey, Composer } from "./composer";
+import { createSessionInbox, InboxStrip } from "./inbox-strip";
+import { WorktreePanel } from "./worktree-panel";
+import { BackgroundIndicator } from "./background-indicator";
+import { queueParked } from "./logic/inbox";
 import { PermissionDock, requestsForSession } from "./permission-dock";
+import { createSessionQuestions, QuestionDock } from "./question-dock";
+import { createSessionLive } from "./live";
 import { Timeline } from "./timeline";
 
 /** Session screen: header and the live timeline. */
@@ -18,6 +31,16 @@ export function SessionScreen() {
   const [loaded, setLoaded] = createSignal(false);
   // Set when a prompt is accepted; the session.idle and session.error events clear it.
   const [running, setRunning] = createSignal(false);
+  // A turn that failed because no model could be used (kind no_model or model_unavailable).
+  const [modelProblem, setModelProblem] = createSignal<string | null>(null);
+  const [actionError, setActionError] = createSignal<string | null>(null);
+  const [reverting, setReverting] = createSignal(false);
+  const [resuming, setResuming] = createSignal(false);
+  const inbox = createSessionInbox(() => params.id);
+  const questions = createSessionQuestions(() => params.id);
+  const live = createSessionLive(() => params.id);
+  const actions = createSessionActions(client);
+  let setDraft: ((text: string) => void) | undefined;
 
   const load = async (id: string) => {
     try {
@@ -40,8 +63,16 @@ export function SessionScreen() {
   const off = events.listen((event) => {
     if (event.type === "server.resync") void load(params.id);
     else {
+      const before = event.type === "session.updated" ? store.state.sessions[event.data.session.id]?.revert?.message_id : undefined;
       store.dispatch(event);
+      if (event.type === "session.updated" && event.data.session.id === params.id && event.data.session.revert?.message_id !== before) {
+        void load(params.id);
+      }
       if ((event.type === "session.idle" || event.type === "session.error") && event.data.session_id === params.id) setRunning(false);
+      if (event.type === "session.error" && event.data.session_id === params.id) {
+        const err = event.data.error as { kind?: string; message?: string } | null;
+        if (err?.kind === "no_model" || err?.kind === "model_unavailable") setModelProblem(err.message ?? "No model is available.");
+      }
     }
   });
   onCleanup(off);
@@ -50,6 +81,8 @@ export function SessionScreen() {
       () => params.id,
       (id) => {
         setRunning(false);
+        setModelProblem(null);
+        setActionError(null);
         void load(id);
       },
     ),
@@ -58,20 +91,207 @@ export function SessionScreen() {
   const session = () => store.state.sessions[params.id];
   const messages = createMemo(() => (store.state.messages[params.id] ?? []).slice());
 
+  const busy = () => running() || (session()?.busy ?? false);
+
+  // Undo on a reply: hide its turn, restore the files, and put the turn's prompt back in the box.
+  const undo = async (message: Message) => {
+    const start = turnStart(messages(), message);
+    if (!start || reverting()) return;
+    const text = messageText(store.state.parts[start.id]);
+    setReverting(true);
+    try {
+      await actions.revert(params.id, start.id);
+      setActionError(null);
+      setDraft?.(text);
+      await load(params.id);
+    } catch (e) {
+      setActionError(describeError(e));
+    } finally {
+      setReverting(false);
+    }
+  };
+  const redo = async () => {
+    if (reverting()) return;
+    setReverting(true);
+    try {
+      await actions.unrevert(params.id);
+      setActionError(null);
+      setDraft?.("");
+      await load(params.id);
+    } catch (e) {
+      setActionError(describeError(e));
+    } finally {
+      setReverting(false);
+    }
+  };
+  // Resume delivers parked inbox items, or continues the stopped turn without a new message.
+  const resume = async () => {
+    if (resuming() || busy()) return;
+    setResuming(true);
+    try {
+      await client.session.resume(params.id, {});
+      setActionError(null);
+      setModelProblem(null);
+      setRunning(true);
+    } catch (e) {
+      setActionError(describeError(e));
+    } finally {
+      setResuming(false);
+    }
+  };
+  const dock = useDock();
+  const data = useShellData();
+  const projectName = () => data.projectIndex().get(session()?.project_id ?? "")?.name ?? "This computer";
+  const [following, setFollowing] = createSignal(true);
+  let jump: (() => void) | undefined;
+  // The last turn ended without completing (stopped or interrupted): offer to resume it.
+  // Pending inbox items with no turn running are parked as well.
+  const stopped = () => {
+    const last = messages().at(-1);
+    return !busy() && last?.role === "assistant" && !!last.outcome && last.outcome !== "completed";
+  };
+  const canResume = () => stopped() || queueParked(inbox.items(), busy());
   return (
-    <section data-screen="Session">
-      <SessionHeader session={session()} messages={messages()} busy={running() || (session()?.busy ?? false)} onReverted={() => void load(params.id)} />
-      <ScreenError error={error()} onRetry={() => void load(params.id)}>
-        <Show when={messages().length > 0} fallback={<Show when={loaded()}><p data-empty>No messages yet</p></Show>}>
-          <Timeline messages={messages()} parts={store.state.parts} />
-        </Show>
-      </ScreenError>
-      <PermissionDock sessionId={params.id} requests={requestsForSession(store.state.permissions, params.id)} />
-      <Composer
-        sessionId={params.id}
-        busy={running() || (session()?.busy ?? false)}
-        onSubmitted={() => setRunning(true)}
-      />
+    <section data-screen="Session" class="flex h-full min-h-0">
+      <HeaderContent>
+        <SessionTitleChip title={session()?.title?.trim() || "Untitled"} location={projectName()} />
+      </HeaderContent>
+
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col px-6">
+        <ScreenError error={error()} onRetry={() => void load(params.id)} />
+        <div class="mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col">
+          <Show
+            when={messages().length > 0}
+            fallback={
+              <Show when={loaded()}>
+                <p data-empty class="flex-1 p-6 text-center text-[13px] text-muted-foreground">No messages yet</p>
+              </Show>
+            }
+          >
+            <Timeline
+              messages={messages()}
+              parts={store.state.parts}
+              onFollowingChange={setFollowing}
+              jumpRef={(fn) => (jump = fn)}
+              onUndo={(m) => void undo(m)}
+              undoDisabled={busy() || reverting()}
+              live={live()}
+            />
+          </Show>
+          <div class="flex flex-col gap-2 pt-2 pb-3">
+            <Show when={canResume() || !following()}>
+              <div class="flex items-center gap-1.5">
+                <Show when={canResume()}>
+                  <button
+                    type="button"
+                    data-resume
+                    disabled={resuming()}
+                    onClick={() => void resume()}
+                    class="inline-flex h-7 items-center rounded-full border border-hairline bg-layer-1 px-3 text-[12px] leading-4 text-foreground transition-colors duration-120 hover:bg-layer-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    Resume
+                  </button>
+                </Show>
+                <Show when={!following()}>
+                  <button
+                    type="button"
+                    aria-label="Jump to latest"
+                    onClick={() => jump?.()}
+                    class="inline-flex size-7 items-center justify-center rounded-full border border-hairline bg-layer-1 text-icon-muted transition-colors duration-120 hover:bg-layer-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <ArrowDown size={14} />
+                  </button>
+                </Show>
+              </div>
+            </Show>
+            <Show when={session()?.revert}>
+              {(revert) => (
+                <div
+                  role="status"
+                  data-revert-banner
+                  class="flex items-center gap-2 rounded-lg border border-hairline bg-layer-1 px-3 py-2 text-[13px] leading-5 text-foreground"
+                >
+                  <span class="min-w-0 flex-1 text-muted-foreground">{revertSummary(revert())}</span>
+                  <button
+                    type="button"
+                    disabled={reverting() || busy()}
+                    onClick={() => void redo()}
+                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-foreground transition-colors duration-120 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <Redo2 size={13} /> Redo
+                  </button>
+                </div>
+              )}
+            </Show>
+            <Show when={actionError()}>
+              {(message) => <p role="alert" data-action-error class="px-1 text-[13px] text-danger">{message()}</p>}
+            </Show>
+            <Show when={modelProblem()}>
+              {(message) => (
+                <div
+                  role="alert"
+                  data-model-problem
+                  class="flex items-center gap-2 rounded-lg border border-hairline bg-layer-1 px-3 py-2 text-[13px] leading-5 text-foreground"
+                >
+                  <span class="min-w-0 flex-1">{message()}</span>
+                  <AddProviderKey />
+                </div>
+              )}
+            </Show>
+            <BackgroundIndicator sessionId={params.id} />
+            <WorktreePanel session={session()} busy={busy()} />
+            <InboxStrip sessionId={params.id} inbox={inbox} />
+            <PermissionDock sessionId={params.id} requests={requestsForSession(store.state.permissions, params.id)} />
+            <QuestionDock sessionId={params.id} questions={questions} />
+            <Composer
+              sessionId={params.id}
+              busy={busy()}
+              draftRef={(set) => (setDraft = set)}
+              onSubmitted={() => {
+                setModelProblem(null);
+                setRunning(true);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <Show when={!dock?.open()}>
+        <SidePanel project={projectName()} />
+      </Show>
     </section>
+  );
+}
+
+const PANEL_ITEMS = [
+  { label: "Files", icon: Files, tool: "file" },
+  { label: "Changes", icon: Diff, tool: "changes" },
+  { label: "Artifacts", icon: LayoutTemplate, tool: "artifacts" },
+  { label: "Schedules", icon: Clock, tool: "schedules" },
+  { label: "Terminal", icon: SquareTerminal, tool: "terminal" },
+  { label: "Browser", icon: Globe, tool: "browser" },
+  { label: "Canvas", icon: Brush, tool: "canvas" },
+  { label: "Side chat", icon: MessageCircle, tool: "side-chat" },
+];
+
+/** Right panel with the session's tools; each item opens the right dock. */
+function SidePanel(props: { project: string }) {
+  const dock = useDock();
+  return (
+    <aside aria-label="Session tools" class="hidden w-[180px] shrink-0 flex-col gap-0.5 pe-3 pt-1 xl:flex">
+      <h2 class="flex h-7 min-w-0 items-center px-2 text-[12px] leading-4 text-muted-foreground"><span class="truncate">On {props.project}</span></h2>
+      <For each={PANEL_ITEMS}>
+        {(item) => (
+          <button
+            type="button"
+            onClick={() => dock?.openTool(item.tool)}
+            class="group flex h-7 w-full items-center gap-2 rounded-md px-2 text-start text-[13px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:outline-none"
+          >
+            <item.icon size={14} class="shrink-0 text-icon-muted group-hover:text-foreground" />
+            <span class="min-w-0 truncate">{item.label}</span>
+          </button>
+        )}
+      </For>
+    </aside>
   );
 }

@@ -93,6 +93,31 @@ describe("FindingsPage", () => {
     expect(screen.getByRole("button", { name: /npm \(2\)/ })).toBeTruthy();
   });
 
+  it("renders a table with severity badge variants, location and status", async () => {
+    const fetcher = async () => ({ items: [finding({ severity: "critical", evidence: [{ kind: "file", ref: "src/a.ts", line: 3 }] })], truncated: false });
+    render(() => (
+      <MemoryRouter>
+        <Route path="/" component={() => <FindingsPage fetcher={fetcher} />} />
+      </MemoryRouter>
+    ));
+    await waitFor(() => expect(screen.getByText("Prototype pollution")).toBeTruthy());
+    expect(document.querySelector('[data-badge="severity"][data-severity="critical"]')?.getAttribute("data-variant")).toBe("sev-critical");
+    expect(screen.getByText("src/a.ts:3")).toBeTruthy();
+    expect(screen.getAllByText("Open").length).toBeGreaterThan(0);
+    expect(document.querySelector("table")).not.toBeNull();
+  });
+  it("shows skeleton rows while loading and an empty state after", async () => {
+    let done!: (v: { items: Finding[]; truncated: boolean }) => void;
+    const fetcher = () => new Promise<{ items: Finding[]; truncated: boolean }>((r) => (done = r));
+    render(() => (
+      <MemoryRouter>
+        <Route path="/" component={() => <FindingsPage fetcher={fetcher} />} />
+      </MemoryRouter>
+    ));
+    await waitFor(() => expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull());
+    done({ items: [], truncated: false });
+    await waitFor(() => expect(screen.getByText("No findings yet. Run a scan to find issues.")).toBeTruthy());
+  });
   it("shows an unavailable banner on a 404", async () => {
     const { RequestError } = await import("@bellucode/client");
     const fetcher = async () => {

@@ -589,3 +589,6 @@ func (t *patchTool) Run(ctx context.Context, call Call) (Result, error) {
 	}
 	return Result{Text: b.String(), Metadata: map[string]any{"files": files}}, nil
 }
+
+// WithPaths returns the tool working in the folder of p.
+func (*patchTool) WithPaths(p *Paths) Tool { return &patchTool{paths: p} }

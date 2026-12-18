@@ -1,5 +1,6 @@
 import type { PermissionRequest } from "@bellucode/client";
-import { Button } from "@bellucode/ui";
+import { Alert, Button } from "@bellucode/ui";
+import { ShieldAlert } from "lucide-solid";
 import { createSignal, Show } from "solid-js";
 import { useClient } from "../events/provider";
 import { describeError } from "../shell/errors";
@@ -19,12 +20,18 @@ export function PermissionDock(props: { sessionId: string; requests: readonly Pe
   const client = useClient();
   const [responding, setResponding] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
-  const reply = async (request: PermissionRequest, choice: PermissionChoice) => {
+  // Open while the user writes feedback for a rejection.
+  const [noting, setNoting] = createSignal(false);
+  const [note, setNote] = createSignal("");
+  const reply = async (request: PermissionRequest, choice: PermissionChoice, message?: string) => {
     if (responding()) return;
     setResponding(true);
     setError(null);
     try {
-      await client.permission.reply(props.sessionId, request.id, { reply: choice });
+      const text = message?.trim();
+      await client.permission.reply(props.sessionId, request.id, text ? { reply: choice, message: text } : { reply: choice });
+      setNoting(false);
+      setNote("");
     } catch (e) {
       // The request stays pending so the user can try again.
       setError(describeError(e));
@@ -35,23 +42,47 @@ export function PermissionDock(props: { sessionId: string; requests: readonly Pe
   return (
     <Show when={props.requests[0]}>
       {(request) => (
-        <div data-component="permission-dock" role="alertdialog" aria-label="Permission request">
-          <p data-permission-title>Permission required</p>
+        <div data-component="permission-dock">
+        <Alert role="alertdialog" aria-label="Permission request" class="flex flex-col gap-2">
+          <p data-permission-title class="flex items-center gap-2 text-sm font-medium"><ShieldAlert class="size-4" />Permission required</p>
           <p>
-            <code data-permission-tool>{request().tool}</code>
+            <code data-permission-tool class="text-sm">{request().tool}</code>
           </p>
           <Show when={request().target}>
-            <code data-permission-target>{request().target}</code>
+            <code data-permission-target class="break-all rounded bg-muted px-2 py-1 text-xs">{request().target}</code>
           </Show>
           <Show when={props.requests.length > 1}>
-            <p data-permission-more>{props.requests.length - 1} more waiting</p>
+            <p data-permission-more class="text-xs text-muted-foreground">{props.requests.length - 1} more waiting</p>
           </Show>
-          <Show when={error()}>{(message) => <p role="alert" data-permission-error>{message()}</p>}</Show>
-          <div data-permission-actions>
-            <Button disabled={responding()} onClick={() => void reply(request(), "reject")}>Reject</Button>
-            <Button disabled={responding()} onClick={() => void reply(request(), "allow-always")}>Allow always</Button>
-            <Button variant="primary" disabled={responding()} onClick={() => void reply(request(), "allow-once")}>Allow once</Button>
+          <Show when={error()}>{(message) => <p role="alert" data-permission-error class="text-sm text-danger">{message()}</p>}</Show>
+          <Show when={noting()}>
+            <div data-permission-note class="flex flex-col gap-2">
+              <textarea
+                aria-label="Note for the agent"
+                placeholder="Tell the agent what to do instead"
+                maxLength={4000}
+                rows={2}
+                value={note()}
+                onInput={(e) => setNote(e.currentTarget.value)}
+                class="w-full resize-none rounded-md border border-hairline bg-background px-2 py-1.5 text-[13px] leading-5 text-foreground outline-none placeholder:text-fg-faint focus:border-hairline-strong"
+              />
+              <div class="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" disabled={responding()} onClick={() => setNoting(false)}>Cancel</Button>
+                <Button variant="outline" size="sm" disabled={responding() || !note().trim()} onClick={() => void reply(request(), "reject", note())}>
+                  Reject with note
+                </Button>
+              </div>
+            </div>
+          </Show>
+          <div data-permission-actions class="flex justify-end gap-2">
+            <Show when={!noting()}>
+              <Button variant="ghost" size="sm" disabled={responding()} onClick={() => setNoting(true)}>Reject with note…</Button>
+            </Show>
+            <Button variant="outline" size="sm" disabled={responding()} onClick={() => void reply(request(), "reject")}>Reject</Button>
+            <Button variant="secondary" size="sm" disabled={responding()} onClick={() => void reply(request(), "allow-always")}>Allow always</Button>
+            <Button size="sm" disabled={responding()} onClick={() => void reply(request(), "allow-once")}>Allow once</Button>
           </div>
+        </Alert>
         </div>
       )}
     </Show>

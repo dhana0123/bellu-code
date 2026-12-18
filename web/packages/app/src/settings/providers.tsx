@@ -1,56 +1,116 @@
-import { Button, Input } from "@bellucode/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Skeleton,
+  toast,
+} from "@bellucode/ui";
 import { For, Show, createSignal } from "solid-js";
-import { ScreenError } from "../shell/errors";
+import { describeError, ScreenError } from "../shell/errors";
 import { createLoader, defaultSettingsApi, type SettingsApi } from "./api";
 
-/** Models and providers: each provider with its credential state, and set or remove actions. */
+type Provider = { id: string; name: string; has_credentials: boolean };
+
+/** One provider card; its credential actions (set, remove) live in a dialog. */
+function ProviderCard(props: { provider: Provider; api: SettingsApi; onChanged: () => void }) {
+  const [open, setOpen] = createSignal(false);
+  const [key, setKey] = createSignal("");
+  const [busy, setBusy] = createSignal(false);
+
+  async function run(action: () => Promise<void>, done: string) {
+    setBusy(true);
+    try {
+      await action();
+      toast.success(done);
+      setKey("");
+      setOpen(false);
+      props.onChanged();
+    } catch (error) {
+      toast.error(describeError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card data-provider={props.provider.id}>
+      <CardHeader class="flex-row items-center justify-between gap-4">
+        <CardTitle>{props.provider.name}</CardTitle>
+        <Badge data-slot="credentials" variant={props.provider.has_credentials ? "success" : "secondary"}>
+          {props.provider.has_credentials ? "Credentials set" : "No credentials"}
+        </Badge>
+      </CardHeader>
+      <CardContent>
+        <Button type="button" onClick={() => setOpen(true)}>
+          Manage credentials
+        </Button>
+        <Dialog open={open()} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{props.provider.name} credentials</DialogTitle>
+              <DialogDescription>Set an API key, or remove the stored one.</DialogDescription>
+            </DialogHeader>
+            <Input
+              type="password"
+              aria-label={`API key for ${props.provider.name}`}
+              value={key()}
+              onInput={(event) => setKey(event.currentTarget.value)}
+            />
+            <DialogFooter>
+              <Show when={props.provider.has_credentials}>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={busy()}
+                  onClick={() => void run(() => props.api.credential.delete(props.provider.id), "Credentials removed")}
+                >
+                  Remove
+                </Button>
+              </Show>
+              <Button
+                type="button"
+                variant="primary"
+                disabled={busy() || !key()}
+                onClick={() =>
+                  void run(() => props.api.credential.set(props.provider.id, { type: "key", key: key() }), "Credentials saved")
+                }
+              >
+                Set key
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Models and providers: a card per provider with its credential state. */
 export function ProvidersPage(props: { api?: SettingsApi }) {
   const api = props.api ?? defaultSettingsApi();
   const providers = createLoader(() => api.provider.list());
-  const [keys, setKeys] = createSignal<Record<string, string>>({});
-  const [actionError, setActionError] = createSignal<unknown>();
-  async function run(action: () => Promise<void>) {
-    try {
-      await action();
-      setActionError(undefined);
-      providers.reload();
-    } catch (error) {
-      setActionError(error);
-    }
-  }
-  const setKey = (id: string) => run(async () => {
-    await api.credential.set(id, { type: "key", key: keys()[id] ?? "" });
-    setKeys({ ...keys(), [id]: "" });
-  });
   return (
-    <section data-page="providers" aria-label="Models and providers">
-      <h2>Models and providers</h2>
-      <ScreenError error={actionError() ?? providers.error()} onRetry={providers.reload}>
+    <section data-page="providers" aria-label="Models and providers" class="flex flex-col gap-4">
+      <h2 class="text-lg font-semibold text-foreground">Models and providers</h2>
+      <ScreenError error={providers.error()} onRetry={providers.reload}>
         <Show when={providers.data.loading && !providers.data()}>
-          <p role="status">Loading providers</p>
+          <Skeleton role="status" aria-label="Loading providers" class="h-24 w-full" />
         </Show>
-        <ul>
+        <div class="grid gap-4">
           <For each={providers.data()?.data ?? []}>
-            {(provider) => (
-              <li data-provider={provider.id}>
-                <span>{provider.name}</span>{" "}
-                <span data-slot="credentials">{provider.has_credentials ? "Credentials set" : "No credentials"}</span>
-                <Input
-                  type="password"
-                  aria-label={`API key for ${provider.name}`}
-                  value={keys()[provider.id] ?? ""}
-                  onInput={(event) => setKeys({ ...keys(), [provider.id]: event.currentTarget.value })}
-                />
-                <Button disabled={!(keys()[provider.id] ?? "")} onClick={() => void setKey(provider.id)}>
-                  Set key
-                </Button>
-                <Show when={provider.has_credentials}>
-                  <Button onClick={() => void run(() => api.credential.delete(provider.id))}>Remove</Button>
-                </Show>
-              </li>
-            )}
+            {(provider) => <ProviderCard provider={provider} api={api} onChanged={providers.reload} />}
           </For>
-        </ul>
+        </div>
       </ScreenError>
     </section>
   );

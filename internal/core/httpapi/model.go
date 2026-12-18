@@ -1,11 +1,13 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/dhana0123/bellu-code/internal/core/catalog"
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
+	"github.com/dhana0123/bellu-code/internal/core/modelpick"
 )
 
 // ModelEntry is one model of GET /api/model. Prices are USD per million tokens.
@@ -27,9 +29,31 @@ type ModelListQuery struct {
 	Provider string `json:"provider,omitempty" jsonschema:"Only models of this provider id"`
 }
 
+// DefaultModel is the response of GET /api/model/default.
+type DefaultModel struct {
+	ProviderID string `json:"provider_id"`
+	ModelID    string `json:"model_id"`
+	Name       string `json:"name"`
+	Source     string `json:"source" jsonschema:"config (the configured model) or fallback (the newest usable model)"`
+}
+
 func init() {
 	declare(contract.Op{ID: "model.list", Method: "GET", Path: "/api/model", Query: ModelListQuery{},
-		Response: map[int]any{200: DataList[ModelEntry]{}}, Errors: []int{400}})
+		Response: map[int]any{200: DataList[ModelEntry]{}}, Errors: []int{400}},
+		contract.Op{ID: "model.default", Method: "GET", Path: "/api/model/default",
+			Response: map[int]any{200: DefaultModel{}}, Errors: []int{404}})
+}
+
+// modelDefault serves the Default_Model, or 404 no_usable_provider.
+func (c *Core) modelDefault(w http.ResponseWriter, r *http.Request) error {
+	ch, err := c.resolver().Default()
+	if err != nil {
+		if errors.Is(err, modelpick.ErrNoModel) {
+			return notFoundReason("no_usable_provider", err.Error())
+		}
+		return err
+	}
+	return ok(w, http.StatusOK, DefaultModel{ProviderID: ch.ProviderID, ModelID: ch.ModelID, Name: ch.Name, Source: string(ch.Source)})
 }
 
 // models returns the merged catalog: catalog entries with the config

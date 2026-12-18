@@ -138,7 +138,8 @@ func TestStreamAndRequestShape(t *testing.T) {
 		t.Errorf("tools = %v", gotBody["tools"])
 	}
 
-	var text, reason strings.Builder
+	var text, reason, input strings.Builder
+	var starts []provider.ToolInputStart
 	var calls []provider.ToolCall
 	var fin provider.Finish
 	for _, part := range parts {
@@ -147,11 +148,22 @@ func TestStreamAndRequestShape(t *testing.T) {
 			text.WriteString(v.Text)
 		case provider.ReasoningDelta:
 			reason.WriteString(v.Text)
+		case provider.ToolInputStart:
+			starts = append(starts, v)
+		case provider.ToolInputDelta:
+			if v.ID != "toolu_1" || len(calls) > 0 {
+				t.Errorf("delta %+v after %d calls", v, len(calls))
+			}
+			input.WriteString(v.Text)
 		case provider.ToolCall:
 			calls = append(calls, v)
 		case provider.Finish:
 			fin = v
 		}
+	}
+	// Requirement 22.2: tool input streams before the complete call.
+	if len(starts) != 1 || starts[0] != (provider.ToolInputStart{ID: "toolu_1", Name: calls0Name(calls)}) || input.String() != `{"path":"a.go"}` {
+		t.Errorf("tool input starts=%+v deltas=%q", starts, input.String())
 	}
 	if text.String() != "Hello" || reason.String() != "hmm" {
 		t.Errorf("text=%q reasoning=%q", text.String(), reason.String())
@@ -159,7 +171,8 @@ func TestStreamAndRequestShape(t *testing.T) {
 	if len(calls) != 1 || calls[0].ID != "toolu_1" || string(calls[0].Arguments) != `{"path":"a.go"}` {
 		t.Errorf("calls = %+v", calls)
 	}
-	if fin.Reason != provider.FinishToolCalls || fin.InputTokens != 15 || fin.OutputTokens != 42 {
+	if fin.Reason != provider.FinishToolCalls || fin.InputTokens != 15 || fin.OutputTokens != 42 ||
+		fin.CacheReadTokens != 5 || fin.CacheWriteTokens != 0 {
 		t.Errorf("finish = %+v", fin)
 	}
 	if _, ok := parts[len(parts)-1].(provider.Finish); !ok {
@@ -212,4 +225,42 @@ func TestAuthTokenUsesBearer(t *testing.T) {
 	if h.Get("Authorization") != "Bearer tok" || h.Get("x-api-key") != "" {
 		t.Errorf("headers = %v", h)
 	}
+}
+
+func TestCacheUsageCountedInInput(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		io.WriteString(w, "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":4,\"cache_read_input_tokens\":100,\"cache_creation_input_tokens\":20,\"output_tokens\":1}}}\n\n"+
+			"event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":9}}\n\n"+
+			"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")
+	}))
+	defer srv.Close()
+	p := New(Config{BaseURL: srv.URL, APIKey: func() string { return "k" }})
+	var last provider.Usage
+	var fin provider.Finish
+	for part, err := range p.Stream(context.Background(), provider.Request{Model: "m", Messages: []provider.Message{{Role: provider.RoleUser, Text: "hi"}}}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch v := part.(type) {
+		case provider.Usage:
+			last = v
+		case provider.Finish:
+			fin = v
+		}
+	}
+	want := provider.Usage{InputTokens: 124, OutputTokens: 9, CacheReadTokens: 100, CacheWriteTokens: 20}
+	if last != want {
+		t.Errorf("usage = %+v, want %+v", last, want)
+	}
+	if fin.InputTokens != 124 || fin.OutputTokens != 9 || fin.CacheReadTokens != 100 || fin.CacheWriteTokens != 20 {
+		t.Errorf("finish = %+v", fin)
+	}
+}
+
+func calls0Name(calls []provider.ToolCall) string {
+	if len(calls) == 0 {
+		return ""
+	}
+	return calls[0].Name
 }

@@ -6,12 +6,13 @@ export type ToolStatus = "pending" | "running" | "completed" | "error" | string;
 export type PartView =
   | { kind: "text"; id: string; text: string }
   | { kind: "reasoning"; id: string; text: string }
-  | { kind: "tool"; id: string; tool: string; status: ToolStatus; input: string; output?: string; error?: string }
+  | { kind: "tool"; id: string; tool: string; status: ToolStatus; input: string; output?: string; error?: string; childSession?: string }
   | { kind: "attachment"; id: string; name: string }
   | { kind: "compaction"; id: string; summary: string }
   | { kind: "finish"; id: string; reason: string }
   | { kind: "unknown"; id: string; type: string };
 
+const SUBAGENT_TOOLS = new Set(["subagent", "task"]);
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
@@ -35,14 +36,18 @@ export function describePart(part: Part): PartView {
     case "tool": {
       const output = str(d.output);
       const error = str(d.error);
+      const tool = str(d.tool) || "tool";
+      // Subagent rows (and older `task` rows) carry the child session id in their metadata.
+      const childSession = SUBAGENT_TOOLS.has(tool) ? str(rec(d.metadata).session_id) : "";
       return {
         kind: "tool",
         id: part.id,
-        tool: str(d.tool) || "tool",
+        tool,
         status: str(d.status) || "pending",
         input: pretty(d.input),
         ...(output ? { output } : {}),
         ...(error ? { error } : {}),
+        ...(childSession ? { childSession } : {}),
       };
     }
     case "attachment":

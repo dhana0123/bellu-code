@@ -81,7 +81,7 @@ func wrapStorage(err error) error {
 		return nil
 	}
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalidTitle) || errors.Is(err, ErrInvalid) ||
-		errors.Is(err, ErrStorage) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		errors.Is(err, ErrStorage) || errors.Is(err, ErrNotPending) || errors.Is(err, ErrClaimed) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
 	return fmt.Errorf("%w: %v", ErrStorage, err)
@@ -105,7 +105,7 @@ type querier interface {
 }
 
 const sessionCols = `id, project_id, parent_id, forked_from, title, agent, provider_id, model_id, revert,
-  tokens_input, tokens_output, cost, time_created, time_updated`
+  tokens_input, tokens_output, tokens_cache_read, tokens_cache_write, cost, time_created, time_updated, title_auto, directory`
 
 type scanner interface{ Scan(dest ...any) error }
 
@@ -113,13 +113,14 @@ func scanSession(r scanner) (Session, error) {
 	var (
 		s                           Session
 		parent, forked, prov, model sql.NullString
-		revert                      sql.NullString
+		revert, dir                 sql.NullString
 	)
 	err := r.Scan(&s.ID, &s.ProjectID, &parent, &forked, &s.Title, &s.Agent, &prov, &model, &revert,
-		&s.TokensInput, &s.TokensOutput, &s.Cost, &s.TimeCreated, &s.TimeUpdated)
+		&s.TokensInput, &s.TokensOutput, &s.TokensCacheRead, &s.TokensCacheWrite, &s.Cost, &s.TimeCreated, &s.TimeUpdated, &s.TitleAuto, &dir)
 	if err != nil {
 		return Session{}, err
 	}
+	s.Directory = dir.String
 	s.ParentID = parent.String
 	s.ForkedFrom = forked.String
 	if prov.Valid || model.Valid {
@@ -185,10 +186,12 @@ func (s *Store) CreateSession(ctx context.Context, in CreateSession) (Session, e
 		}
 		id := newID(PrefixSession, now)
 		ms := now.UnixMilli()
+		// Only a top-level session with the default title gets a generated one.
+		auto := in.Title == nil && in.ParentID == ""
 		if _, err := tx.ExecContext(ctx, `INSERT INTO session
-			(id, project_id, parent_id, title, agent, provider_id, model_id, time_created, time_updated)
-			VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, in.ProjectID, nullStr(in.ParentID), title, agent, prov, model, ms, ms); err != nil {
+			(id, project_id, parent_id, title, agent, provider_id, model_id, time_created, time_updated, title_auto)
+			VALUES (?,?,?,?,?,?,?,?,?,?)`,
+			id, in.ProjectID, nullStr(in.ParentID), title, agent, prov, model, ms, ms, auto); err != nil {
 			return err
 		}
 		var err error
@@ -254,8 +257,105 @@ func (s *Store) RenameSession(ctx context.Context, id, title string) (Session, e
 		if err := mustExist(ctx, tx, `SELECT 1 FROM session WHERE id = ?`, id); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE session SET title = ?, time_updated = ? WHERE id = ?`,
+		if _, err := tx.ExecContext(ctx, `UPDATE session SET title = ?, title_auto = 0, time_updated = ? WHERE id = ?`,
 			t, s.ms(), id); err != nil {
+			return err
+		}
+		var err error
+		if out, err = getSession(ctx, tx, id); err != nil {
+			return err
+		}
+		*ev = append(*ev, pending{event.TypeSessionUpdated, map[string]any{"session": out}})
+		return nil
+	})
+	if err != nil {
+		return Session{}, err
+	}
+	return out, nil
+}
+
+// SetAutoTitle replaces the title with a generated one, only while the
+// session's title is still automatic and equals expect (the title when the
+// generation started). The title stays automatic-off afterwards, so it is
+// generated at most once. It reports whether the title changed; a rename
+// that happened meanwhile wins and yields false without an error.
+func (s *Store) SetAutoTitle(ctx context.Context, id, expect, title string) (Session, bool, error) {
+	t, err := ValidateTitle(title)
+	if err != nil {
+		return Session{}, false, err
+	}
+	var (
+		out     Session
+		changed bool
+	)
+	err = s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
+		res, err := tx.ExecContext(ctx, `UPDATE session SET title = ?, title_auto = 0, time_updated = ?
+			WHERE id = ? AND title_auto = 1 AND title = ?`, t, s.ms(), id, expect)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if out, err = getSession(ctx, tx, id); err != nil {
+			return err
+		}
+		if changed = n == 1; changed {
+			*ev = append(*ev, pending{event.TypeSessionUpdated, map[string]any{"session": out}})
+		}
+		return nil
+	})
+	if err != nil {
+		return Session{}, false, err
+	}
+	return out, changed, nil
+}
+
+// SetSessionModel stores the model a session uses from now on (a model
+// switch). A nil or empty ref clears it, so the model is resolved per turn.
+func (s *Store) SetSessionModel(ctx context.Context, id string, ref *ModelRef) (Session, error) {
+	var prov, model any
+	if ref != nil && ref.ProviderID != "" && ref.ModelID != "" {
+		prov, model = ref.ProviderID, ref.ModelID
+	}
+	var out Session
+	err := s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
+		if err := mustExist(ctx, tx, `SELECT 1 FROM session WHERE id = ?`, id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE session SET provider_id = ?, model_id = ?, time_updated = ? WHERE id = ?`,
+			prov, model, s.ms(), id); err != nil {
+			return err
+		}
+		var err error
+		if out, err = getSession(ctx, tx, id); err != nil {
+			return err
+		}
+		*ev = append(*ev, pending{event.TypeSessionUpdated, map[string]any{"session": out}})
+		return nil
+	})
+	if err != nil {
+		return Session{}, err
+	}
+	return out, nil
+}
+
+// SetSessionDirectory sets the working folder of a session, for example a
+// git worktree; an empty dir switches it back to the project folder. It
+// publishes session.updated.
+func (s *Store) SetSessionDirectory(ctx context.Context, id, dir string) (Session, error) {
+	var arg any
+	if dir != "" {
+		arg = dir
+	}
+	var out Session
+	err := s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
+		if err := mustExist(ctx, tx, `SELECT 1 FROM session WHERE id = ?`, id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE session SET directory = ?, time_updated = ? WHERE id = ?`,
+			arg, s.ms(), id); err != nil {
 			return err
 		}
 		var err error
@@ -469,17 +569,27 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 }
 
 const messageCols = `id, session_id, seq, role, turn_id, agent, provider_id, model_id, outcome, error,
-  tokens_input, tokens_output, finish_reason, time_created, time_completed`
+  tokens_input, tokens_output, finish_reason, time_created, time_completed, snapshot_start, snapshot_end, changed_files,
+  synthetic, tokens_cache_read, tokens_cache_write, cost`
 
 func scanMessage(r scanner) (Message, error) {
 	var (
 		m                                               Message
 		turn, agent, prov, model, outcome, errj, finish sql.NullString
-		tin, tout, done                                 sql.NullInt64
+		tin, tout, done, cread, cwrite                  sql.NullInt64
+		snapStart, snapEnd, changed                     sql.NullString
+		cost                                            sql.NullFloat64
 	)
 	if err := r.Scan(&m.ID, &m.SessionID, &m.Seq, &m.Role, &turn, &agent, &prov, &model, &outcome, &errj,
-		&tin, &tout, &finish, &m.TimeCreated, &done); err != nil {
+		&tin, &tout, &finish, &m.TimeCreated, &done, &snapStart, &snapEnd, &changed, &m.Synthetic,
+		&cread, &cwrite, &cost); err != nil {
 		return Message{}, err
+	}
+	m.SnapshotStart, m.SnapshotEnd = snapStart.String, snapEnd.String
+	if changed.Valid && changed.String != "" {
+		if err := json.Unmarshal([]byte(changed.String), &m.ChangedFiles); err != nil {
+			return Message{}, fmt.Errorf("decode changed files: %w", err)
+		}
 	}
 	m.TurnID, m.Agent, m.ProviderID, m.ModelID = turn.String, agent.String, prov.String, model.String
 	m.Outcome, m.FinishReason = outcome.String, finish.String
@@ -491,6 +601,15 @@ func scanMessage(r scanner) (Message, error) {
 	}
 	if tout.Valid {
 		m.TokensOutput = &tout.Int64
+	}
+	if cread.Valid {
+		m.TokensCacheRead = &cread.Int64
+	}
+	if cwrite.Valid {
+		m.TokensCacheWrite = &cwrite.Int64
+	}
+	if cost.Valid {
+		m.Cost = &cost.Float64
 	}
 	if done.Valid {
 		m.TimeCompleted = &done.Int64
@@ -557,10 +676,19 @@ func insertMessage(ctx context.Context, q querier, m Message) error {
 	if len(m.Error) > 0 {
 		errj = string(m.Error)
 	}
-	_, err := q.ExecContext(ctx, `INSERT INTO message (`+messageCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	var changed any
+	if len(m.ChangedFiles) > 0 {
+		b, err := json.Marshal(m.ChangedFiles)
+		if err != nil {
+			return err
+		}
+		changed = string(b)
+	}
+	_, err := q.ExecContext(ctx, `INSERT INTO message (`+messageCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		m.ID, m.SessionID, m.Seq, m.Role, nullStr(m.TurnID), nullStr(m.Agent), nullStr(m.ProviderID),
 		nullStr(m.ModelID), nullStr(m.Outcome), errj, m.TokensInput, m.TokensOutput, nullStr(m.FinishReason),
-		m.TimeCreated, m.TimeCompleted)
+		m.TimeCreated, m.TimeCompleted, nullStr(m.SnapshotStart), nullStr(m.SnapshotEnd), changed, m.Synthetic,
+		m.TokensCacheRead, m.TokensCacheWrite, m.Cost)
 	return err
 }
 
@@ -574,6 +702,15 @@ func insertPart(ctx context.Context, q querier, p Part) error {
 // AppendMessage stores m at the next sequence number of its session and bumps
 // the session update time. m.ID must be set. A zero TimeCreated means now.
 func (s *Store) AppendMessage(ctx context.Context, m Message) error {
+	if err := validateMessage(m); err != nil {
+		return err
+	}
+	return s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
+		return s.appendMessage(ctx, tx, &m, ev)
+	})
+}
+
+func validateMessage(m Message) error {
 	if m.ID == "" || m.SessionID == "" {
 		return fmt.Errorf("%w: message id and session id are required", ErrInvalid)
 	}
@@ -588,28 +725,32 @@ func (s *Store) AppendMessage(ctx context.Context, m Message) error {
 	if len(m.Error) > 0 && !json.Valid(m.Error) {
 		return fmt.Errorf("%w: error is not valid JSON", ErrInvalid)
 	}
-	return s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
-		if err := mustExist(ctx, tx, `SELECT 1 FROM session WHERE id = ?`, m.SessionID); err != nil {
-			return err
-		}
-		var seq int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM message WHERE session_id = ?`,
-			m.SessionID).Scan(&seq); err != nil {
-			return err
-		}
-		m.Seq = seq
-		if m.TimeCreated == 0 {
-			m.TimeCreated = s.ms()
-		}
-		if err := insertMessage(ctx, tx, m); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE session SET time_updated = ? WHERE id = ?`, s.ms(), m.SessionID); err != nil {
-			return err
-		}
-		*ev = append(*ev, pending{event.TypeMessageUpdated, map[string]any{"message": m}})
-		return nil
-	})
+	return nil
+}
+
+// appendMessage is the body of AppendMessage inside tx; it sets m.Seq and
+// a zero m.TimeCreated.
+func (s *Store) appendMessage(ctx context.Context, tx *sql.Tx, m *Message, ev *[]pending) error {
+	if err := mustExist(ctx, tx, `SELECT 1 FROM session WHERE id = ?`, m.SessionID); err != nil {
+		return err
+	}
+	var seq int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM message WHERE session_id = ?`,
+		m.SessionID).Scan(&seq); err != nil {
+		return err
+	}
+	m.Seq = seq
+	if m.TimeCreated == 0 {
+		m.TimeCreated = s.ms()
+	}
+	if err := insertMessage(ctx, tx, *m); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE session SET time_updated = ? WHERE id = ?`, s.ms(), m.SessionID); err != nil {
+		return err
+	}
+	*ev = append(*ev, pending{event.TypeMessageUpdated, map[string]any{"message": *m}})
+	return nil
 }
 
 // UpsertPart inserts the part, or updates type, call id, data and update time

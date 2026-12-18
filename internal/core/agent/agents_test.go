@@ -5,9 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/dhana0123/bellu-code/internal/core/config"
+	"github.com/dhana0123/bellu-code/internal/core/permission"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 )
@@ -31,6 +33,68 @@ func TestBuiltinAgents(t *testing.T) {
 	}
 	if len(got) != 1+len(DefaultTools)-len(planDenied) {
 		t.Fatalf("plan tools: %v", got)
+	}
+}
+
+func TestBuiltinSubagents(t *testing.T) {
+	cfg := config.Config{}
+	var names []string
+	for _, a := range Subagents(cfg) {
+		names = append(names, a.Name)
+	}
+	if !reflect.DeepEqual(names, []string{Explore, General}) {
+		t.Fatalf("subagents: %v", names)
+	}
+	pool := append(append([]string{}, DefaultTools...), "subagent", "srv_x")
+
+	g, _ := Resolve(cfg, General)
+	if g.Mode != ModeSubagent || g.Hidden || !g.Builtin || g.Prompt == "" || g.Prompt == prompt(Build) {
+		t.Fatalf("general: %+v", g)
+	}
+	var want []string
+	for _, n := range pool {
+		if n != "question" && n != "subagent" && n != "task" {
+			want = append(want, n)
+		}
+	}
+	if got := g.EnabledTools(pool); !reflect.DeepEqual(got, want) {
+		t.Fatalf("general tools: %v", got)
+	}
+
+	e, _ := Resolve(cfg, Explore)
+	if e.Mode != ModeSubagent || e.Hidden || !e.Builtin || e.Prompt == "" || e.Prompt == g.Prompt {
+		t.Fatalf("explore: %+v", e)
+	}
+	want = []string{"read", "list", "glob", "grep", "shell", "webfetch", "websearch"}
+	if got := e.EnabledTools(pool); !reflect.DeepEqual(got, want) {
+		t.Fatalf("explore tools: %v", got)
+	}
+	for target, act := range map[string]string{
+		"/p/main.go":          config.ActionAllow,
+		"/p/.env":             config.ActionAsk,
+		"/p/.env.local":       config.ActionAsk,
+		"/p/.env.example":     config.ActionAllow,
+		"/elsewhere/notes.md": config.ActionAllow,
+	} {
+		if got := permission.Evaluate(nil, e.Permissions, "read", target); got != act {
+			t.Errorf("explore read %s: %s, want %s", target, got, act)
+		}
+	}
+	if !permission.OutsideAllowed(nil, e.Permissions, "/elsewhere/notes.md") {
+		t.Error("explore cannot read outside the project")
+	}
+	if permission.OutsideAllowed(nil, g.Permissions, "/elsewhere/notes.md") {
+		t.Error("general opens outside paths")
+	}
+
+	// Config entries override the built-in fields and rules.
+	cfg.Agents = map[string]config.Agent{Explore: {
+		Description: "d",
+		Permissions: config.Permissions{"write": {Action: config.ActionAllow}},
+	}}
+	e, _ = Resolve(cfg, Explore)
+	if e.Description != "d" || !e.ToolEnabled("write") || e.ToolEnabled("edit") || e.Mode != ModeSubagent {
+		t.Fatalf("explore override: %+v", e)
 	}
 }
 
@@ -98,7 +162,7 @@ func TestBuildRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(req.System) != 2 || req.System[0] != p.Prompt {
+	if len(req.System) != 3 || req.System[0] != p.Prompt || !strings.HasPrefix(req.System[1], "Tool notes:") {
 		t.Fatalf("system: %q", req.System)
 	}
 	roles := []provider.Role{}
@@ -111,5 +175,21 @@ func TestBuildRequest(t *testing.T) {
 	}
 	if len(req.Tools) != 2 || req.Tools[0].Name != "read" || req.Tools[1].Name != "srv_t" {
 		t.Fatalf("tools: %+v", req.Tools)
+	}
+}
+
+func TestSubagentToolToggleAlias(t *testing.T) {
+	off := Agent{Tools: map[string]bool{"task": false}}
+	if off.ToolEnabled("subagent") {
+		t.Fatal("task: false must turn subagent off")
+	}
+	on := Agent{Tools: map[string]bool{"task": false, "subagent": true}}
+	if !on.ToolEnabled("subagent") {
+		t.Fatal("a subagent flag wins over task")
+	}
+	cfg := config.Config{Agents: map[string]config.Agent{Build: {Permissions: config.Permissions{"task": {Action: config.ActionDeny}}}}}
+	b, _ := Resolve(cfg, Build)
+	if b.ToolEnabled("subagent") {
+		t.Fatal("a task deny rule must hide subagent")
 	}
 }

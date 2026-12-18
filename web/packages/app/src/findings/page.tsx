@@ -45,8 +45,8 @@ export function FindingsPage(props: { fetcher?: PageFetcher }) {
   const hiddenInfo = () => filtered().length - listed().length;
 
   return (
-    <section data-screen="Findings" data-component="findings">
-      <h1>Findings</h1>
+    <section data-screen="Findings" data-component="findings" class="flex flex-col gap-4">
+      <h1 class="m-0 text-2xl font-semibold">Findings</h1>
       <Summary
         severity={filters().severity}
         counts={counts()}

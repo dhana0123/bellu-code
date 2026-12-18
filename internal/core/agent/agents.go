@@ -9,15 +9,21 @@ import (
 	"sort"
 
 	"github.com/dhana0123/bellu-code/internal/core/config"
+	"github.com/dhana0123/bellu-code/internal/core/permission"
 )
 
-//go:embed prompts/build.txt prompts/plan.txt
+// The prompts folder holds one prompt per built-in agent and optional
+// variants named <agent>.<family>.txt (see promptFor).
+//
+//go:embed prompts/*.txt
 var promptFS embed.FS
 
 // Built-in agent names.
 const (
-	Build = "build"
-	Plan  = "plan"
+	Build   = "build"
+	Plan    = "plan"
+	General = "general"
+	Explore = "explore"
 )
 
 // Agent modes.
@@ -28,15 +34,57 @@ const (
 )
 
 // DefaultTools are the built-in tool names, in the order they are offered.
+// It matches tool.BuiltinNames; a name without a registered tool is simply
+// never on offer.
 var DefaultTools = []string{
 	"read", "list", "glob", "grep",
 	"write", "edit", "patch",
-	"shell", "webfetch",
-	"todo", "skill", "task",
+	"shell", "webfetch", "websearch",
+	"todo", "question", "skill", "subagent", "worktree", "schedule", "artifact", "codemode",
 }
 
 // planDenied are the built-in tools the plan agent does not get.
 var planDenied = []string{"write", "edit", "patch", "shell"}
+
+func deny() config.PermissionRule  { return config.PermissionRule{Action: config.ActionDeny} }
+func allow() config.PermissionRule { return config.PermissionRule{Action: config.ActionAllow} }
+
+// askUserRules let the build and plan agents ask the user questions without
+// a permission prompt first.
+func askUserRules() config.Permissions {
+	return config.Permissions{"question": allow()}
+}
+
+// generalRules keep the general subagent from asking the user questions and
+// from starting subagents of its own.
+func generalRules() config.Permissions {
+	return config.Permissions{
+		"question": deny(),
+		"subagent": deny(),
+	}
+}
+
+// exploreRules deny every tool, then open the read-only search tools and
+// paths outside the project. Reading an env file asks, except for examples.
+func exploreRules() config.Permissions {
+	return config.Permissions{
+		permission.WildcardTool: deny(),
+		"shell":                 allow(),
+		"grep":                  allow(),
+		"glob":                  allow(),
+		"list":                  allow(),
+		"webfetch":              allow(),
+		"websearch":             allow(),
+		"read": {Patterns: []config.PatternRule{
+			{Pattern: "*", Action: config.ActionAllow},
+			{Pattern: "*.env", Action: config.ActionAsk},
+			{Pattern: "*.env.*", Action: config.ActionAsk},
+			{Pattern: "*.env.example", Action: config.ActionAllow},
+		}},
+		"subagent":                   deny(),
+		permission.ExternalDirectory: allow(),
+	}
+}
 
 // ErrUnknownAgent is returned when an agent name is not defined or is disabled.
 var ErrUnknownAgent = errors.New("agent: unknown agent")
@@ -47,11 +95,15 @@ type Agent struct {
 	Description string
 	Mode        string
 	Prompt      string
-	Model       string // "provider/model", empty to use the session model
-	Steps       int    // 0 = no agent specific limit
-	Hidden      bool
-	Color       string
-	Builtin     bool
+	// PromptFile is the name of the embedded prompt the agent uses
+	// (prompts/<PromptFile>.txt); it selects the model family variants.
+	// It is empty when the prompt is set in the config.
+	PromptFile string
+	Model      string // "provider/model", empty to use the session model
+	Steps      int    // 0 = no agent specific limit
+	Hidden     bool
+	Color      string
+	Builtin    bool
 	// Tools holds the per-tool enabled flag. A built-in tool that is absent
 	// is enabled for build-like agents and disabled when listed false.
 	// A tool that is not a built-in tool (an MCP tool) is enabled unless it
@@ -60,12 +112,21 @@ type Agent struct {
 	Permissions config.Permissions
 }
 
-// ToolEnabled reports whether the named tool is enabled for the agent.
+// ToolEnabled reports whether the named tool is enabled for the agent. A
+// tool listed false is off, and so is a tool the agent's rules deny for
+// every target, MCP tools included. A tool without a flag of its own uses
+// the flag of its former name ("task" for "subagent").
 func (a Agent) ToolEnabled(name string) bool {
-	if v, ok := a.Tools[name]; ok {
-		return v
+	v, ok := a.Tools[name]
+	if !ok {
+		if old := permission.LegacyName(name); old != "" {
+			v, ok = a.Tools[old]
+		}
 	}
-	return true
+	if ok && !v {
+		return false
+	}
+	return !permission.DeniesAll(nil, a.Permissions, name)
 }
 
 // EnabledTools returns the names from available that are enabled for the
@@ -102,16 +163,40 @@ func builtins() map[string]Agent {
 			Description: "Default agent with all tools enabled",
 			Mode:        ModePrimary,
 			Prompt:      prompt(Build),
+			PromptFile:  Build,
 			Builtin:     true,
 			Tools:       map[string]bool{},
+			Permissions: askUserRules(),
 		},
 		Plan: {
 			Name:        Plan,
 			Description: "Read-only agent that studies the project and writes a plan",
 			Mode:        ModePrimary,
 			Prompt:      prompt(Plan),
+			PromptFile:  Plan,
 			Builtin:     true,
 			Tools:       plan,
+			Permissions: askUserRules(),
+		},
+		General: {
+			Name:        General,
+			Description: "Subagent for research and multi-step work with the full tool set. Start several at once to run independent pieces of work in parallel.",
+			Mode:        ModeSubagent,
+			Prompt:      prompt(General),
+			PromptFile:  General,
+			Builtin:     true,
+			Tools:       map[string]bool{},
+			Permissions: generalRules(),
+		},
+		Explore: {
+			Name:        Explore,
+			Description: "Fast read-only subagent for finding files by name, searching code for terms and answering questions about how the code works. Say how thorough it should be: quick, medium or very thorough.",
+			Mode:        ModeSubagent,
+			Prompt:      prompt(Explore),
+			PromptFile:  Explore,
+			Builtin:     true,
+			Tools:       map[string]bool{},
+			Permissions: exploreRules(),
 		},
 	}
 }
@@ -124,10 +209,10 @@ func Agents(cfg config.Config) map[string]Agent {
 	for name, c := range cfg.Agents {
 		a, ok := all[name]
 		if !ok {
-			a = Agent{Name: name, Mode: ModeAll, Prompt: prompt(Build), Tools: map[string]bool{}}
+			a = Agent{Name: name, Mode: ModeAll, Prompt: prompt(Build), PromptFile: Build, Tools: map[string]bool{}}
 		}
 		if c.Prompt != "" {
-			a.Prompt = c.Prompt
+			a.Prompt, a.PromptFile = c.Prompt, ""
 		}
 		if c.Description != "" {
 			a.Description = c.Description
@@ -200,7 +285,7 @@ func Resolve(cfg config.Config, name string) (Agent, error) {
 	return a, nil
 }
 
-// Subagents returns the agents the task tool may start, sorted by name.
+// Subagents returns the agents the subagent tool may start, sorted by name.
 func Subagents(cfg config.Config) []Agent {
 	all := Agents(cfg)
 	var out []Agent

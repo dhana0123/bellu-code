@@ -1,11 +1,10 @@
 import type { SessionInfo } from "@bellucode/client";
-import { Button } from "@bellucode/ui";
-import { A, useNavigate } from "@solidjs/router";
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { useClient, useEvents } from "../events/provider";
-import { ScreenError } from "../shell/errors";
-import { SessionActionsBar } from "../session/header";
-import { createSessionsStore } from "../state/sessions";
+import { cn, Logo } from "@bellucode/ui";
+import { Bug, ChevronDown, ListChecks, Monitor, ShieldCheck } from "lucide-solid";
+import { For, onCleanup, onMount, type JSX } from "solid-js";
+import { PromptComposer } from "../composer/prompt-composer";
+import { StartMenu } from "./start-menu";
+import { FOCUS_SEARCH_EVENT } from "../shell/nav-sidebar";
 
 /** Newest first by last update time; ties keep a stable order by id. */
 export function sortSessions(list: readonly SessionInfo[]): SessionInfo[] {
@@ -16,64 +15,90 @@ export function formatTime(ms: number): string {
   return new Date(ms).toLocaleString();
 }
 
-/** Home screen: the session list (newest first) with a way to start and open sessions. */
+/** Short relative time such as "5m ago"; falls back to the date for old entries. */
+export function formatRelative(ms: number, now: number = Date.now()): string {
+  const sec = Math.max(0, Math.round((now - ms) / 1000));
+  if (sec < 60) return "just now";
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
+  if (sec < 7 * 86400) return `${Math.floor(sec / 86400)}d ago`;
+  return new Date(ms).toLocaleDateString();
+}
+
+const CHIP =
+  "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 " +
+  "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+interface Suggestion {
+  icon: JSX.Element;
+  title: string;
+  detail: string;
+}
+const SUGGESTIONS: Suggestion[] = [
+  { icon: <ListChecks size={15} />, title: "Start with a plan", detail: "Agree on the approach before writing code" },
+  { icon: <Bug size={15} />, title: "Debug an issue", detail: "Find root causes and fix tricky bugs" },
+  { icon: <ShieldCheck size={15} />, title: "Scan for vulnerabilities", detail: "Check code, dependencies and config for risks" },
+];
+
+/** Home: an empty workspace with the prompt composer in the middle. Layout only for now. */
 export function Home() {
-  const client = useClient();
-  const events = useEvents();
-  const navigate = useNavigate();
-  const store = createSessionsStore();
-  const [error, setError] = createSignal<unknown>(null);
-  const [loaded, setLoaded] = createSignal(false);
-  const sessions = createMemo(() => sortSessions(Object.values(store.state.sessions)));
-
-  const load = async () => {
-    try {
-      const result = await client.session.list();
-      store.loadSessions(result.data ?? []);
-      setError(null);
-    } catch (e) {
-      // Keep the data already shown; only add the error indication.
-      setError(e);
-    } finally {
-      setLoaded(true);
-    }
-  };
-
+  let prompt: HTMLTextAreaElement | undefined;
   onMount(() => {
-    const off = events.listen((event) => {
-      if (event.type === "server.resync") void load();
-      else store.dispatch(event);
-    });
-    onCleanup(off);
-    void load();
+    const focus = () => prompt?.focus();
+    window.addEventListener(FOCUS_SEARCH_EVENT, focus);
+    onCleanup(() => window.removeEventListener(FOCUS_SEARCH_EVENT, focus));
   });
 
   return (
-    <section data-screen="Home">
-      <header style={{ display: "flex", "align-items": "center", gap: "12px" }}>
-        <h1 style={{ flex: "1" }}>Sessions</h1>
-        <Button variant="primary" onClick={() => navigate("/new-session")}>
-          New session
-        </Button>
-      </header>
-      <ScreenError error={error()} onRetry={() => void load()}>
-        <Show when={sessions().length > 0} fallback={<Show when={loaded()}><p data-empty>No sessions yet</p></Show>}>
-          <ul data-session-list style={{ "list-style": "none", padding: "0" }}>
-            <For each={sessions()}>
-              {(session) => (
-                <li data-session-id={session.id}>
-                  <A href={`/session/${session.id}`}>{session.title}</A>
-                  <small> {formatTime(session.time_updated)}</small>
-                  <Show when={session.busy}>
-                    <small data-busy> Running</small>
-                  </Show>
-                  <SessionActionsBar session={session} busy={session.busy} />
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </ScreenError>
+    <section data-screen="Home" class="flex min-h-full flex-col items-center px-6">
+      <div class="flex w-full max-w-[600px] flex-1 flex-col justify-center gap-3 py-10">
+        {/* Brand */}
+        <div data-brand class="mb-4 flex items-center justify-center gap-2.5 text-muted-foreground">
+          <Logo tone="muted" class="size-6 rounded-[3px]" />
+          <span class="text-[22px] leading-7 font-medium tracking-[-0.02em]">bellu code</span>
+        </div>
+
+        {/* Start options */}
+        <div class="flex items-center gap-1">
+          <StartMenu />
+          <button type="button" class={CHIP}>
+            <Monitor size={12} /> This computer <ChevronDown size={12} />
+          </button>
+        </div>
+
+        <PromptComposer ref={(el) => (prompt = el)} />
+
+        {/* Mode chip */}
+        <div>
+          <button type="button" class={cn(CHIP, "h-7 rounded-full border border-hairline px-2.5")}>
+            Plan new idea <span class="text-fg-faint">⇧Tab</span>
+          </button>
+        </div>
+
+        {/* Suggestions */}
+        <ul class="mt-2 flex flex-col">
+          <For each={SUGGESTIONS}>
+            {(item, index) => (
+              <li class={cn(index() > 0 && "border-t border-hairline")}>
+                <button
+                  type="button"
+                  class="flex h-9 w-full min-w-0 items-center gap-3 rounded-md px-2 text-start text-[13px] leading-4 transition-colors duration-120 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+                >
+                  <span class="flex size-4 shrink-0 items-center justify-center text-icon-muted">{item.icon}</span>
+                  <span class="shrink-0 text-foreground">{item.title}</span>
+                  <span class="min-w-0 truncate text-muted-foreground">{item.detail}</span>
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+      </div>
+
+      {/* Hint */}
+      <p class="pb-8 text-[12px] leading-4 text-muted-foreground">
+        Use <code class="rounded border border-hairline bg-layer-1 px-1 font-mono text-[11px] text-foreground">/review</code> for a code
+        review of your changes
+      </p>
     </section>
   );
 }

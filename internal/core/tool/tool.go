@@ -5,6 +5,7 @@ package tool
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sync"
 
@@ -38,6 +39,9 @@ type Call struct {
 	ID        string
 	SessionID string
 	Input     json.RawMessage
+	// Progress, when set, publishes metadata while the call runs (e.g. the
+	// child session id of a subagent before it finishes). It may be nil.
+	Progress func(meta map[string]any)
 }
 
 // Result is what goes back to the model. When IsError is set, Text holds the
@@ -47,6 +51,12 @@ type Result struct {
 	IsError  bool
 	Metadata map[string]any
 }
+
+// ErrDeclined is returned by a tool whose call the user turned down without
+// a message (a dismissed question), and by Invoke for such a call. The agent
+// loop treats it like a permission reject without feedback: the turn ends
+// after the step's other calls settle.
+var ErrDeclined = errors.New("rejected by user")
 
 // ErrorResult builds an error Result.
 func ErrorResult(format string, args ...any) Result {
@@ -61,6 +71,35 @@ type Tool interface {
 	// Target extracts the path, command or URL a call acts on.
 	Target(input json.RawMessage) (Target, error)
 	Run(ctx context.Context, call Call) (Result, error)
+}
+
+// PermissionKeyer is a tool whose calls are checked under a permission key
+// other than its name. Tools without it are checked under their name.
+type PermissionKeyer interface {
+	PermissionKey() string
+}
+
+// Rooted is a tool whose file paths resolve against a folder. WithPaths
+// returns a copy that works in another folder, for a session switched to a
+// git worktree.
+type Rooted interface {
+	WithPaths(p *Paths) Tool
+}
+
+// Offerer is a tool that is offered to the model only some of the time.
+// Tools without it are always offered.
+type Offerer interface {
+	Offered() bool
+}
+
+// PermissionKey returns the key the calls of t are checked under.
+func PermissionKey(t Tool) string {
+	if k, ok := t.(PermissionKeyer); ok {
+		if key := k.PermissionKey(); key != "" {
+			return key
+		}
+	}
+	return t.Name()
 }
 
 var (
@@ -114,6 +153,9 @@ func Invoke(ctx context.Context, t Tool, call Call) (Result, error) {
 	}
 	res, err := t.Run(ctx, call)
 	if err != nil {
+		if errors.Is(err, ErrDeclined) {
+			return Result{Metadata: res.Metadata}, ErrDeclined
+		}
 		if ctx.Err() != nil {
 			return Result{}, ctx.Err()
 		}

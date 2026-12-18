@@ -55,7 +55,7 @@ func TestDefaultValidatesAndKeepsSchemaDefaults(t *testing.T) {
 	var def map[string]any
 	_ = json.Unmarshal(b, &def)
 	props := sch["properties"].(map[string]any)
-	for _, sec := range []string{"compaction", "server", "endpoints", "runtime", "scanner", "bskg"} {
+	for _, sec := range []string{"compaction", "server", "endpoints", "runtime", "scanner", "bskg", "tool_output"} {
 		ref := props[sec].(map[string]any)["$ref"].(string)
 		fields := sch["$defs"].(map[string]any)[strings.TrimPrefix(ref, "#/$defs/")].(map[string]any)["properties"].(map[string]any)
 		for k, f := range fields {
@@ -82,6 +82,9 @@ func TestSchemaRejects(t *testing.T) {
 		"local no command": `{"mcp":{"x":{"type":"local"}}}`,
 		"remote no url":    `{"mcp":{"x":{"type":"remote"}}}`,
 		"bad action":       `{"permissions":{"shell":"maybe"}}`,
+		"bad reserve":      `{"compaction":{"reserve_tokens":"ten"}}`,
+		"negative reserve": `{"compaction":{"reserve_tokens":-1}}`,
+		"keep too high":    `{"compaction":{"keep_tokens":100001}}`,
 	} {
 		if validate(t, s, doc) == nil {
 			t.Errorf("%s: expected a schema error", name)
@@ -92,6 +95,8 @@ func TestSchemaRejects(t *testing.T) {
 		"retries 0":   `{"runtime":{"max_retries":0}}`,
 		"model":       `{"model":"bellu/fast#high"}`,
 		"mcp":         `{"mcp":{"a":{"type":"local","command":["x"]},"b":{"type":"remote","url":"https://h"}}}`,
+		"reserve n":   `{"compaction":{"reserve_tokens":8000,"keep_tokens":0,"precompute":true}}`,
+		"reserve %":   `{"compaction":{"reserve_tokens":"12.5%"}}`,
 	} {
 		if err := validate(t, s, doc); err != nil {
 			t.Errorf("%s: %v", name, err)
@@ -126,5 +131,30 @@ func TestThemeSchema(t *testing.T) {
 	}
 	if validate(t, s, `{"name":"N","id":"BAD","light":{},"dark":{}}`) == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestReserveTokensForms(t *testing.T) {
+	var c Compaction
+	if err := json.Unmarshal([]byte(`{"reserve_tokens":8000}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	if n, ok := c.ReserveTokens.Tokens(); !ok || n != 8000 {
+		t.Fatalf("tokens = %d %v", n, ok)
+	}
+	if err := json.Unmarshal([]byte(`{"reserve_tokens":"12.5%"}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	if p, ok := c.ReserveTokens.Percent(); !ok || p != 12.5 {
+		t.Fatalf("percent = %v %v", p, ok)
+	}
+	out, _ := json.Marshal(c)
+	if string(out) != `{"reserve_tokens":"12.5%"}` {
+		t.Fatalf("got %s", out)
+	}
+	for _, bad := range []string{`"ten"`, `-1`, `"10"`, `1.5`} {
+		if json.Unmarshal([]byte(`{"reserve_tokens":`+bad+`}`), &c) == nil {
+			t.Errorf("%s accepted", bad)
+		}
 	}
 }

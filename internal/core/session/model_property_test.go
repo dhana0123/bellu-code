@@ -274,7 +274,8 @@ func TestSessionOperationsMatchModelProperty(t *testing.T) {
 						rt.Fatal(err)
 					}
 					exp := ms.snap
-					exp.Title, exp.TimeUpdated = tr, got.TimeUpdated
+					// A rename also makes the title non-automatic.
+					exp.Title, exp.TimeUpdated, exp.TitleAuto = tr, got.TimeUpdated, false
 					if got.TimeUpdated <= ms.snap.TimeUpdated || !reflect.DeepEqual(got, exp) {
 						rt.Fatalf("rename changed more than the title:\nbefore %+v\nafter  %+v", ms.snap, got)
 					}

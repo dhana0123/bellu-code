@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import solid from "vite-plugin-solid";
 import { defineConfig } from "vitest/config";
 
@@ -7,7 +8,7 @@ import { defineConfig } from "vitest/config";
 const proxyTarget = process.env.BELLU_DEV_PROXY;
 
 export default defineConfig({
-  plugins: [solid()],
+  plugins: [tailwindcss(), solid()],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     conditions: ["development", "browser"],

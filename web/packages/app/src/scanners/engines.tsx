@@ -1,4 +1,4 @@
-import { Icon, type IconName } from "@bellucode/ui";
+import { Badge, Icon, cn, type IconName } from "@bellucode/ui";
 import { For, Show } from "solid-js";
 import {
   SLOW,
@@ -60,62 +60,55 @@ export interface EngineListProps {
   onToggle: (engine: Engine, on: boolean) => void;
 }
 
-/** One row per engine: icon, name with the slow badge, description, estimate or live state, and an enable toggle. */
+/** One toggle card per engine: icon, name with the slow badge, description, estimate or live state. */
 export function EngineList(props: EngineListProps) {
   const busy = () => props.root.status === "queued" || props.root.status === "running";
   const isOn = (engine: Engine) => props.selected.includes(engine);
   const state = (engine: Engine) =>
     engineState(engine, props.root, props.progress, (props.running ?? props.selected).includes(engine));
-
   return (
-    <ul data-slot="engine-list" aria-label="Scan engines">
+    <ul aria-label="Scan engines" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <For each={props.engines}>
         {(engine) => (
-          <li
-            data-slot="list-row"
-            data-kind="engine"
-            data-engine={engine}
-            data-state={state(engine)}
-            data-checked={isOn(engine)}
-            data-disabled={busy() || undefined}
-            onClick={(event) => {
-              // The checkbox handles its own clicks; the rest of the row toggles it too.
-              if (busy() || (event.target as Element).closest("input")) return;
-              props.onToggle(engine, !isOn(engine));
-            }}
-          >
-            <span data-slot="engine-icon" aria-hidden="true">
-              <Icon name={ENGINE_ICON[engine]} size={20} />
-            </span>
-            <span data-slot="engine-text">
-              <span data-slot="engine-name">
-                {NAME[engine]}
-                <Show when={SLOW.has(engine)}>
-                  <span data-slot="engine-slow">slow</span>
-                </Show>
-              </span>
-              <span data-slot="engine-description">{DESCRIPTION[engine]}</span>
-            </span>
-            <span data-slot="engine-time">
-              {(() => {
-                const current = state(engine);
-                return current === "idle" ? (
-                  <span data-slot="engine-estimate">~{formatDuration(estimateMs(engine, props.root))}</span>
-                ) : (
-                  <span data-slot="engine-state" data-state={current} role="status">
-                    {STATE_LABEL[current]}
-                  </span>
-                );
-              })()}
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label={`Run ${NAME[engine]}`}
-              checked={isOn(engine)}
+          <li>
+            <button
+              type="button"
+              data-engine={engine}
+              data-state={state(engine)}
+              aria-pressed={isOn(engine)}
               disabled={busy()}
-              onChange={(event) => props.onToggle(engine, event.currentTarget.checked)}
-            />
+              onClick={() => props.onToggle(engine, !isOn(engine))}
+              class={cn(
+                "flex h-full w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                isOn(engine) ? "border-primary bg-accent text-accent-foreground" : "border-border bg-surface text-surface-foreground",
+              )}
+            >
+              <span aria-hidden="true" class="mt-0.5 text-muted-foreground">
+                <Icon name={ENGINE_ICON[engine]} size={20} />
+              </span>
+              <span class="flex min-w-0 flex-1 flex-col gap-1">
+                <span class="flex items-center gap-2 text-sm font-medium">
+                  {NAME[engine]}
+                  <Show when={SLOW.has(engine)}>
+                    <Badge variant="outline">slow</Badge>
+                  </Show>
+                </span>
+                <span class="text-xs text-muted-foreground">{DESCRIPTION[engine]}</span>
+                <span class="text-xs text-muted-foreground">
+                  {(() => {
+                    const current = state(engine);
+                    return current === "idle" ? (
+                      <span>~{formatDuration(estimateMs(engine, props.root))}</span>
+                    ) : (
+                      <span data-state={current} role="status">
+                        {STATE_LABEL[current]}
+                      </span>
+                    );
+                  })()}
+                </span>
+              </span>
+            </button>
           </li>
         )}
       </For>

@@ -49,6 +49,22 @@ type ModelRef struct {
 // Revert marks a session as staged for revert to a message.
 type Revert struct {
 	MessageID string `json:"message_id"`
+	// Snapshot is the work tree before the revert; unrevert restores the
+	// reverted files from it. Empty when snapshots are off.
+	Snapshot string `json:"snapshot,omitempty"`
+	// Files are the files the revert restored, with their diff summary.
+	Files []RevertFile `json:"files"`
+	// Tracked is false when files were not restored (snapshots off, or a
+	// revert that only hides messages).
+	Tracked bool `json:"tracked"`
+}
+
+// RevertFile is one file a revert restored.
+type RevertFile struct {
+	Path      string `json:"path"`
+	Status    string `json:"status"`
+	Additions int    `json:"additions"`
+	Deletions int    `json:"deletions"`
 }
 
 // Session is one stored session. Times are unix milliseconds.
@@ -63,9 +79,19 @@ type Session struct {
 	Revert       *Revert   `json:"revert,omitempty"`
 	TokensInput  int64     `json:"tokens_input"`
 	TokensOutput int64     `json:"tokens_output"`
-	Cost         float64   `json:"cost"`
-	TimeCreated  int64     `json:"time_created"`
-	TimeUpdated  int64     `json:"time_updated"`
+	// TokensCacheRead and TokensCacheWrite are the parts of TokensInput
+	// read from and written to the provider's prompt cache.
+	TokensCacheRead  int64   `json:"tokens_cache_read"`
+	TokensCacheWrite int64   `json:"tokens_cache_write"`
+	Cost             float64 `json:"cost"`
+	TimeCreated      int64   `json:"time_created"`
+	TimeUpdated      int64   `json:"time_updated"`
+	// TitleAuto is true while the title is the default one, which the
+	// runtime may replace with a generated title; a rename clears it.
+	TitleAuto bool `json:"title_auto"`
+	// Directory is the working folder of the session when it was switched to
+	// a git worktree; empty means the project folder.
+	Directory string `json:"directory,omitempty"`
 }
 
 // CreateSession is the input of Store.CreateSession.
@@ -84,21 +110,35 @@ const DefaultAgent = "build"
 // is appended and is read back by Messages. ID must be set by the caller
 // (see NewMessageID).
 type Message struct {
-	ID            string          `json:"id"`
-	SessionID     string          `json:"session_id"`
-	Seq           int64           `json:"seq"`
-	Role          string          `json:"role"`
-	TurnID        string          `json:"turn_id,omitempty"`
-	Agent         string          `json:"agent,omitempty"`
-	ProviderID    string          `json:"provider_id,omitempty"`
-	ModelID       string          `json:"model_id,omitempty"`
-	Outcome       string          `json:"outcome,omitempty"`
-	Error         json.RawMessage `json:"error,omitempty"`
-	TokensInput   *int64          `json:"tokens_input,omitempty"`
-	TokensOutput  *int64          `json:"tokens_output,omitempty"`
-	FinishReason  string          `json:"finish_reason,omitempty"`
-	TimeCreated   int64           `json:"time_created"`
-	TimeCompleted *int64          `json:"time_completed,omitempty"`
+	ID           string          `json:"id"`
+	SessionID    string          `json:"session_id"`
+	Seq          int64           `json:"seq"`
+	Role         string          `json:"role"`
+	TurnID       string          `json:"turn_id,omitempty"`
+	Agent        string          `json:"agent,omitempty"`
+	ProviderID   string          `json:"provider_id,omitempty"`
+	ModelID      string          `json:"model_id,omitempty"`
+	Outcome      string          `json:"outcome,omitempty"`
+	Error        json.RawMessage `json:"error,omitempty"`
+	TokensInput  *int64          `json:"tokens_input,omitempty"`
+	TokensOutput *int64          `json:"tokens_output,omitempty"`
+	// TokensCacheRead and TokensCacheWrite are the parts of TokensInput
+	// read from and written to the prompt cache; Cost is the USD cost of the
+	// response (see MessageCost).
+	TokensCacheRead  *int64   `json:"tokens_cache_read,omitempty"`
+	TokensCacheWrite *int64   `json:"tokens_cache_write,omitempty"`
+	Cost             *float64 `json:"cost,omitempty"`
+	FinishReason     string   `json:"finish_reason,omitempty"`
+	TimeCreated      int64    `json:"time_created"`
+	TimeCompleted    *int64   `json:"time_completed,omitempty"`
+	// SnapshotStart and SnapshotEnd are the work tree snapshots taken at the
+	// start and end of an assistant step; ChangedFiles lists the paths that
+	// differ between them.
+	SnapshotStart string   `json:"snapshot_start,omitempty"`
+	SnapshotEnd   string   `json:"snapshot_end,omitempty"`
+	ChangedFiles  []string `json:"changed_files,omitempty"`
+	// Synthetic marks a message the runtime wrote on the user's behalf.
+	Synthetic bool `json:"synthetic,omitempty"`
 }
 
 // Part is one stored message part. ID must be set by the caller (see

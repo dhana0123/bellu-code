@@ -12,6 +12,32 @@ import (
 type Paths struct {
 	root    string
 	allowed []string
+	// readable are folders only the read tool may open without asking, such
+	// as the folder of saved tool output.
+	readable []string
+}
+
+// AddReadable lets the read tool open files under dir without a permission
+// ask. Write tools still treat dir as outside the project. Call it before
+// the tools run.
+func (p *Paths) AddReadable(dir string) error {
+	r, err := Resolve(p.root, dir)
+	if err != nil {
+		return err
+	}
+	p.readable = append(p.readable, r)
+	return nil
+}
+
+// Readable reports whether an already resolved path lies in a folder added
+// with AddReadable.
+func (p *Paths) Readable(abs string) bool {
+	for _, d := range p.readable {
+		if within(d, abs) {
+			return true
+		}
+	}
+	return false
 }
 
 // NewPaths builds a Paths for a project root. Root and allowed entries are
@@ -33,6 +59,19 @@ func NewPaths(root string, allowed []string) (*Paths, error) {
 		p.allowed = append(p.allowed, ra)
 	}
 	return p, nil
+}
+
+// In returns path rules for another root, such as a git worktree of the
+// project, with the same allowed and readable folders.
+func (p *Paths) In(root string) (*Paths, error) {
+	r, err := Resolve(root, root)
+	if err != nil {
+		return nil, err
+	}
+	if info, err := os.Stat(r); err != nil || !info.IsDir() {
+		return nil, errors.New("folder does not exist: " + root)
+	}
+	return &Paths{root: r, allowed: append([]string(nil), p.allowed...), readable: append([]string(nil), p.readable...)}, nil
 }
 
 // Root returns the resolved project root.

@@ -3,6 +3,7 @@ package permission
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -144,9 +145,11 @@ func TestPropertyPermissionDecisions(t *testing.T) {
 		var mem []memo
 		for i, n := 0, rapid.IntRange(0, 2).Draw(t, "nmem"); i < n; i++ {
 			mt := memo{rapid.SampledFrom(propTools).Draw(t, "mtool"), rapid.SampledFrom(propTargets).Draw(t, "mtarget")}
+			// allow-always saves "*" for the tool, so a second approval of
+			// the same tool is already allowed and asks nothing.
 			dup := false
 			for _, e := range mem {
-				dup = dup || e == mt
+				dup = dup || e.tool == mt.tool
 			}
 			if dup {
 				continue
@@ -164,7 +167,7 @@ func TestPropertyPermissionDecisions(t *testing.T) {
 		action := modelAction(global, agent, tool, target)
 		remembered := false
 		for _, mt := range mem {
-			if mt.tool == tool && mt.target == target {
+			if mt.tool == tool {
 				remembered = true
 			}
 		}
@@ -194,7 +197,7 @@ func TestPropertyPermissionDecisions(t *testing.T) {
 				t.Fatalf("ask published %d events", len(evs)-before)
 			}
 			last := evs[len(evs)-1]
-			if last != req || last.ID == "" || last.SessionID != "ses_1" || last.Tool != tool || last.Target != target {
+			if !reflect.DeepEqual(last, req) || last.ID == "" || last.SessionID != "ses_1" || last.Tool != tool || last.Target != target {
 				t.Fatalf("event payload %+v does not match call", last)
 			}
 		}
@@ -231,16 +234,21 @@ func TestPropertyAllowAlwaysMemory(t *testing.T) {
 			t.Fatalf("remembered target published %d events", got-before)
 		}
 
-		// A different target in the same project, or the same target in
-		// another project, still follows the rules.
+		// The approval saved "*" for the tool, so another target of the
+		// same project runs too, without an event.
 		other := rapid.SampledFrom(propTargets).Draw(t, "other")
+		want = Allowed
+		if modelAction(global, nil, tool, other) == config.ActionDeny {
+			want = Denied
+		}
+		if d := m.Check(context.Background(), Check{SessionID: "s2", ProjectID: "p1", Tool: tool, Target: other}); d != want {
+			t.Fatalf("saved tool approval: got %v want %v", d, want)
+		}
+
+		// Another project still follows the rules.
 		for _, c := range []Check{
-			{SessionID: "s3", ProjectID: "p1", Tool: tool, Target: other},
 			{SessionID: "s3", ProjectID: "p2", Tool: tool, Target: target},
 		} {
-			if c.Target == target && c.ProjectID == "p1" {
-				continue
-			}
 			action := modelAction(global, nil, tool, c.Target)
 			switch action {
 			case config.ActionDeny:

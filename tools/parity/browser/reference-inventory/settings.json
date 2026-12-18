@@ -3,58 +3,109 @@
   "viewport": "1440x900",
   "recordedFrom": "bellu-code",
   "labels": [
-    "Home",
     "New session",
     "Security",
-    "Findings",
-    "BOM",
-    "Scanners",
-    "Settings",
+    "Customize",
+    "Repositories",
+    "Parity session",
+    "New session – #-#-#T#:#:#Z",
+    "Regression session",
+    "Connect a provider",
+    "IDE",
     "General",
-    "Models and providers",
-    "MCP servers",
-    "Skills"
+    "Providers",
+    "MCP",
+    "Skills",
+    "Saved approvals"
   ],
   "controls": [
     {
-      "role": "link",
-      "label": "Home"
+      "role": "button",
+      "label": "Collapse sidebar"
+    },
+    {
+      "role": "button",
+      "label": "Search sessions"
+    },
+    {
+      "role": "button",
+      "label": "Back"
+    },
+    {
+      "role": "button",
+      "label": "Forward"
     },
     {
       "role": "link",
       "label": "New session"
     },
     {
-      "role": "link",
-      "label": "Findings"
+      "role": "button",
+      "label": "Security"
     },
     {
       "role": "link",
-      "label": "BOM"
+      "label": "Customize"
+    },
+    {
+      "role": "button",
+      "label": "Sort repositories"
+    },
+    {
+      "role": "button",
+      "label": "Add repository"
     },
     {
       "role": "link",
-      "label": "Scanners"
+      "label": "Parity session"
     },
     {
       "role": "link",
+      "label": "New session – #-#-#T#:#:#Z"
+    },
+    {
+      "role": "link",
+      "label": "Regression session"
+    },
+    {
+      "role": "button",
+      "label": "Connect a provider"
+    },
+    {
+      "role": "button",
       "label": "Settings"
     },
     {
-      "role": "link",
+      "role": "button",
+      "label": "IDE"
+    },
+    {
+      "role": "button",
+      "label": "More"
+    },
+    {
+      "role": "button",
+      "label": "Open tools"
+    },
+    {
+      "role": "tab",
       "label": "General"
     },
     {
-      "role": "link",
-      "label": "Models and providers"
+      "role": "tab",
+      "label": "Providers"
     },
     {
-      "role": "link",
-      "label": "MCP servers"
+      "role": "tab",
+      "label": "MCP"
     },
     {
-      "role": "link",
+      "role": "tab",
       "label": "Skills"
+    },
+    {
+      "role": "tab",
+      "label": "Saved approvals"
     }
   ]
 }

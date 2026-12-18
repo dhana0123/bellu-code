@@ -127,6 +127,11 @@ async function mapErrorResponse(operation: string, res: Response): Promise<Reque
       error: { ...body.error, retryable: body.error.retryable === true },
     });
   }
+  // Some routes answer with a flat `{ message, code }` body instead of the ErrorBody envelope.
+  const flat = parsed.ok && typeof parsed.value === "object" && parsed.value !== null ? (parsed.value as { message?: unknown; code?: unknown }) : undefined;
+  if (flat && typeof flat.message === "string" && flat.message !== "") {
+    return new RequestError(kind, operation, res.status, synthesize(typeof flat.code === "string" ? flat.code : kind, flat.message, res.status === 503));
+  }
   const text = res.statusText || `HTTP ${res.status}`;
   return new RequestError(kind, operation, res.status, synthesize(kind, text, res.status === 503));
 }

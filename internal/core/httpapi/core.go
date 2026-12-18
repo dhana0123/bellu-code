@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -10,16 +11,21 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/agent"
+	"github.com/dhana0123/bellu-code/internal/core/artifact"
 	"github.com/dhana0123/bellu-code/internal/core/catalog"
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/credential"
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
 	"github.com/dhana0123/bellu-code/internal/core/mcp"
+	"github.com/dhana0123/bellu-code/internal/core/modelpick"
 	"github.com/dhana0123/bellu-code/internal/core/permission"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/question"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 	"github.com/dhana0123/bellu-code/internal/core/skill"
+	"github.com/dhana0123/bellu-code/internal/core/snapshot"
+	"github.com/dhana0123/bellu-code/internal/core/worktree"
 )
 
 // Deps are the collaborators of the core route handlers. The serve command
@@ -29,6 +35,9 @@ type Deps struct {
 	Store       *session.Store
 	Bus         *event.Bus
 	Permissions *permission.Manager
+	// Questions holds the questions turns ask the user. Nil lists none and
+	// answers 404 to replies.
+	Questions   *question.Manager
 	Config      *config.Snapshot
 	Credentials *credential.Store
 	Catalog     *catalog.Catalog
@@ -63,6 +72,30 @@ type Deps struct {
 
 	// Version is the build version reported by GET /api/info.
 	Version string
+
+	// Models resolves the Default_Model and the model of each turn. Nil
+	// builds one over Config, Providers, Credentials and Catalog.
+	Models *modelpick.Resolver
+
+	// Snapshots records the project's work tree per step; nil disables file
+	// tracking (revert then only hides messages).
+	Snapshots *snapshot.Store
+	// SnapshotsFor returns the snapshot store of a session folder other
+	// than the project folder (a git worktree); nil uses Snapshots.
+	SnapshotsFor func(dir string) *snapshot.Store
+	// Worktrees manages the git worktrees of the project; nil turns the
+	// worktree routes off (404).
+	Worktrees *worktree.Manager
+	// Subagents runs the background subagents; nil lists none.
+	Subagents Subagents
+	// ScheduleWake tells the schedule runner that schedules changed; nil
+	// leaves it to its next look at the store.
+	ScheduleWake func()
+	// Artifacts stores the artifacts of sessions; nil turns the artifact
+	// routes and tool off.
+	Artifacts *artifact.Manager
+	// Plugins lists the plugins; nil lists none.
+	Plugins Plugins
 }
 
 // ConfigReloadWait is how long PATCH /api/config waits for the watcher to
@@ -75,6 +108,9 @@ type Core struct {
 
 	mu      sync.Mutex
 	runners map[string]*agent.Runner
+
+	resOnce sync.Once
+	res     *modelpick.Resolver
 }
 
 // NewCore returns the handlers of the core routes over d.
@@ -86,30 +122,62 @@ func NewCore(d Deps) *Core {
 // Mount.
 func (c *Core) Handlers() map[string]Handler {
 	return map[string]Handler{
-		"session.list":      c.sessionList,
-		"session.create":    c.sessionCreate,
-		"session.get":       c.sessionGet,
-		"session.update":    c.sessionUpdate,
-		"session.delete":    c.sessionDelete,
-		"session.fork":      c.sessionFork,
-		"session.revert":    c.sessionRevert,
-		"session.prompt":    c.sessionPrompt,
-		"session.interrupt": c.sessionInterrupt,
-		"message.list":      c.messageList,
-		"permission.list":   c.permissionList,
-		"permission.reply":  c.permissionReply,
-		"config.get":        c.configGet,
-		"config.update":     c.configUpdate,
-		"provider.list":     c.providerList,
-		"credential.set":    c.credentialSet,
-		"credential.delete": c.credentialDelete,
-		"model.list":        c.modelList,
-		"agent.list":        c.agentList,
-		"mcp.list":          c.mcpList,
-		"skill.list":        c.skillList,
-		"codegraph.build":   c.codegraphBuild,
-		"info.get":          c.infoGet,
-		"event.subscribe":   c.eventSubscribe,
+		"session.list":           c.sessionList,
+		"session.create":         c.sessionCreate,
+		"session.get":            c.sessionGet,
+		"session.update":         c.sessionUpdate,
+		"session.delete":         c.sessionDelete,
+		"session.fork":           c.sessionFork,
+		"session.revert":         c.sessionRevert,
+		"session.unrevert":       c.sessionUnrevert,
+		"session.diff":           c.sessionDiff,
+		"session.prompt":         c.sessionPrompt,
+		"session.interrupt":      c.sessionInterrupt,
+		"session.resume":         c.sessionResume,
+		"session.compact":        c.sessionCompact,
+		"inbox.list":             c.inboxList,
+		"worktree.list":          c.worktreeList,
+		"worktree.create":        c.worktreeCreate,
+		"worktree.remove":        c.worktreeRemove,
+		"worktree.finish":        c.worktreeFinish,
+		"session.directory":      c.sessionDirectory,
+		"session.background":     c.sessionBackground,
+		"schedule.create":        c.scheduleCreate,
+		"schedule.list":          c.scheduleList,
+		"schedule.get":           c.scheduleGet,
+		"schedule.pause":         c.schedulePause,
+		"schedule.resume":        c.scheduleResume,
+		"schedule.delete":        c.scheduleDelete,
+		"artifact.list":          c.artifactList,
+		"artifact.get":           c.artifactGet,
+		"artifact.file":          c.artifactFile,
+		"artifact.preview":       c.artifactPreview,
+		"artifact.delete":        c.artifactDelete,
+		"plugin.list":            c.pluginList,
+		"inbox.update":           c.inboxUpdate,
+		"inbox.cancel":           c.inboxCancel,
+		"message.list":           c.messageList,
+		"permission.list":        c.permissionList,
+		"permission.reply":       c.permissionReply,
+		"permission.rule.list":   c.permissionRuleList,
+		"permission.rule.update": c.permissionRuleUpdate,
+		"permission.rule.delete": c.permissionRuleDelete,
+		"question.list":          c.questionList,
+		"question.reply":         c.questionReply,
+		"question.dismiss":       c.questionDismiss,
+		"config.get":             c.configGet,
+		"config.update":          c.configUpdate,
+		"provider.list":          c.providerList,
+		"credential.set":         c.credentialSet,
+		"credential.delete":      c.credentialDelete,
+		"model.list":             c.modelList,
+		"model.default":          c.modelDefault,
+		"agent.list":             c.agentList,
+		"mcp.list":               c.mcpList,
+		"skill.list":             c.skillList,
+		"codegraph.build":        c.codegraphBuild,
+		"info.get":               c.infoGet,
+		"event.subscribe":        c.eventSubscribe,
 	}
 }
 
@@ -121,6 +189,47 @@ func (c *Core) MountCore(mux *http.ServeMux, auth func(http.Handler) http.Handle
 	}
 	MountOpenAPI(mux, auth)
 	return nil
+}
+
+// resolver returns the model resolver of the core.
+func (c *Core) resolver() *modelpick.Resolver {
+	c.resOnce.Do(func() {
+		if c.d.Models != nil {
+			c.res = c.d.Models
+			return
+		}
+		in := modelpick.Inputs{Config: c.cfg, Providers: c.d.Providers, Models: c.models}
+		if c.d.Credentials != nil {
+			in.Credentials = c.d.Credentials
+		}
+		c.res = modelpick.New(in)
+	})
+	return c.res
+}
+
+// snapshotsFor returns the snapshot store of a session folder; "" is the
+// project folder.
+func (c *Core) snapshotsFor(dir string) *snapshot.Store {
+	if dir != "" && c.d.SnapshotsFor != nil {
+		if s := c.d.SnapshotsFor(dir); s != nil {
+			return s
+		}
+	}
+	return c.d.Snapshots
+}
+
+// reverter undoes and redoes file changes of a session, in the folder the
+// session works in now.
+func (c *Core) reverter(ctx context.Context, id string) *agent.Reverter {
+	dir := ""
+	if s, err := c.d.Store.GetSession(ctx, id); err == nil {
+		dir = s.Directory
+	}
+	return &agent.Reverter{Store: c.d.Store, Snap: c.snapshotsFor(dir), Wake: func(id string) {
+		if r, ok := c.existingRunner(id); ok {
+			_ = r.Wake()
+		}
+	}}
 }
 
 // cfg returns the current config.
@@ -207,13 +316,32 @@ func (c *Core) runner(id string) *agent.Runner {
 		if cfg.Compaction.Auto != nil {
 			cs.Auto = *cfg.Compaction.Auto
 		}
-		if cfg.Compaction.ReserveTokens != nil {
-			cs.ReserveTokens = *cfg.Compaction.ReserveTokens
+		if r := cfg.Compaction.ReserveTokens; r != nil {
+			if n, ok := r.Tokens(); ok {
+				cs.Reserve = &agent.Reserve{Tokens: n}
+			} else if p, ok := r.Percent(); ok {
+				cs.Reserve = &agent.Reserve{Percent: p}
+			}
+		}
+		if cfg.Compaction.KeepTokens != nil {
+			cs.KeepTokens = *cfg.Compaction.KeepTokens
+		}
+		if cfg.Compaction.Precompute != nil {
+			cs.Precompute = *cfg.Compaction.Precompute
 		}
 		d.Compaction = &cs
 	}
 	if d.Instructions == nil {
 		d.Instructions = c.instructions
+	}
+	if d.Environment == nil {
+		d.Environment = func() agent.Environment { return c.environmentOf(id) }
+	}
+	if d.Snapshots == nil {
+		d.Snapshots = c.d.Snapshots
+	}
+	if d.SnapshotsFor == nil {
+		d.SnapshotsFor = c.d.SnapshotsFor
 	}
 	r := agent.NewRunner(d)
 	c.runners[id] = r
@@ -237,6 +365,27 @@ func (c *Core) dropRunner(id string) {
 	c.mu.Lock()
 	delete(c.runners, id)
 	c.mu.Unlock()
+}
+
+// InstructionFiles discovers the project instruction files of the working
+// directory with the current config. Subagent runners use it too.
+func (c *Core) InstructionFiles() []agent.InstructionFile { return c.instructions() }
+
+// Environment describes the working directory and project of the
+// sessions, for the environment instruction entry.
+func (c *Core) Environment() agent.Environment {
+	return agent.DetectEnvironment(c.d.ProjectDir, c.d.ProjectDir)
+}
+
+// environmentOf describes the folder a session works in: its worktree when
+// it was switched to one, else the project folder.
+func (c *Core) environmentOf(id string) agent.Environment {
+	if c.d.Store != nil {
+		if s, err := c.d.Store.GetSession(context.Background(), id); err == nil && s.Directory != "" {
+			return agent.DetectEnvironment(s.Directory, c.d.ProjectDir)
+		}
+	}
+	return c.Environment()
 }
 
 // instructions discovers the project instruction files of the working

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -50,23 +51,55 @@ type fileDoc struct {
 type Store struct {
 	dir string
 	mu  sync.Mutex
+
+	// env, when set, names the environment variables that may hold the key
+	// of a provider; getenv reads them. See SetEnv.
+	env    func(provider string) []string
+	getenv func(string) string
 }
 
 // Open returns a Store for the folder dir. The folder is created (mode 0700)
 // on the first write.
 func Open(dir string) *Store { return &Store{dir: dir} }
 
+// SourceEnv is the Metadata["source"] value of a credential read from an
+// environment variable.
+const SourceEnv = "env"
+
+// SetEnv makes Get fall back to environment variables: when no credential
+// is stored for a provider, the first variable of names(provider) that
+// getenv reports non-empty is returned as a key credential. Call it before
+// the store is shared.
+func (s *Store) SetEnv(names func(provider string) []string, getenv func(string) string) {
+	s.env, s.getenv = names, getenv
+}
+
+// fromEnv returns the key held by the environment for provider, if any.
+func (s *Store) fromEnv(provider string) (Credential, bool) {
+	if s.env == nil || s.getenv == nil {
+		return Credential{}, false
+	}
+	for _, name := range s.env(provider) {
+		if v := strings.TrimSpace(s.getenv(name)); v != "" {
+			return Credential{Type: TypeKey, Key: Secret(v), Metadata: map[string]string{"source": SourceEnv}}, true
+		}
+	}
+	return Credential{}, false
+}
+
 // Path returns the credential file path.
 func (s *Store) Path() string { return filepath.Join(s.dir, FileName) }
 
-// HasCredentials reports whether a credential is stored for provider. A
-// missing or unreadable file counts as none.
+// HasCredentials reports whether a credential is stored for provider, or
+// set in its environment variables (SetEnv). An unreadable file counts as
+// none.
 func (s *Store) HasCredentials(provider string) bool {
 	_, ok, err := s.Get(provider)
 	return err == nil && ok
 }
 
-// Get returns the credential for provider.
+// Get returns the credential for provider. A stored credential wins over
+// one from the environment (SetEnv).
 func (s *Store) Get(provider string) (Credential, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -76,7 +109,8 @@ func (s *Store) Get(provider string) (Credential, bool, error) {
 	}
 	r, ok := doc.Providers[provider]
 	if !ok {
-		return Credential{}, false, nil
+		c, ok := s.fromEnv(provider)
+		return c, ok, nil
 	}
 	return Credential{
 		Type: r.Type, Key: Secret(r.Key), Access: Secret(r.Access), Refresh: Secret(r.Refresh),

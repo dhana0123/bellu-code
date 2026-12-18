@@ -129,3 +129,85 @@ func TestResolvedGetenv(t *testing.T) {
 		}
 	}
 }
+
+func TestFormattersForms(t *testing.T) {
+	for _, tc := range []struct {
+		in      string
+		on      bool
+		entries int
+		print   string
+	}{
+		{`{}`, false, 0, ""},
+		{`{"formatters": false}`, false, 0, `false`},
+		{`{"formatters": true}`, true, 0, `true`},
+		{`{"formatters": {}}`, true, 0, `{}`},
+		{`{"formatters": {"b": {"disabled": true}, "a": {"command": ["fmt", "$FILE"], "extensions": [".x"], "environment": {"K": "v"}}}}`,
+			true, 2, `{"b":{"disabled":true},"a":{"command":["fmt","$FILE"],"extensions":[".x"],"environment":{"K":"v"}}}`},
+	} {
+		layer, err := Parse("t.json", []byte(tc.in))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.in, err)
+		}
+		c := layer.Config
+		if c.FormattersOn() != tc.on {
+			t.Errorf("%s: on = %v", tc.in, c.FormattersOn())
+		}
+		if c.Formatters == nil {
+			if tc.print != "" {
+				t.Errorf("%s: value lost", tc.in)
+			}
+			continue
+		}
+		if len(c.Formatters.Entries) != tc.entries {
+			t.Errorf("%s: entries %+v", tc.in, c.Formatters.Entries)
+		}
+		if tc.entries == 2 && (c.Formatters.Entries[0].Name != "b" || c.Formatters.Entries[1].Name != "a") {
+			t.Errorf("%s: file order lost: %+v", tc.in, c.Formatters.Entries)
+		}
+		out, err := c.Formatters.MarshalJSON()
+		if err != nil || string(out) != tc.print {
+			t.Errorf("%s: printed %s (%v), want %s", tc.in, out, err, tc.print)
+		}
+		again, err := Parse("t.json", Print(c))
+		if err != nil || again.Config.Formatters == nil || again.Config.Formatters.Enabled != c.Formatters.Enabled ||
+			len(again.Config.Formatters.Entries) != len(c.Formatters.Entries) {
+			t.Errorf("%s: round trip failed (%v)", tc.in, err)
+		}
+	}
+	for _, bad := range []string{`"yes"`, `1`, `{"a": {"command": []}}`, `{"a": {"cmd": ["x"]}}`, `{"a": true}`, `{"a": {"extensions": ".go"}}`} {
+		if _, err := Parse("t.json", []byte(`{"formatters": `+bad+`}`)); err == nil {
+			t.Errorf("formatters %s: no error", bad)
+		}
+	}
+}
+
+func TestLoadFormattersReplacedWhole(t *testing.T) {
+	home, proj := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(GlobalDir(home), "bellu.json"), `{"formatters": {"gofmt": {"disabled": true}}}`)
+	res, err := Load(Options{Home: home, Project: proj, Getenv: envMap(nil)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := res.Config.Formatters; !res.Config.FormattersOn() || len(f.Entries) != 1 || f.Entries[0].Name != "gofmt" {
+		t.Fatalf("global layer: %+v", f)
+	}
+	write(t, filepath.Join(proj, "bellu.json"), `{"formatters": {"sqlfmt": {"command": ["sqlfmt", "$FILE"], "extensions": [".sql"]}}}`)
+	write(t, filepath.Join(proj, ".bellu", "bellu.json"), `{"formatters": true}`)
+	res, err = Load(Options{Home: home, Project: proj, Getenv: envMap(nil)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := res.Config.Formatters; !f.Enabled || f.Entries != nil {
+		t.Fatalf("true must replace the earlier objects: %+v", f)
+	}
+	res, err = Load(Options{Home: home, Project: proj, Getenv: envMap(map[string]string{EnvConfigContent: `{"formatters": false}`})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Config.FormattersOn() {
+		t.Fatalf("false must turn formatters off: %+v", res.Config.Formatters)
+	}
+	if def := Default(); def.FormattersOn() || def.Formatters != nil {
+		t.Fatal("formatters must be off by default")
+	}
+}

@@ -63,11 +63,15 @@ var httpAllowed = map[string]string{
 	"internal/core/provider/google":       "rebuilt core: provider client",
 	"internal/core/provider/openai":       "rebuilt core: provider client",
 	"internal/core/provider/openaicompat": "rebuilt core: provider client",
+	"internal/core/provider/local":        "rebuilt core: local model server probe and client",
 	"internal/core/tool":                  "rebuilt core: web fetch tool",
+	"internal/core/websearch":             "rebuilt core: web search backends",
 	"internal/selfupdate":                 "rebuilt core: update check and download",
 	// Dev tool, not shipped: the parity browser harness probes the running
 	// local app over HTTP.
 	"tools/parity": "dev tool: parity harness HTTP probe of the local app",
+	// Dev tool, not shipped: refreshes the bundled model catalog snapshot.
+	"tools/catalogsnap": "dev tool: model catalog snapshot refresh",
 }
 
 func underAllowed(dir string) (string, bool) {

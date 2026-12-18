@@ -57,6 +57,7 @@ var envVars = []envVar{
 	{"BELLU_ACCOUNT_URL", []string{"endpoints", "account"}, kindString},
 	{"BELLU_STREAM_IDLE_TIMEOUT_S", []string{"runtime", "stream_idle_timeout_s"}, kindInt},
 	{"BELLU_MAX_RETRIES", []string{"runtime", "max_retries"}, kindInt},
+	{"BELLU_RUNTIME_SUBAGENT_DEPTH", []string{"runtime", "subagent_depth"}, kindInt},
 	{"BELLU_PATHS_ALLOWED", []string{"paths", "allowed"}, kindJSON},
 	{"BELLU_BELLU_SCAN_PATH", []string{"scanner", "bellu_scan_path"}, kindString},
 	{"BELLU_SCAN_JOB_TIMEOUT", []string{"scanner", "job_timeout"}, kindDuration},

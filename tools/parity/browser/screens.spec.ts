@@ -10,12 +10,14 @@
 // them instead of comparing.
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const inventoryDir = join(here, "reference-inventory");
 const record = process.env.BELLU_PARITY_RECORD === "1";
+/** The New_Project root; the server runs in <root>/testdata/fixtures, so project paths start with it. */
+const root = resolve(here, "..", "..", "..");
 
 interface Inventory {
   /** Distinct visible text labels, in document order. */
@@ -24,9 +26,11 @@ interface Inventory {
   controls: { role: string; label: string }[];
 }
 
-/** Digits and generated ids vary between runs; they are not labels. */
+/** Digits, generated ids and the checkout location vary between runs; they are not labels. */
 const stable = (text: string) =>
   text
+    .split(root)
+    .join("<root>")
     .replace(/\s+/g, " ")
     .trim()
     .replace(/\b(ses|msg|prt|prj|per)_[A-Za-z0-9]+/g, "$1_ID")
@@ -39,10 +43,17 @@ async function inventory(page: Page): Promise<Inventory> {
       const style = getComputedStyle(el);
       return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
     };
+    // Relative ages ("now", "5m") depend on when the check runs, not on the screen.
+    const textOf = (el: Element) => {
+      if (!el.querySelector("[data-slot=age]")) return el.textContent ?? "";
+      const copy = el.cloneNode(true) as Element;
+      copy.querySelectorAll("[data-slot=age]").forEach((n) => n.remove());
+      return copy.textContent ?? "";
+    };
     const labelOf = (el: Element) =>
       el.getAttribute("aria-label") ||
       (el as HTMLInputElement).placeholder ||
-      (el.textContent ?? "") ||
+      textOf(el) ||
       (el as HTMLInputElement).value ||
       "";
     const role = (el: Element) =>
@@ -52,7 +63,7 @@ async function inventory(page: Page): Promise<Inventory> {
       .map((el) => ({ role: role(el), label: labelOf(el) }));
     const labels = [...document.querySelectorAll("h1, h2, h3, label, th, legend, button, a[href], [role=tab], summary, [data-slot=empty], [role=status]")]
       .filter(visible)
-      .map((el) => el.textContent ?? "");
+      .map(textOf);
     return { controls, labels };
   });
   const seen = new Set<string>();
@@ -79,6 +90,19 @@ async function matchesReference(page: Page, screen: string) {
   expect(actual.controls, `${screen}: interactive controls in order`).toEqual(expected.controls);
 }
 
+// Regression for the browser "Bad Request" report (task 3.2, Requirements 12.3, 12.5):
+// creating a session from /new-session, with or without a title, answers 201 and navigates.
+for (const title of ["Regression session", ""]) {
+  test(`Sessions: creating a session ${title ? "with" : "without"} a title returns 201 and navigates`, async ({ page }) => {
+    await page.goto("/new-session");
+    if (title) await page.getByLabel("Session title").fill(title);
+    const created = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/session");
+    await page.getByRole("button", { name: "Create session" }).click();
+    expect((await created).status()).toBe(201);
+    await expect(page).toHaveURL(/\/session\//);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+}
 test("Sessions: a new session runs an agent turn and shows exactly one tool call", async ({ page }) => {
   await page.goto("/new-session");
   await page.getByLabel("Session title").fill("Parity session");
@@ -106,7 +130,8 @@ test("Findings: the list shows a finding and opening it shows the detail view", 
   const row = page.locator("[data-finding]").first();
   await expect(row).toBeVisible();
   await expect(row).toContainText("lodash");
-  await row.getByRole("button").click();
+  // The rebuilt list opens a finding from the focusable table row itself.
+  await row.click();
   const detail = page.locator('[data-slot="dock-finding"]');
   await expect(detail).toBeVisible();
   await expect(detail.getByRole("heading", { level: 2 })).toContainText("lodash");
@@ -131,18 +156,18 @@ test("Scanners: the list shows a scanner and a started scan is running or comple
   await expect(rows.first()).toBeVisible();
   await matchesReference(page, "Scanners");
 
-  const start = page.locator('[data-slot="scan-start"]');
+  const start = page.getByRole("button", { name: /^(Start scan|Scanning)$/ });
   await expect(start).toBeEnabled();
   await start.click();
-  // Running: the button reads "Scanning" and a progress status shows.
-  // Completed: an engine reports the state "done" or the project is idle again.
+  // Running: the button reads "Scanning" and the "Scan progress" bar shows.
+  // Completed: an engine card reports the state "ran", or the project is idle again.
   await expect
     .poll(
       async () => {
-        if (await page.locator('[data-slot="scan-error"]').count()) return "error";
-        if (await page.locator('[data-slot="scan-progress"]').count()) return "running";
+        if (await page.locator('[data-engine][data-state="failed"]').count()) return "error";
+        if (await page.getByRole("progressbar", { name: "Scan progress" }).count()) return "running";
         if ((await start.textContent())?.trim() === "Scanning") return "running";
-        if (await page.locator('[data-slot="engine-state"][data-state="done"], [data-slot="engine-state"][data-state="completed"], [data-slot="engine-state"][data-state="succeeded"]').count()) return "completed";
+        if (await page.locator('[data-engine][data-state="ran"]').count()) return "completed";
         return "waiting";
       },
       { timeout: 60_000, intervals: [100, 250, 500] },
@@ -152,12 +177,12 @@ test("Scanners: the list shows a scanner and a started scan is running or comple
 
 test("Settings: the Settings and Skills screens open and list their sections without an error", async ({ page }) => {
   await page.goto("/settings/general");
-  const nav = page.getByRole("navigation", { name: "Settings" });
-  for (const name of ["General", "Models and providers", "MCP servers", "Skills"]) {
-    await expect(nav.getByRole("link", { name })).toBeVisible();
+  const nav = page.getByRole("tablist", { name: "Settings" });
+  for (const name of ["General", "Providers", "MCP", "Skills", "Saved approvals"]) {
+    await expect(nav.getByRole("tab", { name })).toBeVisible();
   }
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await nav.getByRole("link", { name: "Skills" }).click();
+  await nav.getByRole("tab", { name: "Skills" }).click();
   await expect(page).toHaveURL(/\/settings\/skills/);
   await expect(page.getByRole("region", { name: "Skills" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();

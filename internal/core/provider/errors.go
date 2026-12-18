@@ -4,7 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
 )
 
 // ErrKind classifies a provider failure.
@@ -18,6 +23,17 @@ const (
 	KindAuth           ErrKind = "auth"
 	KindInvalidRequest ErrKind = "invalid_request"
 	KindUnknownModel   ErrKind = "unknown_model"
+	// KindNoModel: no usable provider offers a model for the turn.
+	KindNoModel ErrKind = "no_model"
+	// KindModelUnavailable: the session names a model that cannot be used now.
+	KindModelUnavailable ErrKind = "model_unavailable"
+	// KindContextOverflow: the provider rejected the request because the
+	// input does not fit the model's context window. The backoff loop does
+	// not retry it; the agent loop compacts once per step instead.
+	KindContextOverflow ErrKind = "context_overflow"
+	// KindOutputLimit: the model hit its output limit several times in a row.
+	// The agent loop raises it; adapters never do.
+	KindOutputLimit ErrKind = "output_limit"
 )
 
 // Retryable reports whether failures of this kind are worth retrying.
@@ -37,6 +53,13 @@ type Error struct {
 	Kind      ErrKind `json:"kind"`
 	Retryable bool    `json:"retryable"`
 	Message   string  `json:"message"`
+	// RetryAfter is the wait the provider asked for (Retry-After), 0 when
+	// it named none. It is used by the retry policy and not stored.
+	RetryAfter time.Duration `json:"-"`
+	// Unreachable marks a transport failure with no network path (DNS
+	// lookup failure, network or host unreachable, network down). Such
+	// failures are retried on their own budget.
+	Unreachable bool `json:"-"`
 }
 
 func (e *Error) Error() string {
@@ -70,12 +93,28 @@ func KindForStatus(status int) ErrKind {
 	}
 }
 
-// FromStatus classifies a non-2xx HTTP response.
+// FromStatus classifies a non-2xx HTTP response. A client error whose text
+// says the input is too long for the model is a context overflow.
 func FromStatus(providerID, model string, status int, msg string) *Error {
 	if msg == "" {
 		msg = http.StatusText(status)
 	}
-	return NewError(providerID, model, status, KindForStatus(status), msg)
+	kind := KindForStatus(status)
+	if kind == KindInvalidRequest && TooLong(status, msg) {
+		kind = KindContextOverflow
+	}
+	return NewError(providerID, model, status, kind, msg)
+}
+
+// StreamError builds the error for a failure reported inside a stream (or
+// by an SDK without an HTTP status). kind is the adapter's own reading of
+// the failure; an invalid_request or server failure whose text says the
+// input is too long becomes a context overflow.
+func StreamError(providerID, model string, status int, kind ErrKind, msg string) *Error {
+	if (kind == KindInvalidRequest || kind == KindServer) && TooLong(status, msg) {
+		kind = KindContextOverflow
+	}
+	return NewError(providerID, model, status, kind, msg)
 }
 
 // FromTransport classifies a failure that carries no HTTP status. A typed
@@ -96,7 +135,54 @@ func FromTransport(providerID, model string, err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return NewError(providerID, model, 0, KindTimeout, err.Error())
 	}
-	return NewError(providerID, model, 0, KindDropped, err.Error())
+	e := NewError(providerID, model, 0, KindDropped, err.Error())
+	e.Unreachable = NoNetworkPath(err)
+	return e
+}
+
+// NoNetworkPath reports whether err says the host cannot be reached at all:
+// a failed DNS lookup, or a network or host that is unreachable or down.
+func NoNetworkPath(err error) bool {
+	var de *net.DNSError
+	if errors.As(err, &de) {
+		return true
+	}
+	return errors.Is(err, syscall.ENETUNREACH) || errors.Is(err, syscall.EHOSTUNREACH) ||
+		errors.Is(err, syscall.ENETDOWN)
+}
+
+// WithRetryAfter sets e.RetryAfter from the response headers h and returns
+// e. It reads retry-after-ms (milliseconds), then Retry-After (seconds or
+// an HTTP date). now is the time the response arrived.
+func (e *Error) WithRetryAfter(h http.Header, now time.Time) *Error {
+	if e != nil && h != nil {
+		e.RetryAfter = RetryAfter(h, now)
+	}
+	return e
+}
+
+// RetryAfter returns the wait named by the headers h, 0 when there is none
+// or it cannot be read.
+func RetryAfter(h http.Header, now time.Time) time.Duration {
+	if v := strings.TrimSpace(h.Get("retry-after-ms")); v != "" {
+		if ms, err := strconv.ParseFloat(v, 64); err == nil && ms > 0 {
+			return time.Duration(ms * float64(time.Millisecond))
+		}
+	}
+	v := strings.TrimSpace(h.Get("Retry-After"))
+	if v == "" {
+		return 0
+	}
+	if s, err := strconv.ParseFloat(v, 64); err == nil {
+		if s <= 0 {
+			return 0
+		}
+		return time.Duration(s * float64(time.Second))
+	}
+	if at, err := http.ParseTime(v); err == nil && at.After(now) {
+		return at.Sub(now)
+	}
+	return 0
 }
 
 // Dropped is the error for a stream that ended without a finish signal.

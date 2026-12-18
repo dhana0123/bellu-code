@@ -112,3 +112,6 @@ func (t *globTool) Run(ctx context.Context, call Call) (Result, error) {
 	}
 	return Result{Text: text, Metadata: map[string]any{"count": len(found), "truncated": truncated}}, nil
 }
+
+// WithPaths returns the tool working in the folder of p.
+func (*globTool) WithPaths(p *Paths) Tool { return &globTool{paths: p} }

@@ -57,7 +57,11 @@ func (t *readTool) Target(input json.RawMessage) (Target, error) {
 	if err := fsDecode(input, &in); err != nil {
 		return Target{}, err
 	}
-	return fsPathTarget(t.paths, in.Path)
+	tg, err := fsPathTarget(t.paths, in.Path)
+	if err == nil && tg.Outside && t.paths.Readable(tg.Value) {
+		tg.Outside = false
+	}
+	return tg, err
 }
 
 func (t *readTool) Run(ctx context.Context, call Call) (Result, error) {
@@ -429,3 +433,6 @@ func fsEditDistance(a, b string) int {
 	}
 	return prev[len(br)]
 }
+
+// WithPaths returns the tool working in the folder of p.
+func (*readTool) WithPaths(p *Paths) Tool { return &readTool{paths: p} }

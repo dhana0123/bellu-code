@@ -3,15 +3,27 @@
   "viewport": "1440x900",
   "recordedFrom": "bellu-code",
   "labels": [
-    "Home",
     "New session",
     "Security",
+    "Scanners",
     "Findings",
     "BOM",
-    "Scanners",
-    "Settings",
-    "Start scan",
+    "Customize",
+    "Repositories",
+    "Parity session",
+    "New session – #-#-#T#:#:#Z",
+    "Regression session",
+    "Connect a provider",
+    "IDE",
+    "<root>/testdata/fixtures",
     "No CVE database installed",
+    "Start scan",
+    "SecretsAPI keys, tokens and passwords in files and git history.~# s",
+    "Infrastructure as codeMisconfigurations in Terraform, Kubernetes, Docker and cloud templates.~# s",
+    "CryptographyWeak algorithms, keys and certificates.~# s",
+    "SBOMInventory of packages and their licenses.~# s",
+    "AIModels, prompts and agent configuration.~# s",
+    "Code analysisslowData-flow analysis (SAST) of the source code. Runs last.~# min",
     "Name",
     "Kind",
     "Version",
@@ -19,12 +31,32 @@
   ],
   "controls": [
     {
-      "role": "link",
-      "label": "Home"
+      "role": "button",
+      "label": "Collapse sidebar"
+    },
+    {
+      "role": "button",
+      "label": "Search sessions"
+    },
+    {
+      "role": "button",
+      "label": "Back"
+    },
+    {
+      "role": "button",
+      "label": "Forward"
     },
     {
       "role": "link",
       "label": "New session"
+    },
+    {
+      "role": "button",
+      "label": "Security"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
     },
     {
       "role": "link",
@@ -36,43 +68,79 @@
     },
     {
       "role": "link",
-      "label": "Scanners"
+      "label": "Customize"
+    },
+    {
+      "role": "button",
+      "label": "Sort repositories"
+    },
+    {
+      "role": "button",
+      "label": "Add repository"
     },
     {
       "role": "link",
+      "label": "Parity session"
+    },
+    {
+      "role": "link",
+      "label": "New session – #-#-#T#:#:#Z"
+    },
+    {
+      "role": "link",
+      "label": "Regression session"
+    },
+    {
+      "role": "button",
+      "label": "Connect a provider"
+    },
+    {
+      "role": "button",
       "label": "Settings"
     },
     {
-      "role": "select",
-      "label": "Project"
+      "role": "button",
+      "label": "IDE"
+    },
+    {
+      "role": "button",
+      "label": "More"
+    },
+    {
+      "role": "button",
+      "label": "Open tools"
+    },
+    {
+      "role": "button",
+      "label": "<root>/testdata/fixtures, project"
     },
     {
       "role": "button",
       "label": "Start scan"
     },
     {
-      "role": "switch",
-      "label": "Run Secrets"
+      "role": "button",
+      "label": "SecretsAPI keys, tokens and passwords in files and git history.~# s"
     },
     {
-      "role": "switch",
-      "label": "Run Infrastructure as code"
+      "role": "button",
+      "label": "Infrastructure as codeMisconfigurations in Terraform, Kubernetes, Docker and cloud templates.~# s"
     },
     {
-      "role": "switch",
-      "label": "Run Cryptography"
+      "role": "button",
+      "label": "CryptographyWeak algorithms, keys and certificates.~# s"
     },
     {
-      "role": "switch",
-      "label": "Run SBOM"
+      "role": "button",
+      "label": "SBOMInventory of packages and their licenses.~# s"
     },
     {
-      "role": "switch",
-      "label": "Run AI"
+      "role": "button",
+      "label": "AIModels, prompts and agent configuration.~# s"
     },
     {
-      "role": "switch",
-      "label": "Run Code analysis"
+      "role": "button",
+      "label": "Code analysisslowData-flow analysis (SAST) of the source code. Runs last.~# min"
     }
   ]
 }

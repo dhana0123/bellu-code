@@ -3,7 +3,11 @@
 // approvals.
 package permission
 
-import "github.com/dhana0123/bellu-code/internal/core/config"
+import (
+	"strings"
+
+	"github.com/dhana0123/bellu-code/internal/core/config"
+)
 
 // WildcardTool is the rule key that matches every tool.
 const WildcardTool = "*"
@@ -54,10 +58,31 @@ func evalRule(r config.PermissionRule, target string) (action string, ok bool) {
 	return "", false
 }
 
+// legacyNames maps a tool name to the name it had before. A rule set that
+// has no rule under the current name uses the rule under the old one, so
+// configs written for the old name keep working.
+var legacyNames = map[string]string{"subagent": "task"}
+
+// LegacyName returns the former name of a tool, or "" when it has none.
+func LegacyName(tool string) string { return legacyNames[tool] }
+
+// ruleFor returns the rule of a rule set for tool: the rule under its name,
+// else the rule under its former name.
+func ruleFor(perms config.Permissions, tool string) (config.PermissionRule, bool) {
+	if r, has := perms[tool]; has {
+		return r, true
+	}
+	if old := legacyNames[tool]; old != "" {
+		r, has := perms[old]
+		return r, has
+	}
+	return config.PermissionRule{}, false
+}
+
 // evalLayer evaluates one rule set: the rule for the tool itself first, then
 // the "*" rule.
 func evalLayer(perms config.Permissions, tool, target string) (string, bool) {
-	if r, has := perms[tool]; has {
+	if r, has := ruleFor(perms, tool); has {
 		if a, ok := evalRule(r, target); ok {
 			return a, true
 		}
@@ -83,4 +108,93 @@ func Evaluate(global, agent config.Permissions, tool, target string) string {
 		return a
 	}
 	return config.ActionAsk
+}
+
+// ExternalDirectory is the rule key for paths outside the project. It is not
+// a tool: an allow rule under this key lifts the ask that a call on such a
+// path otherwise gets. Only a rule written under this exact key counts; the
+// "*" rule does not.
+const ExternalDirectory = "external_directory"
+
+// OutsideAllowed reports whether an explicit ExternalDirectory rule allows
+// target. Agent rules are consulted first, then the global rules.
+func OutsideAllowed(global, agent config.Permissions, target string) bool {
+	for _, perms := range []config.Permissions{agent, global} {
+		if r, has := perms[ExternalDirectory]; has {
+			if a, ok := evalRule(r, target); ok {
+				return a == config.ActionAllow
+			}
+		}
+	}
+	return false
+}
+
+// coversAll reports whether a pattern matches every target.
+func coversAll(pattern string) bool {
+	return pattern != "" && strings.Trim(pattern, "*") == ""
+}
+
+// ruleDenial tells how one rule treats a tool: covers is true when the rule
+// gives an action for every target, denies is true when every action it
+// gives is deny.
+func ruleDenial(r config.PermissionRule) (covers, denies bool) {
+	if r.Patterns == nil {
+		if r.Action == "" {
+			return false, true
+		}
+		return true, r.Action == config.ActionDeny
+	}
+	start := 0
+	for i, p := range r.Patterns {
+		if coversAll(p.Pattern) {
+			covers, start = true, i
+		}
+	}
+	if !covers {
+		start = 0
+	}
+	// With a catch-all pattern only it and the later patterns can decide;
+	// without one every pattern can.
+	for _, p := range r.Patterns[start:] {
+		if p.Action != config.ActionDeny {
+			return covers, false
+		}
+	}
+	return covers, true
+}
+
+// layerDenial applies ruleDenial to one rule set the way evalLayer reads it:
+// the tool's own rule, then the "*" rule for the targets it leaves open.
+func layerDenial(perms config.Permissions, tool string) (covers, denies bool) {
+	denies = true
+	if r, has := ruleFor(perms, tool); has {
+		c, d := ruleDenial(r)
+		if c {
+			return true, d
+		}
+		denies = d
+	}
+	if tool != WildcardTool {
+		if r, has := perms[WildcardTool]; has {
+			c, d := ruleDenial(r)
+			return c, denies && d
+		}
+	}
+	return false, denies
+}
+
+// DeniesAll reports whether the rules deny tool for every possible target,
+// so that the tool need not be offered at all. Agent rules are read first;
+// the global rules decide the targets the agent rules leave open. With no
+// rule for some target the action is ask, so the result is false.
+func DeniesAll(global, agent config.Permissions, tool string) bool {
+	c, d := layerDenial(agent, tool)
+	if !d {
+		return false
+	}
+	if c {
+		return true
+	}
+	c, d = layerDenial(global, tool)
+	return c && d
 }

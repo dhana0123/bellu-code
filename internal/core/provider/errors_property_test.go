@@ -44,6 +44,9 @@ func TestPropertyHTTPStatusIsClassified(t *testing.T) {
 
 		e := FromStatus(prov, model, status, msg)
 		kind, retry := wantKind(status)
+		if kind == KindInvalidRequest && TooLong(status, msg) {
+			kind = KindContextOverflow
+		}
 		if e.Provider != prov || e.Model != model || e.Status != status {
 			t.Fatalf("identity lost: %+v", e)
 		}

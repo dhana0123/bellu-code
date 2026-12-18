@@ -3,6 +3,7 @@ package agent
 import (
 	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
@@ -18,7 +19,16 @@ type RequestInput struct {
 	// Model is the "provider/model" string sent as Request.Model.
 	Model string
 	// Instructions are the discovered instruction files in render order.
+	// They form the Instruction_Baseline when Baseline is empty.
 	Instructions []InstructionFile
+	// Entries are all instruction entries of the step (see
+	// InstructionEntries). When set they replace Instructions as the
+	// Instruction_Baseline source.
+	Entries []InstructionEntry
+	// Baseline is the session's stored Instruction_Baseline, already
+	// rendered. When set it is sent instead of Instructions, so that later
+	// instruction changes reach the model only through the history.
+	Baseline string
 	// History holds all stored messages of the session in order, ending
 	// with the user message of the turn (already committed).
 	History []session.MessageWithParts
@@ -31,33 +41,65 @@ type RequestInput struct {
 	Options map[string]any
 }
 
-// BuildRequest assembles a provider request in this order: the agent system
-// prompt, the project instructions, the history from the last compaction
-// onward, and the user message last. Tools are exactly those enabled for the
-// agent. The messages are never changed.
+// BuildRequest assembles a provider request. The system blocks come in a
+// fixed order: the agent prompt, the tool guidance, the Instruction_Baseline;
+// empty blocks are left out. Tools are those enabled for the agent, built-in
+// tools in DefaultTools order and then the other (MCP) tools sorted by name.
+// The messages are the history from the last compaction onward, ending with
+// the user message; instruction updates and synthetic messages are part of
+// the history and never of the system blocks. Consecutive steps over the
+// same inputs therefore share a byte-identical system and tool prefix. The
+// messages are never changed.
 func BuildRequest(in RequestInput) (provider.Request, error) {
 	history := FromLastCompaction(in.History)
 	if lastUser(history) < 0 {
 		return provider.Request{}, ErrNoUserMessage
 	}
 
-	system := []string{in.Agent.Prompt}
-	for _, f := range in.Instructions {
-		system = append(system, "Instructions from: "+f.Path+"\n"+f.Content)
+	tools := FilterTools(in.Agent, in.Tools)
+	baseline := in.Baseline
+	if baseline == "" && in.Entries != nil {
+		baseline = RenderEntries(in.Entries)
+	} else if baseline == "" {
+		baseline = RenderInstructions(in.Instructions)
+	}
+	var system []string
+	for _, b := range []string{in.Agent.Prompt, toolGuidance(tools), baseline} {
+		if b != "" {
+			system = append(system, b)
+		}
 	}
 
 	req := provider.Request{
 		Model:    in.Model,
 		System:   system,
 		Messages: toProviderMessages(history.Summary, history.messages),
-		Tools:    FilterTools(in.Agent, in.Tools),
+		Tools:    tools,
 		MaxOut:   in.MaxOut,
 		Options:  in.Options,
 	}
 	return req, nil
 }
 
-// FilterTools keeps the tools enabled for the agent, in their given order.
+// RenderInstructions renders instruction files as one system block, each
+// file headed by its path, in the given order. No files render as "".
+func RenderInstructions(files []InstructionFile) string {
+	return RenderEntries(FileEntries(files))
+}
+
+// builtinRank maps each DefaultTools name to its position.
+var builtinRank = func() map[string]int {
+	m := make(map[string]int, len(DefaultTools))
+	for i, n := range DefaultTools {
+		m[n] = i
+	}
+	return m
+}()
+
+// FilterTools keeps the tools enabled for the agent, one per name (the first
+// given wins), and orders them: built-in tools in DefaultTools order, then
+// the other tools sorted by name. The result does not depend on the order
+// of tools.
 func FilterTools(a Agent, tools []provider.ToolSpec) []provider.ToolSpec {
 	out := make([]provider.ToolSpec, 0, len(tools))
 	seen := make(map[string]bool, len(tools))
@@ -68,6 +110,17 @@ func FilterTools(a Agent, tools []provider.ToolSpec) []provider.ToolSpec {
 		seen[t.Name] = true
 		out = append(out, t)
 	}
+	sort.SliceStable(out, func(i, j int) bool {
+		ri, bi := builtinRank[out[i].Name]
+		rj, bj := builtinRank[out[j].Name]
+		switch {
+		case bi && bj:
+			return ri < rj
+		case bi != bj:
+			return bi
+		}
+		return out[i].Name < out[j].Name
+	})
 	return out
 }
 
@@ -247,4 +300,17 @@ func orDefault(s, def string) string {
 		return def
 	}
 	return s
+}
+
+// affinityID is the id that groups the model requests of s for provider
+// prompt caching: a subagent child shares its parent's id, a fork its
+// source's id.
+func affinityID(s session.Session) string {
+	switch {
+	case s.ParentID != "":
+		return s.ParentID
+	case s.ForkedFrom != "":
+		return s.ForkedFrom
+	}
+	return s.ID
 }

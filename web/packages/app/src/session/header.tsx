@@ -1,5 +1,6 @@
 import type { Message, SessionInfo } from "@bellucode/client";
-import { Button } from "@bellucode/ui";
+import { Badge, Button, cn, Input, Tooltip, TooltipContent, TooltipTrigger } from "@bellucode/ui";
+import { GitFork, Undo2 } from "lucide-solid";
 import { useNavigate } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { useClient } from "../events/provider";
@@ -73,52 +74,64 @@ export function SessionActionsBar(props: {
     });
 
   return (
-    <div data-component="session-actions">
+    <div data-component="session-actions" class="flex flex-wrap items-center gap-2">
       <Show
         when={mode() === "rename"}
         fallback={
           <>
-            <Button disabled={working()} onClick={startRename}>Rename</Button>
-            <Button disabled={working()} onClick={() => void fork()}>Fork</Button>
+            <Button variant="ghost" size="sm" disabled={working()} onClick={startRename}>Rename</Button>
+            <Tooltip>
+              <TooltipTrigger as={Button} variant="outline" size="sm" disabled={working()} onClick={() => void fork()}>
+                <GitFork class="mr-1 size-4" />Fork
+              </TooltipTrigger>
+              <TooltipContent>Continue in a new session</TooltipContent>
+            </Tooltip>
             <Show when={props.messages}>
-              <Button disabled={working() || props.busy || !target()} onClick={() => setMode("confirm-revert")}>Revert</Button>
+              <Tooltip>
+                <TooltipTrigger as={Button} variant="outline" size="sm" disabled={working() || props.busy || !target()} onClick={() => setMode("confirm-revert")}>
+                  <Undo2 class="mr-1 size-4" />Revert
+                </TooltipTrigger>
+                <TooltipContent>Undo back to your last message</TooltipContent>
+              </Tooltip>
             </Show>
-            <Button disabled={working()} onClick={() => setMode("confirm-delete")}>Delete</Button>
+            <Button variant="destructive" size="sm" disabled={working()} onClick={() => setMode("confirm-delete")}>Delete</Button>
           </>
         }
       >
-        <form data-session-rename onSubmit={submitRename}>
-          <input aria-label="Session title" value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
-          <Button type="submit" variant="primary" disabled={working() || renameProblem(title()) !== null}>Save</Button>
-          <Button type="button" onClick={() => setMode("idle")}>Cancel</Button>
-          <Show when={title() !== "" && renameProblem(title())}>{(p) => <small data-rename-problem>{p()}</small>}</Show>
+        <form data-session-rename class="flex items-center gap-2" onSubmit={submitRename}>
+          <Input aria-label="Session title" value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
+          <Button type="submit" size="sm" disabled={working() || renameProblem(title()) !== null}>Save</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setMode("idle")}>Cancel</Button>
+          <Show when={title() !== "" && renameProblem(title())}>{(p) => <small data-rename-problem class="text-danger">{p()}</small>}</Show>
         </form>
       </Show>
       <Show when={mode() === "confirm-revert"}>
-        <div role="alertdialog" aria-label="Confirm revert" data-confirm="revert">
+        <div role="alertdialog" aria-label="Confirm revert" data-confirm="revert" class="flex items-center gap-2 text-sm">
           <span>Revert to your last message? Later changes are removed.</span>
-          <Button disabled={working()} onClick={() => void revert()}>Revert</Button>
-          <Button onClick={() => setMode("idle")}>Cancel</Button>
+          <Button size="sm" disabled={working()} onClick={() => void revert()}>Revert</Button>
+          <Button variant="ghost" size="sm" onClick={() => setMode("idle")}>Cancel</Button>
         </div>
       </Show>
       <Show when={mode() === "confirm-delete"}>
-        <div role="alertdialog" aria-label="Confirm delete" data-confirm="delete">
+        <div role="alertdialog" aria-label="Confirm delete" data-confirm="delete" class="flex items-center gap-2 text-sm">
           <span>Delete this session and its messages?</span>
-          <Button disabled={working()} onClick={() => void remove()}>Delete session</Button>
-          <Button onClick={() => setMode("idle")}>Cancel</Button>
+          <Button variant="destructive" size="sm" disabled={working()} onClick={() => void remove()}>Delete session</Button>
+          <Button variant="ghost" size="sm" onClick={() => setMode("idle")}>Cancel</Button>
         </div>
       </Show>
-      <Show when={error()}>{(m) => <p role="alert" data-actions-error>{m()}</p>}</Show>
+      <Show when={error()}>{(m) => <p role="alert" data-actions-error class="text-sm text-danger">{m()}</p>}</Show>
     </div>
   );
 }
-
 /** Session header: the title and the actions. */
 export function SessionHeader(props: { session?: SessionInfo; messages: readonly Message[]; busy: boolean; onReverted?: () => void }) {
   const navigate = useNavigate();
   return (
-    <header data-session-header style={{ display: "flex", "align-items": "center", gap: "12px", "flex-wrap": "wrap" }}>
-      <h1 style={{ flex: "1" }}>{props.session?.title ?? "Session"}</h1>
+    <header data-session-header class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+      <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">{props.session?.title ?? "Session"}</h1>
+      <Badge data-session-status variant={props.busy ? "info" : "secondary"}>
+        <span class={cn(props.busy && "text-shimmer")}>{props.busy ? "Running" : "Idle"}</span>
+      </Badge>
       <Show when={props.session}>
         {(s) => <SessionActionsBar session={s()} messages={props.messages} busy={props.busy} onReverted={props.onReverted} onDeleted={() => navigate("/")} />}
       </Show>

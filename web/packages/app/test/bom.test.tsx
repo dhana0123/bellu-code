@@ -75,7 +75,7 @@ describe("BOM page", () => {
     };
     mount("/security/bom?tab=sbom", withDetail);
     const open = async (name: string, heading: string) => {
-      fireEvent.click((await screen.findByText(name)).closest("button")!);
+      fireEvent.click((await screen.findByText(name)).closest("tr")!);
       const dock = await waitFor(() => {
         const el = document.querySelector('[data-component="bom-dock"]');
         expect(el).toBeTruthy();
@@ -90,5 +90,18 @@ describe("BOM page", () => {
     expect(document.querySelector('[data-component="bom-dock"]')?.textContent).toContain("ai/model.yaml");
     fireEvent.click(screen.getByRole("tab", { name: "Cloud-BOM" }));
     await open("logs-bucket", "logs-bucket");
+  });
+  it("renders a table with Name, Kind, Version and License columns, a count and a licence badge", async () => {
+    mount("/security/bom?tab=aibom", async () => ({
+      components: [{ type: "model", name: "gpt", version: "4", licenses: ["MIT"] }],
+      incomplete: [],
+      findings: [],
+    }));
+    await screen.findByText("gpt");
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Name", "Kind", "Version", "License"]);
+    expect(screen.getByText("1 components")).toBeTruthy();
+    expect(document.querySelector('[data-component="badge"]')?.textContent).toBe("MIT");
+    fireEvent.input(screen.getByLabelText("Search components"), { target: { value: "zzz" } });
+    expect(await screen.findByText("No components match.")).toBeTruthy();
   });
 });

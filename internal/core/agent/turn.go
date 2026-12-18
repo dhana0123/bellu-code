@@ -5,11 +5,13 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/event"
+	"github.com/dhana0123/bellu-code/internal/core/hook"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 )
@@ -35,15 +37,27 @@ func mustJSON(v any) json.RawMessage {
 // turn is one running prompt. Its goroutine is the only writer of its
 // assistant messages.
 type turn struct {
-	r      *Runner
-	id     string
-	in     PromptInput
-	ctx    context.Context
-	cancel context.CancelFunc
-	done   chan struct{}
+	r       *Runner
+	id      string
+	userMsg string // the user message that started the turn
+	in      PromptInput
+	ctx     context.Context
+	cancel  context.CancelFunc
+	done    chan struct{}
 
 	errMu    sync.Mutex
 	storeErr error // first storage failure while streaming
+
+	// manual lists delivered compact items whose compaction has not run.
+	manual []string
+	// compactTurn is set while the turn was started by a compact item and
+	// no prompt joined it: it ends after the compaction.
+	compactTurn bool
+	manualErr   error // the latest failed manual compaction
+
+	// steps counts the model requests of the turn (retries included); it
+	// numbers the step.* events. Only the turn goroutine touches it.
+	steps int
 }
 
 func (t *turn) setStoreErr(err error) {
@@ -68,7 +82,20 @@ type stepResult struct {
 	outcome string // completed, aborted, failed
 	err     error  // set for failed
 	calls   []provider.ToolCall
-	retry   bool // failed with a retryable error and retries remain
+	finish  provider.FinishReason // set for completed
+	// retry: failed with a retryable error that the step's retry policy
+	// retries after delay. msgID is the failed attempt; output is set when
+	// it produced text, reasoning or a tool call before failing.
+	retry  bool
+	delay  time.Duration
+	msgID  string
+	output bool
+	// overflow: the request was rejected as too long before any output and
+	// an overflow compaction may follow. The step message is left open:
+	// settle completes it. estimate is the size of the rejected request.
+	overflow bool
+	estimate int
+	settle   func(stepResult)
 }
 
 func (t *turn) run() {
@@ -78,27 +105,91 @@ func (t *turn) run() {
 		t.r.finish(t, outcome)
 	}()
 	providerID, model := splitModel(t.in.Model)
-	if providerID == "" {
+	if providerID == "" && t.r.d.Provider != nil {
 		providerID = t.r.d.Provider.ID()
 	}
 	maxRetries := resolveMaxRetries(t.r.d.MaxRetries)
-	retries := 0 // retries used for the current model request
-	for step := 0; ; step++ {
+	lengthRow := 0 // consecutive steps that finished with reason length
+	// n counts the steps of the turn from 1; delivered input starts it again.
+	for n := 1; ; n++ {
+		// The model is resolved first, so a manual compaction at the
+		// boundary uses the model of the step.
+		if t.in.Resolve != nil {
+			rm, err := t.in.Resolve()
+			if err != nil {
+				outcome = session.OutcomeFailed
+				t.publishError(providerID, model, err)
+				return
+			}
+			t.in.Model, t.in.ContextLimit, t.in.OutputLimit = rm.Model, rm.ContextLimit, rm.OutputLimit
+			t.in.Prices = rm.Prices
+			providerID, model = splitModel(rm.Model)
+		}
+		// Inbox boundary: pending steer items join the turn here.
+		if k, err := t.boundary(providerID, model); err != nil {
+			outcome = t.boundaryOutcome(providerID, model, err)
+			return
+		} else if k > 0 {
+			n = 1
+			lengthRow = 0
+		}
+		if t.compactTurn {
+			// A turn of its own for a compact item ends after it.
+			if t.manualErr != nil {
+				outcome = session.OutcomeFailed
+			}
+			return
+		}
+		// The step that reaches the agent's step limit is the last one: it
+		// is sent with tools off and the wrap-up text. Built-in agents have
+		// no limit (Steps 0).
+		wrapUp := t.in.Agent.Steps > 0 && n >= t.in.Agent.Steps
 		var res stepResult
+		overflowUsed := false // one overflow compaction per step
+		// Each step has its own retry budget.
+		policy := NewRetryPolicy(maxRetries, t.r.d.Clock, t.r.d.Random)
 		for {
-			res = t.step(providerID, model, retries < maxRetries)
+			res = t.step(providerID, model, policy, t.compaction().Auto && !overflowUsed, wrapUp)
+			if res.overflow {
+				overflowUsed = true
+				err := t.recoverOverflow(providerID, model, res.estimate)
+				switch {
+				case t.ctx.Err() != nil:
+					res.settle(stepResult{outcome: session.OutcomeAborted})
+					res = stepResult{outcome: session.OutcomeAborted}
+				case err != nil:
+					// The turn fails with the overflow, not the compaction
+					// error; compaction.failed carries that one.
+					res.settle(stepResult{outcome: session.OutcomeFailed, err: res.err})
+					res = stepResult{outcome: session.OutcomeFailed, err: res.err}
+				default:
+					res.settle(stepResult{outcome: session.OutcomeFailed})
+					continue // redo the step on the compacted history
+				}
+				break
+			}
 			if !res.retry {
 				break
 			}
 			// The failed attempt keeps its parts; the next attempt is a new
-			// assistant step.
-			if err := t.r.d.Clock.Sleep(t.ctx, RetryDelay(retries)); err != nil {
-				res = stepResult{outcome: session.OutcomeAborted}
+			// assistant step. After partial output a synthetic message asks
+			// the model to continue from there.
+			if err := t.waitRetry(res, policy.Attempts()); err != nil {
+				if errors.Is(err, errRetryCancelled) {
+					// A retry hook stopped retrying: the step fails.
+					res = stepResult{outcome: session.OutcomeFailed, err: res.err}
+				} else {
+					res = stepResult{outcome: session.OutcomeAborted}
+				}
 				break
 			}
-			retries++
+			if res.output {
+				if err := t.addSynthetic(textContinue); err != nil {
+					res = stepResult{outcome: session.OutcomeFailed, err: err}
+					break
+				}
+			}
 		}
-		retries = 0
 		if res.outcome != session.OutcomeCompleted {
 			outcome = res.outcome
 			if res.outcome == session.OutcomeFailed {
@@ -106,8 +197,36 @@ func (t *turn) run() {
 			}
 			return
 		}
-		if len(res.calls) == 0 || (t.in.Agent.Steps > 0 && step+1 >= t.in.Agent.Steps) {
+		row, tooMany := nextLengthRow(lengthRow, res.finish)
+		lengthRow = row
+		if tooMany {
+			outcome = session.OutcomeFailed
+			t.publishError(providerID, model, outputLimitError(providerID, model))
 			return
+		}
+		if res.finish == provider.FinishLength {
+			// The reply was cut at the output limit: ask for smaller pieces
+			// and take another step.
+			if err := t.addSynthetic(textSplit); err != nil {
+				outcome = session.OutcomeFailed
+				t.publishError(providerID, model, err)
+				return
+			}
+			continue
+		}
+		if len(res.calls) == 0 || wrapUp {
+			// The turn would end: steer prompts that arrived during the last
+			// step continue it from step 1.
+			k, err := t.boundary(providerID, model)
+			if err != nil {
+				outcome = t.boundaryOutcome(providerID, model, err)
+				return
+			}
+			if k == 0 {
+				return
+			}
+			n = 0 // the loop increment makes it 1
+			continue
 		}
 		// Tool results are recorded in the tool parts of the step message;
 		// the next request carries them.
@@ -115,16 +234,44 @@ func (t *turn) run() {
 }
 
 // step runs one model request and its tool calls and completes the
-// assistant message of the step with the outcome it returns.
-func (t *turn) step(providerID, model string, canRetry bool) stepResult {
+// assistant message of the step with the outcome it returns. A wrap-up step
+// keeps the tool list, sends tool choice none and ends the request with the
+// wrap-up text; tool calls in its answer are not run.
+func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, wrapUp bool) stepResult {
 	d := t.r.d
 	bg := context.Background()
 	msgID := session.NewMessageID()
 	fail := func(err error) stepResult { return stepResult{outcome: session.OutcomeFailed, err: err} }
 
+	// Instructions are read first: a change since the last step is stored
+	// as an update message, which this request's history carries.
+	var instr []InstructionFile
+	if d.Instructions != nil {
+		instr = d.Instructions()
+	}
+	var env *Environment
+	if d.Environment != nil {
+		e := d.Environment()
+		env = &e
+	}
+	now := time.Now
+	if d.Now != nil {
+		now = d.Now
+	}
+	entries := InstructionEntries(instr, env, now())
+	baseline, err := t.syncInstructions(entries)
+	if err != nil {
+		return fail(err)
+	}
 	history, err := d.Store.Messages(bg, d.SessionID)
 	if err != nil {
 		return fail(err)
+	}
+	// Messages hidden by a staged revert are not sent to the model.
+	affinity := d.SessionID
+	if sess, err := d.Store.GetSession(bg, d.SessionID); err == nil {
+		history = session.Visible(history, sess.Revert)
+		affinity = affinityID(sess)
 	}
 	if history, err = t.compact(t.ctx, providerID, model, history); err != nil {
 		if t.ctx.Err() != nil {
@@ -136,16 +283,24 @@ func (t *turn) step(providerID, model string, canRetry bool) stepResult {
 	if d.Tools != nil {
 		specs = d.Tools.Specs()
 	}
-	var instr []InstructionFile
-	if d.Instructions != nil {
-		instr = d.Instructions()
-	}
+	ag := t.in.Agent
+	ag.Prompt = promptFor(ag, providerID, model)
 	req, err := BuildRequest(RequestInput{
-		Agent: t.in.Agent, Model: t.in.Model, Instructions: instr, History: history,
+		Agent: ag, Model: t.in.Model, Entries: entries, Baseline: baseline, History: history,
 		Tools: specs, MaxOut: t.in.MaxOut, Options: t.in.Option,
 	})
 	if err != nil {
 		return fail(err)
+	}
+	req.Cache, req.Options = provider.SplitCacheOption(provider.CachePlan{Key: affinity}, req.Options)
+	if d.Hooks.Has(hook.Context) {
+		specs = t.contextHook(&req, specs)
+	}
+	if wrapUp {
+		// Request only: the wrap-up text is never stored. As the last
+		// message it carries the last-message cache mark.
+		req.ToolChoice = provider.ToolChoiceNone
+		req.Messages = append(req.Messages, provider.Message{Role: provider.RoleAssistant, Text: textWrapUp})
 	}
 	if err := d.Store.AppendMessage(bg, session.Message{
 		ID: msgID, SessionID: d.SessionID, Role: session.RoleAssistant, TurnID: t.id,
@@ -154,12 +309,23 @@ func (t *turn) step(providerID, model string, canRetry bool) stepResult {
 		return fail(err)
 	}
 
+	t.steps++
+	stepNo := t.steps
+	t.publish(event.TypeStepStarted, map[string]any{
+		"session_id": d.SessionID, "turn_id": t.id, "message_id": msgID, "step": stepNo,
+	})
 	sw := &streamWriter{t: t, msgID: msgID, interval: d.Coalesce}
+	// The start snapshot is taken while the request is in flight; no tool
+	// starts before it exists (or has failed).
+	snap := t.startSnapshot()
+	// Tools start as their calls arrive, while the stream continues.
+	sched := newToolScheduler(t, specs, snap.ready)
 	var (
 		finish   *provider.Finish
 		usage    provider.Usage
 		calls    []provider.ToolCall
 		streamEr error
+		output   bool // a text, reasoning or tool call part arrived
 	)
 	for part, err := range d.Provider.Stream(t.ctx, req) {
 		if err != nil {
@@ -168,12 +334,25 @@ func (t *turn) step(providerID, model string, canRetry bool) stepResult {
 		}
 		switch p := part.(type) {
 		case provider.TextDelta:
+			output = output || p.Text != ""
 			sw.delta(session.PartText, p.Text)
 		case provider.ReasoningDelta:
+			output = output || p.Text != ""
 			sw.delta(session.PartReasoning, p.Text)
+		case provider.ToolInputStart:
+			sw.inputStart(p.ID, p.Name)
+		case provider.ToolInputDelta:
+			sw.inputDelta(p.ID, p.Text)
 		case provider.ToolCall:
+			output = true
 			calls = append(calls, p)
-			sw.toolCall(p)
+			if tp := sw.toolCall(p); tp != nil && wrapUp {
+				tp.finish(t, "error", "", textToolsOff, nil)
+			} else if tp != nil && d.Tools != nil {
+				sched.Submit(tp)
+			} else if tp != nil {
+				tp.finish(t, "error", "", "unknown tool: "+p.Name, nil)
+			}
 		case provider.Usage:
 			usage = p
 		case provider.Finish:
@@ -187,15 +366,9 @@ func (t *turn) step(providerID, model string, canRetry bool) stepResult {
 	sw.close()
 
 	res := stepResult{calls: calls}
-	var tin, tout int64
-	tin, tout = int64(usage.InputTokens), int64(usage.OutputTokens)
-	if finish != nil {
-		if finish.InputTokens > 0 || finish.OutputTokens > 0 {
-			tin, tout = int64(finish.InputTokens), int64(finish.OutputTokens)
-		}
-	}
+	used := stepUsage(usage, finish, t.in.Prices)
 	complete := func(r stepResult, reason string) {
-		t.finishMessageTokens(msgID, r, reason, &tin, &tout)
+		t.finishMessage(msgID, stepNo, r, reason, used, snap.finish(t))
 	}
 	switch {
 	case t.getStoreErr() != nil:
@@ -208,51 +381,119 @@ func (t *turn) step(providerID, model string, canRetry bool) stepResult {
 		res.outcome, res.err = session.OutcomeFailed, provider.Dropped(providerID, model)
 	case finish.Reason == provider.FinishError:
 		res.outcome, res.err = session.OutcomeFailed, provider.NewError(providerID, model, 0, provider.KindServer, "model finished with an error")
+	case finish.Reason == provider.FinishUnknown:
+		res.outcome, res.err = session.OutcomeFailed, unknownFinishError(providerID, model)
 	default:
 		res.outcome = session.OutcomeCompleted
 	}
 	if res.outcome != session.OutcomeCompleted {
+		// The stream did not complete: stop the calls it started.
+		sched.Cancel()
+		sched.Join()
 		sw.abandonTools(res.outcome)
-		if res.outcome == session.OutcomeFailed && canRetry && t.getStoreErr() == nil && retryable(res.err) {
-			// Another attempt follows: the typed error is stored only when
-			// retries are used up.
-			complete(stepResult{outcome: res.outcome}, "")
-			return stepResult{outcome: res.outcome, err: res.err, retry: true}
+		if res.outcome == session.OutcomeFailed && canOverflow && !output && t.getStoreErr() == nil && isOverflow(res.err) {
+			est := max(EstimateTokens(FromLastCompaction(history)), requestTokens(req))
+			return stepResult{outcome: res.outcome, err: res.err, overflow: true, estimate: est,
+				settle: func(r stepResult) { complete(r, "") }}
+		}
+		if res.outcome == session.OutcomeFailed && t.getStoreErr() == nil && retryable(res.err) {
+			if delay, ok := policy.Next(res.err); ok {
+				// Another attempt follows: the typed error is stored only
+				// when retries are used up.
+				complete(stepResult{outcome: res.outcome}, "")
+				return stepResult{outcome: res.outcome, err: res.err, retry: true, delay: delay, msgID: msgID, output: output}
+			}
 		}
 		complete(res, "")
 		return stepResult{outcome: res.outcome, err: res.err}
 	}
 	reason := string(finish.Reason)
+	res.finish = finish.Reason
 	t.writeFinish(msgID, reason)
-	// Run the tool calls one at a time in the order received. A rejected
-	// call ends the turn: the remaining calls do not run.
-	for i, c := range calls {
-		if t.ctx.Err() != nil {
-			sw.abandonTools(session.OutcomeAborted)
-			complete(stepResult{outcome: session.OutcomeAborted}, reason)
-			return stepResult{outcome: session.OutcomeAborted}
-		}
-		if t.runTool(sw, c, specs) && t.ctx.Err() == nil {
-			for _, rest := range calls[i+1:] {
-				if tp := sw.tools[rest.ID]; tp != nil && tp.status == "pending" {
-					tp.finish(t, "error", "", "not run: an earlier tool call was rejected by user")
-				}
-			}
-			complete(stepResult{outcome: session.OutcomeCompleted}, reason)
-			return stepResult{outcome: session.OutcomeCompleted} // no calls: the turn ends
-		}
-	}
+	// Wait for every call the stream started. A call the user declined
+	// without feedback lets the other calls finish, then ends the turn as
+	// aborted.
+	declined := sched.Join()
 	if t.ctx.Err() != nil {
 		sw.abandonTools(session.OutcomeAborted)
 		complete(stepResult{outcome: session.OutcomeAborted}, reason)
 		return stepResult{outcome: session.OutcomeAborted}
 	}
 	complete(stepResult{outcome: session.OutcomeCompleted}, reason)
+	if declined {
+		return stepResult{outcome: session.OutcomeAborted}
+	}
 	return res
 }
 
-func (t *turn) finishMessageTokens(msgID string, res stepResult, reason string, tin, tout *int64) {
-	c := session.Completion{Outcome: res.outcome, FinishReason: reason, TokensInput: tin, TokensOutput: tout}
+// boundary is the inbox step boundary: pending steer items join the turn in
+// sequence order, and a compact item among them runs its manual compaction
+// once the items before it are delivered. It returns the number of prompts
+// delivered. A failed manual compaction does not stop the turn (it is kept
+// in manualErr); an abort or a storage error does.
+func (t *turn) boundary(providerID, model string) (int, error) {
+	n := 0
+	for {
+		for len(t.manual) > 0 {
+			id := t.manual[0]
+			t.manual = t.manual[1:]
+			err := t.manualCompaction(providerID, model, id)
+			if t.ctx.Err() != nil {
+				return n, t.ctx.Err()
+			}
+			t.manualErr = err
+		}
+		k, err := t.deliverSteer()
+		n += k
+		if k > 0 {
+			t.compactTurn = false
+		}
+		if err != nil || len(t.manual) == 0 {
+			return n, err
+		}
+	}
+}
+
+// boundaryOutcome is the outcome of a turn whose boundary failed with err.
+func (t *turn) boundaryOutcome(providerID, model string, err error) string {
+	if t.ctx.Err() != nil {
+		return session.OutcomeAborted
+	}
+	t.publishError(providerID, model, err)
+	return session.OutcomeFailed
+}
+
+// usageRecord is the usage and cost stored on an assistant message.
+type usageRecord struct {
+	in, out, cacheRead, cacheWrite int64
+	cost                           *float64
+}
+
+// stepUsage picks the usage of a step: the Finish counts when they report
+// any tokens, else the latest Usage part. The cost is computed from prices;
+// nil prices give no cost.
+func stepUsage(u provider.Usage, f *provider.Finish, prices *session.Prices) usageRecord {
+	if f != nil && (f.InputTokens > 0 || f.OutputTokens > 0) {
+		u = provider.Usage{InputTokens: f.InputTokens, OutputTokens: f.OutputTokens,
+			CacheReadTokens: f.CacheReadTokens, CacheWriteTokens: f.CacheWriteTokens}
+	}
+	r := usageRecord{in: int64(u.InputTokens), out: int64(u.OutputTokens),
+		cacheRead: int64(u.CacheReadTokens), cacheWrite: int64(u.CacheWriteTokens)}
+	if prices != nil {
+		c := session.MessageCost(*prices, r.in, r.out, r.cacheRead, r.cacheWrite)
+		r.cost = &c
+	}
+	return r
+}
+
+// finishMessage completes the step message, then publishes step.ended and,
+// when files changed, session.diff.
+func (t *turn) finishMessage(msgID string, step int, res stepResult, reason string, u usageRecord, sr snapResult) {
+	c := session.Completion{
+		Outcome: res.outcome, FinishReason: reason, TokensInput: &u.in, TokensOutput: &u.out,
+		TokensCacheRead: &u.cacheRead, TokensCacheWrite: &u.cacheWrite, Cost: u.cost,
+		SnapshotStart: string(sr.start), SnapshotEnd: string(sr.end), ChangedFiles: sr.changed,
+	}
 	if res.err != nil {
 		var pe *provider.Error
 		if errors.As(res.err, &pe) {
@@ -261,7 +502,62 @@ func (t *turn) finishMessageTokens(msgID string, res stepResult, reason string, 
 			c.Error = mustJSON(map[string]string{"message": res.err.Error()})
 		}
 	}
-	t.setStoreErr(t.r.d.Store.CompleteMessage(context.Background(), msgID, c))
+	err := t.r.d.Store.CompleteMessage(context.Background(), msgID, c)
+	t.setStoreErr(err)
+	ended := map[string]any{
+		"session_id": t.r.d.SessionID, "turn_id": t.id, "message_id": msgID, "step": step,
+		"finish_reason": reason, "tokens_input": u.in, "tokens_output": u.out,
+		"tokens_cache_read": u.cacheRead, "tokens_cache_write": u.cacheWrite,
+	}
+	if u.cost != nil {
+		ended["cost"] = *u.cost
+	}
+	t.publish(event.TypeStepEnded, ended)
+	if err == nil && len(sr.changed) > 0 {
+		t.publishDiff(msgID, sr)
+	}
+}
+
+// publish sends a ring event when the runner has a bus.
+func (t *turn) publish(typ string, v any) {
+	if bus := t.r.d.Bus; bus != nil {
+		_, _ = bus.PublishJSON(typ, v)
+	}
+}
+
+// errRetryCancelled is returned by waitRetry when a retry hook cancelled
+// the retry.
+var errRetryCancelled = errors.New("retry cancelled by a hook")
+
+// waitRetry fires the retry hook, publishes session.retry for the failed
+// attempt res and waits out its delay. A hook may change the delay or
+// cancel the retry (errRetryCancelled). It returns ctx.Err() when the turn
+// is aborted meanwhile.
+func (t *turn) waitRetry(res stepResult, attempt int) error {
+	d := t.r.d
+	delay := res.delay
+	if d.Hooks.Has(hook.Retry) {
+		edit := &hook.RetryEdit{Attempt: attempt, Err: res.err, Delay: delay}
+		_ = d.Hooks.Fire(t.ctx, &hook.Event{Point: hook.Retry, SessionID: d.SessionID, Agent: t.in.Agent.Name, Retry: edit})
+		if edit.Cancel {
+			return errRetryCancelled
+		}
+		delay = max(edit.Delay, 0)
+	}
+	if d.Bus != nil {
+		payload := map[string]any{
+			"session_id": d.SessionID, "message_id": res.msgID, "attempt": attempt,
+			"delay_ms": delay.Milliseconds(), "at": clockNow(d.Clock).Add(delay).UnixMilli(),
+		}
+		var pe *provider.Error
+		if errors.As(res.err, &pe) {
+			payload["error"] = pe
+		} else if res.err != nil {
+			payload["error"] = map[string]string{"message": res.err.Error()}
+		}
+		_, _ = d.Bus.PublishJSON(event.TypeSessionRetry, payload)
+	}
+	return d.Clock.Sleep(t.ctx, delay)
 }
 
 func (t *turn) publishError(providerID, model string, err error) {
@@ -289,13 +585,11 @@ func (t *turn) writeFinish(msgID, reason string) {
 // runTool runs one call and records its result in the call's tool part. A
 // disabled, unknown or failing tool gives an error result.
 //
-// It reports true when the user rejected the call (or the turn was aborted
-// while the permission request was pending); the caller then ends the turn.
-func (t *turn) runTool(sw *streamWriter, c provider.ToolCall, specs []provider.ToolSpec) (rejected bool) {
-	tp := sw.tools[c.ID]
-	if tp == nil {
-		return false
-	}
+// It reports true when the user declined the call without feedback (or the
+// turn was aborted while the permission request was pending); the step then
+// ends the turn after the other calls have settled.
+func (t *turn) runTool(ctx context.Context, tp *liveTool, specs []provider.ToolSpec) (declined bool) {
+	c := tp.call
 	known := false
 	for _, s := range specs {
 		if s.Name == c.Name {
@@ -305,26 +599,33 @@ func (t *turn) runTool(sw *streamWriter, c provider.ToolCall, specs []provider.T
 	}
 	switch {
 	case !known:
-		tp.finish(t, "error", "", "unknown tool: "+c.Name)
+		tp.finish(t, "error", "", "unknown tool: "+c.Name, nil)
 		return false
 	case !t.in.Agent.ToolEnabled(c.Name):
-		tp.finish(t, "error", "", "tool "+c.Name+" is not enabled for agent "+t.in.Agent.Name)
+		tp.finish(t, "error", "", "tool "+c.Name+" is not enabled for agent "+t.in.Agent.Name, nil)
 		return false
 	}
 	tp.start(t)
-	ctx := WithCallScope(t.ctx, t.r.callScope(t.in.Agent.Permissions))
-	out, err := t.r.d.Tools.Run(ctx, c)
+	scope := t.r.callScope(t.in.Agent.Permissions)
+	scope.Agent = t.in.Agent.Name
+	ctx = WithCallScope(ctx, scope)
+	out, err := t.r.d.Tools.Run(ctx, c, func(meta map[string]any) { tp.progress(t, meta) })
+	if out.Spill != nil {
+		tp.mu.Lock()
+		tp.spill = out.Spill
+		tp.mu.Unlock()
+	}
 	switch {
 	case errors.Is(err, ErrRejected):
 		// Also covers an abort while the permission request was pending.
-		tp.finish(t, "error", "", ErrRejected.Error())
+		tp.finish(t, "error", "", declinedText, out.Metadata)
 		return true
-	case t.ctx.Err() != nil:
-		tp.finish(t, "error", "", "aborted")
+	case ctx.Err() != nil:
+		tp.finish(t, "error", "", "aborted", out.Metadata)
 	case err != nil:
-		tp.finish(t, "error", "", err.Error())
+		tp.finish(t, "error", "", err.Error(), out.Metadata)
 	default:
-		tp.finish(t, "completed", out, "")
+		tp.finish(t, "completed", out.Text, "", out.Metadata)
 	}
 	return false
 }
@@ -340,6 +641,49 @@ type streamWriter struct {
 	texts    []*liveText
 	tools    map[string]*liveTool
 	order    []*liveTool
+	// inputs holds the calls whose input is streaming, by call id. The part
+	// id is chosen at the start so the tool.input.* events and the tool part
+	// created at the complete call share it.
+	inputs    map[string]string
+	inputSeen map[string]bool // call ids that had a tool.input.started
+}
+
+// inputStart publishes tool.input.started for a call whose arguments are
+// streaming. A repeated or already complete call id is ignored.
+func (w *streamWriter) inputStart(callID, name string) {
+	if w.inputSeen[callID] || w.tools[callID] != nil {
+		return
+	}
+	if w.inputs == nil {
+		w.inputs, w.inputSeen = map[string]string{}, map[string]bool{}
+	}
+	partID := session.NewPartID()
+	w.inputs[callID], w.inputSeen[callID] = partID, true
+	w.t.publish(event.TypeToolInputStarted, map[string]any{
+		"session_id": w.t.r.d.SessionID, "message_id": w.msgID, "part_id": partID, "call_id": callID, "tool": name,
+	})
+}
+
+// inputDelta publishes an argument increment of an open call; it is
+// ephemeral like the text deltas.
+func (w *streamWriter) inputDelta(callID, text string) {
+	partID, ok := w.inputs[callID]
+	if !ok || text == "" {
+		return
+	}
+	if bus := w.t.r.d.Bus; bus != nil {
+		_ = bus.PublishEphemeralJSON(event.TypeToolInputDelta, map[string]any{
+			"session_id": w.t.r.d.SessionID, "message_id": w.msgID, "part_id": partID, "call_id": callID, "delta": text,
+		})
+	}
+}
+
+// inputEnd publishes tool.input.ended and closes the call's input.
+func (w *streamWriter) inputEnd(callID, partID string) {
+	delete(w.inputs, callID)
+	w.t.publish(event.TypeToolInputEnded, map[string]any{
+		"session_id": w.t.r.d.SessionID, "message_id": w.msgID, "part_id": partID, "call_id": callID,
+	})
 }
 
 func (w *streamWriter) delta(typ, text string) {
@@ -350,21 +694,60 @@ func (w *streamWriter) delta(typ, text string) {
 		w.cur = &liveText{t: w.t, id: session.NewPartID(), msgID: w.msgID, typ: typ, interval: w.interval}
 		w.texts = append(w.texts, w.cur)
 	}
+	// The first append commits the part, so message.part.updated for a new
+	// part goes out before its first delta.
 	w.cur.append(text)
+	evType := event.TypeTextDelta
+	if typ == session.PartReasoning {
+		evType = event.TypeReasoningDelta
+	}
+	if bus := w.t.r.d.Bus; bus != nil {
+		_ = bus.PublishEphemeralJSON(evType, map[string]any{
+			"session_id": w.t.r.d.SessionID, "message_id": w.msgID, "part_id": w.cur.id, "delta": text,
+		})
+	}
 }
 
-func (w *streamWriter) toolCall(c provider.ToolCall) {
+// toolCall creates the pending part of a call in arrival order and returns
+// it. A repeated call id returns nil.
+func (w *streamWriter) toolCall(c provider.ToolCall) *liveTool {
 	w.cur = nil
 	if w.tools == nil {
 		w.tools = map[string]*liveTool{}
 	}
-	tp := &liveTool{id: session.NewPartID(), msgID: w.msgID, call: c, status: "pending"}
+	if _, dup := w.tools[c.ID]; dup && c.ID != "" {
+		return nil
+	}
+	// A call without streamed input gets a synthesized start here; either
+	// way the input ends once the part exists.
+	partID, streamed := w.inputs[c.ID]
+	if !streamed {
+		w.inputStart(c.ID, c.Name)
+		if partID, streamed = w.inputs[c.ID]; !streamed {
+			partID = session.NewPartID()
+		}
+	}
+	tp := &liveTool{id: partID, msgID: w.msgID, call: c, status: "pending"}
 	w.tools[c.ID] = tp
 	w.order = append(w.order, tp)
 	tp.commit(w.t)
+	if streamed {
+		w.inputEnd(c.ID, partID)
+	}
+	return tp
 }
 
 func (w *streamWriter) close() {
+	// Inputs whose call never completed (the stream ended or failed first)
+	// still end, so no client keeps a call in "preparing".
+	open := make([]string, 0, len(w.inputs))
+	for id := range w.inputs {
+		open = append(open, id)
+	}
+	sort.Strings(open)
+	for _, id := range open {
+		w.inputEnd(id, w.inputs[id])
+	}
 	for _, p := range w.texts {
 		p.close()
 	}
@@ -373,12 +756,12 @@ func (w *streamWriter) close() {
 // abandonTools marks tool parts that never finished.
 func (w *streamWriter) abandonTools(outcome string) {
 	for _, tp := range w.order {
-		if tp.status == "pending" || tp.status == "running" {
+		if st := tp.state(); st == "pending" || st == "running" {
 			msg := "aborted"
 			if outcome == session.OutcomeFailed {
 				msg = "the turn failed before the tool ran"
 			}
-			tp.finish(w.t, "error", "", msg)
+			tp.finish(w.t, "error", "", msg, nil)
 		}
 	}
 }
@@ -443,24 +826,48 @@ func (p *liveText) commitLocked() {
 	p.created, p.dirty, p.last = true, false, time.Now()
 }
 
-// liveTool is the part of one tool call; it links call and result by call id.
+// liveTool is the part of one tool call; it links call and result by call
+// id. After Submit only its goroutine and the tool's progress callback write
+// it, so every access holds mu.
 type liveTool struct {
 	id, msgID string
 	call      provider.ToolCall
-	status    string
-	output    string
-	errText   string
-	start_    int64
-	end_      int64
+
+	mu       sync.Mutex
+	status   string
+	output   string
+	errText  string
+	metadata map[string]any
+	spill    map[string]any // the saved full output when it was cut
+	start_   int64
+	end_     int64
+}
+
+func (tp *liveTool) state() string {
+	tp.mu.Lock()
+	defer tp.mu.Unlock()
+	return tp.status
 }
 
 func (tp *liveTool) commit(t *turn) {
+	tp.mu.Lock()
+	defer tp.mu.Unlock()
+	tp.commitLocked(t)
+}
+
+func (tp *liveTool) commitLocked(t *turn) {
 	data := map[string]any{"tool": tp.call.Name, "input": json.RawMessage(tp.input()), "status": tp.status}
 	if tp.output != "" {
 		data["output"] = tp.output
 	}
 	if tp.errText != "" {
 		data["error"] = tp.errText
+	}
+	if len(tp.metadata) > 0 {
+		data["metadata"] = tp.metadata
+	}
+	if tp.spill != nil {
+		data["spill"] = tp.spill
 	}
 	if tp.start_ != 0 {
 		data["time_start"] = tp.start_
@@ -485,11 +892,79 @@ func (tp *liveTool) input() []byte {
 }
 
 func (tp *liveTool) start(t *turn) {
+	tp.mu.Lock()
+	defer tp.mu.Unlock()
 	tp.status, tp.start_ = "running", time.Now().UnixMilli()
-	tp.commit(t)
+	tp.commitLocked(t)
 }
 
-func (tp *liveTool) finish(t *turn, status, output, errText string) {
+// progress merges metadata published while the call runs.
+func (tp *liveTool) progress(t *turn, meta map[string]any) {
+	if len(meta) == 0 {
+		return
+	}
+	tp.mu.Lock()
+	defer tp.mu.Unlock()
+	if tp.status != "running" {
+		return
+	}
+	tp.mergeLocked(meta)
+	tp.commitLocked(t)
+}
+
+func (tp *liveTool) mergeLocked(meta map[string]any) {
+	if len(meta) == 0 {
+		return
+	}
+	if tp.metadata == nil {
+		tp.metadata = map[string]any{}
+	}
+	for k, v := range meta {
+		tp.metadata[k] = v
+	}
+}
+
+// finish records the result once; a later finish is ignored.
+func (tp *liveTool) finish(t *turn, status, output, errText string, meta map[string]any) {
+	tp.mu.Lock()
+	defer tp.mu.Unlock()
+	if tp.status == "completed" || tp.status == "error" {
+		return
+	}
 	tp.status, tp.output, tp.errText, tp.end_ = status, output, errText, time.Now().UnixMilli()
-	tp.commit(t)
+	tp.mergeLocked(meta)
+	tp.commitLocked(t)
+}
+
+// contextHook lets context handlers change the system blocks and the tools
+// of a request. It returns the tools that may be called in the step: a
+// removed tool is neither offered nor run.
+func (t *turn) contextHook(req *provider.Request, specs []provider.ToolSpec) []provider.ToolSpec {
+	edit := &hook.ContextEdit{Model: req.Model, System: append([]string(nil), req.System...)}
+	for _, s := range req.Tools {
+		edit.Tools = append(edit.Tools, hook.ContextTool{Name: s.Name, Description: s.Description})
+	}
+	_ = t.r.d.Hooks.Fire(t.ctx, &hook.Event{Point: hook.Context, SessionID: t.r.d.SessionID, Agent: t.in.Agent.Name, Context: edit})
+	req.System = edit.System
+	keep := map[string]string{}
+	for _, c := range edit.Tools {
+		if !c.Remove {
+			keep[c.Name] = c.Description
+		}
+	}
+	var tools []provider.ToolSpec
+	for _, s := range req.Tools {
+		if d, ok := keep[s.Name]; ok {
+			s.Description = d
+			tools = append(tools, s)
+		}
+	}
+	req.Tools = tools
+	var callable []provider.ToolSpec
+	for _, s := range specs {
+		if _, ok := keep[s.Name]; ok {
+			callable = append(callable, s)
+		}
+	}
+	return callable
 }

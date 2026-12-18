@@ -36,7 +36,7 @@ func TestFileToolsRejectInvalidArguments(t *testing.T) {
 		{"webfetch timeout over max", NewWebFetch(), map[string]any{"url": "http://x", "timeout": 121}},
 		{"todo bad status", NewTodo(NewTodoStore()), map[string]any{"todos": []map[string]any{{"content": "a", "status": "later"}}}},
 		{"skill empty name", NewSkill(nil), map[string]any{"name": ""}},
-		{"task without prompt", NewTask(nil), map[string]any{"agent": "explore"}},
+		{"subagent without prompt", NewSubagent(nil), map[string]any{"agent": "explore"}},
 	}
 	for _, c := range cases {
 		res := ftRun(t, c.tl, c.in)
@@ -385,70 +385,6 @@ func TestSkillTool(t *testing.T) {
 	res = ftRun(t, NewSkill(nil), map[string]any{"name": "deploy"})
 	if !res.IsError {
 		t.Fatalf("nil source: %+v", res)
-	}
-}
-
-type fakeRunner struct {
-	req SubagentRequest
-	res SubagentResult
-	err error
-}
-
-func (f *fakeRunner) Subagents() []SubagentInfo {
-	return []SubagentInfo{{Name: "explore", Description: "reads code"}, {Name: "review"}}
-}
-
-func (f *fakeRunner) RunSubagent(_ context.Context, req SubagentRequest) (SubagentResult, error) {
-	f.req = req
-	return f.res, f.err
-}
-
-func TestTaskTool(t *testing.T) {
-	r := &fakeRunner{res: SubagentResult{SessionID: "child", Text: "found it"}}
-	tk := NewTask(r)
-	if d := tk.Description(); !strings.Contains(d, "- explore: reads code") || !strings.Contains(d, "- review\n") {
-		t.Fatalf("description %q", d)
-	}
-	b, _ := json.Marshal(map[string]any{"agent": "explore", "description": "look", "prompt": "find x"})
-	res, err := Invoke(context.Background(), tk, Call{SessionID: "parent", Input: b})
-	if err != nil || res.IsError || res.Text != "found it" || res.Metadata["session_id"] != "child" {
-		t.Fatalf("%+v %v", res, err)
-	}
-	if r.req.ParentSessionID != "parent" || r.req.Agent != "explore" || r.req.Prompt != "find x" {
-		t.Fatalf("request %+v", r.req)
-	}
-	tg, _ := tk.Target(b)
-	if tg.Kind != TargetName || tg.Value != "explore" {
-		t.Fatalf("target %+v", tg)
-	}
-
-	res = ftRun(t, tk, map[string]any{"agent": "ghost", "prompt": "p"})
-	if !res.IsError || !strings.Contains(res.Text, `Unknown subagent "ghost". Available: explore, review`) {
-		t.Fatalf("unknown: %+v", res)
-	}
-	r.res.Text = "  "
-	res = ftRun(t, tk, map[string]any{"agent": "explore", "prompt": "p"})
-	if res.IsError || res.Text != "(the subagent returned no text)" {
-		t.Fatalf("empty: %+v", res)
-	}
-	r.err = errors.New("boom")
-	res = ftRun(t, tk, map[string]any{"agent": "explore", "prompt": "p"})
-	if !res.IsError || res.Text != "subagent explore failed: boom" {
-		t.Fatalf("failure: %+v", res)
-	}
-	res = ftRun(t, NewTask(nil), map[string]any{"agent": "explore", "prompt": "p"})
-	if !res.IsError || res.Text != "subagents are not available" {
-		t.Fatalf("nil runner: %+v", res)
-	}
-}
-
-func TestTaskToolCancelledContext(t *testing.T) {
-	r := &fakeRunner{err: context.Canceled}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	_, err := Invoke(ctx, NewTask(r), Call{Input: json.RawMessage(`{"agent":"explore","prompt":"p"}`)})
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("err = %v", err)
 	}
 }
 

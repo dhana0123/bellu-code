@@ -128,17 +128,18 @@ func TestProperty20RequestContents(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		// System prompt first, then every instruction file in order.
-		if len(req.System) != 1+len(ins) || req.System[0] != a.Prompt {
-			t.Fatalf("system = %q", req.System)
+		// System prompt first, then the notes of the offered tools, then
+		// all instruction files in one block.
+		wantSys := []string{a.Prompt}
+		if g := toolGuidance(FilterTools(a, offered)); g != "" {
+			wantSys = append(wantSys, g)
 		}
-		for i, f := range ins {
-			s := req.System[1+i]
-			if s != "Instructions from: "+f.Path+"\n"+f.Content {
-				t.Fatalf("instruction %d = %q", i, s)
-			}
+		if len(ins) > 0 {
+			wantSys = append(wantSys, RenderInstructions(ins))
 		}
-
+		if !reflect.DeepEqual(req.System, wantSys) {
+			t.Fatalf("system = %q, want %q", req.System, wantSys)
+		}
 		// History from the last compaction onward, new user message last.
 		if !reflect.DeepEqual(req.Messages, wantMsgs) {
 			t.Fatalf("messages = %+v\nwant     %+v", req.Messages, wantMsgs)

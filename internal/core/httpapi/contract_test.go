@@ -248,3 +248,35 @@ func TestEventConformance(t *testing.T) {
 		}
 	}
 }
+
+// Requirement 22.5: the events of a real turn, step and delta events
+// included, match the contract.
+func TestTurnEventsConform(t *testing.T) {
+	disable := event.EnableConformance(conformanceChecker(t))
+	defer disable()
+	e := newEnv(t)
+	sub := e.bus.Subscribe()
+	defer sub.Close()
+	s := decode[SessionInfo](t, e.do("POST", "/api/session", `{}`))
+	if rec := e.do("POST", "/api/session/"+s.ID+"/prompt", `{"text":"hi","model":{"provider_id":"fake","model_id":"m"}}`); rec.Code != 202 {
+		t.Fatalf("prompt: %d %s", rec.Code, rec.Body)
+	}
+	waitIdle(t, e, s.ID)
+	seen := map[string]bool{}
+	for done := false; !done; {
+		select {
+		case ev := <-sub.C:
+			seen[ev.Type] = true
+		default:
+			done = true
+		}
+	}
+	for _, typ := range []string{event.TypeStepStarted, event.TypeStepEnded, event.TypeTextDelta, event.TypeSessionIdle} {
+		if !seen[typ] {
+			t.Errorf("no %s published; saw %v", typ, seen)
+		}
+	}
+	if vs := event.Violations(); len(vs) > 0 {
+		t.Fatalf("violations: %v", vs)
+	}
+}

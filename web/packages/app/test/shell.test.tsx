@@ -1,6 +1,7 @@
-import { render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { MemoryRouter, Route } from "@solidjs/router";
 import { describe, expect, it, vi } from "vitest";
+import { ThemeProvider } from "@bellucode/ui";
 import { AppEventsProvider, type BelluClient } from "../src/events/provider";
 import { NAV_ITEMS, SECURITY_NAV_ITEMS } from "../src/shell/nav";
 import { Shell } from "../src/shell/shell";
@@ -8,22 +9,35 @@ import { Shell } from "../src/shell/shell";
 function fakeClient() {
   const close = vi.fn();
   const subscribe = vi.fn(() => close);
-  return { client: { subscribe } as unknown as BelluClient, subscribe, close };
+  const session = { list: vi.fn(async () => ({ data: [{ id: "s1", project_id: "prj_1", title: "First chat", time_updated: 1 }] })) };
+  return { client: { subscribe, session } as unknown as BelluClient, subscribe, close };
 }
 
 describe("shell", () => {
-  it("renders every nav link and holds a single subscribe() connection", () => {
+  it("renders every nav link and holds a single subscribe() connection", async () => {
     const { client, subscribe, close } = fakeClient();
     const { unmount } = render(() => (
-      <AppEventsProvider client={client}>
-        <MemoryRouter root={Shell}>
-          <Route path="/" component={() => <p>home screen</p>} />
-        </MemoryRouter>
-      </AppEventsProvider>
+      <ThemeProvider>
+        <AppEventsProvider client={client}>
+          <MemoryRouter root={Shell}>
+            <Route path="/" component={() => <p>home screen</p>} />
+          </MemoryRouter>
+        </AppEventsProvider>
+      </ThemeProvider>
     ));
-    for (const item of [...NAV_ITEMS, ...SECURITY_NAV_ITEMS]) {
+    // Primary links keep their data-nav anchors; Home is reached through New session's page.
+    for (const item of NAV_ITEMS) expect(document.querySelector(`[data-nav="${item.path}"]`)).toBeTruthy();
+    expect(screen.getByText("New session")).toBeTruthy();
+    // The Security group expands to its child links.
+    fireEvent.click(screen.getByText("Security"));
+    for (const item of SECURITY_NAV_ITEMS) {
       expect(screen.getByText(item.label)).toBeTruthy();
+      expect(document.querySelector(`[data-nav="${item.path}"]`)).toBeTruthy();
     }
+    expect(screen.getByLabelText("Settings")).toBeTruthy();
+    expect(document.querySelector('[data-nav="/settings/general"]')).toBeTruthy();
+    expect(await screen.findByText("First chat")).toBeTruthy();
+    expect(screen.getByText("Bellu Code").textContent).toBe("Bellu Code");
     expect(screen.getByText("home screen")).toBeTruthy();
     expect(subscribe).toHaveBeenCalledTimes(1);
     unmount();

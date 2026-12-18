@@ -1,5 +1,6 @@
-// Package catalog holds the Model_Catalog: a bundled snapshot, an hourly
-// refresh from endpoints.catalog, and the merged view with Bellu_Config.
+// Package catalog holds the Model_Catalog: a bundled snapshot, a refresh
+// from endpoints.catalog every RefreshInterval, and the merged view with
+// Bellu_Config.
 package catalog
 
 import (
@@ -13,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,7 +26,7 @@ const (
 	// FetchTimeout is how long one remote fetch may take.
 	FetchTimeout = 10 * time.Second
 	// RefreshInterval is the time between remote fetches.
-	RefreshInterval = time.Hour
+	RefreshInterval = 5 * time.Minute
 	// maxBody caps the size of a remote catalog.
 	maxBody = 64 << 20
 )
@@ -64,6 +66,9 @@ type Model struct {
 	Cost         Cost         `json:"cost"`
 	Capabilities Capabilities `json:"capabilities"`
 	Disabled     bool         `json:"disabled,omitempty"`
+	// ReleaseDate is "YYYY-MM-DD" when known; the Default_Model fallback
+	// prefers the newest release.
+	ReleaseDate string `json:"release_date,omitempty"`
 }
 
 func (m Model) clone() Model {
@@ -92,6 +97,7 @@ type wireModel struct {
 	Limit        Limit        `json:"limit"`
 	Cost         Cost         `json:"cost"`
 	Capabilities Capabilities `json:"capabilities"`
+	ReleaseDate  string       `json:"release_date"`
 }
 
 type wireProvider struct {
@@ -135,7 +141,7 @@ func Parse(data []byte) (Snapshot, error) {
 			}
 			p.Models[mid] = Model{
 				ProviderID: pid, ID: mid, Name: wm.Name, Limit: wm.Limit,
-				Cost: wm.Cost, Capabilities: wm.Capabilities,
+				Cost: wm.Cost, Capabilities: wm.Capabilities, ReleaseDate: wm.ReleaseDate,
 			}
 			n++
 		}
@@ -174,7 +180,11 @@ type Catalog struct {
 	url       string
 	current   Snapshot
 	remote    bool   // current came from the remote source
-	lastCause string // last warning cause, to avoid repeating it hourly
+	lastCause string // last warning cause, to avoid repeating it each refresh
+	// kick wakes Run after SetURL so a new source is fetched at once.
+	kick chan struct{}
+	// live holds the model lists reported by local servers (see SetLive).
+	live map[string]SnapshotProvider
 }
 
 // New returns a Catalog that starts on the bundled snapshot.
@@ -183,7 +193,7 @@ func New(opts Options) (*Catalog, error) {
 	if err != nil {
 		return nil, fmt.Errorf("bundled catalog: %w", err)
 	}
-	c := &Catalog{bundled: b, current: b, url: opts.URL, client: opts.Client, logger: opts.Logger}
+	c := &Catalog{bundled: b, current: b, url: opts.URL, client: opts.Client, logger: opts.Logger, kick: make(chan struct{}, 1)}
 	if c.client == nil {
 		c.client = &http.Client{}
 	}
@@ -193,11 +203,19 @@ func New(opts Options) (*Catalog, error) {
 	return c, nil
 }
 
-// SetURL changes the remote source, for example after a config reload.
+// SetURL changes the remote source, for example after a config reload. When
+// the source changes, a running Run fetches from it at once.
 func (c *Catalog) SetURL(u string) {
 	c.mu.Lock()
+	changed := c.url != u
 	c.url = u
 	c.mu.Unlock()
+	if changed {
+		select {
+		case c.kick <- struct{}{}:
+		default:
+		}
+	}
 }
 
 // Snapshot returns the current parsed catalog. Callers must not modify it.
@@ -217,30 +235,46 @@ func (c *Catalog) Remote() bool {
 // Models returns the merged view: catalog entries with providers.<id>.models.<model>
 // from the config applied on top.
 func (c *Catalog) Models(providers map[string]config.Provider) []Model {
-	return Merge(c.Snapshot(), providers)
+	return Merge(c.view(), providers)
 }
 
 // Providers returns the merged provider list.
 func (c *Catalog) Providers(providers map[string]config.Provider) []ProviderInfo {
-	return MergeProviders(c.Snapshot(), providers)
+	return MergeProviders(c.view(), providers)
 }
 
-// Refresh fetches the remote catalog once. On any failure the bundled snapshot
-// becomes current, a warning names the cause (once per distinct cause), and the
-// cause is returned.
+// ErrNoSource is returned by Refresh when endpoints.catalog is not set.
+var ErrNoSource = errors.New("endpoints.catalog is not set")
+
+// Refresh fetches the remote catalog once and makes it current. When
+// endpoints.catalog is unset, the bundled snapshot becomes current again and
+// ErrNoSource is returned without a warning. On any other failure the current
+// catalog (the last good one) stays, a warning names the cause once per
+// distinct cause, and the cause is returned. Live lists (SetLive) are kept.
 func (c *Catalog) Refresh(ctx context.Context) error {
 	c.mu.RLock()
 	u := c.url
 	c.mu.RUnlock()
 
-	snap, err := c.fetch(ctx, u)
+	if strings.TrimSpace(u) == "" {
+		c.mu.Lock()
+		if c.url == u {
+			c.current, c.remote, c.lastCause = c.bundled, false, ""
+		}
+		c.mu.Unlock()
+		return ErrNoSource
+	}
+	snap, err := Fetch(ctx, c.client, u)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.url != u {
+		// The source changed during the fetch; the result is for the old one.
+		return errors.New("endpoints.catalog changed during the fetch")
+	}
 	if err != nil {
-		c.current, c.remote = c.bundled, false
 		if msg := err.Error(); msg != c.lastCause {
 			c.lastCause = msg
-			c.logger.Printf("warning: model catalog: using the bundled snapshot: %s", msg)
+			c.logger.Printf("warning: model catalog: keeping the current catalog: %s", msg)
 		}
 		return err
 	}
@@ -248,7 +282,8 @@ func (c *Catalog) Refresh(ctx context.Context) error {
 	return nil
 }
 
-// Run refreshes now and then every RefreshInterval until ctx ends.
+// Run refreshes now, then every RefreshInterval and after each source change,
+// until ctx ends.
 func (c *Catalog) Run(ctx context.Context) {
 	c.runEvery(ctx, RefreshInterval)
 }
@@ -263,13 +298,21 @@ func (c *Catalog) runEvery(ctx context.Context, d time.Duration) {
 			return
 		case <-t.C:
 			_ = c.Refresh(ctx)
+		case <-c.kick:
+			_ = c.Refresh(ctx)
+			t.Reset(d)
 		}
 	}
 }
 
-func (c *Catalog) fetch(ctx context.Context, raw string) (Snapshot, error) {
-	if raw == "" {
-		return nil, errors.New("endpoints.catalog is not set")
+// Fetch downloads the catalog at raw with client (nil means a default client)
+// within FetchTimeout and parses it with Parse.
+func Fetch(ctx context.Context, client *http.Client, raw string) (Snapshot, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, ErrNoSource
+	}
+	if client == nil {
+		client = &http.Client{}
 	}
 	u, err := url.Parse(raw)
 	if err != nil || !u.IsAbs() || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
@@ -282,7 +325,7 @@ func (c *Catalog) fetch(ctx context.Context, raw string) (Snapshot, error) {
 		return nil, fmt.Errorf("endpoints.catalog request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	resp, err := c.client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return nil, fmt.Errorf("catalog fetch timed out after %s", FetchTimeout)

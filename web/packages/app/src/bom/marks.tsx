@@ -1,5 +1,5 @@
-import { Icon, type IconName } from "@bellucode/ui";
-import { Show } from "solid-js";
+import { Badge, Icon, type IconName } from "@bellucode/ui";
+import { For, Show } from "solid-js";
 
 const LOGOS = new Set([
   "alpine", "cocoapods", "dart", "debian", "docker", "elixir", "github", "go", "gradle", "haskell",
@@ -68,5 +68,15 @@ export function RelationshipMark(props: { relationship: Relationship | undefined
         </svg>
       )}
     </Show>
+  );
+}
+/** Licence identifiers as badges; a component without any shows a muted "Unknown". */
+export function LicenseBadges(props: { licenses: readonly string[] }) {
+  return (
+    <span data-component="license-badges" class="flex flex-wrap gap-1">
+      <Show when={props.licenses.length > 0} fallback={<Badge variant="outline">Unknown</Badge>}>
+        <For each={props.licenses}>{(id) => <Badge variant="secondary">{id}</Badge>}</For>
+      </Show>
+    </span>
   );
 }

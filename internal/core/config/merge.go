@@ -14,6 +14,10 @@ func Merge(dst *Config, src Config) {
 
 var permissionRuleType = reflect.TypeOf(PermissionRule{})
 
+// wholeType is implemented by struct values that a later layer replaces
+// whole (Formatters).
+var wholeType = reflect.TypeOf((*interface{ replacedWhole() })(nil)).Elem()
+
 func mergeValue(dst, src reflect.Value) {
 	switch src.Kind() {
 	case reflect.Struct:
@@ -64,7 +68,7 @@ func mergeValue(dst, src reflect.Value) {
 		if src.IsNil() {
 			return
 		}
-		if src.Elem().Kind() == reflect.Struct {
+		if src.Elem().Kind() == reflect.Struct && !src.Type().Elem().Implements(wholeType) {
 			n := reflect.New(src.Elem().Type())
 			if !dst.IsNil() {
 				n.Elem().Set(cloneValue(dst.Elem()))

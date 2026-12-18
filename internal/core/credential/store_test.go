@@ -80,3 +80,33 @@ func TestCorruptFileErrorOmitsContent(t *testing.T) {
 		t.Fatal("corrupt file reports credentials")
 	}
 }
+
+// A key in a listed environment variable counts as a credential; a stored
+// credential wins, and providers without listed variables see none.
+func TestEnvFallback(t *testing.T) {
+	s := Open(t.TempDir())
+	env := map[string]string{"XAI_API_KEY": " xk ", "FIRST": ""}
+	s.SetEnv(func(p string) []string {
+		if p == "xai" {
+			return []string{"FIRST", "XAI_API_KEY"}
+		}
+		return nil
+	}, func(k string) string { return env[k] })
+	c, ok, err := s.Get("xai")
+	if err != nil || !ok || c.Key.Reveal() != "xk" || c.Type != TypeKey || c.Metadata["source"] != SourceEnv {
+		t.Fatalf("env get: %v %v %+v", ok, err, c.Metadata)
+	}
+	if s.HasCredentials("openai") {
+		t.Fatal("openai has no variables")
+	}
+	if err := s.Set("xai", Credential{Type: TypeKey, Key: "stored"}); err != nil {
+		t.Fatal(err)
+	}
+	if c, _, _ := s.Get("xai"); c.Key.Reveal() != "stored" {
+		t.Fatal("stored key must win over the environment")
+	}
+	env["XAI_API_KEY"] = ""
+	if err := s.Delete("xai"); err != nil || s.HasCredentials("xai") {
+		t.Fatalf("after delete: %v %v", err, s.HasCredentials("xai"))
+	}
+}

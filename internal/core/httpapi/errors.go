@@ -22,6 +22,9 @@ const (
 	CodeUnauthenticatedProvider = "unauthenticated_provider"
 	CodeStorageFailed           = "storage_failed"
 	CodeUnavailable             = "unavailable"
+	// CodeSessionBusyElsewhere: another live process holds the session's
+	// claim, so this process takes no prompt or resume for it.
+	CodeSessionBusyElsewhere = "session_busy_elsewhere"
 )
 
 // ErrUnauthorized and ErrUnavailable let handlers and middleware report the
@@ -58,6 +61,21 @@ type ValidationError struct {
 
 func (e *ValidationError) Error() string { return e.Message }
 
+// codedError is an error with a fixed code and field reasons, for answers
+// that are not validation failures (e.g. 404 no_usable_provider).
+type codedError struct {
+	code    string
+	message string
+	fields  []FieldError
+}
+
+func (e *codedError) Error() string { return e.message }
+
+// notFoundReason is a not_found error whose field "model" carries reason.
+func notFoundReason(reason, message string) error {
+	return &codedError{code: CodeNotFound, message: message, fields: []FieldError{{Path: "model", Reason: reason}}}
+}
+
 // StatusFor is the one place that maps an error code to its HTTP status.
 func StatusFor(code string) int {
 	switch code {
@@ -67,7 +85,7 @@ func StatusFor(code string) int {
 		return http.StatusUnauthorized
 	case CodeNotFound:
 		return http.StatusNotFound
-	case CodeConflict, CodeUnauthenticatedProvider:
+	case CodeConflict, CodeUnauthenticatedProvider, CodeSessionBusyElsewhere:
 		return http.StatusConflict
 	case CodeUnavailable:
 		return http.StatusServiceUnavailable
@@ -82,7 +100,10 @@ func Classify(err error) (status int, body ErrorBody) {
 	d := ErrorDetail{Message: err.Error()}
 	var verr *ValidationError
 	var perr *provider.Error
+	var cerr *codedError
 	switch {
+	case errors.As(err, &cerr):
+		d.Code, d.Fields = cerr.code, cerr.fields
 	case errors.As(err, &verr):
 		d.Code, d.Fields = CodeValidationFailed, verr.Fields
 	case errors.Is(err, session.ErrNotFound), errors.Is(err, permission.ErrNotFound),
@@ -91,7 +112,9 @@ func Classify(err error) (status int, body ErrorBody) {
 	case errors.Is(err, session.ErrInvalid), errors.Is(err, session.ErrInvalidTitle),
 		errors.Is(err, permission.ErrBadValue), errors.Is(err, agent.ErrNoUserMessage):
 		d.Code = CodeValidationFailed
-	case errors.Is(err, agent.ErrBusy):
+	case errors.Is(err, session.ErrClaimed):
+		d.Code = CodeSessionBusyElsewhere
+	case errors.Is(err, agent.ErrBusy), errors.Is(err, permission.ErrConflict), errors.Is(err, session.ErrNotPending):
 		d.Code = CodeConflict
 	case errors.As(err, &perr) && perr.Kind == provider.KindAuth:
 		d.Code = CodeUnauthenticatedProvider

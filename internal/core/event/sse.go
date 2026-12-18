@@ -29,8 +29,9 @@ func NewSSEHandler(bus *Bus, clock Clock) *SSEHandler {
 
 // ServeHTTP writes the event stream. It sends server.connected, then either a
 // replay of the ring after the client's last id or a server.resync, then live
-// events. Only bus events carry an id: line, so the browser's Last-Event-ID
-// always names the last real event.
+// events. Only ring events carry an id: line, so the browser's Last-Event-ID
+// always names the last replayable event; ephemeral events are written live
+// without one.
 func (h *SSEHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
@@ -120,6 +121,13 @@ func (h *SSEHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			timer.Stop()
 			if !open {
 				return // client fell behind; it reconnects with its last id
+			}
+			if e.ID == 0 {
+				// Ephemeral: live only, no id, never a duplicate.
+				if !write(0, e.Type, dataOrEmpty(e.Data)) {
+					return
+				}
+				continue
 			}
 			if e.ID <= sent {
 				continue

@@ -126,7 +126,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)))
+		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)).WithRetryAfter(resp.Header, time.Now()))
 		return
 	}
 	rc := provider.NewIdleReader(resp.Body, p.cfg.IdleTimeout, p.cfg.ID, req.Model)
@@ -146,6 +146,8 @@ func (p *Provider) transportErr(ctx context.Context, req provider.Request, err e
 }
 
 // errorMessage reads {"type":"error","error":{"type":..., "message":...}}.
+// The type is kept in the text so request_too_large still reads as an
+// overflow.
 func errorMessage(raw []byte) string {
 	var e struct {
 		Error struct {
@@ -254,6 +256,15 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 	}
 	body["messages"] = msgs
 
+	marks := req.Cache.Marks(len(req.Tools), len(system), len(msgs))
+	for _, i := range marks.System {
+		system[i]["cache_control"] = cacheControl(req.Cache)
+	}
+	for _, i := range marks.Messages {
+		c := msgs[i].Content
+		c[len(c)-1]["cache_control"] = cacheControl(req.Cache)
+	}
+
 	if len(req.Tools) > 0 {
 		tools := make([]map[string]any, 0, len(req.Tools))
 		for _, t := range req.Tools {
@@ -263,9 +274,24 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			}
 			tools = append(tools, map[string]any{"name": t.Name, "description": t.Description, "input_schema": schema})
 		}
+		if marks.Tool {
+			tools[len(tools)-1]["cache_control"] = cacheControl(req.Cache)
+		}
 		body["tools"] = tools
+		if req.ToolChoice == provider.ToolChoiceNone {
+			body["tool_choice"] = map[string]any{"type": "none"}
+		}
 	}
 	return body
+}
+
+// cacheControl is the ephemeral cache mark, with the plan's lifetime when set.
+func cacheControl(c provider.CachePlan) map[string]any {
+	m := map[string]any{"type": "ephemeral"}
+	if c.TTL != "" {
+		m["ttl"] = c.TTL
+	}
+	return m
 }
 
 func allToolResults(bs []block) bool {
@@ -375,6 +401,10 @@ func (s *usageState) merge(u *usage) {
 
 func (s *usageState) in() int { return s.nonCached + s.cacheRead + s.cacheWrite }
 
+func (s *usageState) part() provider.Usage {
+	return provider.Usage{InputTokens: s.in(), OutputTokens: s.out, CacheReadTokens: s.cacheRead, CacheWriteTokens: s.cacheWrite}
+}
+
 type pendingTool struct {
 	id, name string
 	args     strings.Builder
@@ -419,7 +449,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		case "message_start":
 			if ev.Message != nil {
 				us.merge(ev.Message.Usage)
-				if !yield(provider.Usage{InputTokens: us.in(), OutputTokens: us.out}, nil) {
+				if !yield(us.part(), nil) {
 					return
 				}
 			}
@@ -431,10 +461,16 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			switch cb.Type {
 			case "tool_use":
 				pt := &pendingTool{id: cb.ID, name: cb.Name}
+				tools[*ev.Index] = pt
+				if !yield(provider.ToolInputStart{ID: cb.ID, Name: cb.Name}, nil) {
+					return
+				}
 				if s := strings.TrimSpace(string(cb.Input)); s != "" && s != "null" && s != "{}" {
 					pt.args.WriteString(s)
+					if !yield(provider.ToolInputDelta{ID: cb.ID, Text: s}, nil) {
+						return
+					}
 				}
-				tools[*ev.Index] = pt
 			case "text":
 				if cb.Text != "" && !yield(provider.TextDelta{Text: cb.Text}, nil) {
 					return
@@ -461,8 +497,11 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 					return
 				}
 			case "input_json_delta":
-				if pt := tools[*ev.Index]; pt != nil {
+				if pt := tools[*ev.Index]; pt != nil && d.PartialJSON != "" {
 					pt.args.WriteString(d.PartialJSON)
+					if !yield(provider.ToolInputDelta{ID: pt.id, Text: d.PartialJSON}, nil) {
+						return
+					}
 				}
 			}
 		case "content_block_stop":
@@ -482,7 +521,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			if ev.Delta != nil && ev.Delta.StopReason != "" {
 				stopReason = ev.Delta.StopReason
 			}
-			if ev.Usage != nil && !yield(provider.Usage{InputTokens: us.in(), OutputTokens: us.out}, nil) {
+			if ev.Usage != nil && !yield(us.part(), nil) {
 				return
 			}
 		case "message_stop":
@@ -516,7 +555,8 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			return
 		}
 	}
-	yield(provider.Finish{Reason: mapReason(stopReason, sawToolCalls), InputTokens: us.in(), OutputTokens: us.out}, nil)
+	yield(provider.Finish{Reason: mapReason(stopReason, sawToolCalls), InputTokens: us.in(), OutputTokens: us.out,
+		CacheReadTokens: us.cacheRead, CacheWriteTokens: us.cacheWrite}, nil)
 }
 
 func finishTool(pt *pendingTool) provider.ToolCall {
@@ -537,11 +577,14 @@ func mapReason(r string, sawToolCalls bool) provider.FinishReason {
 		return provider.FinishError
 	case "end_turn", "stop_sequence", "pause_turn":
 		return provider.FinishStop
+	case "":
+		// Some proxies omit stop_reason; the calls seen decide.
+		if sawToolCalls {
+			return provider.FinishToolCalls
+		}
+		return provider.FinishStop
 	}
-	if sawToolCalls {
-		return provider.FinishToolCalls
-	}
-	return provider.FinishStop
+	return provider.FinishUnknown
 }
 
 // streamError classifies an error event received inside an SSE stream.
@@ -556,8 +599,10 @@ func streamError(providerID, model, typ, msg string) error {
 		return provider.NewError(providerID, model, 0, provider.KindAuth, m)
 	case "not_found_error":
 		return provider.NewError(providerID, model, 0, provider.KindUnknownModel, m)
-	case "invalid_request_error", "request_too_large":
-		return provider.NewError(providerID, model, 0, provider.KindInvalidRequest, m)
+	case "request_too_large":
+		return provider.NewError(providerID, model, 0, provider.KindContextOverflow, m)
+	case "invalid_request_error":
+		return provider.StreamError(providerID, model, 0, provider.KindInvalidRequest, m)
 	}
-	return provider.NewError(providerID, model, 0, provider.KindServer, m)
+	return provider.StreamError(providerID, model, 0, provider.KindServer, m)
 }

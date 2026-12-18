@@ -3,21 +3,30 @@
   "viewport": "1440x900",
   "recordedFrom": "bellu-code",
   "labels": [
-    "Home",
     "New session",
     "Security",
+    "Scanners",
     "Findings",
     "BOM",
-    "Scanners",
-    "Settings",
-    "# Critical",
-    "# High",
-    "# Medium",
-    "# Low",
-    "# Info",
-    "ProjectAll projectsrepository:#a#fed#a#e#c#f#",
+    "Customize",
+    "Repositories",
+    "Parity session",
+    "New session – #-#-#T#:#:#Z",
+    "Regression session",
+    "Connect a provider",
+    "IDE",
+    "#Critical",
+    "#High",
+    "#Medium",
+    "#Low",
+    "#Info",
+    "All projects",
+    "All statuses",
     "Refresh",
-    "HighOpenVulnerable dependency: lodash #.#.#repository:#a#fed#a#e#c#f#",
+    "Severity",
+    "Title",
+    "Location",
+    "Status",
     "×",
     "Finding",
     "File",
@@ -29,12 +38,32 @@
   ],
   "controls": [
     {
-      "role": "link",
-      "label": "Home"
+      "role": "button",
+      "label": "Collapse sidebar"
+    },
+    {
+      "role": "button",
+      "label": "Search sessions"
+    },
+    {
+      "role": "button",
+      "label": "Back"
+    },
+    {
+      "role": "button",
+      "label": "Forward"
     },
     {
       "role": "link",
       "label": "New session"
+    },
+    {
+      "role": "button",
+      "label": "Security"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
     },
     {
       "role": "link",
@@ -46,43 +75,79 @@
     },
     {
       "role": "link",
-      "label": "Scanners"
+      "label": "Customize"
+    },
+    {
+      "role": "button",
+      "label": "Sort repositories"
+    },
+    {
+      "role": "button",
+      "label": "Add repository"
     },
     {
       "role": "link",
+      "label": "Parity session"
+    },
+    {
+      "role": "link",
+      "label": "New session – #-#-#T#:#:#Z"
+    },
+    {
+      "role": "link",
+      "label": "Regression session"
+    },
+    {
+      "role": "button",
+      "label": "Connect a provider"
+    },
+    {
+      "role": "button",
       "label": "Settings"
     },
     {
       "role": "button",
-      "label": "# Critical"
+      "label": "IDE"
     },
     {
       "role": "button",
-      "label": "# High"
+      "label": "More"
     },
     {
       "role": "button",
-      "label": "# Medium"
+      "label": "Open tools"
     },
     {
       "role": "button",
-      "label": "# Low"
+      "label": "#Critical"
     },
     {
       "role": "button",
-      "label": "# Info"
+      "label": "#High"
     },
     {
-      "role": "select",
-      "label": "Project"
+      "role": "button",
+      "label": "#Medium"
+    },
+    {
+      "role": "button",
+      "label": "#Low"
+    },
+    {
+      "role": "button",
+      "label": "#Info"
     },
     {
       "role": "input:search",
       "label": "Search findings"
     },
     {
-      "role": "select",
-      "label": "Status"
+      "role": "button",
+      "label": "All projects, project"
+    },
+    {
+      "role": "button",
+      "label": "All statuses, status"
     },
     {
       "role": "input:text",
@@ -91,10 +156,6 @@
     {
       "role": "button",
       "label": "Refresh"
-    },
-    {
-      "role": "button",
-      "label": "HighOpenVulnerable dependency: lodash #.#.#repository:#a#fed#a#e#c#f#"
     },
     {
       "role": "button",

@@ -33,6 +33,9 @@ const sessionInfo = (id: string, title: string, busy: boolean): SessionInfo => (
   title,
   tokens_input: 0,
   tokens_output: 0,
+  tokens_cache_read: 0,
+  tokens_cache_write: 0,
+  title_auto: false,
 });
 
 // seq = index + 4 * variant is unique per (index, variant), so two messages never share a seq.

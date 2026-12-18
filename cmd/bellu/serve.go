@@ -25,21 +25,30 @@ import (
 	"github.com/dhana0123/bellu-code/internal/codegraph"
 	"github.com/dhana0123/bellu-code/internal/config"
 	"github.com/dhana0123/bellu-code/internal/core/agent"
+	"github.com/dhana0123/bellu-code/internal/core/artifact"
 	"github.com/dhana0123/bellu-code/internal/core/catalog"
 	coreconfig "github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/credential"
 	"github.com/dhana0123/bellu-code/internal/core/event"
+	"github.com/dhana0123/bellu-code/internal/core/format"
+	"github.com/dhana0123/bellu-code/internal/core/hook"
 	"github.com/dhana0123/bellu-code/internal/core/httpapi"
 	"github.com/dhana0123/bellu-code/internal/core/mcp"
 	"github.com/dhana0123/bellu-code/internal/core/migrate"
+	"github.com/dhana0123/bellu-code/internal/core/modelpick"
 	"github.com/dhana0123/bellu-code/internal/core/permission"
+	"github.com/dhana0123/bellu-code/internal/core/plugin"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 	providerall "github.com/dhana0123/bellu-code/internal/core/provider/all"
 	providerbellu "github.com/dhana0123/bellu-code/internal/core/provider/bellu"
 	"github.com/dhana0123/bellu-code/internal/core/provider/openrouter"
+	"github.com/dhana0123/bellu-code/internal/core/question"
+	"github.com/dhana0123/bellu-code/internal/core/schedule"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 	"github.com/dhana0123/bellu-code/internal/core/skill"
+	"github.com/dhana0123/bellu-code/internal/core/snapshot"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
+	"github.com/dhana0123/bellu-code/internal/core/worktree"
 	"github.com/dhana0123/bellu-code/internal/findings"
 	"github.com/dhana0123/bellu-code/internal/graph"
 	"github.com/dhana0123/bellu-code/internal/lens"
@@ -147,6 +156,9 @@ func serve(args []string, stdout io.Writer) error {
 	bus := event.New()
 	store := session.NewStore(db, bus)
 	creds := credential.Open(dataDir)
+	liveConfig := func() coreconfig.Config { return snap.Current().Config }
+	// A provider key may also come from its environment variables.
+	creds.SetEnv(keyEnv(liveConfig), os.Getenv)
 	cur := snap.Current().Config
 	var catURL string
 	if cur.Endpoints != nil {
@@ -157,7 +169,7 @@ func serve(args []string, stdout io.Writer) error {
 		_ = db.Close()
 		return err
 	}
-	reg, err := newProviders(cur, creds)
+	reg, err := newProviders(liveConfig, creds)
 	if err == nil {
 		err = parity.registerProvider(reg)
 	}
@@ -165,8 +177,31 @@ func serve(args []string, stdout io.Writer) error {
 		_ = db.Close()
 		return err
 	}
+	// Hook handlers are compiled in and registered here, once, before any
+	// session runs.
+	hooks := &hook.Runner{Logger: logger.Printf}
+	registerHooks(hooks)
 	pm := permission.New(bus, cur.Permissions)
+	pm.Hooks = hooks
+	// Questions a turn asks the user; pending ones live in memory only.
+	qm := question.New(bus)
+	// "Allow always" approvals are saved per project in the session database.
+	pm.SetRuleStore(permission.FromStore(store))
 	mcpm := mcp.New(mcp.Options{Publisher: bus, Dir: projectDir})
+	// Plugins are local programs from the config; they add tools (offered
+	// like MCP tools) and take part in hook points.
+	// A plugin's config layer (agents, providers, models, MCP servers, ...)
+	// takes effect through a config reload; reloads run one at a time.
+	layerReload := make(chan struct{}, 1)
+	plugins := plugin.New(plugin.Options{Publisher: bus, Dir: projectDir, Version: version, Logf: logger.Printf,
+		Asker: pluginAsker{store: store, perms: pm}, Providers: reg,
+		OnLayers: func() {
+			select {
+			case layerReload <- struct{}{}:
+			default:
+			}
+		}})
+	plugins.Register(hooks)
 
 	cur = snap.Current().Config
 	var allowed []string
@@ -182,26 +217,95 @@ func serve(args []string, stdout io.Writer) error {
 	skills := func() skill.Result {
 		return skill.Discover(skill.Folders(home, projectDir, current().Skills))
 	}
-	builtins := tool.Builtin{Paths: paths, Skills: skillSource{skills}}
-	toolbox := &agent.Toolbox{Permissions: pm}
+	builtins := tool.Builtin{Paths: paths, Skills: skillSource{skills}, Questions: qm, Hooks: hooks}
+	// Web search asks the user once which backend may be used and stores
+	// the answer in the app settings.
+	builtins.Search = newWebSearch(current, creds, store, qm)
+	// Tool output over the configured limits is cut; the full text is saved
+	// under the data folder, where the read tool may open it without asking.
+	spillDir := filepath.Join(dataDir, tool.SpillFolder)
+	if err := paths.AddReadable(spillDir); err != nil {
+		_ = db.Close()
+		return err
+	}
+	spill := func() tool.Spill {
+		lines, bytes := current().ToolOutputLimits()
+		return tool.Spill{Dir: spillDir, MaxLines: lines, MaxBytes: bytes}
+	}
+	toolbox := &agent.Toolbox{Permissions: pm, Output: spill, Hooks: hooks}
+	// A session switched to a git worktree works in that folder: its file
+	// tools resolve paths there and its snapshots are kept apart.
+	worktrees := &worktree.Manager{Root: projectDir, Dir: filepath.Join(dataDir, "worktree", projectID)}
+	toolbox.PathsFor = folderPaths(paths)
+	// Formatters run on files the agent changes when the formatters key
+	// turns them on. Detection is kept for a minute or until the key changes.
+	formatList := format.Source(projectDir,
+		func() *coreconfig.Formatters { return current().Formatters },
+		format.Builtins(format.Probe{}), time.Minute)
+	formatter := &format.Runner{Root: projectDir, List: formatList, Logger: logger}
+	toolbox.Format = func() *format.Runner {
+		if !current().FormattersOn() {
+			return nil
+		}
+		return formatter
+	}
+	locals, err := registerLocalProviders(reg, current, creds, cat, os.Getenv)
+	if err != nil {
+		_ = db.Close()
+		return err
+	}
 	router := httpapi.RouteProviders(reg)
+	// One resolver picks the Default_Model and the model of every step, for
+	// prompts and subagents alike; it reads config, keys and catalog live.
+	models := modelpick.New(modelpick.Inputs{
+		Config: current, Providers: reg, Credentials: creds, Active: locals.Active,
+		Models: func(c coreconfig.Config) []catalog.Model { return cat.Models(c.Providers) },
+	})
 	subs := &agent.SubagentHost{
 		Store: store, Bus: bus, Provider: router, Tools: toolbox,
-		Config: current, Model: cur.Model,
+		Config: current, Models: models, Hooks: hooks,
 	}
 	builtins.Subagents = subs
+	// Codemode programs call the wrapped tools (MCP tools by default)
+	// through the same Toolbox, so permissions, hooks and limits still apply.
+	builtins.Codemode = &agent.Codemode{Box: toolbox}
+	wtHost := &worktreeHost{}
+	builtins.Worktrees = wtHost
+	hosts := &coreHost{}
+	builtins.Schedules, builtins.Artifacts = hosts, hosts
 	builtin := tool.Builtins(builtins)
-	toolbox.Source = func() []tool.Tool { return append(append([]tool.Tool{}, builtin...), mcpm.Tools()...) }
+	external := func() []tool.Tool { return externalTools(mcpm.Tools(), plugins.Tools()) }
+	toolbox.Source = func() []tool.Tool {
+		direct, _ := agent.SplitCodemode(current(), builtin, external())
+		return direct
+	}
+	toolbox.Wrapped = func() []tool.Tool {
+		_, wrapped := agent.SplitCodemode(current(), builtin, external())
+		return wrapped
+	}
 
+	// Plugin layers sit above the defaults and below every config file.
+	cfgOpts.Extra = plugins.Layers
 	watcher := coreconfig.NewWatcher(cfgOpts, snap, bus)
+	go func() {
+		for range layerReload {
+			if err := watcher.Reload(); err != nil {
+				logger.Printf("warning: config reload after a plugin change: %v", err)
+			}
+		}
+	}()
 	watcher.Subscribe(func(r *coreconfig.Resolved) { pm.SetGlobal(r.Config.Permissions) })
 	watcher.Subscribe(mcpm.OnConfig)
+	watcher.Subscribe(plugins.OnConfig)
 	watcher.Subscribe(func(r *coreconfig.Resolved) {
+		var u string
 		if r.Config.Endpoints != nil {
-			cat.SetURL(r.Config.Endpoints.Catalog)
+			u = r.Config.Endpoints.Catalog
 		}
+		cat.SetURL(u)
 	})
 	mcpm.OnConfig(snap.Current())
+	plugins.OnConfig(snap.Current())
 
 	// The graph engine opens below; the build hook reads it when called.
 	var codeEngine graph.Engine
@@ -221,14 +325,72 @@ func serve(args []string, stdout io.Writer) error {
 		}
 		return rep, err
 	}
+	// Workspace snapshots for undo and the Changes panel: one shadow
+	// repository per project work tree under the data folder.
+	wtSum := sha256.Sum256([]byte(projectDir))
+	snaps, serr := snapshot.Open(context.Background(), snapshot.Options{
+		DataDir: filepath.Join(dataDir, "snapshot", projectID, hex.EncodeToString(wtSum[:8])),
+		Root:    projectDir, Enabled: cur.SnapshotsEnabled(),
+	})
+	if serr != nil {
+		logger.Printf("snapshots disabled: %v", serr)
+		snaps = snapshot.Disabled()
+	}
+	go func() {
+		t := time.NewTicker(snapshot.PackCheck)
+		defer t.Stop()
+		for range t.C {
+			if err := snaps.Pack(context.Background()); err != nil {
+				logger.Printf("snapshot pack: %v", err)
+			}
+		}
+	}()
+	instance := agent.NewInstanceID()
+	// Artifacts keep their files under the data folder, per project.
+	artifacts := &artifact.Manager{Store: store, Dir: filepath.Join(dataDir, "artifact", projectID)}
+	if err := artifacts.Prune(context.Background()); err != nil {
+		logger.Printf("artifact prune: %v", err)
+	}
+	schedules := &schedule.Runner{Store: store, Logf: logger.Printf}
 	coreAPI := httpapi.NewCore(httpapi.Deps{
 		CodeBuild: codeBuild,
-		Store:     store, Bus: bus, Permissions: pm, Config: snap, Credentials: creds,
+		Store:     store, Bus: bus, Permissions: pm, Questions: qm, Config: snap, Credentials: creds,
 		Catalog: cat, Providers: reg, MCP: mcpm,
-		Runner:    agent.Deps{Provider: router, Tools: toolbox},
+		// Instance turns on turn claims: a turn cut off by a crash or a
+		// restart is resumed by the next start.
+		Runner: agent.Deps{Provider: router, Tools: toolbox, Instance: instance, Hooks: hooks,
+			// Top-level sessions are named after their first prompt.
+			Titles: &agent.Titler{Store: store, Provider: router, Small: models.SmallModel, Logf: logger.Printf}},
 		ProjectID: projectID, ProjectDir: projectDir, Home: home,
 		Reload: watcher.Reload, Skills: skills, Version: version,
+		Models: models, Snapshots: snaps, Worktrees: worktrees,
+		SnapshotsFor: folderSnapshots(dataDir, projectID, cur.SnapshotsEnabled(), logger),
+		Subagents:    subs,
+		ScheduleWake: schedules.Wake, Artifacts: artifacts, Plugins: plugins,
 	})
+	wtHost.core = coreAPI
+	hosts.core = coreAPI
+	schedules.Fire, schedules.Check = coreAPI.FireSchedule, coreAPI.CheckSchedule
+	// A background subagent's result reaches its parent through the Inbox;
+	// its own turns take claims like top-level ones.
+	subs.Notify, subs.Instance = coreAPI.Notify, instance
+	// Subagent children see the same instruction entries as their parent.
+	subs.Instructions, subs.Environment = coreAPI.InstructionFiles, coreAPI.Environment
+	// Turns whose process is gone (no heartbeat for 30 s) continue before
+	// any route is served.
+	recoverTurns(coreAPI, logger)
+	// Background subagents cut off by the stop run on now, after their
+	// parents, and report back when they end.
+	for _, r := range subs.ResumeBackground(context.Background()) {
+		switch {
+		case r.Err != nil:
+			logger.Printf("warning: background subagent %s: %v", r.SessionID, r.Err)
+		case r.Resumed:
+			logger.Printf("session %s: resumed background subagent of %s", r.SessionID, r.ParentID)
+		default:
+			logger.Printf("session %s: delivered background result to %s", r.SessionID, r.ParentID)
+		}
+	}
 	coreMux := http.NewServeMux()
 	// The front door authenticates every non-public route before dispatch.
 	if err := coreAPI.MountCore(coreMux, nil); err != nil {
@@ -298,9 +460,14 @@ func serve(args []string, stdout io.Writer) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	bg, cancelBG := context.WithCancel(context.Background())
-	if catURL != "" {
-		go cat.Run(bg)
-	}
+	// Runs even while endpoints.catalog is unset: a config reload that sets it
+	// starts the refresh at once. cancelBG stops it.
+	go cat.Run(bg)
+	go locals.Run(bg)
+	go cleanSpill(bg, spill().Cleanup, logger)
+	// Schedules fire from here on; prompts of slots missed while the server
+	// was down go out once, marked late.
+	go schedules.Run(bg)
 	watching := watcher.Start(bg) == nil
 
 	closeAll := func() {
@@ -309,6 +476,7 @@ func serve(args []string, stdout io.Writer) error {
 			_ = watcher.Close()
 		}
 		mcpm.Close()
+		plugins.Close()
 		if rt != nil {
 			rt.Close() // before the findings database closes
 		}
@@ -365,6 +533,7 @@ func serve(args []string, stdout io.Writer) error {
 
 	select {
 	case err := <-serveErr:
+		stopTurns(coreAPI, subs, logger)
 		closeAll()
 		return err
 	case <-ctx.Done():
@@ -379,6 +548,7 @@ func serve(args []string, stdout io.Writer) error {
 		_ = srv.Close()
 	}
 	cancel()
+	stopTurns(coreAPI, subs, logger)
 	closeAll()
 	if forced {
 		return errors.New("forced shutdown")
@@ -438,7 +608,8 @@ func coreFirst(core *http.ServeMux, rest http.Handler) http.Handler {
 }
 
 // newProviders registers every native provider plus the hosted ones.
-func newProviders(cfg coreconfig.Config, creds *credential.Store) (*provider.Registry, error) {
+func newProviders(current func() coreconfig.Config, creds *credential.Store) (*provider.Registry, error) {
+	cfg := current()
 	reg := provider.NewRegistry()
 	if err := providerall.Register(reg, providerall.Options{Store: creds}); err != nil {
 		return nil, err
@@ -460,6 +631,9 @@ func newProviders(cfg coreconfig.Config, creds *credential.Store) (*provider.Reg
 		orCfg.BaseURL = p.Endpoint
 	}
 	if err := reg.Register(openrouter.New(orCfg)); err != nil {
+		return nil, err
+	}
+	if err := registerKeyProviders(reg, current, key); err != nil {
 		return nil, err
 	}
 	if cfg.Endpoints != nil {
@@ -499,3 +673,63 @@ func newAuthenticator(password string) auth.Authenticator {
 	}
 	return a
 }
+
+// recoverTurns resumes the turns a stopped or crashed process left claimed.
+// A failure is logged and never stops the start.
+func recoverTurns(core *httpapi.Core, logger *log.Logger) {
+	res, err := core.Recover(context.Background())
+	if err != nil {
+		logger.Println("warning: crash recovery:", err)
+		return
+	}
+	for _, r := range res {
+		switch {
+		case r.Err != nil:
+			logger.Printf("warning: resume session %s: %v", r.SessionID, r.Err)
+		case r.Failed:
+			logger.Printf("session %s: turn interrupted too often, not resumed", r.SessionID)
+		default:
+			logger.Printf("session %s: resumed turn %s after a restart", r.SessionID, r.TurnID)
+		}
+	}
+}
+
+// cleanSpill removes old saved tool outputs now and then every hour until
+// ctx ends. A failure is logged and the next round tries again.
+func cleanSpill(ctx context.Context, clean func(time.Time) error, logger *log.Logger) {
+	run := func() {
+		if err := clean(time.Now()); err != nil {
+			logger.Println("warning: tool output cleanup:", err)
+		}
+	}
+	run()
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			run()
+		}
+	}
+}
+
+// stopTurns aborts the running turns on a graceful shutdown and keeps their
+// claims, so the next start resumes them.
+func stopTurns(core *httpapi.Core, subs *agent.SubagentHost, logger *log.Logger) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*agent.AbortGrace)
+	defer cancel()
+	if err := core.Shutdown(ctx); err != nil {
+		logger.Println("warning: turns still running at shutdown:", err)
+	}
+	// Background subagents keep their claims and owed results too.
+	if err := subs.Shutdown(ctx); err != nil {
+		logger.Println("warning: background subagents still running at shutdown:", err)
+	}
+}
+
+// registerHooks registers the compiled-in hook handlers. Every handler of
+// the runtime is added here with hooks.Register(point, handler); there is no
+// config key and no command hook. The runtime ships no handlers yet.
+func registerHooks(hooks *hook.Runner) { _ = hooks }

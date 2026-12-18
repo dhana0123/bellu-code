@@ -43,20 +43,39 @@ type SessionForkRequest struct {
 
 // SessionRevertRequest is the body of POST /api/session/{id}/revert.
 type SessionRevertRequest struct {
-	MessageID string `json:"message_id"`
+	MessageID string `json:"message_id" jsonschema:"Hide this message and every later one"`
+	Files     *bool  `json:"files,omitempty" jsonschema:"Restore the files later steps changed; default true. False only hides messages"`
 }
 
 // PromptRequest is the body of POST /api/session/{id}/prompt.
 type PromptRequest struct {
-	Text  string            `json:"text" jsonschema:"The user message"`
-	Agent string            `json:"agent,omitempty" jsonschema:"Agent for this turn; defaults to the session agent"`
-	Model *session.ModelRef `json:"model,omitempty" jsonschema:"Model for this turn; defaults to the agent, session or configured model"`
+	Text     string            `json:"text" jsonschema:"The user message"`
+	Agent    string            `json:"agent,omitempty" jsonschema:"Agent for this turn; defaults to the session agent"`
+	Model    *session.ModelRef `json:"model,omitempty" jsonschema:"Switches the session to this model; without it the session, agent or default model is used"`
+	Delivery string            `json:"delivery,omitempty" jsonschema:"While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes"`
 }
 
-// PromptAccepted is the 202 response of a prompt.
+// SessionResumeRequest is the body of POST /api/session/{id}/resume.
+type SessionResumeRequest struct {
+	Agent string `json:"agent,omitempty" jsonschema:"Agent for the resumed turn; defaults to the session agent"`
+}
+
+// SessionCompactRequest is the body of POST /api/session/{id}/compact.
+type SessionCompactRequest struct {
+	Delivery string `json:"delivery,omitempty" jsonschema:"While a turn runs: steer (default) compacts at its next step, queue after it completes"`
+}
+
+// CompactAccepted is the 202 response of a compaction request.
+type CompactAccepted struct {
+	InboxID string `json:"inbox_id" jsonschema:"The stored compact Inbox item"`
+}
+
+// PromptAccepted is the 202 response of a prompt or a resume.
 type PromptAccepted struct {
-	MessageID string `json:"message_id"`
-	TurnID    string `json:"turn_id"`
+	InboxID string `json:"inbox_id,omitempty" jsonschema:"The stored Inbox item; always set for a prompt, empty for a resume that delivered no item"`
+	// MessageID and TurnID are set when a turn started at once.
+	MessageID string `json:"message_id,omitempty" jsonschema:"The user message that started the turn"`
+	TurnID    string `json:"turn_id,omitempty" jsonschema:"The turn that started; empty when the prompt waits in the Inbox"`
 }
 
 func titleRefine(req, _ *jsonschema.Schema) {
@@ -81,8 +100,10 @@ func init() {
 			Response: map[int]any{204: nil}, Errors: []int{404}},
 		contract.Op{ID: "session.fork", Method: "POST", Path: "/api/session/{id}/fork", Request: SessionForkRequest{},
 			Response: map[int]any{201: SessionInfo{}}, Errors: []int{400, 404}},
+		contract.Op{ID: "session.unrevert", Method: "POST", Path: "/api/session/{id}/unrevert",
+			Response: map[int]any{200: SessionInfo{}}, Errors: []int{404, 409}},
 		contract.Op{ID: "session.revert", Method: "POST", Path: "/api/session/{id}/revert", Request: SessionRevertRequest{},
-			Response: map[int]any{200: SessionInfo{}}, Errors: []int{400, 404},
+			Response: map[int]any{200: SessionInfo{}}, Errors: []int{400, 404, 409},
 			Refine: func(req, _ *jsonschema.Schema) {
 				one := 1
 				req.Properties["message_id"].MinLength = &one
@@ -92,7 +113,13 @@ func init() {
 			Refine: func(req, _ *jsonschema.Schema) {
 				one := 1
 				req.Properties["text"].MinLength = &one
+				deliveryEnum(req)
 			}},
+		contract.Op{ID: "session.resume", Method: "POST", Path: "/api/session/{id}/resume", Request: SessionResumeRequest{},
+			Response: map[int]any{202: PromptAccepted{}}, Errors: []int{400, 404, 409}},
+		contract.Op{ID: "session.compact", Method: "POST", Path: "/api/session/{id}/compact", Request: SessionCompactRequest{},
+			Response: map[int]any{202: CompactAccepted{}}, Errors: []int{400, 404},
+			Refine: func(req, _ *jsonschema.Schema) { deliveryEnum(req) }},
 		contract.Op{ID: "session.interrupt", Method: "POST", Path: "/api/session/{id}/interrupt",
 			Response: map[int]any{204: nil}, Errors: []int{404}},
 	)
@@ -172,13 +199,14 @@ func (c *Core) sessionUpdate(w http.ResponseWriter, r *http.Request) error {
 	return ok(w, http.StatusOK, c.info(s))
 }
 
-// stopTurn aborts the running turn of a session, waits for it to settle and
-// forgets the runner.
+// stopTurn stops the background work of a session, aborts its running
+// turn, waits for it to settle and forgets the runner.
 func (c *Core) stopTurn(id string) {
 	rn, found := c.existingRunner(id)
 	if !found {
 		return
 	}
+	rn.StopPrecompute()
 	if rn.Interrupt() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*agent.AbortGrace)
 		_ = rn.Wait(ctx)
@@ -191,6 +219,9 @@ func (c *Core) sessionDelete(w http.ResponseWriter, r *http.Request) error {
 	id := r.PathValue("id")
 	if _, err := c.d.Store.GetSession(r.Context(), id); err != nil {
 		return err
+	}
+	if c.d.Subagents != nil {
+		c.d.Subagents.StopChildren(id)
 	}
 	c.stopTurn(id)
 	if err := c.d.Store.DeleteSession(r.Context(), id); err != nil {
@@ -216,7 +247,24 @@ func (c *Core) sessionRevert(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	s, err := c.d.Store.RevertSession(r.Context(), r.PathValue("id"), req.MessageID)
+	id := r.PathValue("id")
+	if c.busy(id) {
+		return agent.ErrBusy
+	}
+	files := req.Files == nil || *req.Files
+	s, err := c.reverter(r.Context(), id).Revert(r.Context(), id, req.MessageID, files)
+	if err != nil {
+		return err
+	}
+	return ok(w, http.StatusOK, c.info(s))
+}
+
+func (c *Core) sessionUnrevert(w http.ResponseWriter, r *http.Request) error {
+	id := r.PathValue("id")
+	if c.busy(id) {
+		return agent.ErrBusy
+	}
+	s, err := c.reverter(r.Context(), id).Unrevert(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -230,6 +278,10 @@ func (c *Core) sessionInterrupt(w http.ResponseWriter, r *http.Request) error {
 	}
 	if rn, found := c.existingRunner(id); found {
 		rn.Interrupt() // false and no change when no turn runs
+	}
+	// Stopping a session stops the subagents it started in the background.
+	if c.d.Subagents != nil {
+		c.d.Subagents.StopChildren(id)
 	}
 	return noContent(w)
 }
@@ -257,43 +309,83 @@ func (c *Core) sessionPrompt(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	pid, mid, err := c.pickModel(req.Model, ag, sess)
-	if err != nil {
-		return err
-	}
-	if err := c.checkProvider(pid, mid); err != nil {
-		return err
-	}
-	in := agent.PromptInput{Text: text, Agent: ag, Model: pid + "/" + mid}
-	for _, m := range c.models(cfg) {
-		if m.ProviderID == pid && m.ID == mid {
-			in.ContextLimit, in.OutputLimit = m.Limit.Context, m.Limit.Output
-			break
+	// A model named in the prompt is a model switch: it is checked and stored
+	// on the session. Without one the model is resolved before each step.
+	if req.Model != nil && req.Model.ProviderID != "" && req.Model.ModelID != "" {
+		if err := c.checkProvider(req.Model.ProviderID, req.Model.ModelID); err != nil {
+			return err
+		}
+		if sess.Model == nil || *sess.Model != *req.Model {
+			if sess, err = c.d.Store.SetSessionModel(r.Context(), id, req.Model); err != nil {
+				return err
+			}
 		}
 	}
-	info, err := c.runner(id).Start(r.Context(), in)
+	in := agent.PromptInput{
+		Text: text, Agent: ag,
+		Resolve: agent.TurnResolve(c.resolver(), c.d.Store, id, ag.Model),
+	}
+	// Every prompt is stored in the Inbox; while a turn runs it waits there
+	// and no turn id is returned. Submit commits a staged revert first.
+	info, err := c.runner(id).Submit(r.Context(), in, req.Delivery)
 	if err != nil {
 		return err
 	}
-	return ok(w, http.StatusAccepted, PromptAccepted{MessageID: info.MessageID, TurnID: info.TurnID})
+	return ok(w, http.StatusAccepted, PromptAccepted{InboxID: info.InboxID, MessageID: info.MessageID, TurnID: info.TurnID})
 }
 
-// pickModel chooses the model of a turn: the request, then the agent, then
-// the session, then the configured default.
-func (c *Core) pickModel(req *session.ModelRef, ag agent.Agent, sess session.Session) (string, string, error) {
-	if req != nil && req.ProviderID != "" && req.ModelID != "" {
-		return req.ProviderID, req.ModelID, nil
+// sessionResume continues an idle session: pending steer items and the
+// oldest queued item start a turn, or with none pending one more step runs
+// on the current history. 409 while a turn runs.
+func (c *Core) sessionResume(w http.ResponseWriter, r *http.Request) error {
+	id := r.PathValue("id")
+	sess, err := c.d.Store.GetSession(r.Context(), id)
+	if err != nil {
+		return err
 	}
-	if p, m, ok := splitRef(ag.Model); ok {
-		return p, m, nil
+	req, err := DecodeBody[SessionResumeRequest](r)
+	if err != nil {
+		return err
 	}
-	if sess.Model != nil && sess.Model.ProviderID != "" && sess.Model.ModelID != "" {
-		return sess.Model.ProviderID, sess.Model.ModelID, nil
+	name := req.Agent
+	if name == "" {
+		name = sess.Agent
 	}
-	if p, m, ok := splitRef(c.cfg().Model); ok {
-		return p, m, nil
+	ag, err := agent.Resolve(c.cfg(), name)
+	if err != nil {
+		return err
 	}
-	return "", "", invalid("body.model", "required")
+	in := agent.PromptInput{Agent: ag, Resolve: agent.TurnResolve(c.resolver(), c.d.Store, id, ag.Model)}
+	info, err := c.runner(id).Resume(r.Context(), in)
+	if err != nil {
+		return err
+	}
+	return ok(w, http.StatusAccepted, PromptAccepted{InboxID: info.InboxID, MessageID: info.MessageID, TurnID: info.TurnID})
+}
+
+// sessionCompact stores a manual compaction request in the Inbox. It runs
+// at once when the session is idle (committing a staged revert first) and
+// at the next step boundary of a running turn.
+func (c *Core) sessionCompact(w http.ResponseWriter, r *http.Request) error {
+	id := r.PathValue("id")
+	sess, err := c.d.Store.GetSession(r.Context(), id)
+	if err != nil {
+		return err
+	}
+	req, err := DecodeBody[SessionCompactRequest](r)
+	if err != nil {
+		return err
+	}
+	ag, err := agent.Resolve(c.cfg(), sess.Agent)
+	if err != nil {
+		return err
+	}
+	in := agent.PromptInput{Agent: ag, Resolve: agent.TurnResolve(c.resolver(), c.d.Store, id, ag.Model)}
+	info, err := c.runner(id).Compact(r.Context(), in, req.Delivery)
+	if err != nil {
+		return err
+	}
+	return ok(w, http.StatusAccepted, CompactAccepted{InboxID: info.InboxID})
 }
 
 // checkProvider rejects a turn for an unknown provider, or for one that

@@ -425,3 +425,6 @@ func missHint(source, oldString, newString string) string {
 	}
 	return strings.Join(out, "\n")
 }
+
+// WithPaths returns the tool working in the folder of p.
+func (*editTool) WithPaths(p *Paths) Tool { return &editTool{paths: p} }

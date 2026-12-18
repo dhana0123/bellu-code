@@ -1,5 +1,13 @@
 import { For, Show } from "solid-js";
-import { Button, Icon, Input } from "@bellucode/ui";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Icon,
+  Input,
+} from "@bellucode/ui";
 import { STATUSES, type Filters, type Status } from "./store";
 
 const KNOWN_LOGOS = [
@@ -32,48 +40,51 @@ export function Toolbar(props: {
   onRefresh: () => void;
   clearable: boolean;
 }) {
+  const statusLabel = () => (props.filters.status === "all" ? "All statuses" : STATUS_LABELS[props.filters.status]);
+  const projectLabel = () => props.filters.asset || "All projects";
   return (
-    <div data-slot="toolbar" role="toolbar" aria-label="Findings filters" style={{ display: "flex", gap: "8px", "flex-wrap": "wrap", "align-items": "center" }}>
-      <label>
-        <span class="sr-only">Project</span>
-        <select
-          aria-label="Project"
-          data-slot="project-switcher"
-          value={props.filters.asset}
-          onChange={(e) => props.onChange({ asset: e.currentTarget.value })}
-        >
-          <option value="">All projects</option>
-          <For each={props.projects}>{(p) => <option value={p} selected={p === props.filters.asset}>{p}</option>}</For>
-        </select>
-      </label>
+    <div data-slot="toolbar" role="toolbar" aria-label="Findings filters" class="flex flex-wrap items-center gap-2">
       <Input
         type="search"
         aria-label="Search findings"
         placeholder="Search findings"
+        class="w-56"
         value={props.filters.search}
         onInput={(e) => props.onChange({ search: e.currentTarget.value })}
       />
-      <select
-        aria-label="Status"
-        value={props.filters.status}
-        onChange={(e) => props.onChange({ status: e.currentTarget.value as Filters["status"] })}
-      >
-        <option value="all">All statuses</option>
-        <For each={STATUSES}>{(s) => <option value={s} selected={s === props.filters.status}>{STATUS_LABELS[s]}</option>}</For>
-      </select>
+      <DropdownMenu>
+        <DropdownMenuTrigger as={Button} size="sm" variant="outline" aria-label={`${projectLabel()}, project`} data-slot="project-switcher">
+          {projectLabel()}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={() => props.onChange({ asset: "" })}>All projects</DropdownMenuItem>
+          <For each={props.projects}>{(p) => <DropdownMenuItem onSelect={() => props.onChange({ asset: p })}>{p}</DropdownMenuItem>}</For>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger as={Button} size="sm" variant="outline" aria-label={`${statusLabel()}, status`}>
+          {statusLabel()}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={() => props.onChange({ status: "all" })}>All statuses</DropdownMenuItem>
+          <For each={STATUSES}>{(s) => <DropdownMenuItem onSelect={() => props.onChange({ status: s })}>{STATUS_LABELS[s]}</DropdownMenuItem>}</For>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Input
         aria-label="Package URL"
         placeholder="purl (pkg:npm/…)"
+        class="w-56"
         value={props.filters.purl}
         onInput={(e) => props.onChange({ purl: e.currentTarget.value.trim() })}
       />
       <Show when={props.ecosystems.length > 0}>
-        <div role="group" aria-label="Ecosystem" data-slot="ecosystems" style={{ display: "flex", gap: "4px" }}>
+        <div role="group" aria-label="Ecosystem" data-slot="ecosystems" class="flex gap-1">
           <For each={props.ecosystems}>
             {(eco) => (
               <button
                 type="button"
                 data-ecosystem={eco.key}
+                class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                 aria-pressed={props.filters.ecosystem === eco.key}
                 onClick={() => props.onChange({ ecosystem: props.filters.ecosystem === eco.key ? "" : eco.key })}
               >

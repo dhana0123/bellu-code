@@ -44,5 +44,7 @@ func New(cfg Config) *openaicompat.Provider {
 		Options:     cfg.Options,
 		IdleTimeout: cfg.IdleTimeout,
 		Client:      cfg.Client,
+		CacheKey:    true,
+		Gateway:     true,
 	})
 }

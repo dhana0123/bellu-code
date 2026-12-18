@@ -68,6 +68,9 @@ func TestStreamTextToolCallsUsage(t *testing.T) {
 		provider.ReasoningDelta{Text: "think"},
 		provider.TextDelta{Text: "Hel"},
 		provider.TextDelta{Text: "lo"},
+		provider.ToolInputStart{ID: "c1", Name: "read"},
+		provider.ToolInputDelta{ID: "c1", Text: `{"pa`},
+		provider.ToolInputDelta{ID: "c1", Text: `th":"a"}`},
 		provider.ToolCall{ID: "c1", Name: "read", Arguments: []byte(`{"path":"a"}`)},
 		provider.Usage{InputTokens: 7, OutputTokens: 3},
 		provider.Finish{Reason: provider.FinishToolCalls, InputTokens: 7, OutputTokens: 3},
@@ -165,5 +168,40 @@ func TestOpenRouterDefaults(t *testing.T) {
 	p := openrouter.New(openrouter.Config{})
 	if p.ID() != "openrouter" || p.Endpoint() != "https://openrouter.ai/api/v1/chat/completions" {
 		t.Fatalf("%s %s", p.ID(), p.Endpoint())
+	}
+}
+
+func TestCacheUsageFields(t *testing.T) {
+	cases := []struct {
+		name, usage string
+		want        provider.Usage
+	}{
+		{"details", `{"prompt_tokens":100,"completion_tokens":4,"prompt_tokens_details":{"cached_tokens":60,"cache_write_tokens":30}}`,
+			provider.Usage{InputTokens: 100, OutputTokens: 4, CacheReadTokens: 60, CacheWriteTokens: 30}},
+		{"hit tokens", `{"prompt_tokens":100,"completion_tokens":4,"prompt_cache_hit_tokens":70}`,
+			provider.Usage{InputTokens: 100, OutputTokens: 4, CacheReadTokens: 70}},
+		{"top level", `{"prompt_tokens":100,"completion_tokens":4,"cached_tokens":10,"cache_creation_input_tokens":5}`,
+			provider.Usage{InputTokens: 100, OutputTokens: 4, CacheReadTokens: 10, CacheWriteTokens: 5}},
+		{"none", `{"prompt_tokens":100,"completion_tokens":4}`,
+			provider.Usage{InputTokens: 100, OutputTokens: 4}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				sse(w, `{"choices":[{"delta":{"content":"x"},"finish_reason":"stop"}]}`, `{"choices":[],"usage":`+c.usage+`}`, `[DONE]`)
+			}))
+			defer srv.Close()
+			p := openaicompat.New(openaicompat.Config{BaseURL: srv.URL + "/v1/", APIKey: func() string { return "k" }})
+			parts, err := collect(t, p, provider.Request{Model: "m", Messages: []provider.Message{{Role: provider.RoleUser, Text: "hi"}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			w := c.want
+			want := []provider.Part{provider.TextDelta{Text: "x"}, w, provider.Finish{Reason: provider.FinishStop,
+				InputTokens: w.InputTokens, OutputTokens: w.OutputTokens, CacheReadTokens: w.CacheReadTokens, CacheWriteTokens: w.CacheWriteTokens}}
+			if fmt.Sprintf("%#v", parts) != fmt.Sprintf("%#v", want) {
+				t.Fatalf("parts\n got %#v\nwant %#v", parts, want)
+			}
+		})
 	}
 }

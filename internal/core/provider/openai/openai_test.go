@@ -96,6 +96,9 @@ func TestStreamRequestAndEvents(t *testing.T) {
 	want2 := []provider.Part{
 		provider.ReasoningDelta{Text: "think"},
 		provider.TextDelta{Text: "Hi"},
+		provider.ToolInputStart{ID: "call_1", Name: "read"},
+		provider.ToolInputDelta{ID: "call_1", Text: `{"path":`},
+		provider.ToolInputDelta{ID: "call_1", Text: `"a"}`},
 		provider.ToolCall{ID: "call_1", Name: "read", Arguments: []byte(`{"path":"a"}`)},
 		provider.Usage{InputTokens: 7, OutputTokens: 3},
 		provider.Finish{Reason: provider.FinishToolCalls, InputTokens: 7, OutputTokens: 3},
@@ -163,5 +166,24 @@ func TestErrors(t *testing.T) {
 				t.Fatalf("retryable=%v err=%v", provider.IsRetryable(err), err)
 			}
 		})
+	}
+}
+
+func TestCachedInputTokens(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sse(w, `{"type":"response.completed","response":{"output":[],"usage":{"input_tokens":200,"output_tokens":5,"input_tokens_details":{"cached_tokens":150}}}}`)
+	}))
+	defer srv.Close()
+	p := openai.New(openai.Config{BaseURL: srv.URL + "/v1/", APIKey: func() string { return "k" }})
+	parts, err := collect(p, provider.Request{Model: "gpt-x", Messages: []provider.Message{{Role: provider.RoleUser, Text: "hi"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []provider.Part{
+		provider.Usage{InputTokens: 200, OutputTokens: 5, CacheReadTokens: 150},
+		provider.Finish{Reason: provider.FinishStop, InputTokens: 200, OutputTokens: 5, CacheReadTokens: 150},
+	}
+	if fmt.Sprintf("%#v", parts) != fmt.Sprintf("%#v", want) {
+		t.Fatalf("parts:\n%#v\nwant:\n%#v", parts, want)
 	}
 }

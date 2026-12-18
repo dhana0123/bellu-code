@@ -1,8 +1,18 @@
 import { For, Show } from "solid-js";
-import { Button } from "@bellucode/ui";
+import {
+  Badge,
+  Button,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type BadgeVariant,
+} from "@bellucode/ui";
 import { severityLabel } from "./summary";
-import type { Finding } from "./store";
-
+import type { Finding, Severity } from "./store";
 const STATUS_TEXT: Record<string, string> = {
   open: "Open",
   in_progress: "In progress",
@@ -10,7 +20,19 @@ const STATUS_TEXT: Record<string, string> = {
   ignored: "Ignored",
   accepted_risk: "Accepted risk",
 };
-
+const SEVERITY_VARIANT: Record<Severity, BadgeVariant> = {
+  critical: "sev-critical",
+  high: "sev-high",
+  medium: "sev-medium",
+  low: "sev-low",
+  info: "sev-info",
+};
+/** Where the finding is: the first file or package evidence, else the project. */
+function location(finding: Finding): string {
+  const entry = finding.evidence.find((e) => e.kind === "file") ?? finding.evidence[0];
+  if (!entry) return finding.assetId;
+  return entry.line ? `${entry.ref}:${entry.line}` : entry.ref;
+}
 export function FindingsList(props: {
   rows: readonly Finding[];
   hiddenInfo: number;
@@ -24,50 +46,80 @@ export function FindingsList(props: {
   onMore: () => void;
 }) {
   return (
-    <div data-slot="findings-list">
+    <div data-slot="findings-list" class="flex flex-col gap-3">
       <Show
         when={props.rows.length > 0}
         fallback={
-          <p data-slot="empty">
-            {props.loading
-              ? "Loading findings…"
-              : props.firstRun
-                ? "No findings yet. Run a scan to find issues."
-                : "No findings match the filters."}
-          </p>
+          <Show
+            when={props.loading}
+            fallback={
+              <p data-slot="empty" class="py-8 text-center text-sm text-muted-foreground">
+                {props.firstRun ? "No findings yet. Run a scan to find issues." : "No findings match the filters."}
+              </p>
+            }
+          >
+            <div data-slot="skeleton" role="status" aria-label="Loading findings" class="flex flex-col gap-2">
+              <For each={[0, 1, 2, 3, 4]}>{() => <Skeleton class="h-9 w-full" />}</For>
+            </div>
+          </Show>
         }
       >
-        <ul style={{ "list-style": "none", padding: "0", margin: "0" }}>
-          <For each={props.rows}>
-            {(finding) => (
-              <li data-finding={finding.id} data-selected={props.selected === finding.id ? "true" : undefined}>
-                <button
-                  type="button"
-                  aria-pressed={props.selected === finding.id}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Severity</TableHead>
+              <TableHead>Title</TableHead>
+              <TableHead>Location</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <For each={props.rows}>
+              {(finding) => (
+                <TableRow
+                  data-finding={finding.id}
+                  data-selected={props.selected === finding.id ? "true" : undefined}
+                  data-state={props.selected === finding.id ? "selected" : undefined}
+                  tabindex={0}
+                  aria-selected={props.selected === finding.id}
+                  class="animate-in fade-in-0 cursor-pointer duration-150"
                   onClick={() => props.onOpen(finding)}
-                  style={{ display: "flex", gap: "8px", width: "100%", "text-align": "left" }}
+                  onKeyDown={(e: KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      props.onOpen(finding);
+                    }
+                  }}
                 >
-                  <span data-badge="severity" data-severity={finding.severity}>
-                    {severityLabel(finding.severity)}
-                  </span>
-                  <span data-badge="status" data-status={finding.status}>
-                    {STATUS_TEXT[finding.status] ?? finding.status}
-                  </span>
-                  <span data-slot="title" style={{ flex: "1 1 auto" }}>
+                  <TableCell>
+                    <Badge variant={SEVERITY_VARIANT[finding.severity]} data-badge="severity" data-severity={finding.severity}>
+                      {severityLabel(finding.severity)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell class="font-medium" data-slot="title">
                     {finding.title}
-                  </span>
-                  <span data-slot="asset">{finding.assetId}</span>
-                </button>
-              </li>
-            )}
-          </For>
-        </ul>
+                  </TableCell>
+                  <TableCell class="max-w-64 truncate font-mono text-xs text-muted-foreground" data-slot="asset">
+                    {location(finding)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" data-badge="status" data-status={finding.status}>
+                      {STATUS_TEXT[finding.status] ?? finding.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              )}
+            </For>
+          </TableBody>
+        </Table>
       </Show>
       <Show when={props.hiddenInfo > 0}>
-        <p data-slot="hidden-info">{props.hiddenInfo} info findings hidden. Choose Info to show them.</p>
+        <p data-slot="hidden-info" class="text-sm text-muted-foreground">
+          {props.hiddenInfo} info findings hidden. Choose Info to show them.
+        </p>
       </Show>
       <Show when={props.truncated}>
-        <p data-slot="truncated">The server stopped early, so the list is incomplete.</p>
+        <p data-slot="truncated" class="text-sm text-muted-foreground">The server stopped early, so the list is incomplete.</p>
       </Show>
       <Show when={props.hasMore}>
         <Button disabled={props.loading} onClick={props.onMore}>

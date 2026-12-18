@@ -1,10 +1,9 @@
 import { createSignal, For, Show } from "solid-js";
-import { Button } from "@bellucode/ui";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, type BadgeVariant } from "@bellucode/ui";
 import { findingLocation, fileHref } from "./file-tab";
 import { copyText, fixPrompt } from "./fix-prompt";
 import { severityLabel } from "./summary";
-import type { Finding } from "./store";
-
+import type { Finding, Severity } from "./store";
 const STATUS_TEXT: Record<string, string> = {
   open: "Open",
   in_progress: "In progress",
@@ -12,7 +11,13 @@ const STATUS_TEXT: Record<string, string> = {
   ignored: "Ignored",
   accepted_risk: "Accepted risk",
 };
-
+const SEVERITY_VARIANT: Record<Severity, BadgeVariant> = {
+  critical: "sev-critical",
+  high: "sev-high",
+  medium: "sev-medium",
+  low: "sev-low",
+  info: "sev-info",
+};
 /** The finding tab: details, evidence, and the copy actions (fix prompt, finding id). */
 export function FindingTab(props: { finding: Finding; onOpenFile?: () => void }) {
   const [copied, setCopied] = createSignal<"" | "prompt" | "id" | "failed">("");
@@ -25,74 +30,99 @@ export function FindingTab(props: { finding: Finding; onOpenFile?: () => void })
     }
   };
   const location = () => findingLocation(props.finding);
+  const facts = () => {
+    const f = props.finding;
+    const rows: [string, string | number][] = [
+      ["Rule", f.ruleId],
+      ["Type", `${f.type} (${f.category})`],
+      ["Project", f.assetId],
+      ["Source", f.source],
+      ["Occurrences", f.occurrences],
+      ["First seen", f.firstSeen],
+      ["Last seen", f.lastSeen],
+    ];
+    if (f.riskScore !== undefined) rows.push(["Risk score", f.riskScore]);
+    return rows;
+  };
   return (
-    <div data-slot="dock-finding">
-      <header>
-        <h2 style={{ margin: "0" }}>{props.finding.title}</h2>
-        <span data-badge="severity" data-severity={props.finding.severity}>
-          {severityLabel(props.finding.severity)}
-        </span>{" "}
-        <span data-badge="status" data-status={props.finding.status}>
-          {STATUS_TEXT[props.finding.status] ?? props.finding.status}
-        </span>
+    <div data-slot="dock-finding" class="flex flex-col gap-4 p-4">
+      <header class="flex flex-col gap-2">
+        <h2 class="m-0 text-lg font-semibold">{props.finding.title}</h2>
+        <div class="flex gap-2">
+          <Badge variant={SEVERITY_VARIANT[props.finding.severity]} data-badge="severity" data-severity={props.finding.severity}>
+            {severityLabel(props.finding.severity)}
+          </Badge>
+          <Badge variant="outline" data-badge="status" data-status={props.finding.status}>
+            {STATUS_TEXT[props.finding.status] ?? props.finding.status}
+          </Badge>
+        </div>
       </header>
-      <div data-slot="dock-actions" style={{ display: "flex", gap: "8px" }}>
+      <div data-slot="dock-actions" class="flex gap-2">
         <Button onClick={() => void copy("prompt")}>Copy fix prompt</Button>
-        <Button onClick={() => void copy("id")}>Copy finding ID</Button>
+        <Button variant="outline" onClick={() => void copy("id")}>
+          Copy finding ID
+        </Button>
       </div>
-      <p role="status" data-slot="copy-status">
+      <p role="status" data-slot="copy-status" class="m-0 min-h-5 text-sm text-muted-foreground">
         {copied() === "prompt" ? "Fix prompt copied." : copied() === "id" ? "Finding ID copied." : copied() === "failed" ? "Could not copy." : ""}
       </p>
       <Show when={props.finding.description.trim()}>
-        <p data-slot="description">{props.finding.description}</p>
+        <p data-slot="description" class="m-0 text-sm">
+          {props.finding.description}
+        </p>
       </Show>
-      <dl data-region="facts">
-        <dt>Rule</dt>
-        <dd>{props.finding.ruleId}</dd>
-        <dt>Type</dt>
-        <dd>
-          {props.finding.type} ({props.finding.category})
-        </dd>
-        <dt>Project</dt>
-        <dd>{props.finding.assetId}</dd>
-        <dt>Source</dt>
-        <dd>{props.finding.source}</dd>
-        <dt>Occurrences</dt>
-        <dd>{props.finding.occurrences}</dd>
-        <dt>First seen</dt>
-        <dd>{props.finding.firstSeen}</dd>
-        <dt>Last seen</dt>
-        <dd>{props.finding.lastSeen}</dd>
-        <Show when={props.finding.riskScore !== undefined}>
-          <dt>Risk score</dt>
-          <dd>{props.finding.riskScore}</dd>
-        </Show>
-      </dl>
-      <section data-region="evidence" aria-label="Evidence">
-        <h3>Evidence ({props.finding.evidence.length})</h3>
-        <Show when={props.finding.evidence.length > 0} fallback={<p>No evidence recorded.</p>}>
-          <ul style={{ "list-style": "none", margin: "0", padding: "0" }}>
-            <For each={props.finding.evidence}>
-              {(item) => (
-                <li>
-                  <span data-cell="kind">{item.kind}</span>{" "}
-                  <Show
-                    when={item === location() && props.onOpenFile}
-                    fallback={<code style={{ "overflow-wrap": "anywhere" }}>{fileHref(item.ref, item.line)}</code>}
-                  >
-                    <button type="button" data-action="open-file" onClick={() => props.onOpenFile?.()}>
-                      {fileHref(item.ref, item.line)}
-                    </button>
-                  </Show>
-                  <Show when={item.excerpt?.trim()}>
-                    <pre style={{ overflow: "auto" }}>{item.excerpt}</pre>
-                  </Show>
-                </li>
+      <Card>
+        <CardContent class="p-4">
+          <dl data-region="facts" class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <For each={facts()}>
+              {([name, value]) => (
+                <>
+                  <dt class="text-muted-foreground">{name}</dt>
+                  <dd class="m-0 break-words">{value}</dd>
+                </>
               )}
             </For>
-          </ul>
-        </Show>
-      </section>
+          </dl>
+        </CardContent>
+      </Card>
+      <Card data-region="evidence" aria-label="Evidence">
+        <CardHeader>
+          <CardTitle class="text-base">Evidence ({props.finding.evidence.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Show when={props.finding.evidence.length > 0} fallback={<p class="m-0 text-sm text-muted-foreground">No evidence recorded.</p>}>
+            <ul class="m-0 flex list-none flex-col gap-3 p-0">
+              <For each={props.finding.evidence}>
+                {(item) => (
+                  <li class="flex flex-col gap-1">
+                    <div class="flex items-center gap-2">
+                      <Badge variant="outline" data-cell="kind">
+                        {item.kind}
+                      </Badge>
+                      <Show
+                        when={item === location() && props.onOpenFile}
+                        fallback={<code class="break-all font-mono text-xs">{fileHref(item.ref, item.line)}</code>}
+                      >
+                        <button
+                          type="button"
+                          data-action="open-file"
+                          class="break-all text-left font-mono text-xs underline"
+                          onClick={() => props.onOpenFile?.()}
+                        >
+                          {fileHref(item.ref, item.line)}
+                        </button>
+                      </Show>
+                    </div>
+                    <Show when={item.excerpt?.trim()}>
+                      <pre class="m-0 overflow-auto rounded-md bg-muted p-2 font-mono text-xs">{item.excerpt}</pre>
+                    </Show>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+        </CardContent>
+      </Card>
     </div>
   );
 }

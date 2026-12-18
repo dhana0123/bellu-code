@@ -23,20 +23,20 @@ type shellExec struct {
 
 func (s shellExec) Specs() []provider.ToolSpec { return []provider.ToolSpec{{Name: tool.ShellName}} }
 
-func (s shellExec) Run(ctx context.Context, c provider.ToolCall) (string, error) {
+func (s shellExec) Run(ctx context.Context, c provider.ToolCall, _ func(map[string]any)) (agent.ToolOutput, error) {
 	close(s.started)
 	res, err := s.sh.Run(ctx, tool.Call{ID: c.ID, Input: c.Arguments})
-	return res.Text, err
+	return agent.ToolOutput{Text: res.Text}, err
 }
 
 // stuckExec ignores cancellation entirely.
 type stuckExec struct{ started chan struct{} }
 
 func (stuckExec) Specs() []provider.ToolSpec { return []provider.ToolSpec{{Name: "stuck"}} }
-func (s stuckExec) Run(context.Context, provider.ToolCall) (string, error) {
+func (s stuckExec) Run(context.Context, provider.ToolCall, func(map[string]any)) (agent.ToolOutput, error) {
 	close(s.started)
 	time.Sleep(30 * time.Second)
-	return "late", nil
+	return agent.ToolOutput{Text: "late"}, nil
 }
 
 func newAbortRunner(t *testing.T, p provider.Provider, tools agent.ToolExecutor) (*agent.Runner, *session.Store, *event.Bus, string) {

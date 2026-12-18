@@ -1,4 +1,5 @@
 import type { Event, Message, Part, PermissionRequest, SessionInfo } from "@bellucode/client";
+import { applyServerText, applyTextDelta, partText, STREAMED_TYPES, withText } from "../session/logic/deltas";
 
 /** Pure state shapes and reducers. Stores apply them; nothing here touches Solid or the network. */
 
@@ -15,6 +16,11 @@ export interface SessionsState {
   errors: Record<string, unknown>;
   /** Set by server.resync: the held data may be stale and must be refetched. */
   stale: boolean;
+  /**
+   * Joined text deltas by part id, for parts that stream (see session/logic/deltas.ts).
+   * Absent when no part streams.
+   */
+  streams?: Record<string, string>;
 }
 
 export interface JobState {
@@ -56,6 +62,50 @@ function omit<T>(record: Record<string, T>, drop: (key: string, value: T) => boo
   return out;
 }
 
+/** The state with `streams` replaced; the key is dropped when no part streams. */
+export function withStreams(state: SessionsState, streams: Record<string, string>): SessionsState {
+  const rest = { ...state };
+  delete rest.streams;
+  return Object.keys(streams).length > 0 ? { ...rest, streams } : rest;
+}
+
+/** Sets or clears the joined deltas of one part. */
+function setStream(streams: Record<string, string> | undefined, partId: string, value: string | undefined): Record<string, string> {
+  const next = omit(streams ?? {}, (k) => k === partId);
+  if (value !== undefined) next[partId] = value;
+  return next;
+}
+
+/** Drops the joined deltas of every part of the given messages. */
+function dropStreams(state: SessionsState, messageIds: ReadonlySet<string>): SessionsState {
+  if (!state.streams) return state;
+  const parts = new Set<string>();
+  for (const id of messageIds) for (const p of state.parts[id] ?? []) parts.add(p.id);
+  return withStreams(state, omit(state.streams, (k) => parts.has(k)));
+}
+
+/** Applies a text or reasoning delta to the open part it names. Unknown parts wait for message.part.updated. */
+function applyDelta(state: SessionsState, messageId: string, partId: string, delta: string): SessionsState {
+  const list = state.parts[messageId];
+  const part = list?.find((p) => p.id === partId);
+  if (!list || !part || !STREAMED_TYPES.has(part.type)) return state;
+  const next = applyTextDelta(partText(part), state.streams?.[partId], delta);
+  const updated = withText(part, next.text);
+  const parts = updated === part ? state.parts : { ...state.parts, [messageId]: list.map((p) => (p.id === partId ? updated : p)) };
+  return withStreams({ ...state, parts }, setStream(state.streams, partId, next.streamed));
+}
+
+/**
+ * Merges a server copy of a part with the deltas already shown for it. Untracked parts are
+ * returned unchanged, so the server text wins.
+ */
+export function mergeStreamed(part: Part, streams: Record<string, string> | undefined): { part: Part; streamed?: string } {
+  const streamed = streams?.[part.id];
+  if (streamed === undefined || !STREAMED_TYPES.has(part.type)) return { part };
+  const next = applyServerText(partText(part), streamed);
+  return { part: withText(part, next.text), ...(next.streamed !== undefined ? { streamed: next.streamed } : {}) };
+}
+
 /** Applies one event to the session, message, part and permission state. */
 export function reduceSessions(state: SessionsState, event: Event): SessionsState {
   switch (event.type) {
@@ -70,7 +120,7 @@ export function reduceSessions(state: SessionsState, event: Event): SessionsStat
       const id = event.data.session_id;
       const gone = new Set((state.messages[id] ?? []).map((m) => m.id));
       return {
-        ...state,
+        ...dropStreams(state, gone),
         sessions: omit(state.sessions, (k) => k === id),
         messages: omit(state.messages, (k) => k === id),
         parts: omit(state.parts, (k) => gone.has(k)),
@@ -94,21 +144,38 @@ export function reduceSessions(state: SessionsState, event: Event): SessionsStat
     }
     case "message.updated": {
       const message = event.data.message;
+      // A completed message streams no more; its parts keep their last text.
+      const base = message.time_completed ? dropStreams(state, new Set([message.id])) : state;
       return {
-        ...state,
+        ...base,
         messages: {
           ...state.messages,
           [message.session_id]: upsertSorted(state.messages[message.session_id], message, (m) => m.seq),
         },
       };
     }
-    case "message.part.updated": {
-      const part = event.data.part;
+    case "message.removed": {
+      const { session_id, message_id } = event.data;
+      const list = state.messages[session_id];
+      if (!list) return state;
       return {
+        ...dropStreams(state, new Set([message_id])),
+        messages: { ...state.messages, [session_id]: list.filter((m) => m.id !== message_id) },
+        parts: omit(state.parts, (k) => k === message_id),
+      };
+    }
+    case "message.part.updated": {
+      // The server copy is the source of truth; deltas it does not hold yet stay shown.
+      const { part, streamed } = mergeStreamed(event.data.part, state.streams);
+      const next = {
         ...state,
         parts: { ...state.parts, [part.message_id]: upsertSorted(state.parts[part.message_id], part, (p) => p.ordinal) },
       };
+      return state.streams?.[part.id] === streamed ? next : withStreams(next, setStream(state.streams, part.id, streamed));
     }
+    case "text.delta":
+    case "reasoning.delta":
+      return applyDelta(state, event.data.message_id, event.data.part_id, event.data.delta);
     case "permission.requested":
       return { ...state, permissions: { ...state.permissions, [event.data.id]: event.data } };
     case "permission.replied":

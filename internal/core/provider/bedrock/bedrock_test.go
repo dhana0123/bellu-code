@@ -133,8 +133,8 @@ func TestStreamTextToolsAndUsage(t *testing.T) {
 		provider.TextDelta{Text: "Hel"},
 		provider.TextDelta{Text: "lo"},
 		provider.ToolCall{ID: "tool_1", Name: "read", Arguments: []byte(`{"path":"a.go"}`)},
-		provider.Usage{InputTokens: 15, OutputTokens: 5},
-		provider.Finish{Reason: provider.FinishToolCalls, InputTokens: 15, OutputTokens: 5},
+		provider.Usage{InputTokens: 15, OutputTokens: 5, CacheReadTokens: 3, CacheWriteTokens: 2},
+		provider.Finish{Reason: provider.FinishToolCalls, InputTokens: 15, OutputTokens: 5, CacheReadTokens: 3, CacheWriteTokens: 2},
 	}
 	if len(parts) != len(want) {
 		t.Fatalf("parts = %#v", parts)
@@ -151,7 +151,7 @@ func TestStreamTextToolsAndUsage(t *testing.T) {
 		t.Errorf("path = %s", path)
 	}
 	wantBody := `{
-	  "system":[{"text":"be brief"}],
+	  "system":[{"text":"be brief"},{"cachePoint":{"type":"default"}}],
 	  "messages":[
 	    {"role":"user","content":[{"text":"hi"}]},
 	    {"role":"assistant","content":[
@@ -161,10 +161,12 @@ func TestStreamTextToolsAndUsage(t *testing.T) {
 	    {"role":"user","content":[
 	      {"toolResult":{"toolUseId":"c1","status":"error","content":[{"text":"boom"}]}},
 	      {"toolResult":{"toolUseId":"c2","status":"success","content":[{"text":"fine"}]}},
-	      {"text":"continue"}]}],
+	      {"text":"continue"},
+	      {"cachePoint":{"type":"default"}}]}],
 	  "toolConfig":{"tools":[
 	    {"toolSpec":{"name":"read","description":"Read a file","inputSchema":{"json":{"type":"object"}}}},
-	    {"toolSpec":{"name":"bare","inputSchema":{"json":{"type":"object","properties":{}}}}}]},
+	    {"toolSpec":{"name":"bare","inputSchema":{"json":{"type":"object","properties":{}}}}},
+	    {"cachePoint":{"type":"default"}}]},
 	  "inferenceConfig":{"maxTokens":2048},
 	  "additionalModelRequestFields":{"thinking":{"type":"enabled","budget_tokens":2047}},
 	  "requestMetadata":{"k":"v"}

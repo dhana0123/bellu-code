@@ -26,14 +26,23 @@ const ID = "openai-compatible"
 
 // Config configures one adapter instance.
 type Config struct {
-	ID          string            // provider id; defaults to ID
-	BaseURL     string            // for example https://host/v1; "/chat/completions" is appended
-	APIKey      func() string     // optional; called per request; empty means no Authorization header
+	ID      string        // provider id; defaults to ID
+	BaseURL string        // for example https://host/v1; "/chat/completions" is appended
+	APIKey  func() string // optional; called per request; empty means no Authorization header
+	// KeyHeader names the header that carries the key as is (for example
+	// "api-key"). Empty sends it as "Authorization: Bearer <key>".
+	KeyHeader   string
 	RequireKey  bool              // NeedsCredentials result
 	Headers     map[string]string // extra request headers
 	Options     map[string]any    // extra top-level body fields (for example reasoning_effort)
 	IdleTimeout time.Duration     // 0 uses provider.DefaultStreamIdleTimeout
 	Client      *http.Client      // optional; defaults to a client without an overall timeout
+	// CacheKey sends the plan's key as prompt_cache_key.
+	CacheKey bool
+	// Gateway marks the server as a router to many upstreams: cache marks
+	// are sent only for the models whose upstream needs them (see
+	// provider.CachePlan.GatewayMarks).
+	Gateway bool
 }
 
 // Provider is an OpenAI-compatible chat completions provider.
@@ -96,7 +105,11 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	}
 	if p.cfg.APIKey != nil {
 		if key := p.cfg.APIKey(); key != "" {
-			hr.Header.Set("Authorization", "Bearer "+key)
+			if p.cfg.KeyHeader != "" {
+				hr.Header.Set(p.cfg.KeyHeader, key)
+			} else {
+				hr.Header.Set("Authorization", "Bearer "+key)
+			}
 		}
 	}
 	resp, err := p.client.Do(hr)
@@ -107,7 +120,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)))
+		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)).WithRetryAfter(resp.Header, time.Now()))
 		return
 	}
 	rc := provider.NewIdleReader(resp.Body, p.cfg.IdleTimeout, p.cfg.ID, req.Model)
@@ -177,6 +190,7 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			msgs = append(msgs, wireMessage{Role: "system", Content: s})
 		}
 	}
+	nsys := len(msgs)
 	for _, m := range req.Messages {
 		switch m.Role {
 		case provider.RoleAssistant:
@@ -200,8 +214,21 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			msgs = append(msgs, wireMessage{Role: "user", Content: m.Text})
 		}
 	}
+	var marks provider.CacheMarks
+	if p.cfg.Gateway {
+		marks = req.Cache.GatewayMarks(req.Model, len(req.Tools), nsys, len(msgs)-nsys)
+	}
+	for _, i := range marks.System {
+		markContent(&msgs[i], req.Cache)
+	}
+	for _, i := range marks.Messages {
+		markContent(&msgs[nsys+i], req.Cache)
+	}
 	body["model"] = req.Model
 	body["messages"] = msgs
+	if key := req.Cache.CacheKey(); p.cfg.CacheKey && key != "" {
+		body["prompt_cache_key"] = key
+	}
 	body["stream"] = true
 	body["stream_options"] = map[string]any{"include_usage": true}
 	if req.MaxOut > 0 {
@@ -221,9 +248,35 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 				},
 			})
 		}
+		if marks.Tool {
+			tools[len(tools)-1]["cache_control"] = cacheControl(req.Cache)
+		}
 		body["tools"] = tools
+		if req.ToolChoice == provider.ToolChoiceNone {
+			body["tool_choice"] = "none"
+		}
 	}
 	return body
+}
+
+// cacheControl is the ephemeral cache mark, with the plan's lifetime when set.
+func cacheControl(c provider.CachePlan) map[string]any {
+	m := map[string]any{"type": "ephemeral"}
+	if c.TTL != "" {
+		m["ttl"] = c.TTL
+	}
+	return m
+}
+
+// markContent turns a text content into one text part that carries the
+// cache mark. A message without text (an assistant message holding only
+// tool calls) has nowhere to put the mark and stays as it is.
+func markContent(m *wireMessage, c provider.CachePlan) {
+	text, ok := m.Content.(string)
+	if !ok || text == "" {
+		return
+	}
+	m.Content = []map[string]any{{"type": "text", "text": text, "cache_control": cacheControl(c)}}
 }
 
 // ---- response ----
@@ -246,15 +299,73 @@ type chunk struct {
 		} `json:"delta"`
 		FinishReason *string `json:"finish_reason"`
 	} `json:"choices"`
-	Usage *struct {
-		PromptTokens     int `json:"prompt_tokens"`
-		CompletionTokens int `json:"completion_tokens"`
-	} `json:"usage"`
+	Usage *usageWire `json:"usage"`
+}
+
+// usageWire is the chat completions usage object. prompt_tokens is the total
+// input. Servers name the cached part differently: prompt_tokens_details
+// (OpenAI, OpenRouter), prompt_cache_hit_tokens (DeepSeek) or a top-level
+// cached_tokens; cache writes come as prompt_tokens_details.cache_write_tokens
+// or cache_creation_input_tokens.
+type usageWire struct {
+	PromptTokens       int  `json:"prompt_tokens"`
+	CompletionTokens   int  `json:"completion_tokens"`
+	CacheHitTokens     *int `json:"prompt_cache_hit_tokens"`
+	CachedTokens       *int `json:"cached_tokens"`
+	CacheCreatedTokens *int `json:"cache_creation_input_tokens"`
+	Details            *struct {
+		CachedTokens     *int `json:"cached_tokens"`
+		CacheWriteTokens *int `json:"cache_write_tokens"`
+	} `json:"prompt_tokens_details"`
+}
+
+func firstSet(vals ...*int) int {
+	for _, v := range vals {
+		if v != nil {
+			return max(*v, 0)
+		}
+	}
+	return 0
+}
+
+func (u *usageWire) part() provider.Usage {
+	var read, write *int
+	if d := u.Details; d != nil {
+		read, write = d.CachedTokens, d.CacheWriteTokens
+	}
+	cr := firstSet(read, u.CacheHitTokens, u.CachedTokens)
+	cw := firstSet(write, u.CacheCreatedTokens)
+	// The cache counts are parts of the input; a server that reports more
+	// keeps the input at least their sum.
+	return provider.Usage{InputTokens: max(u.PromptTokens, cr+cw), OutputTokens: u.CompletionTokens,
+		CacheReadTokens: cr, CacheWriteTokens: cw}
 }
 
 type pendingCall struct {
 	id, name string
 	args     strings.Builder
+	started  bool // ToolInputStart was yielded
+	sent     int  // bytes of args already yielded as ToolInputDelta
+}
+
+// streamInput yields ToolInputStart once the call has an id and a name, then
+// every argument byte not yet sent as a ToolInputDelta.
+func (pc *pendingCall) streamInput(yield func(provider.Part, error) bool) bool {
+	if !pc.started {
+		if pc.id == "" || pc.name == "" {
+			return true
+		}
+		pc.started = true
+		if !yield(provider.ToolInputStart{ID: pc.id, Name: pc.name}, nil) {
+			return false
+		}
+	}
+	if s := pc.args.String(); len(s) > pc.sent {
+		d := s[pc.sent:]
+		pc.sent = len(s)
+		return yield(provider.ToolInputDelta{ID: pc.id, Text: d}, nil)
+	}
+	return true
 }
 
 func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader, yield func(provider.Part, error) bool) {
@@ -263,7 +374,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		reason       string
 		haveReason   bool
 		sawToolCalls bool
-		in, out      int
+		use          provider.Usage
 		done         bool
 	)
 	flushCalls := func() bool {
@@ -344,13 +455,16 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 					pc = &pendingCall{}
 					calls[tc.Index] = pc
 				}
-				if tc.ID != "" {
+				if tc.ID != "" && !pc.started {
 					pc.id = tc.ID
 				}
 				if tc.Function.Name != "" {
 					pc.name = tc.Function.Name
 				}
 				pc.args.WriteString(tc.Function.Arguments)
+				if !pc.streamInput(yield) {
+					return
+				}
 			}
 			if c.FinishReason != nil && *c.FinishReason != "" {
 				reason, haveReason = *c.FinishReason, true
@@ -360,8 +474,8 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			}
 		}
 		if ch.Usage != nil {
-			in, out = ch.Usage.PromptTokens, ch.Usage.CompletionTokens
-			if !yield(provider.Usage{InputTokens: in, OutputTokens: out}, nil) {
+			use = ch.Usage.part()
+			if !yield(use, nil) {
 				return
 			}
 		}
@@ -374,7 +488,8 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		yield(nil, provider.Dropped(p.cfg.ID, req.Model))
 		return
 	}
-	yield(provider.Finish{Reason: mapReason(reason, sawToolCalls), InputTokens: in, OutputTokens: out}, nil)
+	yield(provider.Finish{Reason: mapReason(reason, sawToolCalls), InputTokens: use.InputTokens, OutputTokens: use.OutputTokens,
+		CacheReadTokens: use.CacheReadTokens, CacheWriteTokens: use.CacheWriteTokens}, nil)
 }
 
 func mapReason(r string, sawToolCalls bool) provider.FinishReason {
@@ -385,11 +500,14 @@ func mapReason(r string, sawToolCalls bool) provider.FinishReason {
 		return provider.FinishLength
 	case "content_filter", "error":
 		return provider.FinishError
+	case "stop", "end_turn", "eos", "stop_sequence":
+		// Some servers say stop even when the reply carries calls.
+		if sawToolCalls {
+			return provider.FinishToolCalls
+		}
+		return provider.FinishStop
 	}
-	if sawToolCalls {
-		return provider.FinishToolCalls
-	}
-	return provider.FinishStop
+	return provider.FinishUnknown
 }
 
 // streamError turns an error object received inside the stream into a typed error.
@@ -415,5 +533,8 @@ func streamError(providerID, model string, raw json.RawMessage) error {
 	if status >= 400 {
 		return provider.FromStatus(providerID, model, status, msg)
 	}
-	return provider.NewError(providerID, model, 0, provider.KindServer, msg)
+	if code, ok := obj.Code.(string); ok && code != "" && status == 0 {
+		msg = code + ": " + msg // keeps codes such as context_length_exceeded visible
+	}
+	return provider.StreamError(providerID, model, 0, provider.KindServer, msg)
 }

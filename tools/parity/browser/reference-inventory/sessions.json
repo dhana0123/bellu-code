@@ -3,81 +3,194 @@
   "viewport": "1440x900",
   "recordedFrom": "bellu-code",
   "labels": [
-    "Home",
     "New session",
     "Security",
-    "Findings",
-    "BOM",
-    "Scanners",
-    "Settings",
+    "Customize",
+    "Repositories",
     "Parity session",
-    "Rename",
-    "Fork",
-    "Revert",
-    "Delete",
-    "glob completed",
-    "Send"
+    "New session – #-#-#T#:#:#Z",
+    "Regression session",
+    "Connect a provider",
+    "IDE",
+    "globcompleted#ms",
+    "Default · fake",
+    "This computer",
+    "On Current project",
+    "Files",
+    "Changes",
+    "Terminal",
+    "Browser",
+    "Canvas",
+    "Side chat"
   ],
   "controls": [
     {
-      "role": "link",
-      "label": "Home"
+      "role": "button",
+      "label": "Collapse sidebar"
+    },
+    {
+      "role": "button",
+      "label": "Search sessions"
+    },
+    {
+      "role": "button",
+      "label": "Back"
+    },
+    {
+      "role": "button",
+      "label": "Forward"
     },
     {
       "role": "link",
       "label": "New session"
     },
     {
-      "role": "link",
-      "label": "Findings"
+      "role": "button",
+      "label": "Security"
     },
     {
       "role": "link",
-      "label": "BOM"
+      "label": "Customize"
+    },
+    {
+      "role": "button",
+      "label": "Sort repositories"
+    },
+    {
+      "role": "button",
+      "label": "Add repository"
     },
     {
       "role": "link",
-      "label": "Scanners"
+      "label": "Parity session"
     },
     {
       "role": "link",
+      "label": "New session – #-#-#T#:#:#Z"
+    },
+    {
+      "role": "link",
+      "label": "Regression session"
+    },
+    {
+      "role": "button",
+      "label": "Connect a provider"
+    },
+    {
+      "role": "button",
       "label": "Settings"
     },
     {
       "role": "button",
-      "label": "Rename"
+      "label": "Parity session"
     },
     {
       "role": "button",
-      "label": "Fork"
+      "label": "New session"
     },
     {
       "role": "button",
-      "label": "Revert"
+      "label": "IDE"
     },
     {
       "role": "button",
-      "label": "Delete"
+      "label": "More"
     },
     {
-      "role": "summary",
-      "label": "glob completed"
+      "role": "button",
+      "label": "Open tools"
+    },
+    {
+      "role": "button",
+      "label": "globcompleted#ms"
+    },
+    {
+      "role": "button",
+      "label": "Good response"
+    },
+    {
+      "role": "button",
+      "label": "Bad response"
+    },
+    {
+      "role": "button",
+      "label": "Copy"
+    },
+    {
+      "role": "button",
+      "label": "Fork from here"
+    },
+    {
+      "role": "button",
+      "label": "Undo to here"
+    },
+    {
+      "role": "button",
+      "label": "Good response"
+    },
+    {
+      "role": "button",
+      "label": "Bad response"
+    },
+    {
+      "role": "button",
+      "label": "Copy"
+    },
+    {
+      "role": "button",
+      "label": "Fork from here"
+    },
+    {
+      "role": "button",
+      "label": "Undo to here"
     },
     {
       "role": "textarea",
       "label": "Prompt"
     },
     {
-      "role": "select",
-      "label": "Agent"
-    },
-    {
-      "role": "select",
-      "label": "Model"
+      "role": "button",
+      "label": "Add context"
     },
     {
       "role": "button",
-      "label": "Send"
+      "label": "Default · fake"
+    },
+    {
+      "role": "button",
+      "label": "Dictate"
+    },
+    {
+      "role": "button",
+      "label": "Voice mode"
+    },
+    {
+      "role": "button",
+      "label": "This computer"
+    },
+    {
+      "role": "button",
+      "label": "Files"
+    },
+    {
+      "role": "button",
+      "label": "Changes"
+    },
+    {
+      "role": "button",
+      "label": "Terminal"
+    },
+    {
+      "role": "button",
+      "label": "Browser"
+    },
+    {
+      "role": "button",
+      "label": "Canvas"
+    },
+    {
+      "role": "button",
+      "label": "Side chat"
     }
   ]
 }

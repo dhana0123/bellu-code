@@ -1,6 +1,9 @@
 import { RequestError } from "@bellucode/client";
-import { describe, expect, it } from "vitest";
-import { describeSubmitError, groupModels, pickableAgents } from "./composer";
+import { MemoryRouter, Route } from "@solidjs/router";
+import { fireEvent, render, waitFor } from "@solidjs/testing-library";
+import { describe, expect, it, vi } from "vitest";
+import { AppEventsProvider, type BelluClient } from "../events/provider";
+import { Composer, defaultModelLabel, groupModels, pickableAgents } from "./composer";
 
 const agent = (name: string, over = {}) => ({ name, builtin: false, hidden: false, mode: "primary", ...over });
 
@@ -17,8 +20,114 @@ describe("composer helpers", () => {
     ]);
     expect(groups.map((g) => g.provider.id)).toEqual(["a"]);
   });
-  it("words a 409 conflict specifically", () => {
-    const err = new RequestError("conflict", "session.prompt", 409, { error: { code: "conflict", message: "busy", retryable: false } } as never);
-    expect(describeSubmitError(err)).toContain("already running");
+  it("labels the default model", () => {
+    expect(defaultModelLabel({ provider_id: "p", model_id: "m", name: "Model M", source: "fallback" })).toBe("Default · Model M");
+    expect(defaultModelLabel(undefined)).toBe("Default model");
+  });
+});
+
+type DefaultAnswer = { provider_id: string; model_id: string; name: string; source: string } | "none";
+
+function setup(prompt: ReturnType<typeof vi.fn>, busy = false, fallback: DefaultAnswer = { provider_id: "fake", model_id: "m", name: "Fake M", source: "fallback" }) {
+  const client = {
+    subscribe: () => () => {},
+    agent: { list: async () => ({ data: [] }) },
+    model: {
+      list: async () => ({ data: [] }),
+      default: async () => {
+        if (fallback === "none") {
+          throw new RequestError("not_found", "model.default", 404, { error: { code: "not_found", message: "none", retryable: false } } as never);
+        }
+        return fallback;
+      },
+    },
+    provider: { list: async () => ({ data: [] }) },
+    session: { prompt, interrupt: vi.fn(async () => ({})) },
+  } as unknown as BelluClient;
+  const view = render(() => (
+    <AppEventsProvider client={client}>
+      <MemoryRouter>
+        <Route path="/" component={() => <Composer sessionId="s1" busy={busy} />} />
+      </MemoryRouter>
+    </AppEventsProvider>
+  ));
+  return { view, client };
+}
+describe("Composer", () => {
+  it("submits on Enter, but Shift+Enter does not submit", async () => {
+    const prompt = vi.fn(async () => ({}));
+    const { view } = setup(prompt);
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "hello" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(prompt).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "hello" }));
+    await waitFor(() => expect(box.value).toBe(""));
+  });
+  it("keeps the text and shows an alert when submit fails", async () => {
+    const { view } = setup(vi.fn(async () => Promise.reject(new Error("boom"))));
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "keep me" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(view.getByRole("alert")).toBeTruthy());
+    expect(box.value).toBe("keep me");
+  });
+  it("shows the default model on the model chip", async () => {
+    const { view } = setup(vi.fn(async () => ({})));
+    await waitFor(() => expect(view.container.querySelector("[data-model-chip]")?.textContent).toContain("Default · Fake M"));
+  });
+  it("links to provider settings and disables Send when no model is usable", async () => {
+    const prompt = vi.fn(async () => ({}));
+    const { view } = setup(prompt, false, "none");
+    await waitFor(() => expect(view.container.querySelector("[data-add-provider-key]")?.getAttribute("href")).toBe("/settings/providers"));
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "hello" } });
+    expect((view.getByLabelText("Send") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(box, { key: "Enter" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(prompt).not.toHaveBeenCalled();
+    expect(box.value).toBe("hello");
+  });
+  it("grows with lines and shows Stop while busy, with Send once there is text", async () => {
+    const { view } = setup(vi.fn(), true);
+    await waitFor(() => expect(view.getByLabelText("Prompt")).toBeTruthy());
+    expect(view.getByLabelText("Stop")).toBeTruthy();
+    expect(view.queryByLabelText("Send")).toBeNull();
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "a\nb\nc" } });
+    expect(box.rows).toBe(3);
+    expect(view.getByLabelText("Stop")).toBeTruthy();
+    expect(view.getByLabelText("Send")).toBeTruthy();
+  });
+  it("while busy, Enter steers (no delivery) and Mod+Enter queues", async () => {
+    const prompt = vi.fn(async () => ({}));
+    const { view } = setup(prompt, true);
+    await waitFor(() => expect(view.container.querySelector("[data-model-chip]")?.textContent).toContain("Fake M"));
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "steer me" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "steer me" }));
+    await waitFor(() => expect(box.value).toBe(""));
+    fireEvent.input(box, { target: { value: "later" } });
+    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "later", delivery: "queue" }));
+  });
+  it("the mode toggle makes Enter queue while busy", async () => {
+    const prompt = vi.fn(async () => ({}));
+    const { view } = setup(prompt, true);
+    const toggle = await waitFor(() => view.container.querySelector("[data-delivery-toggle]") as HTMLButtonElement);
+    expect(toggle.getAttribute("data-delivery-toggle")).toBe("steer");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("data-delivery-toggle")).toBe("queue");
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "next" } });
+    fireEvent.click(view.getByLabelText("Send"));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "next", delivery: "queue" }));
+  });
+  it("hides the mode toggle while idle", async () => {
+    const { view } = setup(vi.fn(async () => ({})));
+    await waitFor(() => expect(view.getByLabelText("Prompt")).toBeTruthy());
+    expect(view.container.querySelector("[data-delivery-toggle]")).toBeNull();
   });
 });

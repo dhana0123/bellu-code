@@ -39,7 +39,7 @@ var ErrorStatuses = map[int]bool{
 	http.StatusBadRequest:          true, // validation_failed
 	http.StatusUnauthorized:        true, // unauthorized
 	http.StatusNotFound:            true, // not_found
-	http.StatusConflict:            true, // conflict, unauthenticated_provider
+	http.StatusConflict:            true, // conflict, unauthenticated_provider, session_busy_elsewhere
 	http.StatusInternalServerError: true, // storage_failed
 	http.StatusServiceUnavailable:  true, // unavailable
 }

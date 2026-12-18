@@ -11,7 +11,8 @@ export function describeError(error: unknown): string {
       case "timeout":
         return "The Bellu server did not respond in time.";
       default:
-        return error.message;
+        // The server's message (4xx included); the client falls back to the status text when the body has none.
+        return error.body.error.message || error.message;
     }
   }
   return error instanceof Error ? error.message : String(error);

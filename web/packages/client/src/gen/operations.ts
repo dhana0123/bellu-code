@@ -39,6 +39,53 @@ export function createOperations(request: Requester) {
           decode: D.decodeDataListAgentEntry,
         }),
     },
+    artifact: {
+      /** DELETE /api/artifact/{id} */
+      delete: (id: string): Promise<void> =>
+        request<void>({
+          operation: "artifact.delete",
+          method: "DELETE",
+          path: "/api/artifact/{id}",
+          params: { "id": id },
+        }),
+      /** GET /api/artifact/{id}/file */
+      file: (id: string, query: { path: string }): Promise<T.HttpapiArtifactFile> =>
+        request<T.HttpapiArtifactFile>({
+          operation: "artifact.file",
+          method: "GET",
+          path: "/api/artifact/{id}/file",
+          params: { "id": id },
+          query,
+          decode: D.decodeHttpapiArtifactFile,
+        }),
+      /** GET /api/artifact/{id} */
+      get: (id: string): Promise<T.Artifact> =>
+        request<T.Artifact>({
+          operation: "artifact.get",
+          method: "GET",
+          path: "/api/artifact/{id}",
+          params: { "id": id },
+          decode: D.decodeArtifact,
+        }),
+      /** GET /api/artifact */
+      list: (query: { session_id: string }): Promise<T.DataListArtifact> =>
+        request<T.DataListArtifact>({
+          operation: "artifact.list",
+          method: "GET",
+          path: "/api/artifact",
+          query,
+          decode: D.decodeDataListArtifact,
+        }),
+      /** GET /api/artifact/{id}/preview */
+      preview: (id: string): Promise<T.ArtifactPreview> =>
+        request<T.ArtifactPreview>({
+          operation: "artifact.preview",
+          method: "GET",
+          path: "/api/artifact/{id}/preview",
+          params: { "id": id },
+          decode: D.decodeArtifactPreview,
+        }),
+    },
     codegraph: {
       /** POST /api/experimental/graph/code/build */
       build: (body: T.CodeBuildRequest): Promise<T.BuildReport> =>
@@ -216,6 +263,35 @@ export function createOperations(request: Requester) {
           }),
       },
     },
+    inbox: {
+      /** DELETE /api/session/{id}/inbox/{item_id} */
+      cancel: (id: string, item_id: string): Promise<void> =>
+        request<void>({
+          operation: "inbox.cancel",
+          method: "DELETE",
+          path: "/api/session/{id}/inbox/{item_id}",
+          params: { "id": id, "item_id": item_id },
+        }),
+      /** GET /api/session/{id}/inbox */
+      list: (id: string): Promise<T.DataListInboxItem> =>
+        request<T.DataListInboxItem>({
+          operation: "inbox.list",
+          method: "GET",
+          path: "/api/session/{id}/inbox",
+          params: { "id": id },
+          decode: D.decodeDataListInboxItem,
+        }),
+      /** PATCH /api/session/{id}/inbox/{item_id} */
+      update: (id: string, item_id: string, body: T.InboxUpdateRequest): Promise<T.InboxItem> =>
+        request<T.InboxItem>({
+          operation: "inbox.update",
+          method: "PATCH",
+          path: "/api/session/{id}/inbox/{item_id}",
+          params: { "id": id, "item_id": item_id },
+          body,
+          decode: D.decodeInboxItem,
+        }),
+    },
     info: {
       /** GET /api/info */
       get: (): Promise<T.HttpapiInfo> =>
@@ -238,16 +314,25 @@ export function createOperations(request: Requester) {
     },
     message: {
       /** GET /api/session/{id}/message */
-      list: (id: string): Promise<T.DataListMessageWithParts> =>
+      list: (id: string, query?: { include_reverted?: true }): Promise<T.DataListMessageWithParts> =>
         request<T.DataListMessageWithParts>({
           operation: "message.list",
           method: "GET",
           path: "/api/session/{id}/message",
           params: { "id": id },
+          query,
           decode: D.decodeDataListMessageWithParts,
         }),
     },
     model: {
+      /** GET /api/model/default */
+      default: (): Promise<T.DefaultModel> =>
+        request<T.DefaultModel>({
+          operation: "model.default",
+          method: "GET",
+          path: "/api/model/default",
+          decode: D.decodeDefaultModel,
+        }),
       /** GET /api/model */
       list: (query?: { provider?: string }): Promise<T.DataListModelEntry> =>
         request<T.DataListModelEntry>({
@@ -277,6 +362,45 @@ export function createOperations(request: Requester) {
           params: { "id": id, "request_id": request_id },
           body,
         }),
+      rule: {
+        /** DELETE /api/permission/rule/{rule_id} */
+        delete: (rule_id: string): Promise<void> =>
+          request<void>({
+            operation: "permission.rule.delete",
+            method: "DELETE",
+            path: "/api/permission/rule/{rule_id}",
+            params: { "rule_id": rule_id },
+          }),
+        /** GET /api/permission/rule */
+        list: (query?: { project?: string }): Promise<T.DataListPermissionRule> =>
+          request<T.DataListPermissionRule>({
+            operation: "permission.rule.list",
+            method: "GET",
+            path: "/api/permission/rule",
+            query,
+            decode: D.decodeDataListPermissionRule,
+          }),
+        /** PATCH /api/permission/rule/{rule_id} */
+        update: (rule_id: string, body: T.RuleUpdateRequest): Promise<T.PermissionRule> =>
+          request<T.PermissionRule>({
+            operation: "permission.rule.update",
+            method: "PATCH",
+            path: "/api/permission/rule/{rule_id}",
+            params: { "rule_id": rule_id },
+            body,
+            decode: D.decodePermissionRule,
+          }),
+      },
+    },
+    plugin: {
+      /** GET /api/plugin */
+      list: (): Promise<T.DataListStatus> =>
+        request<T.DataListStatus>({
+          operation: "plugin.list",
+          method: "GET",
+          path: "/api/plugin",
+          decode: D.decodeDataListStatus,
+        }),
     },
     provider: {
       /** GET /api/provider */
@@ -288,7 +412,110 @@ export function createOperations(request: Requester) {
           decode: D.decodeDataListProviderEntry,
         }),
     },
+    question: {
+      /** POST /api/session/{id}/question/{question_id}/dismiss */
+      dismiss: (id: string, question_id: string, body: T.QuestionDismissBody): Promise<void> =>
+        request<void>({
+          operation: "question.dismiss",
+          method: "POST",
+          path: "/api/session/{id}/question/{question_id}/dismiss",
+          params: { "id": id, "question_id": question_id },
+          body,
+        }),
+      /** GET /api/question */
+      list: (query?: { session?: string }): Promise<T.DataListRequest> =>
+        request<T.DataListRequest>({
+          operation: "question.list",
+          method: "GET",
+          path: "/api/question",
+          query,
+          decode: D.decodeDataListRequest,
+        }),
+      /** POST /api/session/{id}/question/{question_id}/reply */
+      reply: (id: string, question_id: string, body: T.QuestionReplyBody): Promise<void> =>
+        request<void>({
+          operation: "question.reply",
+          method: "POST",
+          path: "/api/session/{id}/question/{question_id}/reply",
+          params: { "id": id, "question_id": question_id },
+          body,
+        }),
+    },
+    schedule: {
+      /** POST /api/schedule */
+      create: (body: T.ScheduleCreateRequest): Promise<T.Schedule> =>
+        request<T.Schedule>({
+          operation: "schedule.create",
+          method: "POST",
+          path: "/api/schedule",
+          body,
+          decode: D.decodeSchedule,
+        }),
+      /** DELETE /api/schedule/{id} */
+      delete: (id: string): Promise<void> =>
+        request<void>({
+          operation: "schedule.delete",
+          method: "DELETE",
+          path: "/api/schedule/{id}",
+          params: { "id": id },
+        }),
+      /** GET /api/schedule/{id} */
+      get: (id: string): Promise<T.Schedule> =>
+        request<T.Schedule>({
+          operation: "schedule.get",
+          method: "GET",
+          path: "/api/schedule/{id}",
+          params: { "id": id },
+          decode: D.decodeSchedule,
+        }),
+      /** GET /api/schedule */
+      list: (query: { session_id: string }): Promise<T.DataListSchedule> =>
+        request<T.DataListSchedule>({
+          operation: "schedule.list",
+          method: "GET",
+          path: "/api/schedule",
+          query,
+          decode: D.decodeDataListSchedule,
+        }),
+      /** POST /api/schedule/{id}/pause */
+      pause: (id: string): Promise<T.Schedule> =>
+        request<T.Schedule>({
+          operation: "schedule.pause",
+          method: "POST",
+          path: "/api/schedule/{id}/pause",
+          params: { "id": id },
+          decode: D.decodeSchedule,
+        }),
+      /** POST /api/schedule/{id}/resume */
+      resume: (id: string): Promise<T.Schedule> =>
+        request<T.Schedule>({
+          operation: "schedule.resume",
+          method: "POST",
+          path: "/api/schedule/{id}/resume",
+          params: { "id": id },
+          decode: D.decodeSchedule,
+        }),
+    },
     session: {
+      /** GET /api/session/{id}/background */
+      background: (id: string): Promise<T.DataListBackgroundChild> =>
+        request<T.DataListBackgroundChild>({
+          operation: "session.background",
+          method: "GET",
+          path: "/api/session/{id}/background",
+          params: { "id": id },
+          decode: D.decodeDataListBackgroundChild,
+        }),
+      /** POST /api/session/{id}/compact */
+      compact: (id: string, body: T.SessionCompactRequest): Promise<T.CompactAccepted> =>
+        request<T.CompactAccepted>({
+          operation: "session.compact",
+          method: "POST",
+          path: "/api/session/{id}/compact",
+          params: { "id": id },
+          body,
+          decode: D.decodeCompactAccepted,
+        }),
       /** POST /api/session */
       create: (body: T.SessionCreateRequest): Promise<T.SessionInfo> =>
         request<T.SessionInfo>({
@@ -305,6 +532,26 @@ export function createOperations(request: Requester) {
           method: "DELETE",
           path: "/api/session/{id}",
           params: { "id": id },
+        }),
+      /** GET /api/session/{id}/diff */
+      diff: (id: string, query?: { message_id?: string; patch?: true }): Promise<T.SessionDiff> =>
+        request<T.SessionDiff>({
+          operation: "session.diff",
+          method: "GET",
+          path: "/api/session/{id}/diff",
+          params: { "id": id },
+          query,
+          decode: D.decodeSessionDiff,
+        }),
+      /** PATCH /api/session/{id}/directory */
+      directory: (id: string, body: T.SessionDirectoryRequest): Promise<T.SessionInfo> =>
+        request<T.SessionInfo>({
+          operation: "session.directory",
+          method: "PATCH",
+          path: "/api/session/{id}/directory",
+          params: { "id": id },
+          body,
+          decode: D.decodeSessionInfo,
         }),
       /** POST /api/session/{id}/fork */
       fork: (id: string, body: T.SessionForkRequest): Promise<T.SessionInfo> =>
@@ -352,6 +599,16 @@ export function createOperations(request: Requester) {
           body,
           decode: D.decodePromptAccepted,
         }),
+      /** POST /api/session/{id}/resume */
+      resume: (id: string, body: T.SessionResumeRequest): Promise<T.PromptAccepted> =>
+        request<T.PromptAccepted>({
+          operation: "session.resume",
+          method: "POST",
+          path: "/api/session/{id}/resume",
+          params: { "id": id },
+          body,
+          decode: D.decodePromptAccepted,
+        }),
       /** POST /api/session/{id}/revert */
       revert: (id: string, body: T.SessionRevertRequest): Promise<T.SessionInfo> =>
         request<T.SessionInfo>({
@@ -360,6 +617,15 @@ export function createOperations(request: Requester) {
           path: "/api/session/{id}/revert",
           params: { "id": id },
           body,
+          decode: D.decodeSessionInfo,
+        }),
+      /** POST /api/session/{id}/unrevert */
+      unrevert: (id: string): Promise<T.SessionInfo> =>
+        request<T.SessionInfo>({
+          operation: "session.unrevert",
+          method: "POST",
+          path: "/api/session/{id}/unrevert",
+          params: { "id": id },
           decode: D.decodeSessionInfo,
         }),
       /** PATCH /api/session/{id} */
@@ -381,6 +647,41 @@ export function createOperations(request: Requester) {
           method: "GET",
           path: "/api/skill",
           decode: D.decodeSkillResult,
+        }),
+    },
+    worktree: {
+      /** POST /api/worktree */
+      create: (body: T.WorktreeCreateRequest): Promise<T.Worktree> =>
+        request<T.Worktree>({
+          operation: "worktree.create",
+          method: "POST",
+          path: "/api/worktree",
+          body,
+          decode: D.decodeWorktree,
+        }),
+      /** POST /api/worktree/finish */
+      finish: (body: T.WorktreeFinishRequest): Promise<void> =>
+        request<void>({
+          operation: "worktree.finish",
+          method: "POST",
+          path: "/api/worktree/finish",
+          body,
+        }),
+      /** GET /api/worktree */
+      list: (): Promise<T.DataListWorktree> =>
+        request<T.DataListWorktree>({
+          operation: "worktree.list",
+          method: "GET",
+          path: "/api/worktree",
+          decode: D.decodeDataListWorktree,
+        }),
+      /** POST /api/worktree/remove */
+      remove: (body: T.WorktreeRemoveRequest): Promise<void> =>
+        request<void>({
+          operation: "worktree.remove",
+          method: "POST",
+          path: "/api/worktree/remove",
+          body,
         }),
     },
   };

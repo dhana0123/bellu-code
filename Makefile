@@ -16,6 +16,7 @@ web:
 	cd web && $(PNPM) run clientgen
 	cd web && $(PNPM) run typecheck
 	cd web && $(PNPM) --filter @bellucode/app run build
+	cd web/packages/app && $(PNPM) exec vitest run test/bundle-size.test.ts
 
 # Copy the vite output to where the embedweb build tag expects it.
 web-embed: web

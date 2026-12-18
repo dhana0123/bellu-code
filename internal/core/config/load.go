@@ -14,6 +14,9 @@ type Options struct {
 	Home string
 	// Getenv reads environment variables. Nil uses os.Getenv.
 	Getenv func(string) string
+	// Extra returns layers merged right after the defaults, below every
+	// file and variable (the config of running plugins). Nil adds none.
+	Extra func() []Layer
 }
 
 // Resolved is the result of merging every source.
@@ -67,8 +70,8 @@ func FilePaths(opts Options) []string {
 	return out
 }
 
-// Load merges, lowest to highest: defaults, global files, project files,
-// BELLU_* variables, BELLU_CONFIG_CONTENT. Missing files are skipped. Every
+// Load merges, lowest to highest: defaults, extra layers (plugins), global
+// files, project files, BELLU_* variables, BELLU_CONFIG_CONTENT. Missing files are skipped. Every
 // problem found is returned in the error, which wraps *ParseError values (see
 // ParseErrors); the Resolved value then holds the layers that did parse.
 func Load(opts Options) (*Resolved, error) {
@@ -78,6 +81,12 @@ func Load(opts Options) (*Resolved, error) {
 	}
 	getenv = applyLegacyEnv(getenv)
 	res := &Resolved{Config: Default(), Sources: []string{"defaults"}, getenv: getenv}
+	if opts.Extra != nil {
+		for _, l := range opts.Extra() {
+			Merge(&res.Config, l.Config)
+			res.Sources = append(res.Sources, l.Source)
+		}
+	}
 	var errs []error
 
 	for _, p := range FilePaths(opts) {

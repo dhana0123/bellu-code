@@ -17,12 +17,23 @@ type Completion struct {
 	Error        json.RawMessage
 	TokensInput  *int64
 	TokensOutput *int64
-	FinishReason string
+	// Cache token counts are parts of TokensInput; Cost is the USD cost of
+	// the response (see MessageCost). Nil records nothing.
+	TokensCacheRead  *int64
+	TokensCacheWrite *int64
+	Cost             *float64
+	FinishReason     string
+	// Snapshots of the step; empty when snapshots are off.
+	SnapshotStart string
+	SnapshotEnd   string
+	ChangedFiles  []string
 }
 
 // CompleteMessage records the outcome of an assistant message, sets its
-// completion time and publishes message.updated after the commit. It returns
-// ErrNotFound for an unknown message.
+// completion time and publishes message.updated after the commit. In the same
+// transaction the message's tokens and cost are added to the session totals;
+// completing a message again adds only the difference to its earlier values.
+// It returns ErrNotFound for an unknown message.
 func (s *Store) CompleteMessage(ctx context.Context, messageID string, c Completion) error {
 	switch c.Outcome {
 	case OutcomeCompleted, OutcomeAborted, OutcomeFailed:
@@ -33,8 +44,13 @@ func (s *Store) CompleteMessage(ctx context.Context, messageID string, c Complet
 		return fmt.Errorf("%w: error is not valid JSON", ErrInvalid)
 	}
 	return s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
-		var sessionID string
-		if err := tx.QueryRowContext(ctx, `SELECT session_id FROM message WHERE id = ?`, messageID).Scan(&sessionID); err != nil {
+		var (
+			sessionID           string
+			oin, oout, ocr, ocw sql.NullInt64
+			ocost               sql.NullFloat64
+		)
+		if err := tx.QueryRowContext(ctx, `SELECT session_id, tokens_input, tokens_output, tokens_cache_read,
+  tokens_cache_write, cost FROM message WHERE id = ?`, messageID).Scan(&sessionID, &oin, &oout, &ocr, &ocw, &ocost); err != nil {
 			if err == sql.ErrNoRows {
 				return ErrNotFound
 			}
@@ -45,12 +61,26 @@ func (s *Store) CompleteMessage(ctx context.Context, messageID string, c Complet
 		if len(c.Error) > 0 {
 			errArg = string(c.Error)
 		}
+		var changed any
+		if len(c.ChangedFiles) > 0 {
+			b, err := json.Marshal(c.ChangedFiles)
+			if err != nil {
+				return err
+			}
+			changed = string(b)
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE message SET outcome = ?, error = ?, tokens_input = ?, tokens_output = ?,
-  finish_reason = ?, time_completed = ? WHERE id = ?`,
-			c.Outcome, errArg, c.TokensInput, c.TokensOutput, nullStr(c.FinishReason), now, messageID); err != nil {
+  tokens_cache_read = ?, tokens_cache_write = ?, cost = ?,
+  finish_reason = ?, time_completed = ?, snapshot_start = ?, snapshot_end = ?, changed_files = ? WHERE id = ?`,
+			c.Outcome, errArg, c.TokensInput, c.TokensOutput, c.TokensCacheRead, c.TokensCacheWrite, c.Cost,
+			nullStr(c.FinishReason), now, nullStr(c.SnapshotStart), nullStr(c.SnapshotEnd), changed, messageID); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE session SET time_updated = ? WHERE id = ?`, now, sessionID); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE session SET time_updated = ?, tokens_input = tokens_input + ?,
+  tokens_output = tokens_output + ?, tokens_cache_read = tokens_cache_read + ?,
+  tokens_cache_write = tokens_cache_write + ?, cost = cost + ? WHERE id = ?`, now,
+			val(c.TokensInput)-oin.Int64, val(c.TokensOutput)-oout.Int64, val(c.TokensCacheRead)-ocr.Int64,
+			val(c.TokensCacheWrite)-ocw.Int64, val(c.Cost)-ocost.Float64, sessionID); err != nil {
 			return err
 		}
 		msgs, err := loadMessages(ctx, tx, sessionID, `AND id = ?`, messageID)
@@ -63,4 +93,12 @@ func (s *Store) CompleteMessage(ctx context.Context, messageID string, c Complet
 		*ev = append(*ev, pending{event.TypeMessageUpdated, map[string]any{"message": msgs[0]}})
 		return nil
 	})
+}
+
+// val is the value of p, zero for nil.
+func val[T int64 | float64](p *T) T {
+	if p == nil {
+		return 0
+	}
+	return *p
 }

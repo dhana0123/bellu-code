@@ -3,26 +3,55 @@
   "viewport": "1440x900",
   "recordedFrom": "bellu-code",
   "labels": [
-    "Home",
     "New session",
     "Security",
+    "Scanners",
     "Findings",
     "BOM",
-    "Scanners",
-    "Settings",
+    "Customize",
+    "Repositories",
+    "Parity session",
+    "New session – #-#-#T#:#:#Z",
+    "Regression session",
+    "Connect a provider",
+    "IDE",
     "SBOM",
     "AI-BOM",
     "Cloud-BOM",
-    "lodash#.#.#library"
+    "# components",
+    "Name",
+    "Kind",
+    "Version",
+    "License"
   ],
   "controls": [
     {
-      "role": "link",
-      "label": "Home"
+      "role": "button",
+      "label": "Collapse sidebar"
+    },
+    {
+      "role": "button",
+      "label": "Search sessions"
+    },
+    {
+      "role": "button",
+      "label": "Back"
+    },
+    {
+      "role": "button",
+      "label": "Forward"
     },
     {
       "role": "link",
       "label": "New session"
+    },
+    {
+      "role": "button",
+      "label": "Security"
+    },
+    {
+      "role": "link",
+      "label": "Scanners"
     },
     {
       "role": "link",
@@ -34,11 +63,47 @@
     },
     {
       "role": "link",
-      "label": "Scanners"
+      "label": "Customize"
+    },
+    {
+      "role": "button",
+      "label": "Sort repositories"
+    },
+    {
+      "role": "button",
+      "label": "Add repository"
     },
     {
       "role": "link",
+      "label": "Parity session"
+    },
+    {
+      "role": "link",
+      "label": "New session – #-#-#T#:#:#Z"
+    },
+    {
+      "role": "link",
+      "label": "Regression session"
+    },
+    {
+      "role": "button",
+      "label": "Connect a provider"
+    },
+    {
+      "role": "button",
       "label": "Settings"
+    },
+    {
+      "role": "button",
+      "label": "IDE"
+    },
+    {
+      "role": "button",
+      "label": "More"
+    },
+    {
+      "role": "button",
+      "label": "Open tools"
     },
     {
       "role": "tab",
@@ -55,10 +120,6 @@
     {
       "role": "input:search",
       "label": "Search components"
-    },
-    {
-      "role": "button",
-      "label": "lodash#.#.#library"
     }
   ]
 }

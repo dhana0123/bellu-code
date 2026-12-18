@@ -18,6 +18,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"regexp"
+	"strconv"
+	"strings"
 )
 
 const (
@@ -38,6 +41,7 @@ type Config struct {
 	Permissions  Permissions          `json:"permissions,omitempty" description:"Tool permission rules: tool name (or *) to an action or to an ordered map of glob pattern to action; the last matching pattern wins"`
 	Providers    map[string]Provider  `json:"providers,omitempty" description:"Provider configuration by provider id"`
 	MCP          map[string]MCPServer `json:"mcp,omitempty" description:"MCP servers by name"`
+	Plugins      map[string]Plugin    `json:"plugins,omitempty" description:"Plugins by name: local programs that add tools and hooks, spoken to with JSON-RPC over stdin and stdout"`
 	Skills       []string             `json:"skills,omitempty" description:"Extra folders to discover skills in"`
 	Commands     map[string]Command   `json:"commands,omitempty" description:"Named slash command definitions"`
 	Instructions []string             `json:"instructions,omitempty" description:"Extra paths supplying ambient instructions"`
@@ -51,6 +55,156 @@ type Config struct {
 	Paths        *Paths               `json:"paths,omitempty" description:"Filesystem access settings for tools"`
 	Scanner      *Scanner             `json:"scanner,omitempty" description:"Bellu_Scan settings"`
 	BSKG         *BSKG                `json:"bskg,omitempty" description:"Bellu Security Knowledge Graph lookup settings"`
+	Snapshot     *SnapshotSettings    `json:"snapshot,omitempty" description:"Workspace snapshots for undoing the agent's file changes"`
+	ToolOutput   *ToolOutput          `json:"tool_output,omitempty" description:"Size limits of the tool output sent to the model; longer output is cut and saved to a file"`
+	Codemode     *Codemode            `json:"codemode,omitempty" description:"Codemode: the model writes one JavaScript program that calls tools and gets back only its result"`
+	WebSearch    *WebSearch           `json:"websearch,omitempty" description:"Web search: false turns the websearch tool off, {\"provider\": \"exa\"} or {\"provider\": \"tavily\"} picks the backend; unset asks the user on first use"`
+	Formatters   *Formatters          `json:"formatters,omitempty" description:"Format files after the agent writes them: unset or false runs none, true enables the built-in formatters whose tools are found, an object enables them plus its named entries (command, extensions, environment, disabled)"`
+}
+
+// WebSearch is the websearch key: WebSearchOff for JSON false, otherwise
+// the backend id of {"provider": id}. It is one value, so a later layer
+// replaces it whole when layers merge.
+type WebSearch string
+
+// WebSearchOff is the websearch value of JSON false.
+const WebSearchOff WebSearch = "off"
+
+// webSearchProviders are the backends the provider form may name.
+var webSearchProviders = []string{"exa", "tavily"}
+
+// JSONSchema is the whole schema of the value.
+func (WebSearch) JSONSchema() map[string]any {
+	enum := make([]any, len(webSearchProviders))
+	for i, p := range webSearchProviders {
+		enum[i] = p
+	}
+	return map[string]any{"oneOf": []any{
+		map[string]any{"type": "boolean", "enum": []any{false}},
+		map[string]any{
+			"type":                 "object",
+			"properties":           map[string]any{"provider": map[string]any{"type": "string", "enum": enum}},
+			"required":             []any{"provider"},
+			"additionalProperties": false,
+		},
+	}}
+}
+
+// MarshalJSON writes false or {"provider": id}.
+func (w WebSearch) MarshalJSON() ([]byte, error) {
+	if w == WebSearchOff {
+		return []byte("false"), nil
+	}
+	if !validWebSearchProvider(string(w)) {
+		return nil, fmt.Errorf("invalid websearch provider %q", string(w))
+	}
+	return json.Marshal(map[string]string{"provider": string(w)})
+}
+
+// UnmarshalJSON reads false or {"provider": id}.
+func (w *WebSearch) UnmarshalJSON(data []byte) error {
+	var b bool
+	if err := json.Unmarshal(data, &b); err == nil {
+		if b {
+			return fmt.Errorf("websearch must be false or an object with a provider")
+		}
+		*w = WebSearchOff
+		return nil
+	}
+	var obj struct {
+		Provider string `json:"provider"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&obj); err != nil || !validWebSearchProvider(obj.Provider) {
+		return fmt.Errorf("websearch must be false or {\"provider\": %q}", strings.Join(webSearchProviders, "|"))
+	}
+	*w = WebSearch(obj.Provider)
+	return nil
+}
+
+func validWebSearchProvider(p string) bool {
+	for _, v := range webSearchProviders {
+		if p == v {
+			return true
+		}
+	}
+	return false
+}
+
+// WebSearchChoice returns the websearch value: "" when unset, "off", or a
+// backend id.
+func (c Config) WebSearchChoice() string {
+	if c.WebSearch == nil {
+		return ""
+	}
+	return string(*c.WebSearch)
+}
+
+// ToolOutput limits the tool output the model receives. Output over either
+// limit is cut to whole lines and the full text is saved under the data folder.
+type ToolOutput struct {
+	MaxLines int `json:"max_lines,omitempty" jsonschema:"minimum=1;default=2000" description:"Most lines of one tool output sent to the model"`
+	MaxBytes int `json:"max_bytes,omitempty" jsonschema:"minimum=1;default=51200" description:"Most bytes of one tool output sent to the model"`
+}
+
+// ToolOutputLimits returns tool_output.max_lines and tool_output.max_bytes;
+// an unset or non-positive value takes its default.
+func (c Config) ToolOutputLimits() (lines, bytes int) {
+	lines, bytes = DefaultToolOutputLines, DefaultToolOutputBytes
+	if t := c.ToolOutput; t != nil {
+		if t.MaxLines > 0 {
+			lines = t.MaxLines
+		}
+		if t.MaxBytes > 0 {
+			bytes = t.MaxBytes
+		}
+	}
+	return lines, bytes
+}
+
+// SubagentDepth returns runtime.subagent_depth, or its default.
+func (c Config) SubagentDepth() int {
+	if c.Runtime != nil && c.Runtime.SubagentDepth != nil {
+		return *c.Runtime.SubagentDepth
+	}
+	return DefaultSubagentDepth
+}
+
+// SnapshotSettings controls workspace snapshots.
+type SnapshotSettings struct {
+	Enabled *bool `json:"enabled,omitempty" jsonschema:"default=true" description:"Record the work tree of git projects at each agent step so changes can be shown and undone"`
+}
+
+// Codemode configures the codemode tool. Wrapped tools are not offered to
+// the model directly; a codemode program calls them instead.
+type Codemode struct {
+	Enabled *bool    `json:"enabled,omitempty" jsonschema:"default=true" description:"Offer the codemode tool when it has tools to wrap"`
+	MCP     *bool    `json:"mcp,omitempty" jsonschema:"default=true" description:"Wrap the tools of MCP servers behind codemode"`
+	Tools   []string `json:"tools,omitempty" description:"Built-in tool names to wrap behind codemode as well; by default built-in tools stay direct calls"`
+}
+
+// CodemodeOn reports codemode.enabled (default true).
+func (c Config) CodemodeOn() bool {
+	return c.Codemode == nil || c.Codemode.Enabled == nil || *c.Codemode.Enabled
+}
+
+// CodemodeMCP reports codemode.mcp (default true).
+func (c Config) CodemodeMCP() bool {
+	return c.Codemode == nil || c.Codemode.MCP == nil || *c.Codemode.MCP
+}
+
+// CodemodeTools returns codemode.tools (default none).
+func (c Config) CodemodeTools() []string {
+	if c.Codemode == nil {
+		return nil
+	}
+	return c.Codemode.Tools
+}
+
+// SnapshotsEnabled reports snapshot.enabled (default true).
+func (c Config) SnapshotsEnabled() bool {
+	return c.Snapshot == nil || c.Snapshot.Enabled == nil || *c.Snapshot.Enabled
 }
 
 // Agent configures a built-in or custom agent.
@@ -78,8 +232,74 @@ type Command struct {
 
 // Compaction controls conversation compaction.
 type Compaction struct {
-	Auto          *bool `json:"auto,omitempty" jsonschema:"default=true" description:"Compact automatically when the context window is nearly full"`
-	ReserveTokens *int  `json:"reserve_tokens,omitempty" jsonschema:"minimum=0;default=20000" description:"Tokens kept free below the model context window before compaction"`
+	Auto          *bool          `json:"auto,omitempty" jsonschema:"default=true" description:"Compact automatically when the context window is nearly full"`
+	ReserveTokens *ReserveTokens `json:"reserve_tokens,omitempty" description:"Tokens kept free below the model context window, as a token count or a share such as \"10%\"; unset keeps 15% of the window and at least 16000 tokens on windows of 32000 or more. A value not smaller than the window is ignored"`
+	KeepTokens    *int           `json:"keep_tokens,omitempty" jsonschema:"minimum=0;maximum=100000;default=15000" description:"Tokens of the newest messages kept word for word when compacting"`
+	Precompute    *bool          `json:"precompute,omitempty" jsonschema:"default=false" description:"Write the summary in the background before the context window is full"`
+}
+
+// ReserveTokens is compaction.reserve_tokens: a token count such as "20000"
+// (written as the JSON number 20000) or a share of the window such as "10%"
+// (written as the JSON string "10%"). The value is kept in this text form so a
+// later layer replaces it whole when layers merge.
+type ReserveTokens string
+
+// reservePercent matches the share form of ReserveTokens.
+var reservePercent = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?%$`)
+
+// Tokens returns the token count, or ok false when r is a share.
+func (r ReserveTokens) Tokens() (n int, ok bool) {
+	n, err := strconv.Atoi(string(r))
+	return n, err == nil && n >= 0
+}
+
+// Percent returns the share of the window in percent, or ok false when r is
+// a token count.
+func (r ReserveTokens) Percent() (p float64, ok bool) {
+	if !reservePercent.MatchString(string(r)) {
+		return 0, false
+	}
+	p, err := strconv.ParseFloat(strings.TrimSuffix(string(r), "%"), 64)
+	return p, err == nil
+}
+
+// JSONSchema is the whole schema of the value.
+func (ReserveTokens) JSONSchema() map[string]any {
+	return map[string]any{"oneOf": []any{
+		map[string]any{"type": "integer", "minimum": 0},
+		map[string]any{"type": "string", "pattern": reservePercent.String()},
+	}}
+}
+
+// MarshalJSON writes a token count as a number and a share as a string.
+func (r ReserveTokens) MarshalJSON() ([]byte, error) {
+	if n, ok := r.Tokens(); ok {
+		return json.Marshal(n)
+	}
+	if _, ok := r.Percent(); ok {
+		return json.Marshal(string(r))
+	}
+	return nil, fmt.Errorf("invalid compaction.reserve_tokens %q", string(r))
+}
+
+// UnmarshalJSON reads a non-negative integer or a string such as "10%".
+func (r *ReserveTokens) UnmarshalJSON(data []byte) error {
+	var n int
+	if err := json.Unmarshal(data, &n); err == nil {
+		if n < 0 {
+			return fmt.Errorf("compaction.reserve_tokens must not be negative")
+		}
+		*r = ReserveTokens(strconv.Itoa(n))
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(data, &s); err == nil {
+		if _, ok := ReserveTokens(s).Percent(); ok {
+			*r = ReserveTokens(s)
+			return nil
+		}
+	}
+	return fmt.Errorf("compaction.reserve_tokens must be a token count or a share such as \"10%%\"")
 }
 
 // Provider overrides or declares a model provider.
@@ -140,6 +360,16 @@ type MCPServer struct {
 	Timeout int               `json:"timeout,omitempty" jsonschema:"minimum=1;maximum=3600;default=30" description:"Seconds allowed to connect and to run one call"`
 }
 
+// Plugin is a local program that adds tools and takes part in hook points.
+type Plugin struct {
+	Command  []string          `json:"command" jsonschema:"required;minItems=1" description:"Command and arguments that start the plugin"`
+	Cwd      string            `json:"cwd,omitempty" description:"Working directory; the project folder by default"`
+	Env      map[string]string `json:"env,omitempty" description:"Variables added to the plugin's environment"`
+	Enabled  *bool             `json:"enabled,omitempty" jsonschema:"default=true"`
+	Timeout  int               `json:"timeout,omitempty" jsonschema:"minimum=1;maximum=3600;default=60" description:"Seconds allowed for one tool call"`
+	ShellEnv bool              `json:"shell_env,omitempty" description:"Let the plugin use the shell.before hook, which can change the folder and environment of every shell command"`
+}
+
 // JSONSchemaExtend adds the type specific requirements.
 func (MCPServer) JSONSchemaExtend(s map[string]any) {
 	s["allOf"] = []any{
@@ -176,7 +406,8 @@ type Endpoints struct {
 // Runtime limits model requests.
 type Runtime struct {
 	StreamIdleTimeoutS int  `json:"stream_idle_timeout_s,omitempty" jsonschema:"minimum=10;maximum=600;default=120" description:"Seconds without a stream part before the request fails"`
-	MaxRetries         *int `json:"max_retries,omitempty" jsonschema:"minimum=0;maximum=10;default=3" description:"Retries after the first request for retryable errors"`
+	MaxRetries         *int `json:"max_retries,omitempty" jsonschema:"minimum=0;maximum=10;default=10" description:"Retries per step after the first request for retryable errors"`
+	SubagentDepth      *int `json:"subagent_depth,omitempty" jsonschema:"minimum=0;maximum=5;default=1" description:"How many levels of subagent sessions may be nested below a session; 0 turns subagents off"`
 }
 
 // Paths widens the filesystem scope of tools.

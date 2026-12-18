@@ -4,8 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Bellu Code</title>
+    <script id="oc-theme-preload-script">
+      (function () {
+        var dark = false;
+        try {
+          var v = localStorage.getItem("bellucode-color-scheme");
+          dark = v === "dark" || ((v === null || v === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
+        } catch (e) {}
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
   </head>
-  <body>
+  <body class="font-sans">
     <div id="root"></div>
     <script type="module" src="/src/entry.tsx"></script>
   </body>

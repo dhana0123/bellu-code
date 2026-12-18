@@ -10,11 +10,58 @@ export type AgentEntry = {
   name: string;
 };
 
+export type Artifact = {
+  /** The file shown first */
+  entry: string;
+  files: null | SessionArtifactFile[];
+  id: string;
+  session_id: string;
+  time_created: number;
+  time_updated: number;
+  title: string;
+  version: number;
+};
+
+export type ArtifactDeletedData = {
+  artifact_id: string;
+  session_id: string;
+};
+
+export type ArtifactFileQuery = {
+  /** Path of the file inside the artifact */
+  path: string;
+};
+
+export type ArtifactListQuery = {
+  /** Session whose artifacts are listed */
+  session_id: string;
+};
+
+export type ArtifactPreview = {
+  /** The entry, or base64 when encoding is base64 (an image) */
+  content: string;
+  content_type: string;
+  /** base64 for a binary entry */
+  encoding?: string;
+  entry: string;
+  version: number;
+};
+
+export type ArtifactUpdatedData = {
+  artifact: Artifact;
+};
+
 export type BSKGStatusData = {
   configured: boolean;
   failed: boolean;
   fresh: boolean;
   last_error?: string;
+};
+
+export type BackgroundChild = {
+  agent: string;
+  parent_session_id: string;
+  session_id: string;
 };
 
 export type BuildReport = {
@@ -39,6 +86,22 @@ export type CodegraphBuildData = {
   status: string;
 };
 
+export type CompactAccepted = {
+  /** The stored compact Inbox item */
+  inbox_id: string;
+};
+
+export type CompactionData = {
+  /** Provider error, or an object with a message */
+  error?: unknown;
+  /** The compact item of a manual compaction */
+  inbox_id?: string;
+  message_id?: string;
+  /** auto (overflow recovery included) or manual */
+  reason: string;
+  session_id: string;
+};
+
 export type Config = {
   /** JSON schema reference for configuration validation */
   $schema?: string;
@@ -46,6 +109,8 @@ export type Config = {
   agents?: { [key: string]: ConfigAgent };
   /** Bellu Security Knowledge Graph lookup settings */
   bskg?: ConfigBSKG;
+  /** Codemode: the model writes one JavaScript program that calls tools and gets back only its result */
+  codemode?: ConfigCodemode;
   /** Named slash command definitions */
   commands?: { [key: string]: ConfigCommand };
   /** Conversation compaction behavior */
@@ -54,6 +119,17 @@ export type Config = {
   default_agent?: string;
   /** Bellu service endpoints; a feature whose endpoint is unset is disabled */
   endpoints?: ConfigEndpoints;
+  /** Format files after the agent writes them: unset or false runs none, true enables the built-in formatters whose tools are found, an object enables them plus its named entries (command, extensions, environment, disabled) */
+  formatters?: boolean | { [key: string]: {
+    /** Command and arguments, run without a shell; $FILE is replaced by the absolute path of the changed file */
+    command?: string[];
+    /** Remove this formatter, built-in or not */
+    disabled?: boolean;
+    /** Variables added to the server environment */
+    environment?: { [key: string]: string };
+    /** File name endings the formatter handles, for example .go */
+    extensions?: string[];
+  } };
   /** Extra paths supplying ambient instructions */
   instructions?: string[];
   /** MCP servers by name */
@@ -64,6 +140,8 @@ export type Config = {
   paths?: ConfigPaths;
   /** Tool permission rules: tool name (or *) to an action or to an ordered map of glob pattern to action; the last matching pattern wins */
   permissions?: { [key: string]: ("allow" | "ask" | "deny") | ({ [key: string]: "allow" | "ask" | "deny" }) };
+  /** Plugins by name: local programs that add tools and hooks, spoken to with JSON-RPC over stdin and stdout */
+  plugins?: { [key: string]: ConfigPlugin };
   /** Provider configuration by provider id */
   providers?: { [key: string]: ConfigProvider };
   /** Model request runtime limits */
@@ -78,10 +156,18 @@ export type Config = {
   skills?: string[];
   /** Model used for small tasks such as titles */
   small_model?: string;
+  /** Workspace snapshots for undoing the agent's file changes */
+  snapshot?: ConfigSnapshotSettings;
+  /** Size limits of the tool output sent to the model; longer output is cut and saved to a file */
+  tool_output?: ConfigToolOutput;
   /** Disable updates, notify when one is available, or install automatically */
   update?: "disable" | "notify" | "auto";
   /** Username shown in conversations */
   username?: string;
+  /** Web search: false turns the websearch tool off, {"provider": "exa"} or {"provider": "tavily"} picks the backend; unset asks the user on first use */
+  websearch?: false | ({
+    provider: "exa" | "tavily";
+  });
 };
 
 export type ConfigAgent = {
@@ -113,6 +199,15 @@ export type ConfigBSKG = {
   url?: string;
 };
 
+export type ConfigCodemode = {
+  /** Offer the codemode tool when it has tools to wrap */
+  enabled?: boolean;
+  /** Wrap the tools of MCP servers behind codemode */
+  mcp?: boolean;
+  /** Built-in tool names to wrap behind codemode as well; by default built-in tools stay direct calls */
+  tools?: string[];
+};
+
 export type ConfigCommand = {
   agent?: string;
   description?: string;
@@ -124,8 +219,12 @@ export type ConfigCommand = {
 export type ConfigCompaction = {
   /** Compact automatically when the context window is nearly full */
   auto?: boolean;
-  /** Tokens kept free below the model context window before compaction */
-  reserve_tokens?: number;
+  /** Tokens of the newest messages kept word for word when compacting */
+  keep_tokens?: number;
+  /** Write the summary in the background before the context window is full */
+  precompute?: boolean;
+  /** Tokens kept free below the model context window, as a token count or a share such as "10%"; unset keeps 15% of the window and at least 16000 tokens on windows of 32000 or more. A value not smaller than the window is ignored */
+  reserve_tokens?: number | string;
 };
 
 export type ConfigEndpoints = {
@@ -212,6 +311,20 @@ export type ConfigPaths = {
   allowed?: string[];
 };
 
+export type ConfigPlugin = {
+  /** Command and arguments that start the plugin */
+  command: string[];
+  /** Working directory; the project folder by default */
+  cwd?: string;
+  enabled?: boolean;
+  /** Variables added to the plugin's environment */
+  env?: { [key: string]: string };
+  /** Let the plugin use the shell.before hook, which can change the folder and environment of every shell command */
+  shell_env?: true;
+  /** Seconds allowed for one tool call */
+  timeout?: number;
+};
+
 export type ConfigProvider = {
   endpoint?: string;
   /** Environment variables that may hold the credential */
@@ -225,10 +338,12 @@ export type ConfigProvider = {
 };
 
 export type ConfigRuntime = {
-  /** Retries after the first request for retryable errors */
+  /** Retries per step after the first request for retryable errors */
   max_retries?: number;
   /** Seconds without a stream part before the request fails */
   stream_idle_timeout_s?: number;
+  /** How many levels of subagent sessions may be nested below a session; 0 turns subagents off */
+  subagent_depth?: number;
 };
 
 export type ConfigScanner = {
@@ -246,6 +361,18 @@ export type ConfigServer = {
   /** Basic auth password (user bellu) */
   password?: string;
   port?: number;
+};
+
+export type ConfigSnapshotSettings = {
+  /** Record the work tree of git projects at each agent step so changes can be shown and undone */
+  enabled?: boolean;
+};
+
+export type ConfigToolOutput = {
+  /** Most bytes of one tool output sent to the model */
+  max_bytes?: number;
+  /** Most lines of one tool output sent to the model */
+  max_lines?: number;
 };
 
 export type ConfigUpdatedPayload = {
@@ -266,6 +393,18 @@ export type DataListAgentEntry = {
   data: null | AgentEntry[];
 };
 
+export type DataListArtifact = {
+  data: null | Artifact[];
+};
+
+export type DataListBackgroundChild = {
+  data: null | BackgroundChild[];
+};
+
+export type DataListInboxItem = {
+  data: null | InboxItem[];
+};
+
 export type DataListMcpStatus = {
   data: null | McpStatus[];
 };
@@ -282,12 +421,40 @@ export type DataListPermissionRequest = {
   data: null | PermissionRequest[];
 };
 
+export type DataListPermissionRule = {
+  data: null | PermissionRule[];
+};
+
 export type DataListProviderEntry = {
   data: null | ProviderEntry[];
 };
 
+export type DataListRequest = {
+  data: null | QuestionRequest[];
+};
+
+export type DataListSchedule = {
+  data: null | Schedule[];
+};
+
 export type DataListSessionInfo = {
   data: null | SessionInfo[];
+};
+
+export type DataListStatus = {
+  data: null | PluginStatus[];
+};
+
+export type DataListWorktree = {
+  data: null | Worktree[];
+};
+
+export type DefaultModel = {
+  model_id: string;
+  name: string;
+  provider_id: string;
+  /** config (the configured model) or fallback (the newest usable model) */
+  source: string;
 };
 
 export type ErrorBody = {
@@ -302,7 +469,21 @@ export type ErrorDetail = {
 };
 
 /** One Event_Stream message. On the wire the SSE event name is type and the data line is data. */
-export type Event = EventBskgStatus | EventCodegraphBuild | EventConfigInvalid | EventConfigUpdated | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventScanProgress | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionError | EventSessionIdle | EventSessionUpdated;
+export type Event = EventArtifactDeleted | EventArtifactUpdated | EventBskgStatus | EventCodegraphBuild | EventCompactionEnded | EventCompactionFailed | EventCompactionStarted | EventConfigInvalid | EventConfigUpdated | EventInboxAdded | EventInboxChanged | EventInboxDelivered | EventInboxRemoved | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageRemoved | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventPermissionRuleRemoved | EventPermissionRuleSaved | EventPluginStatus | EventQuestionAsked | EventQuestionReplied | EventReasoningDelta | EventScanProgress | EventScheduleDeleted | EventScheduleUpdated | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionDiff | EventSessionError | EventSessionIdle | EventSessionRetry | EventSessionUpdated | EventStepEnded | EventStepStarted | EventSubagentBackgroundEnded | EventSubagentBackgroundStarted | EventTextDelta | EventToolInputDelta | EventToolInputEnded | EventToolInputStarted | EventTurnStarted;
+
+export type EventArtifactDeleted = {
+  data: ArtifactDeletedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "artifact.deleted";
+};
+
+export type EventArtifactUpdated = {
+  data: ArtifactUpdatedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "artifact.updated";
+};
 
 export type EventBskgStatus = {
   data: BSKGStatusData;
@@ -318,6 +499,27 @@ export type EventCodegraphBuild = {
   type: "codegraph.build";
 };
 
+export type EventCompactionEnded = {
+  data: CompactionData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "compaction.ended";
+};
+
+export type EventCompactionFailed = {
+  data: CompactionData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "compaction.failed";
+};
+
+export type EventCompactionStarted = {
+  data: CompactionData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "compaction.started";
+};
+
 export type EventConfigInvalid = {
   data: ConfigInvalidPayload;
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
@@ -330,6 +532,34 @@ export type EventConfigUpdated = {
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
   id?: number;
   type: "config.updated";
+};
+
+export type EventInboxAdded = {
+  data: InboxItemData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "inbox.added";
+};
+
+export type EventInboxChanged = {
+  data: InboxItemData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "inbox.changed";
+};
+
+export type EventInboxDelivered = {
+  data: InboxItemData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "inbox.delivered";
+};
+
+export type EventInboxRemoved = {
+  data: InboxItemData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "inbox.removed";
 };
 
 export type EventJobUpdated = {
@@ -353,6 +583,13 @@ export type EventMessagePartUpdated = {
   type: "message.part.updated";
 };
 
+export type EventMessageRemoved = {
+  data: MessageRemovedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "message.removed";
+};
+
 export type EventMessageUpdated = {
   data: MessageUpdatedData;
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
@@ -374,9 +611,51 @@ export type EventPermissionRequested = {
   type: "permission.requested";
 };
 
+export type EventPermissionRuleRemoved = {
+  data: PermissionRule;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "permission.rule.removed";
+};
+
+export type EventPermissionRuleSaved = {
+  data: PermissionRule;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "permission.rule.saved";
+};
+
+export type EventPluginStatus = {
+  data: PluginStatus;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "plugin.status";
+};
+
 export type EventQuery = {
   /** Resume after this event id */
   last_event_id?: string;
+};
+
+export type EventQuestionAsked = {
+  data: QuestionRequest;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "question.asked";
+};
+
+export type EventQuestionReplied = {
+  data: Replied;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "question.replied";
+};
+
+export type EventReasoningDelta = {
+  data: PartDeltaData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "reasoning.delta";
 };
 
 export type EventScanProgress = {
@@ -384,6 +663,20 @@ export type EventScanProgress = {
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
   id?: number;
   type: "scan.progress";
+};
+
+export type EventScheduleDeleted = {
+  data: ScheduleDeletedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "schedule.deleted";
+};
+
+export type EventScheduleUpdated = {
+  data: ScheduleUpdatedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "schedule.updated";
 };
 
 export type EventServerConnected = {
@@ -421,6 +714,13 @@ export type EventSessionDeleted = {
   type: "session.deleted";
 };
 
+export type EventSessionDiff = {
+  data: SessionDiffData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "session.diff";
+};
+
 export type EventSessionError = {
   data: SessionErrorData;
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
@@ -435,6 +735,13 @@ export type EventSessionIdle = {
   type: "session.idle";
 };
 
+export type EventSessionRetry = {
+  data: SessionRetryData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "session.retry";
+};
+
 export type EventSessionUpdated = {
   data: SessionUpdatedData;
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
@@ -442,9 +749,81 @@ export type EventSessionUpdated = {
   type: "session.updated";
 };
 
+export type EventStepEnded = {
+  data: StepEndedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "step.ended";
+};
+
+export type EventStepStarted = {
+  data: StepStartedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "step.started";
+};
+
+export type EventSubagentBackgroundEnded = {
+  data: SubagentBackgroundData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "subagent.background.ended";
+};
+
+export type EventSubagentBackgroundStarted = {
+  data: SubagentBackgroundData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "subagent.background.started";
+};
+
+export type EventTextDelta = {
+  data: PartDeltaData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "text.delta";
+};
+
+export type EventToolInputDelta = {
+  data: ToolInputDeltaData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "tool.input.delta";
+};
+
+export type EventToolInputEnded = {
+  data: ToolInputEndedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "tool.input.ended";
+};
+
+export type EventToolInputStarted = {
+  data: ToolInputStartedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "tool.input.started";
+};
+
+export type EventTurnStarted = {
+  data: TurnStartedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "turn.started";
+};
+
 export type FieldError = {
   path: string;
   reason: string;
+};
+
+export type FileChange = {
+  additions: number;
+  binary?: true;
+  deletions: number;
+  patch?: string;
+  path: string;
+  status: string;
 };
 
 export type GraphAttributes = { [key: string]: unknown };
@@ -629,10 +1008,43 @@ export type GraphStatus = {
   ts_child: GraphChildState;
 };
 
+export type HttpapiArtifactFile = {
+  /** The text, or base64 when encoding is base64 */
+  content: string;
+  content_type: string;
+  /** base64 for a binary file */
+  encoding?: string;
+  path: string;
+};
+
 export type HttpapiInfo = {
   links: Links;
   notices: null | string[];
   version: string;
+};
+
+export type InboxItem = {
+  agent?: string;
+  delivery: string;
+  id: string;
+  kind: string;
+  message_id?: string;
+  seq: number;
+  session_id: string;
+  status: string;
+  synthetic?: true;
+  text?: string;
+  time_created: number;
+  time_updated: number;
+};
+
+export type InboxItemData = {
+  item: InboxItem;
+};
+
+export type InboxUpdateRequest = {
+  /** steer joins the running turn at its next step; queue starts a turn after it completes */
+  delivery: "steer" | "queue";
 };
 
 export type InvalidRequestErrorEncoded = {
@@ -640,6 +1052,13 @@ export type InvalidRequestErrorEncoded = {
   field?: string | null;
   kind?: string | null;
   message: string;
+};
+
+export type Item = {
+  header: string;
+  multiple: boolean;
+  options: null | Option[];
+  text: string;
 };
 
 export type JobUpdatedData = {
@@ -661,6 +1080,8 @@ export type McpStatus = {
 
 export type Message = {
   agent?: string;
+  changed_files?: string[];
+  cost?: number;
   error?: unknown;
   finish_reason?: string;
   id: string;
@@ -670,15 +1091,30 @@ export type Message = {
   role: string;
   seq: number;
   session_id: string;
+  snapshot_end?: string;
+  snapshot_start?: string;
+  synthetic?: true;
   time_completed?: number;
   time_created: number;
+  tokens_cache_read?: number;
+  tokens_cache_write?: number;
   tokens_input?: number;
   tokens_output?: number;
   turn_id?: string;
 };
 
+export type MessageListQuery = {
+  /** Also list the messages a staged revert hides */
+  include_reverted?: true;
+};
+
 export type MessagePartUpdatedData = {
   part: Part;
+};
+
+export type MessageRemovedData = {
+  message_id: string;
+  session_id: string;
 };
 
 export type MessageUpdatedData = {
@@ -713,6 +1149,11 @@ export type ModelRef = {
   provider_id: string;
 };
 
+export type Option = {
+  description?: string;
+  label: string;
+};
+
 export type Part = {
   call_id?: string;
   data: unknown;
@@ -723,6 +1164,13 @@ export type Part = {
   time_created: number;
   time_updated: number;
   type: string;
+};
+
+export type PartDeltaData = {
+  delta: string;
+  message_id: string;
+  part_id: string;
+  session_id: string;
 };
 
 export type PermissionListQuery = {
@@ -737,25 +1185,55 @@ export type PermissionReplied = {
 };
 
 export type PermissionReply = {
+  /** Feedback for the model; only with reject, at most 4000 characters */
+  message?: string;
   reply: "allow-once" | "allow-always" | "reject";
 };
 
 export type PermissionRequest = {
   id: string;
+  save?: string[];
   session_id: string;
   target: string;
   tool: string;
 };
 
+export type PermissionRule = {
+  id: string;
+  pattern: string;
+  project_id: string;
+  time_created: number;
+  time_updated: number;
+  tool: string;
+};
+
+export type PluginStatus = {
+  config: null | string[];
+  error?: string;
+  hooks: null | string[];
+  name: string;
+  providers: null | string[];
+  restarts: number;
+  /** starting, running, failed or disabled */
+  status: string;
+  tools: null | string[];
+};
+
 export type PromptAccepted = {
-  message_id: string;
-  turn_id: string;
+  /** The stored Inbox item; always set for a prompt, empty for a resume that delivered no item */
+  inbox_id?: string;
+  /** The user message that started the turn */
+  message_id?: string;
+  /** The turn that started; empty when the prompt waits in the Inbox */
+  turn_id?: string;
 };
 
 export type PromptRequest = {
   /** Agent for this turn; defaults to the session agent */
   agent?: string;
-  /** Model for this turn; defaults to the agent, session or configured model */
+  /** While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes */
+  delivery?: "steer" | "queue";
+  /** Switches the session to this model; without it the session, agent or default model is used */
   model?: ModelRef;
   /** The user message */
   text: string;
@@ -767,13 +1245,159 @@ export type ProviderEntry = {
   name: string;
 };
 
+export type QuestionDismissBody = {
+  /** Note for the model; without it the turn ends */
+  message?: string;
+};
+
+export type QuestionListQuery = {
+  /** Only questions of this session */
+  session?: string;
+};
+
+export type QuestionReplyBody = {
+  /** One answer list per item, in item order; any typed text is accepted */
+  answers: null | (null | string[])[];
+};
+
+export type QuestionRequest = {
+  call_id?: string;
+  id: string;
+  items: null | Item[];
+  kind: string;
+  session_id: string;
+};
+
+export type Replied = {
+  answers?: (null | string[])[];
+  dismissed: boolean;
+  id: string;
+  message?: string;
+  session_id: string;
+};
+
 export type Revert = {
+  files: null | RevertFile[];
   message_id: string;
+  snapshot?: string;
+  tracked: boolean;
+};
+
+export type RevertFile = {
+  additions: number;
+  deletions: number;
+  path: string;
+  status: string;
+};
+
+export type RuleListQuery = {
+  /** Only rules of this project id */
+  project?: string;
+};
+
+export type RuleUpdateRequest = {
+  pattern?: string;
+  tool?: string;
 };
 
 export type ScanProgressData = {
   line: string;
   root: string;
+};
+
+export type Schedule = {
+  approved?: string[];
+  check_count: number;
+  check_state?: unknown;
+  ends?: ScheduleEnds;
+  ends_at?: number;
+  id: string;
+  if?: ScheduleCondition;
+  last_error?: string;
+  last_fired?: number;
+  /** fired, late, skipped or failed */
+  last_outcome?: string;
+  /** Output of the last check */
+  last_output?: string;
+  name?: string;
+  /** Unix milliseconds of the next run */
+  next_due?: number;
+  prompt: string;
+  /** Runs left when ends.times is set */
+  remaining?: number;
+  run_count: number;
+  session_id: string;
+  /** active, paused or done */
+  status: string;
+  time_created: number;
+  time_updated: number;
+  until?: ScheduleCondition;
+  when: ScheduleWhen;
+};
+
+export type ScheduleCondition = {
+  /** With run: pass when the exit is 0 and the output differs from the last check */
+  changes?: true;
+  /** Codemode program with globals state, now and runs; returns a boolean or {wake, state, message} */
+  code?: string;
+  /** With run: pass when the exit is 0 and the trimmed output equals this */
+  is?: string;
+  /** With run: pass when the exit is 0 and the output matches this regular expression */
+  matches?: string;
+  /** Shell command run in the session folder. Alone, exit 0 passes; its output is added to the prompt */
+  run?: string;
+};
+
+export type ScheduleCreateRequest = {
+  ends?: ScheduleEnds;
+  /** Checked on every slot; the prompt is sent each time it passes */
+  if?: ScheduleCondition;
+  /** Short label */
+  name?: string;
+  /** The message the session receives when the schedule fires */
+  prompt: string;
+  /** Session the prompt is sent to */
+  session_id: string;
+  /** Polled; the prompt is sent once when it passes. Defaults to every 30 seconds for 24 hours */
+  until?: ScheduleCondition;
+  /** When it fires; optional with until */
+  when?: ScheduleWhen;
+};
+
+export type ScheduleDeletedData = {
+  schedule_id: string;
+  session_id: string;
+};
+
+export type ScheduleEnds = {
+  /** Stop after this long, like "8 hours" */
+  after?: string;
+  /** Stop at this time */
+  at?: string;
+  /** Stop after this many runs */
+  times?: number;
+};
+
+export type ScheduleListQuery = {
+  /** Session whose schedules are listed */
+  session_id: string;
+};
+
+export type ScheduleUpdatedData = {
+  schedule: Schedule;
+};
+
+export type ScheduleWhen = {
+  /** Fire once at this time: RFC 3339, or a wall-clock time like 2026-10-27T09:00 in tz */
+  at?: string;
+  /** Fire on a five-field cron expression, like "0 9 * * 1-5" */
+  cron?: string;
+  /** Fire every interval, like "1 hour"; at least 30 seconds */
+  every?: string;
+  /** Fire once after this delay, like "20 minutes" */
+  in?: string;
+  /** IANA time zone of at and cron; empty is the server's zone */
+  tz?: string;
 };
 
 export type ServerConnectedData = { [key: string]: never };
@@ -794,6 +1418,20 @@ export type ServiceUnavailableErrorEncoded = {
   service?: string | null;
 };
 
+export type SessionArtifactFile = {
+  /** The file is not UTF-8 text */
+  binary?: true;
+  /** Slash-separated path inside the artifact */
+  path: string;
+  /** Size in bytes */
+  size: number;
+};
+
+export type SessionCompactRequest = {
+  /** While a turn runs: steer (default) compacts at its next step, queue after it completes */
+  delivery?: "steer" | "queue";
+};
+
 export type SessionCreateRequest = {
   agent?: string;
   model?: ModelRef;
@@ -807,6 +1445,7 @@ export type SessionCreatedData = {
   session: {
     agent: string;
     cost: number;
+    directory?: string;
     forked_from?: string;
     id: string;
     model?: ModelRef;
@@ -816,6 +1455,9 @@ export type SessionCreatedData = {
     time_created: number;
     time_updated: number;
     title: string;
+    title_auto: boolean;
+    tokens_cache_read: number;
+    tokens_cache_write: number;
     tokens_input: number;
     tokens_output: number;
   };
@@ -823,6 +1465,30 @@ export type SessionCreatedData = {
 
 export type SessionDeletedData = {
   session_id: string;
+};
+
+export type SessionDiff = {
+  files: null | FileChange[];
+  /** git, or disabled when snapshots are off */
+  mode: string;
+};
+
+export type SessionDiffData = {
+  files: null | FileChange[];
+  message_id: string;
+  session_id: string;
+};
+
+export type SessionDiffQuery = {
+  /** Only the turn of this message; empty covers the whole session */
+  message_id?: string;
+  /** Include a unified diff per text file */
+  patch?: true;
+};
+
+export type SessionDirectoryRequest = {
+  /** Folder of a worktree of the project; empty switches back to the project folder */
+  directory: string;
 };
 
 export type SessionErrorData = {
@@ -848,6 +1514,7 @@ export type SessionInfo = {
   agent: string;
   busy: boolean;
   cost: number;
+  directory?: string;
   forked_from?: string;
   id: string;
   model?: ModelRef;
@@ -857,6 +1524,9 @@ export type SessionInfo = {
   time_created: number;
   time_updated: number;
   title: string;
+  title_auto: boolean;
+  tokens_cache_read: number;
+  tokens_cache_write: number;
   tokens_input: number;
   tokens_output: number;
 };
@@ -866,7 +1536,26 @@ export type SessionListQuery = {
   project?: string;
 };
 
+export type SessionResumeRequest = {
+  /** Agent for the resumed turn; defaults to the session agent */
+  agent?: string;
+};
+
+export type SessionRetryData = {
+  at: number;
+  /** Retry number within the step, from 1 */
+  attempt: number;
+  delay_ms: number;
+  /** Provider error, or an object with a message */
+  error: unknown;
+  message_id: string;
+  session_id: string;
+};
+
 export type SessionRevertRequest = {
+  /** Restore the files later steps changed; default true. False only hides messages */
+  files?: boolean;
+  /** Hide this message and every later one */
   message_id: string;
 };
 
@@ -879,6 +1568,7 @@ export type SessionUpdatedData = {
   session: {
     agent: string;
     cost: number;
+    directory?: string;
     forked_from?: string;
     id: string;
     model?: ModelRef;
@@ -888,6 +1578,9 @@ export type SessionUpdatedData = {
     time_created: number;
     time_updated: number;
     title: string;
+    title_auto: boolean;
+    tokens_cache_read: number;
+    tokens_cache_write: number;
     tokens_input: number;
     tokens_output: number;
   };
@@ -910,6 +1603,66 @@ export type SkippedFile = {
   Path: string;
 };
 
+export type StepEndedData = {
+  /** Cost in USD; absent when the model has no prices */
+  cost?: number;
+  /** Model finish reason; empty when the stream did not finish */
+  finish_reason: string;
+  message_id: string;
+  session_id: string;
+  step: number;
+  tokens_cache_read: number;
+  tokens_cache_write: number;
+  tokens_input: number;
+  tokens_output: number;
+  turn_id: string;
+};
+
+export type StepStartedData = {
+  message_id: string;
+  session_id: string;
+  step: number;
+  turn_id: string;
+};
+
+export type SubagentBackgroundData = {
+  agent: string;
+  /** completed, aborted or failed */
+  outcome?: string;
+  parent_session_id: string;
+  session_id: string;
+};
+
+export type ToolInputDeltaData = {
+  call_id: string;
+  delta: string;
+  message_id: string;
+  part_id: string;
+  session_id: string;
+};
+
+export type ToolInputEndedData = {
+  call_id: string;
+  message_id: string;
+  part_id: string;
+  session_id: string;
+};
+
+export type ToolInputStartedData = {
+  call_id: string;
+  message_id: string;
+  part_id: string;
+  session_id: string;
+  tool: string;
+};
+
+export type TurnStartedData = {
+  inbox_id?: string;
+  message_id: string;
+  session_id: string;
+  turn_id: string;
+};
+
 export type UnauthorizedErrorEncoded = {
   _tag: "UnauthorizedError";
   message: string;
@@ -918,4 +1671,31 @@ export type UnauthorizedErrorEncoded = {
 export type Warning = {
   message: string;
   path: string;
+};
+
+export type Worktree = {
+  branch: string;
+  directory: string;
+  head?: string;
+};
+
+export type WorktreeCreateRequest = {
+  /** Branch of the worktree; a new branch starts at the commit the project folder has checked out */
+  branch: string;
+  /** Session to switch to the new worktree */
+  session_id?: string;
+};
+
+export type WorktreeFinishRequest = {
+  /** Folder of the worktree */
+  directory: string;
+  /** Merge its branch into the branch of the project folder; false discards the changes and deletes the branch */
+  merge?: true;
+};
+
+export type WorktreeRemoveRequest = {
+  /** Folder of the worktree */
+  directory: string;
+  /** Remove it even with uncommitted changes */
+  force?: true;
 };

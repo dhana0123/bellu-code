@@ -206,3 +206,6 @@ func fsTruncateUTF8(s string, n int) string {
 	}
 	return s[:n]
 }
+
+// WithPaths returns the tool working in the folder of p.
+func (*grepTool) WithPaths(p *Paths) Tool { return &grepTool{paths: p} }

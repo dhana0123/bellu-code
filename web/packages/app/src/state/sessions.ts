@@ -4,9 +4,11 @@ import {
   applyEvents,
   createFrameBatcher,
   initialSessionsState,
+  mergeStreamed,
   reduceSessions,
   type FrameScheduler,
   type SessionsState,
+  withStreams,
 } from "./reducers";
 
 /** Store for the Sessions screens (home list, new session, chat). */
@@ -33,9 +35,22 @@ export function createSessionsStore(scheduler?: FrameScheduler) {
       const prev = current();
       const messages: Message[] = list.map((m) => m.message).sort((a, b) => a.seq - b.seq);
       const parts = { ...prev.parts };
-      for (const old of prev.messages[sessionId] ?? []) delete parts[old.id];
-      for (const m of list) parts[m.message.id] = [...(m.parts ?? [])].sort((a, b) => a.ordinal - b.ordinal);
-      set({ ...prev, messages: { ...prev.messages, [sessionId]: messages }, parts, stale: false });
+      const streams = { ...prev.streams };
+      for (const old of prev.messages[sessionId] ?? []) {
+        for (const p of prev.parts[old.id] ?? []) delete streams[p.id];
+        delete parts[old.id];
+      }
+      for (const m of list) {
+        // A part that is still streaming keeps the deltas the fetched copy does not hold yet.
+        parts[m.message.id] = [...(m.parts ?? [])]
+          .map((p) => {
+            const merged = mergeStreamed(p, prev.streams);
+            if (merged.streamed !== undefined) streams[p.id] = merged.streamed;
+            return merged.part;
+          })
+          .sort((a, b) => a.ordinal - b.ordinal);
+      }
+      set(withStreams({ ...prev, messages: { ...prev.messages, [sessionId]: messages }, parts, stale: false }, streams));
     },
     /** Replaces the pending permission requests with fetched ones. */
     loadPermissions(list: readonly PermissionRequest[]) {

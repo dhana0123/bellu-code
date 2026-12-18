@@ -70,6 +70,35 @@ func (b *Bus) Publish(typ string, data json.RawMessage) Event {
 	return ev
 }
 
+// PublishEphemeral sends an event to the live subscribers only. It is not
+// stored in the ring, takes no id (ID 0, so SSE writes no id: line) and is
+// therefore never replayed. A subscriber whose queue is full is closed, as
+// with Publish.
+func (b *Bus) PublishEphemeral(typ string, data json.RawMessage) {
+	observe(typ, data)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	ev := Event{Type: typ, Data: data}
+	for s := range b.subs {
+		select {
+		case s.ch <- ev:
+		default:
+			b.closeLocked(s)
+		}
+	}
+}
+
+// PublishEphemeralJSON marshals v and publishes it with PublishEphemeral.
+// Marshal errors publish nothing.
+func (b *Bus) PublishEphemeralJSON(typ string, v any) error {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b.PublishEphemeral(typ, raw)
+	return nil
+}
+
 // PublishJSON marshals v and publishes it. Marshal errors publish nothing.
 func (b *Bus) PublishJSON(typ string, v any) (Event, error) {
 	raw, err := json.Marshal(v)

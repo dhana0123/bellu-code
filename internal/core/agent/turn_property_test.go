@@ -193,11 +193,11 @@ type tomTools struct{}
 func (tomTools) Specs() []provider.ToolSpec {
 	return []provider.ToolSpec{{Name: "read"}, {Name: "write"}}
 }
-func (tomTools) Run(_ context.Context, c provider.ToolCall) (string, error) {
+func (tomTools) Run(_ context.Context, c provider.ToolCall, _ func(map[string]any)) (agent.ToolOutput, error) {
 	if string(c.Arguments) == `{"bad":true}` {
-		return "", errors.New("invalid arguments")
+		return agent.ToolOutput{}, errors.New("invalid arguments")
 	}
-	return "ok:" + c.ID, nil
+	return agent.ToolOutput{Text: "ok:" + c.ID}, nil
 }
 
 type tomClock struct {
@@ -224,11 +224,14 @@ type tomExpPart struct {
 }
 
 type tomExpAttempt struct {
-	parts   []tomExpPart
-	outcome string
-	kind    provider.ErrKind // typed error stored on the message, "" for none
-	reason  string
-	calls   []tomItem
+	// continued: a retried attempt that produced output; a synthetic
+	// continue message follows it.
+	continued bool
+	parts     []tomExpPart
+	outcome   string
+	kind      provider.ErrKind // typed error stored on the message, "" for none
+	reason    string
+	calls     []tomItem
 }
 
 type tomExpTurn struct {
@@ -251,7 +254,7 @@ func tomToolStatus(k tomToolKind) (status string, events int) {
 // tomModel computes what a turn must record for a script.
 func tomModel(script []tomAttempt, maxRetries int) tomExpTurn {
 	var m tomExpTurn
-	retries := 0
+	retries, timeouts := 0, 0
 	for _, a := range script {
 		ea := tomExpAttempt{outcome: session.OutcomeCompleted, calls: a.calls()}
 		failed := a.failKind() != ""
@@ -271,7 +274,10 @@ func tomModel(script []tomAttempt, maxRetries int) tomExpTurn {
 			default:
 				p := tomExpPart{typ: session.PartTool, call: it}
 				if failed {
-					p.status, p.events = "error", 2
+					// Calls start while the stream runs, so a call of a failed
+					// attempt may have finished, run or never started when the
+					// stream failed: any terminal status, any event count.
+					p.status, p.events = "", 0
 				} else {
 					p.status, p.events = tomToolStatus(it.tool)
 				}
@@ -281,8 +287,13 @@ func tomModel(script []tomAttempt, maxRetries int) tomExpTurn {
 		if failed {
 			ea.outcome = session.OutcomeFailed
 			ea.kind = a.failKind()
-			if ea.kind.Retryable() && retries < maxRetries {
+			timeoutOK := ea.kind != provider.KindTimeout || timeouts < agent.MaxTimeoutRetries
+			if ea.kind.Retryable() && retries < maxRetries && timeoutOK {
 				ea.kind = "" // stored only when retries are used up
+				ea.continued = len(a.items) > 0
+				if a.kind == provider.KindTimeout && a.end == tomEndErr {
+					timeouts++
+				}
 				retries++
 				m.retries++
 				m.attempts = append(m.attempts, ea)
@@ -292,6 +303,7 @@ func tomModel(script []tomAttempt, maxRetries int) tomExpTurn {
 			m.outcome, m.errKind = session.OutcomeFailed, a.failKind()
 			return m
 		}
+		timeouts = 0
 		ea.reason = string(provider.FinishStop)
 		if len(ea.calls) > 0 {
 			ea.reason = string(provider.FinishToolCalls)
@@ -384,15 +396,33 @@ func TestProperty19TurnOutcomeModel(t *testing.T) {
 		if err != nil {
 			rt.Fatal(err)
 		}
-		if len(msgs) != 1+len(want.attempts) {
-			rt.Fatalf("messages = %d, want %d", len(msgs), 1+len(want.attempts))
+		// A retried attempt that produced output is followed by one synthetic
+		// continue message.
+		continues := 0
+		for _, ea := range want.attempts {
+			if ea.continued {
+				continues++
+			}
+		}
+		if len(msgs) != 1+len(want.attempts)+continues {
+			rt.Fatalf("messages = %d, want %d", len(msgs), 1+len(want.attempts)+continues)
 		}
 		if msgs[0].Message.Role != session.RoleUser || len(msgs[0].Parts) != 1 {
 			rt.Fatalf("user message = %+v", msgs[0])
 		}
+		var attemptMsgs []session.MessageWithParts
+		for i := 1; i < len(msgs); i++ {
+			if msgs[i].Message.Role == session.RoleUser {
+				if !msgs[i].Message.Synthetic || !want.attempts[len(attemptMsgs)-1].continued {
+					rt.Fatalf("unexpected user message after attempt %d", len(attemptMsgs)-1)
+				}
+				continue
+			}
+			attemptMsgs = append(attemptMsgs, msgs[i])
+		}
 		var storedOrder []string
 		for i, ea := range want.attempts {
-			got := msgs[i+1]
+			got := attemptMsgs[i]
 			if got.Message.Role != session.RoleAssistant || got.Message.Outcome != ea.outcome {
 				rt.Fatalf("attempt %d: role=%s outcome=%q, want %q", i, got.Message.Role, got.Message.Outcome, ea.outcome)
 			}
@@ -439,7 +469,8 @@ func TestProperty19TurnOutcomeModel(t *testing.T) {
 						rt.Fatalf("attempt %d part %d: reason %q, want %q", i, j, d.Reason, ep.reason)
 					}
 				case session.PartTool:
-					if gp.CallID != ep.call.id || d.Tool != ep.call.name() || d.Status != ep.status {
+					terminal := d.Status == "completed" || d.Status == "error"
+					if gp.CallID != ep.call.id || d.Tool != ep.call.name() || (ep.status != "" && d.Status != ep.status) || !terminal {
 						rt.Fatalf("attempt %d part %d: tool part %+v, want call %s %s %s", i, j, d, ep.call.id, ep.call.name(), ep.status)
 					}
 					if ep.status == "completed" && (d.Output != "ok:"+ep.call.id || d.Error != "") {
@@ -541,7 +572,15 @@ func TestProperty19TurnOutcomeModel(t *testing.T) {
 		// ending in the stored state.
 		var wantFirst []string
 		wantFirst = append(wantFirst, msgs[0].Parts[0].ID)
-		wantFirst = append(wantFirst, storedOrder...)
+		k := 0
+		for _, m := range msgs[1:] {
+			if m.Message.Synthetic {
+				wantFirst = append(wantFirst, m.Parts[0].ID)
+				continue
+			}
+			wantFirst = append(wantFirst, storedOrder[k:k+len(m.Parts)]...)
+			k += len(m.Parts)
+		}
 		if !reflect.DeepEqual(firstSeen, wantFirst) {
 			rt.Fatalf("part event order %v, want %v", firstSeen, wantFirst)
 		}
@@ -562,7 +601,7 @@ func TestProperty19TurnOutcomeModel(t *testing.T) {
 		check(msgs[0].Parts[0].ID, 1, msgs[0].Parts[0].Data)
 		for i, ea := range want.attempts {
 			for j, ep := range ea.parts {
-				gp := msgs[i+1].Parts[j]
+				gp := attemptMsgs[i].Parts[j]
 				check(gp.ID, ep.events, gp.Data)
 			}
 		}

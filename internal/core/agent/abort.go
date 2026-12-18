@@ -37,14 +37,14 @@ type graceTools struct {
 
 func (g graceTools) Specs() []provider.ToolSpec { return g.inner.Specs() }
 
-func (g graceTools) Run(ctx context.Context, call provider.ToolCall) (string, error) {
+func (g graceTools) Run(ctx context.Context, call provider.ToolCall, progress func(map[string]any)) (ToolOutput, error) {
 	type result struct {
-		out string
+		out ToolOutput
 		err error
 	}
 	ch := make(chan result, 1)
 	go func() {
-		out, err := g.inner.Run(ctx, call)
+		out, err := g.inner.Run(ctx, call, progress)
 		ch <- result{out, err}
 	}()
 	select {
@@ -58,6 +58,6 @@ func (g graceTools) Run(ctx context.Context, call provider.ToolCall) (string, er
 	case res := <-ch:
 		return res.out, res.err
 	case <-timer.C:
-		return "", ctx.Err()
+		return ToolOutput{}, ctx.Err()
 	}
 }

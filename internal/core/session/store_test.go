@@ -241,3 +241,74 @@ func TestDeleteRemovesChildSessions(t *testing.T) {
 		t.Fatalf("child deleted event should precede parent")
 	}
 }
+
+func TestSetAutoTitleCompareAndSet(t *testing.T) {
+	ctx := context.Background()
+	s, bus, _ := newTestStore(t)
+	a, err := s.CreateSession(ctx, CreateSession{ProjectID: "prj_1"})
+	if err != nil || !a.TitleAuto {
+		t.Fatalf("default title not automatic: %+v %v", a, err)
+	}
+	named := "Named"
+	if b, _ := s.CreateSession(ctx, CreateSession{ProjectID: "prj_1", Title: &named}); b.TitleAuto {
+		t.Fatal("given title is automatic")
+	}
+	// A stale expected title does not apply.
+	if _, ok, err := s.SetAutoTitle(ctx, a.ID, "other", "X"); ok || err != nil {
+		t.Fatalf("stale: %v %v", ok, err)
+	}
+	n := len(bus.Snapshot())
+	got, ok, err := s.SetAutoTitle(ctx, a.ID, a.Title, "Generated")
+	if !ok || err != nil || got.Title != "Generated" || got.TitleAuto {
+		t.Fatalf("set: %+v %v %v", got, ok, err)
+	}
+	if ev := bus.Snapshot()[n:]; len(ev) != 1 || ev[0].Type != event.TypeSessionUpdated {
+		t.Fatalf("events = %v", types(bus))
+	}
+	// At most once: the title is no longer automatic.
+	if _, ok, _ := s.SetAutoTitle(ctx, a.ID, "Generated", "Again"); ok {
+		t.Fatal("second generated title applied")
+	}
+	// A rename makes a fresh session non-automatic.
+	c, _ := s.CreateSession(ctx, CreateSession{ProjectID: "prj_1"})
+	if r, _ := s.RenameSession(ctx, c.ID, "Mine"); r.TitleAuto {
+		t.Fatal("rename kept the title automatic")
+	}
+	if _, ok, _ := s.SetAutoTitle(ctx, c.ID, "Mine", "Generated"); ok {
+		t.Fatal("generated title beat a rename")
+	}
+}
+
+func TestSetSessionDirectory(t *testing.T) {
+	ctx := context.Background()
+	st, bus, _ := newTestStore(t)
+	s, err := st.CreateSession(ctx, CreateSession{ProjectID: "prj_1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Directory != "" {
+		t.Fatalf("new session directory = %q", s.Directory)
+	}
+	got, err := st.SetSessionDirectory(ctx, s.ID, "/tmp/wt/feature")
+	if err != nil || got.Directory != "/tmp/wt/feature" {
+		t.Fatalf("set: %+v %v", got, err)
+	}
+	if again, _ := st.GetSession(ctx, s.ID); again.Directory != "/tmp/wt/feature" {
+		t.Fatalf("read back = %q", again.Directory)
+	}
+	if got, err = st.SetSessionDirectory(ctx, s.ID, ""); err != nil || got.Directory != "" {
+		t.Fatalf("clear: %+v %v", got, err)
+	}
+	n := 0
+	for _, e := range bus.Snapshot() {
+		if e.Type == event.TypeSessionUpdated {
+			n++
+		}
+	}
+	if n < 2 {
+		t.Fatalf("session.updated = %d", n)
+	}
+	if _, err := st.SetSessionDirectory(ctx, "ses_missing", "/x"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing: %v", err)
+	}
+}

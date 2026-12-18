@@ -1,8 +1,12 @@
-import { RequestError, type AgentEntry, type ModelEntry, type ModelRef, type ProviderEntry } from "@bellucode/client";
-import { Button } from "@bellucode/ui";
-import { createSignal, For, onMount, Show } from "solid-js";
+import { RequestError, type AgentEntry, type DefaultModel, type ModelEntry, type ModelRef, type ProviderEntry } from "@bellucode/client";
+import { Alert, AlertDescription } from "@bellucode/ui";
+import { A } from "@solidjs/router";
+import { ChevronDown, KeyRound, Laptop, ListEnd, Loader2, RotateCw, Zap } from "lucide-solid";
+import { createSignal, onMount, Show } from "solid-js";
+import { PromptComposer } from "../composer/prompt-composer";
 import { useClient } from "../events/provider";
 import { describeError } from "../shell/errors";
+import { deliveryFor, type Delivery } from "./logic/inbox";
 
 const modelKey = (m: ModelRef) => `${m.provider_id}/${m.model_id}`;
 
@@ -23,16 +27,39 @@ export function groupModels(
     .filter((g) => g.models.length > 0);
 }
 
-/** Inline wording for a failed submit. A 409 means the session is already running a turn. */
-export function describeSubmitError(error: unknown): string {
-  if (error instanceof RequestError && error.kind === "conflict") {
-    return "This session is already running a turn. Wait for it to finish or stop it, then send again.";
-  }
-  return describeError(error);
+/** The default model's chip label: "Default · <name>", or "Default model" while unknown. */
+export function defaultModelLabel(d: DefaultModel | null | undefined): string {
+  return d ? `Default · ${d.name || d.model_id}` : "Default model";
 }
 
-/** Prompt input with model and agent pickers, submit and abort. Unsent text is kept when a submit fails. */
-export function Composer(props: { sessionId: string; busy: boolean; onSubmitted?: () => void }) {
+/** Link shown instead of the model chip when no model can be used. */
+export function AddProviderKey(props: { class?: string }) {
+  return (
+    <A
+      href="/settings/providers"
+      data-add-provider-key
+      class={
+        "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-foreground transition-colors duration-120 hover:bg-hover " +
+        (props.class ?? "")
+      }
+    >
+      <KeyRound size={12} class="text-icon-muted" /> Add a provider key
+    </A>
+  );
+}
+
+/**
+ * Prompt input with model and agent pickers, submit and abort. Unsent text is kept when a submit fails.
+ * While a turn runs, a prompt steers it (server default) or, with Mod+Enter or the queue mode, waits
+ * for the next turn.
+ */
+export function Composer(props: {
+  sessionId: string;
+  busy: boolean;
+  onSubmitted?: () => void;
+  /** Receives a function that puts text in the prompt box. */
+  draftRef?: (set: (text: string) => void) => void;
+}) {
   const client = useClient();
   const [text, setText] = createSignal("");
   const [agents, setAgents] = createSignal<AgentEntry[]>([]);
@@ -41,8 +68,15 @@ export function Composer(props: { sessionId: string; busy: boolean; onSubmitted?
   const [model, setModel] = createSignal("");
   const [sending, setSending] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
+  // Delivery used by Enter while busy; Mod+Enter always queues.
+  const [mode, setMode] = createSignal<Delivery>("steer");
+  // undefined: loading; null: no usable provider (404); else the Default_Model.
+  const [fallback, setFallback] = createSignal<DefaultModel | null | undefined>(undefined);
 
   onMount(() => {
+    client.model.default().then(setFallback, (e) => {
+      if (e instanceof RequestError && e.kind === "not_found") setFallback(null);
+    });
     // Pickers are optional: when they fail to load, the server defaults apply.
     client.agent.list().then((r) => setAgents(pickableAgents(r.data ?? [])), () => {});
     Promise.all([client.model.list(), client.provider.list()]).then(
@@ -51,23 +85,27 @@ export function Composer(props: { sessionId: string; busy: boolean; onSubmitted?
     );
   });
 
-  const submit = async () => {
-    const value = text().trim();
-    if (!value || sending() || props.busy) return;
+  // Without a chosen model and without a usable provider nothing can run.
+  const noModel = () => !model() && fallback() === null;
+  const submit = async (value: string, options: { queue: boolean }): Promise<boolean> => {
+    if (!value || sending() || noModel()) return false;
     const [provider_id, ...rest] = model().split("/");
+    const delivery = deliveryFor(props.busy, options.queue || mode() === "queue");
     setSending(true);
     setError(null);
     try {
       await client.session.prompt(props.sessionId, {
         text: value,
         ...(agent() ? { agent: agent() } : {}),
+        ...(delivery ? { delivery } : {}),
         ...(model() ? { model: { provider_id: provider_id!, model_id: rest.join("/") } } : {}),
       });
-      setText("");
       props.onSubmitted?.();
+      return true;
     } catch (e) {
-      // The input stays so nothing typed is lost.
-      setError(describeSubmitError(e));
+      // The input stays so nothing typed is lost. A 409 means another process runs this session.
+      setError(describeError(e));
+      return false;
     } finally {
       setSending(false);
     }
@@ -82,53 +120,59 @@ export function Composer(props: { sessionId: string; busy: boolean; onSubmitted?
     }
   };
 
+  const modelLabel = () => {
+    const key = model();
+    if (!key) return defaultModelLabel(fallback());
+    for (const g of models()) for (const m of g.models) if (modelKey(m) === key) return m.name;
+    return key;
+  };
   return (
-    <form
-      data-component="composer"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
-      <Show when={error()}>{(message) => <p role="alert" data-composer-error>{message()}</p>}</Show>
-      <textarea
-        aria-label="Prompt"
-        rows={3}
-        value={text()}
-        onInput={(e) => setText(e.currentTarget.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-            e.preventDefault();
-            void submit();
-          }
-        }}
+    <div data-component="composer" class="flex flex-col gap-1.5">
+      <Show when={error()}>
+        {(message) => (
+          <Alert variant="destructive" data-composer-error>
+            <AlertDescription>{message()}</AlertDescription>
+          </Alert>
+        )}
+      </Show>
+      <PromptComposer
+        placeholder="Send follow-up"
+        modelLabel={modelLabel()}
+        modelSlot={noModel() ? <AddProviderKey /> : undefined}
+        sendDisabled={noModel()}
+        busy={props.busy}
+        onStop={() => void abort()}
+        onSubmit={submit}
+        draftRef={props.draftRef}
       />
-      <div data-composer-controls>
-        <select aria-label="Agent" value={agent()} onChange={(e) => setAgent(e.currentTarget.value)}>
-          <option value="">Default agent</option>
-          <For each={agents()}>{(a) => <option value={a.name}>{a.name}</option>}</For>
-        </select>
-        <select aria-label="Model" value={model()} onChange={(e) => setModel(e.currentTarget.value)}>
-          <option value="">Default model</option>
-          <For each={models()}>
-            {(g) => (
-              <optgroup label={g.provider.name}>
-                <For each={g.models}>{(m) => <option value={modelKey(m)}>{m.name}</option>}</For>
-              </optgroup>
-            )}
-          </For>
-        </select>
-        <Show
-          when={props.busy}
-          fallback={
-            <Button type="submit" variant="primary" disabled={sending() || !text().trim()}>
-              Send
-            </Button>
-          }
+      <div class="flex items-center gap-1 px-1">
+        <button
+          type="button"
+          class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground"
         >
-          <Button onClick={() => void abort()}>Stop</Button>
+          <Laptop size={12} /> This computer <ChevronDown size={12} />
+        </button>
+        <span class="flex-1" />
+        <Show when={props.busy}>
+          <button
+            type="button"
+            data-delivery-toggle={mode()}
+            aria-pressed={mode() === "queue"}
+            title={mode() === "queue" ? "Enter queues after this turn; click to steer instead" : "Enter steers this turn; Mod+Enter or click to queue"}
+            onClick={() => setMode((m) => (m === "queue" ? "steer" : "queue"))}
+            class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Show when={mode() === "queue"} fallback={<><Zap size={12} /> Steer</>}>
+              <ListEnd size={12} /> Queue
+            </Show>
+          </button>
         </Show>
+        <span class="flex size-6 items-center justify-center text-icon-muted" aria-hidden="true">
+          <Show when={props.busy} fallback={<RotateCw size={13} />}>
+            <Loader2 size={13} class="animate-spin" />
+          </Show>
+        </span>
       </div>
-    </form>
+    </div>
   );
 }

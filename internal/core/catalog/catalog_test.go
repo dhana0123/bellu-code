@@ -2,13 +2,9 @@ package catalog
 
 import (
 	"bytes"
-	"context"
 	"log"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	catalogdata "github.com/dhana0123/bellu-code/catalog"
 	"github.com/dhana0123/bellu-code/internal/core/config"
@@ -89,76 +85,4 @@ func TestMergeOverridesAndAdds(t *testing.T) {
 	if base["p"].Models["m"].Name != out0.Name || base["p"].Models["m"].Cost.Input != 1 || len(base["p"].Models["m"].Capabilities.Input) != 1 {
 		t.Fatal("snapshot was modified")
 	}
-}
-
-func TestRefreshRemoteAndFallback(t *testing.T) {
-	good := `{"providers":{"r":{"models":{"m":{"name":"Remote","limit":{"context":1,"output":1}}}}}}`
-	body := good
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(body))
-	}))
-	defer srv.Close()
-
-	c, buf := newTest(t, srv.URL)
-	if err := c.Refresh(context.Background()); err != nil || !c.Remote() {
-		t.Fatalf("remote refresh: %v", err)
-	}
-	if _, ok := c.Snapshot()["r"]; !ok {
-		t.Fatal("remote snapshot not used")
-	}
-
-	body = "not json"
-	if err := c.Refresh(context.Background()); err == nil || c.Remote() {
-		t.Fatal("bad content should fall back")
-	}
-	if _, ok := c.Snapshot()["anthropic"]; !ok {
-		t.Fatal("bundled snapshot not restored")
-	}
-	if !strings.Contains(buf.String(), "cannot be parsed") {
-		t.Fatalf("warning missing cause: %q", buf.String())
-	}
-}
-
-func TestRefreshCauses(t *testing.T) {
-	for url, want := range map[string]string{
-		"":                   "not set",
-		"ftp://x/y":          "absolute http or https",
-		"http://127.0.0.1:1": "fetch failed",
-	} {
-		c, buf := newTest(t, url)
-		if err := c.Refresh(context.Background()); err == nil || !strings.Contains(buf.String(), want) {
-			t.Errorf("url %q: err=%v log=%q", url, err, buf.String())
-		}
-	}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, "x", http.StatusInternalServerError)
-	}))
-	defer srv.Close()
-	c, buf := newTest(t, srv.URL)
-	_ = c.Refresh(context.Background())
-	if !strings.Contains(buf.String(), "HTTP 500") {
-		t.Fatalf("log=%q", buf.String())
-	}
-}
-
-func TestRunRefreshesPeriodically(t *testing.T) {
-	hits := make(chan struct{}, 8)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		hits <- struct{}{}
-		http.Error(w, "x", http.StatusBadGateway)
-	}))
-	defer srv.Close()
-	c, _ := newTest(t, srv.URL)
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { c.runEvery(ctx, 10*time.Millisecond); close(done) }()
-	for i := 0; i < 3; i++ {
-		select {
-		case <-hits:
-		case <-time.After(5 * time.Second):
-			t.Fatal("no periodic fetch")
-		}
-	}
-	cancel()
-	<-done
 }

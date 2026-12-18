@@ -1,0 +1,76 @@
+/* Custom keyframes only. Other motion uses Tailwind and tw-animate-css utilities. */
+@keyframes text-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.text-shimmer {
+  background-image: linear-gradient(90deg, currentColor 40%, transparent 50%, currentColor 60%);
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: text-shimmer 2s linear infinite;
+}
+
+.progress-indeterminate {
+  animation: progress-indeterminate 1.4s ease-in-out infinite;
+}
+
+@keyframes placeholder-sweep {
+  0% {
+    mask-position: 200% 0;
+    -webkit-mask-position: 200% 0;
+  }
+  100% {
+    mask-position: -100% 0;
+    -webkit-mask-position: -100% 0;
+  }
+}
+@keyframes list-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.placeholder-sweep {
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45) 30%, #000 50%, rgb(0 0 0 / 0.45) 70%);
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45) 30%, #000 50%, rgb(0 0 0 / 0.45) 70%);
+  mask-size: 300% 100%;
+  -webkit-mask-size: 300% 100%;
+  animation: placeholder-sweep 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+[dir="rtl"] .placeholder-sweep {
+  animation-direction: reverse;
+}
+.list-reveal {
+  animation: list-reveal 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .placeholder-sweep,
+  .list-reveal {
+    animation: none !important;
+  }
+}

@@ -1,27 +1,26 @@
 import { createContext, createEffect, createSignal, onCleanup, useContext, type Accessor, type JSX } from "solid-js"
-import "./brand/tokens/colors.css"
-import "./brand/brand.css"
-import "./brand/brand-palette.css"
 
-export type ColorScheme = "light" | "dark"
-export type SchemePreference = ColorScheme | "system"
+export type Scheme = "light" | "dark"
+export type Preference = Scheme | "system"
 
-/** Id of the Bellu theme (`brand/themes/bellu.json`); `brand-palette.css` selects on `data-theme="oc-2"`. */
-export const BELLU_THEME_ID = "oc-2"
+/** Id of the Bellu theme. */
+export const BELLU_THEME_ID = "bellu"
 export const SCHEME_STORAGE_KEY = "bellucode-color-scheme"
 
-interface ThemeContextValue {
-  themeId: string
-  preference: Accessor<SchemePreference>
-  scheme: Accessor<ColorScheme>
-  setPreference: (value: SchemePreference) => void
+const DARK_QUERY = "(prefers-color-scheme: dark)"
+
+type ReadableStorage = Pick<Storage, "getItem">
+type WritableStorage = Pick<Storage, "setItem">
+
+export function resolveScheme(pref: Preference, systemDark: boolean): Scheme {
+  if (pref === "system") return systemDark ? "dark" : "light"
+  return pref
 }
 
-const ThemeContext = createContext<ThemeContextValue>()
-
-function readStored(): SchemePreference {
+/** Reads the stored preference. Missing, unknown or unreadable values give `system`. */
+export function readPreference(storage?: ReadableStorage | null): Preference {
   try {
-    const value = localStorage.getItem(SCHEME_STORAGE_KEY)
+    const value = storage?.getItem(SCHEME_STORAGE_KEY)
     if (value === "light" || value === "dark" || value === "system") return value
   } catch {
     // Storage may be missing or blocked.
@@ -29,37 +28,55 @@ function readStored(): SchemePreference {
   return "system"
 }
 
-function systemScheme(): ColorScheme {
-  return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+/** Stores the preference. Returns false when storage rejects the write. */
+export function writePreference(storage: WritableStorage | null | undefined, pref: Preference): boolean {
+  try {
+    storage?.setItem(SCHEME_STORAGE_KEY, pref)
+    return !!storage
+  } catch {
+    return false
+  }
 }
 
-/** Applies `data-theme` and `data-color-scheme` on the document element. */
-export function ThemeProvider(props: { children: JSX.Element }) {
-  const [preference, setPreferenceSignal] = createSignal<SchemePreference>(readStored())
-  const [system, setSystem] = createSignal<ColorScheme>(systemScheme())
-  const scheme = () => (preference() === "system" ? system() : (preference() as ColorScheme))
+function getStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
+}
 
-  const media = globalThis.matchMedia?.("(prefers-color-scheme: dark)")
+interface ThemeContextValue {
+  themeId: string
+  preference: Accessor<Preference>
+  scheme: Accessor<Scheme>
+  setPreference: (value: Preference) => void
+}
+
+const ThemeContext = createContext<ThemeContextValue>()
+
+/** Toggles the `dark` class on the document element from the stored preference. */
+export function ThemeProvider(props: { children: JSX.Element }) {
+  const media = globalThis.matchMedia?.(DARK_QUERY)
+  const [preference, setPreferenceSignal] = createSignal<Preference>(readPreference(getStorage()))
+  const [systemDark, setSystemDark] = createSignal(!!media?.matches)
+  const scheme = () => resolveScheme(preference(), systemDark())
+
   if (media) {
-    const onChange = () => setSystem(media.matches ? "dark" : "light")
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches)
     media.addEventListener?.("change", onChange)
     onCleanup(() => media.removeEventListener?.("change", onChange))
   }
 
   createEffect(() => {
     const root = document.documentElement
-    root.dataset.theme = BELLU_THEME_ID
-    root.dataset.colorScheme = scheme()
+    root.classList.toggle("dark", scheme() === "dark")
     root.style.colorScheme = scheme()
   })
 
-  const setPreference = (value: SchemePreference) => {
+  const setPreference = (value: Preference) => {
     setPreferenceSignal(value)
-    try {
-      localStorage.setItem(SCHEME_STORAGE_KEY, value)
-    } catch {
-      // Ignore storage failures; the preference still applies for this session.
-    }
+    writePreference(getStorage(), value)
   }
 
   return (

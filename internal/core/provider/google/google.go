@@ -116,7 +116,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)))
+		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)).WithRetryAfter(resp.Header, time.Now()))
 		return
 	}
 	rc := provider.NewIdleReader(resp.Body, p.cfg.IdleTimeout, p.cfg.ID, req.Model)
@@ -274,6 +274,9 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			decls = append(decls, map[string]any{"name": t.Name, "description": t.Description, "parametersJsonSchema": schema})
 		}
 		body["tools"] = []map[string]any{{"functionDeclarations": decls}}
+		if req.ToolChoice == provider.ToolChoiceNone {
+			body["toolConfig"] = map[string]any{"functionCallingConfig": map[string]any{"mode": "NONE"}}
+		}
 	}
 	return body
 }
@@ -410,7 +413,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			if ev.Error.Code > 0 {
 				yield(nil, provider.FromStatus(p.cfg.ID, req.Model, ev.Error.Code, msg))
 			} else {
-				yield(nil, provider.NewError(p.cfg.ID, req.Model, 0, provider.KindServer, msg))
+				yield(nil, provider.StreamError(p.cfg.ID, req.Model, 0, provider.KindServer, msg))
 			}
 			return
 		}
@@ -488,6 +491,9 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		reason = provider.FinishError
 	case finishReason == "MAX_TOKENS":
 		reason = provider.FinishLength
+	case finishReason != "" && finishReason != "STOP":
+		// OTHER and reasons newer than this adapter.
+		reason = provider.FinishUnknown
 	case sawToolCalls:
 		reason = provider.FinishToolCalls
 	}

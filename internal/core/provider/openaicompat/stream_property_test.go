@@ -43,6 +43,7 @@ func TestPropStreamOrder(t *testing.T) {
 		body.Store(full)
 		parts, err := run(p)
 		streamprop.Check(t, s, parts, err)
+		streamprop.CheckStreamsToolInput(t, s, parts)
 	})
 }
 

@@ -1,0 +1,241 @@
+/* Bellu Theme_Tokens. Hex values live only in this file. */
+:root {
+  --bellu-radius: 0.25rem;
+
+  --bellu-bg: #ffffff;
+  --bellu-fg: #161616;
+  --bellu-surface: #ffffff;
+  --bellu-surface-fg: #161616;
+  --bellu-primary: #FF4A23;
+  --bellu-primary-fg: #161616;
+  --bellu-secondary: #f2f2f2;
+  --bellu-secondary-fg: #161616;
+  --bellu-muted: #f2f2f2;
+  --bellu-muted-fg: #5c5c5c;
+  --bellu-accent: #e4dbf8;
+  --bellu-accent-fg: #161616;
+  --bellu-danger: #d92d20;
+  --bellu-danger-fg: #ffffff;
+  --bellu-border: var(--bellu-hairline);
+  --bellu-input: #e0e0e0;
+  --bellu-ring: #FF4A23;
+
+  --bellu-success: #d8f4de;
+  --bellu-success-fg: #0b3d1a;
+  --bellu-warning: #ffe4c6;
+  --bellu-warning-fg: #4a2800;
+  --bellu-info: #d3e4ff;
+  --bellu-info-fg: #0a2a5c;
+
+  --bellu-sev-critical: #d92d20;
+  --bellu-sev-critical-fg: #ffffff;
+  --bellu-sev-high: #ffd0b8;
+  --bellu-sev-high-fg: #5c1a00;
+  --bellu-sev-medium: #ffe9a8;
+  --bellu-sev-medium-fg: #4d3600;
+  --bellu-sev-low: #d3e4ff;
+  --bellu-sev-low-fg: #0a2a5c;
+  --bellu-sev-info: #e6e8e4;
+  --bellu-sev-info-fg: #2e302c;
+
+  --bellu-canvas: #fafafa;
+  --bellu-layer-1: #fafafa;
+  --bellu-layer-2: #f2f2f2;
+  --bellu-layer-3: #eeeeee;
+  --bellu-faint-fg: #666666;
+  --bellu-icon-muted: #808080;
+  --bellu-hairline: #00000014;
+  --bellu-hairline-strong: #0000001a;
+  --bellu-hover: #0000000a;
+  --bellu-selected: #00000014;
+  --bellu-shadow-float: 0 8px 16px #00000014, 0 4px 8px #0000000f, 0 0 0 0.5px #0000001a;
+  --bellu-shadow-peek: 0 16px 40px #00000014, 0 0 0 1px #00000014;
+  --bellu-tile-orange: #f26a3d;
+  --bellu-tile-orange-edge: #d9532a;
+  --bellu-tile-yellow: #d9a400;
+  --bellu-tile-yellow-edge: #b88a00;
+  --bellu-tile-cyan: #0fa5c2;
+  --bellu-tile-cyan-edge: #0b8aa3;
+  --bellu-tile-green: #2f9e55;
+  --bellu-tile-green-edge: #237f43;
+  --bellu-tile-red: #d94a3d;
+  --bellu-tile-red-edge: #b83a2f;
+  --bellu-tile-pink: #d9467f;
+  --bellu-tile-pink-edge: #b83568;
+  --bellu-tile-blue: #3b78e0;
+  --bellu-tile-blue-edge: #2c61bd;
+  --bellu-tile-purple: #8a5cd6;
+  --bellu-tile-purple-edge: #7048b5;
+  --bellu-tile-grey: #7a7f87;
+  --bellu-tile-grey-edge: #62666d;
+}
+
+
+.dark {
+  --bellu-bg: #161616;
+  --bellu-fg: #fafafa;
+  --bellu-surface: #161616;
+  --bellu-surface-fg: #fafafa;
+  --bellu-primary: #FF4A23;
+  --bellu-primary-fg: #0a0a0a;
+  --bellu-secondary: #242424;
+  --bellu-secondary-fg: #fafafa;
+  --bellu-muted: #242424;
+  --bellu-muted-fg: #aeaeae;
+  --bellu-accent: #2a2440;
+  --bellu-accent-fg: #fafafa;
+  --bellu-danger: #f04438;
+  --bellu-danger-fg: #0a0a0a;
+  --bellu-border: var(--bellu-hairline);
+  --bellu-input: #3a3a3a;
+  --bellu-ring: #FF4A23;
+
+  --bellu-success: #12361d;
+  --bellu-success-fg: #c9f0d2;
+  --bellu-warning: #3d2808;
+  --bellu-warning-fg: #ffdfb8;
+  --bellu-info: #12294d;
+  --bellu-info-fg: #c6dcff;
+
+  --bellu-sev-critical: #f04438;
+  --bellu-sev-critical-fg: #0a0a0a;
+  --bellu-sev-high: #4a2210;
+  --bellu-sev-high-fg: #ffd0b8;
+  --bellu-sev-medium: #44350a;
+  --bellu-sev-medium-fg: #ffe9a8;
+  --bellu-sev-low: #12294d;
+  --bellu-sev-low-fg: #c6dcff;
+  --bellu-sev-info: #26282a;
+  --bellu-sev-info-fg: #d6d9d3;
+
+  --bellu-canvas: #080808;
+  --bellu-layer-1: #242424;
+  --bellu-layer-2: #2e2e2e;
+  --bellu-layer-3: #3a3a3a;
+  --bellu-faint-fg: #808080;
+  --bellu-icon-muted: #808080;
+  --bellu-hairline: #ffffff14;
+  --bellu-hairline-strong: #ffffff1a;
+  --bellu-hover: #ffffff0f;
+  --bellu-selected: #ffffff1a;
+  --bellu-shadow-float: 0 8px 16px #00000066, 0 4px 8px #00000052, 0 0 0 0.5px #ffffff1f;
+  --bellu-shadow-peek: 0 16px 40px #00000014, 0 0 0 1px #ffffff14;
+  --bellu-tile-orange: #a8401d;
+  --bellu-tile-orange-edge: #e0643a;
+  --bellu-tile-yellow: #8a6a00;
+  --bellu-tile-yellow-edge: #c49a10;
+  --bellu-tile-cyan: #0b6b7e;
+  --bellu-tile-cyan-edge: #2bb5d0;
+  --bellu-tile-green: #1f6a38;
+  --bellu-tile-green-edge: #3cae68;
+  --bellu-tile-red: #8f2f27;
+  --bellu-tile-red-edge: #d9564a;
+  --bellu-tile-pink: #8f2a52;
+  --bellu-tile-pink-edge: #d9568f;
+  --bellu-tile-blue: #254f99;
+  --bellu-tile-blue-edge: #4f8cf0;
+  --bellu-tile-purple: #5c3a9c;
+  --bellu-tile-purple-edge: #9a72e6;
+  --bellu-tile-grey: #4a4d52;
+  --bellu-tile-grey-edge: #8a8f97;
+}
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-weight-regular: 440;
+  --font-weight-medium: 530;
+  --text-chrome: 13px;
+  --text-chrome--line-height: 16px;
+  --text-chrome--letter-spacing: -0.04px;
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-slide: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-sweep: cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+@theme inline {
+  --color-canvas: var(--bellu-canvas);
+  --color-layer-1: var(--bellu-layer-1);
+  --color-layer-2: var(--bellu-layer-2);
+  --color-layer-3: var(--bellu-layer-3);
+  --color-fg-faint: var(--bellu-faint-fg);
+  --color-icon-muted: var(--bellu-icon-muted);
+  --color-hairline: var(--bellu-hairline);
+  --color-hairline-strong: var(--bellu-hairline-strong);
+  --color-hover: var(--bellu-hover);
+  --color-selected: var(--bellu-selected);
+  --shadow-float: var(--bellu-shadow-float);
+  --shadow-peek: var(--bellu-shadow-peek);
+  --color-tile-orange: var(--bellu-tile-orange);
+  --color-tile-orange-edge: var(--bellu-tile-orange-edge);
+  --color-tile-yellow: var(--bellu-tile-yellow);
+  --color-tile-yellow-edge: var(--bellu-tile-yellow-edge);
+  --color-tile-cyan: var(--bellu-tile-cyan);
+  --color-tile-cyan-edge: var(--bellu-tile-cyan-edge);
+  --color-tile-green: var(--bellu-tile-green);
+  --color-tile-green-edge: var(--bellu-tile-green-edge);
+  --color-tile-red: var(--bellu-tile-red);
+  --color-tile-red-edge: var(--bellu-tile-red-edge);
+  --color-tile-pink: var(--bellu-tile-pink);
+  --color-tile-pink-edge: var(--bellu-tile-pink-edge);
+  --color-tile-blue: var(--bellu-tile-blue);
+  --color-tile-blue-edge: var(--bellu-tile-blue-edge);
+  --color-tile-purple: var(--bellu-tile-purple);
+  --color-tile-purple-edge: var(--bellu-tile-purple-edge);
+  --color-tile-grey: var(--bellu-tile-grey);
+  --color-tile-grey-edge: var(--bellu-tile-grey-edge);
+
+  --color-background: var(--bellu-bg);
+  --color-foreground: var(--bellu-fg);
+  --color-surface: var(--bellu-surface);
+  --color-surface-foreground: var(--bellu-surface-fg);
+  --color-primary: var(--bellu-primary);
+  --color-primary-foreground: var(--bellu-primary-fg);
+  --color-secondary: var(--bellu-secondary);
+  --color-secondary-foreground: var(--bellu-secondary-fg);
+  --color-muted: var(--bellu-muted);
+  --color-muted-foreground: var(--bellu-muted-fg);
+  --color-accent: var(--bellu-accent);
+  --color-accent-foreground: var(--bellu-accent-fg);
+  --color-danger: var(--bellu-danger);
+  --color-danger-foreground: var(--bellu-danger-fg);
+  --color-border: var(--bellu-border);
+  --color-input: var(--bellu-input);
+  --color-ring: var(--bellu-ring);
+
+  --color-success: var(--bellu-success);
+  --color-success-foreground: var(--bellu-success-fg);
+  --color-warning: var(--bellu-warning);
+  --color-warning-foreground: var(--bellu-warning-fg);
+  --color-info: var(--bellu-info);
+  --color-info-foreground: var(--bellu-info-fg);
+
+  --color-sev-critical: var(--bellu-sev-critical);
+  --color-sev-critical-foreground: var(--bellu-sev-critical-fg);
+  --color-sev-high: var(--bellu-sev-high);
+  --color-sev-high-foreground: var(--bellu-sev-high-fg);
+  --color-sev-medium: var(--bellu-sev-medium);
+  --color-sev-medium-foreground: var(--bellu-sev-medium-fg);
+  --color-sev-low: var(--bellu-sev-low);
+  --color-sev-low-foreground: var(--bellu-sev-low-fg);
+  --color-sev-info: var(--bellu-sev-info);
+  --color-sev-info-foreground: var(--bellu-sev-info-fg);
+
+  --radius-sm: calc(var(--bellu-radius) - 2px);
+  --radius-md: var(--bellu-radius);
+  --radius-lg: calc(var(--bellu-radius) + 2px);
+  --radius-xl: calc(var(--bellu-radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+  }
+}

@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@bellucode/ui/tokens.css";
+@import "@bellucode/ui/motion.css";
+
+@source "../../../ui/src";
+
+@custom-variant dark (&:where(.dark, .dark *));

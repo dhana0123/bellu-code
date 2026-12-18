@@ -46,12 +46,27 @@ type Request struct {
 	System   []string
 	Messages []Message
 	Tools    []ToolSpec
-	MaxOut   int
-	Options  map[string]any
+	// ToolChoice is "" (the model decides) or ToolChoiceNone. With
+	// ToolChoiceNone the tools are still sent so the request keeps the same
+	// tool list; adapters whose API has no "none" option send no choice.
+	ToolChoice ToolChoice
+	MaxOut     int
+	Options    map[string]any
+	// Cache says where adapters place prompt cache hints. The zero value
+	// is the default policy with caching on.
+	Cache CachePlan
 }
 
+// ToolChoice tells the model whether it may call tools.
+type ToolChoice string
+
+const (
+	ToolChoiceAuto ToolChoice = ""
+	ToolChoiceNone ToolChoice = "none"
+)
+
 // Part is one element of a streamed response. It is one of TextDelta,
-// ReasoningDelta, ToolCall, Usage or Finish.
+// ReasoningDelta, ToolInputStart, ToolInputDelta, ToolCall, Usage or Finish.
 type Part interface {
 	isPart()
 }
@@ -62,6 +77,17 @@ type TextDelta struct{ Text string }
 // ReasoningDelta is an increment of model reasoning text.
 type ReasoningDelta struct{ Text string }
 
+// ToolInputStart announces a tool call whose arguments are still streaming.
+// Adapters that stream arguments yield it before the call's ToolInputDelta
+// parts; the matching ToolCall (same ID) ends the input. Adapters that only
+// see complete calls yield no ToolInputStart, and consumers treat the
+// ToolCall as both start and end.
+type ToolInputStart struct{ ID, Name string }
+
+// ToolInputDelta is an increment of the raw JSON arguments of the call ID.
+// The ToolCall's Arguments stay authoritative.
+type ToolInputDelta struct{ ID, Text string }
+
 // ToolCall is a complete tool invocation requested by the model.
 // Arguments holds the raw JSON arguments.
 type ToolCall struct {
@@ -70,10 +96,13 @@ type ToolCall struct {
 	Arguments []byte
 }
 
-// Usage reports token counts seen so far.
+// Usage reports token counts seen so far. InputTokens is the total input,
+// including the tokens read from and written to the prompt cache.
 type Usage struct {
-	InputTokens  int
-	OutputTokens int
+	InputTokens      int
+	OutputTokens     int
+	CacheReadTokens  int
+	CacheWriteTokens int
 }
 
 // FinishReason says why a response ended.
@@ -84,17 +113,25 @@ const (
 	FinishToolCalls FinishReason = "tool_calls"
 	FinishLength    FinishReason = "length"
 	FinishError     FinishReason = "error"
+	// FinishUnknown is a finish reason the adapter did not recognise. The
+	// agent loop treats it as a retryable failure.
+	FinishUnknown FinishReason = "unknown"
 )
 
 // Finish ends a response.
+// The token counts follow the rules of Usage.
 type Finish struct {
-	Reason       FinishReason
-	InputTokens  int
-	OutputTokens int
+	Reason           FinishReason
+	InputTokens      int
+	OutputTokens     int
+	CacheReadTokens  int
+	CacheWriteTokens int
 }
 
 func (TextDelta) isPart()      {}
 func (ReasoningDelta) isPart() {}
+func (ToolInputStart) isPart() {}
+func (ToolInputDelta) isPart() {}
 func (ToolCall) isPart()       {}
 func (Usage) isPart()          {}
 func (Finish) isPart()         {}

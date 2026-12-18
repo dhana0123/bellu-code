@@ -163,7 +163,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 
 	var (
 		tools        = map[int32]*pendingTool{}
-		in_, out_    int
+		use          provider.Usage
 		stopReason   types.StopReason
 		stopped      bool
 		sawToolCalls bool
@@ -216,9 +216,10 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 			}
 		case *types.ConverseStreamOutputMemberMetadata:
 			if u := e.Value.Usage; u != nil {
-				in_ = int(aws.ToInt32(u.InputTokens) + aws.ToInt32(u.CacheReadInputTokens) + aws.ToInt32(u.CacheWriteInputTokens))
-				out_ = int(aws.ToInt32(u.OutputTokens))
-				if !yield(provider.Usage{InputTokens: in_, OutputTokens: out_}, nil) {
+				cr, cw := int(aws.ToInt32(u.CacheReadInputTokens)), int(aws.ToInt32(u.CacheWriteInputTokens))
+				use = provider.Usage{InputTokens: int(aws.ToInt32(u.InputTokens)) + cr + cw,
+					OutputTokens: int(aws.ToInt32(u.OutputTokens)), CacheReadTokens: cr, CacheWriteTokens: cw}
+				if !yield(use, nil) {
 					return
 				}
 			}
@@ -236,7 +237,8 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 		yield(nil, provider.Dropped(p.cfg.ID, req.Model))
 		return
 	}
-	yield(provider.Finish{Reason: mapReason(stopReason, sawToolCalls), InputTokens: in_, OutputTokens: out_}, nil)
+	yield(provider.Finish{Reason: mapReason(stopReason, sawToolCalls), InputTokens: use.InputTokens, OutputTokens: use.OutputTokens,
+		CacheReadTokens: use.CacheReadTokens, CacheWriteTokens: use.CacheWriteTokens}, nil)
 }
 
 type pendingTool struct {
@@ -260,11 +262,13 @@ func mapReason(r types.StopReason, sawToolCalls bool) provider.FinishReason {
 		return provider.FinishLength
 	case types.StopReasonContentFiltered, types.StopReasonGuardrailIntervened:
 		return provider.FinishError
+	case types.StopReasonEndTurn, types.StopReasonStopSequence, "":
+		if sawToolCalls {
+			return provider.FinishToolCalls
+		}
+		return provider.FinishStop
 	}
-	if sawToolCalls {
-		return provider.FinishToolCalls
-	}
-	return provider.FinishStop
+	return provider.FinishUnknown
 }
 
 // classify maps an SDK or stream-exception error to a typed provider error.
@@ -295,9 +299,9 @@ func (p *Provider) classify(req provider.Request, err error) error {
 		case "ResourceNotFoundException":
 			return provider.NewError(p.cfg.ID, req.Model, 0, provider.KindUnknownModel, msg)
 		case "ValidationException":
-			return provider.NewError(p.cfg.ID, req.Model, 0, provider.KindInvalidRequest, msg)
+			return provider.StreamError(p.cfg.ID, req.Model, 0, provider.KindInvalidRequest, msg)
 		}
-		return provider.NewError(p.cfg.ID, req.Model, 0, provider.KindServer, msg)
+		return provider.StreamError(p.cfg.ID, req.Model, 0, provider.KindServer, msg)
 	}
 	return provider.FromTransport(p.cfg.ID, req.Model, err)
 }
@@ -480,8 +484,26 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 			msgs = addUser(msgs, &types.ContentBlockMemberText{Value: m.Text})
 		}
 	}
+	marks := req.Cache.Marks(len(req.Tools), len(in.System), len(msgs))
+	point := cachePoint(req.Cache)
+	if len(marks.System) > 0 {
+		sys := make([]types.SystemContentBlock, 0, len(in.System)+len(marks.System))
+		for i, b := range in.System {
+			sys = append(sys, b)
+			if marks.HasSystem(i) {
+				sys = append(sys, &types.SystemContentBlockMemberCachePoint{Value: point})
+			}
+		}
+		in.System = sys
+	}
+	for _, i := range marks.Messages {
+		msgs[i].Content = append(msgs[i].Content, &types.ContentBlockMemberCachePoint{Value: point})
+	}
 	in.Messages = msgs
 
+	// Converse has no "none" tool choice: with ToolChoiceNone the tools are
+	// still sent, no choice is set, and the caller's wrap-up text asks the
+	// model not to call them.
 	if len(req.Tools) > 0 {
 		tc := &types.ToolConfiguration{}
 		for _, t := range req.Tools {
@@ -497,6 +519,9 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 				spec.Description = aws.String(t.Description)
 			}
 			tc.Tools = append(tc.Tools, &types.ToolMemberToolSpec{Value: spec})
+		}
+		if marks.Tool {
+			tc.Tools = append(tc.Tools, &types.ToolMemberCachePoint{Value: point})
 		}
 		in.ToolConfig = tc
 	}
@@ -578,6 +603,11 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 		}
 	}
 	return in, nil
+}
+
+// cachePoint is the cache point block, with the plan's lifetime when set.
+func cachePoint(c provider.CachePlan) types.CachePointBlock {
+	return types.CachePointBlock{Type: types.CachePointTypeDefault, Ttl: types.CacheTTL(c.TTL)}
 }
 
 func number(v any) (float64, bool) {

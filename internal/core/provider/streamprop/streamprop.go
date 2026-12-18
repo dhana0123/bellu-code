@@ -136,14 +136,14 @@ func splitRunes(runes []rune, cuts []int) []string {
 	return out
 }
 
-// Normalize drops Usage parts and joins adjacent deltas of the same kind, so
-// output can be compared with the script regardless of how an adapter chunks
-// its deltas.
+// Normalize drops Usage and tool input parts and joins adjacent deltas of the
+// same kind, so output can be compared with the script regardless of how an
+// adapter chunks its deltas. Tool input is checked by checkToolInput.
 func Normalize(parts []provider.Part) []provider.Part {
 	var out []provider.Part
 	for _, p := range parts {
 		switch v := p.(type) {
-		case provider.Usage:
+		case provider.Usage, provider.ToolInputStart, provider.ToolInputDelta:
 			continue
 		case provider.TextDelta:
 			if n := len(out); n > 0 {
@@ -202,6 +202,9 @@ func Check(t *rapid.T, s Script, parts []provider.Part, err error) {
 	if finishes != 1 {
 		t.Fatalf("got %d Finish parts, want 1: %#v", finishes, parts)
 	}
+	if msg := checkToolInput(parts, nil); msg != "" {
+		t.Fatalf("%s: %#v", msg, parts)
+	}
 	got, want := Normalize(parts), s.Expected()
 	if len(got) != len(want) {
 		t.Fatalf("got %d parts, want %d\ngot:  %#v\nwant: %#v", len(got), len(want), got, want)
@@ -211,6 +214,70 @@ func Check(t *rapid.T, s Script, parts []provider.Part, err error) {
 			t.Fatalf("part %d differs\ngot:  %#v\nwant: %#v", i, got[i], want[i])
 		}
 	}
+}
+
+// CheckStreamsToolInput fails t unless every tool call of s was announced by a
+// ToolInputStart with its id and name, and its ToolInputDelta parts join to
+// its arguments. Use it for adapters whose wire format streams arguments.
+func CheckStreamsToolInput(t *rapid.T, s Script, parts []provider.Part) {
+	t.Helper()
+	var want []Item
+	for _, it := range s.Items {
+		if it.Kind == Tool {
+			want = append(want, it)
+		}
+	}
+	if msg := checkToolInput(parts, want); msg != "" {
+		t.Fatalf("%s: %#v", msg, parts)
+	}
+}
+
+// checkToolInput returns "" when the tool input parts are consistent: each
+// ToolInputStart comes once, before its deltas and its ToolCall (same id and
+// name), deltas belong to an open call, and the deltas of a call, when any,
+// join to JSON equal to its arguments. Every call in required must have been
+// started.
+func checkToolInput(parts []provider.Part, required []Item) string {
+	type input struct {
+		name   string
+		text   bytes.Buffer
+		closed bool
+	}
+	open := map[string]*input{}
+	for _, p := range parts {
+		switch v := p.(type) {
+		case provider.ToolInputStart:
+			if open[v.ID] != nil {
+				return "ToolInputStart repeated for " + v.ID
+			}
+			open[v.ID] = &input{name: v.Name}
+		case provider.ToolInputDelta:
+			in := open[v.ID]
+			if in == nil || in.closed {
+				return "ToolInputDelta outside its call " + v.ID
+			}
+			in.text.WriteString(v.Text)
+		case provider.ToolCall:
+			in := open[v.ID]
+			if in == nil {
+				continue // complete call only; consumers synthesize start and end
+			}
+			if in.closed || in.name != v.Name {
+				return "ToolCall does not match its ToolInputStart " + v.ID
+			}
+			in.closed = true
+			if in.text.Len() > 0 && !jsonEqual(in.text.Bytes(), v.Arguments) {
+				return "ToolInputDelta parts do not join to the arguments of " + v.ID
+			}
+		}
+	}
+	for _, it := range required {
+		in := open[it.ID]
+		if in == nil || !in.closed || in.name != it.Name || !jsonEqual(in.text.Bytes(), it.Args) {
+			return "tool input not streamed for " + it.ID
+		}
+	}
+	return ""
 }
 
 // CheckTruncated fails t unless a stream cut before its finish event ends with

@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { Card, CardContent } from "@bellucode/ui";
 import type { Evidence, Finding } from "./store";
 
 /** The code location of a finding: its first file evidence, or the first evidence that has a line. */
@@ -18,27 +19,31 @@ export const fileHref = (path: string, line: number | undefined) => (line === un
  */
 export function FileTab(props: { location: Evidence | undefined }) {
   return (
-    <div data-slot="dock-file">
-      <Show when={props.location} fallback={<p data-slot="empty">This finding has no file location.</p>}>
+    <div data-slot="dock-file" class="flex flex-col gap-3 p-4">
+      <Show when={props.location} fallback={<p data-slot="empty" class="m-0 text-sm text-muted-foreground">This finding has no file location.</p>}>
         {(location) => {
           const lines = () => (location().excerpt ?? "").replace(/\n+$/, "").split("\n");
           const first = () => (location().line === undefined ? 1 : location().line!);
           return (
             <>
-              <p data-slot="file-path" style={{ "overflow-wrap": "anywhere" }}>
-                <code>{fileHref(location().ref, location().line)}</code>
+              <p data-slot="file-path" class="m-0 break-all">
+                <code class="font-mono text-xs">{fileHref(location().ref, location().line)}</code>
               </p>
-              <Show when={location().excerpt?.trim()} fallback={<p data-slot="empty">No code excerpt was recorded.</p>}>
-                <pre data-slot="file-excerpt" style={{ overflow: "auto" }}>
+              <Show when={location().excerpt?.trim()} fallback={<p data-slot="empty" class="m-0 text-sm text-muted-foreground">No code excerpt was recorded.</p>}>
+                <Card>
+                <CardContent class="p-0">
+                <pre data-slot="file-excerpt" class="m-0 overflow-auto p-3 font-mono text-xs">
                   <For each={lines()}>
                     {(text, index) => (
                       <div data-line={first() + index()} data-selected-line={index() === 0 ? "true" : undefined}>
-                        <span aria-hidden="true">{first() + index()} </span>
+                        <span aria-hidden="true" class="text-muted-foreground">{first() + index()} </span>
                         {text}
                       </div>
                     )}
                   </For>
                 </pre>
+                </CardContent>
+                </Card>
               </Show>
             </>
           );

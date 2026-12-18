@@ -1,0 +1,49 @@
+import { DropdownMenu as K } from "@kobalte/core/dropdown-menu"
+import { splitProps, type ComponentProps } from "solid-js"
+import { cn } from "../lib/cn"
+
+export const DropdownMenu = (props: ComponentProps<typeof K>) => <K gutter={4} {...props} />
+export const DropdownMenuTrigger = K.Trigger
+export const DropdownMenuGroup = K.Group
+
+export const DropdownMenuContent = (props: ComponentProps<typeof K.Content>) => {
+  const [l, rest] = splitProps(props, ["class"])
+  return (
+    <K.Portal>
+      <K.Content
+        class={cn(
+          "z-50 min-w-40 overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          "data-[expanded]:animate-in data-[expanded]:fade-in-0 data-[expanded]:zoom-in-[0.97] data-[expanded]:duration-150",
+          "data-[closed]:animate-out data-[closed]:fade-out-0 data-[closed]:zoom-out-[0.97] data-[closed]:duration-150",
+          l.class,
+        )}
+        {...rest}
+      />
+    </K.Portal>
+  )
+}
+
+export const DropdownMenuItem = (props: ComponentProps<typeof K.Item>) => {
+  const [l, rest] = splitProps(props, ["class"])
+  return (
+    <K.Item
+      class={cn(
+        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none",
+        "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
+        "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        l.class,
+      )}
+      {...rest}
+    />
+  )
+}
+
+export const DropdownMenuSeparator = (props: ComponentProps<typeof K.Separator>) => {
+  const [l, rest] = splitProps(props, ["class"])
+  return <K.Separator class={cn("-mx-1 my-1 h-px bg-border", l.class)} {...rest} />
+}
+
+export const DropdownMenuLabel = (props: ComponentProps<typeof K.GroupLabel>) => {
+  const [l, rest] = splitProps(props, ["class"])
+  return <K.GroupLabel class={cn("px-2 py-1.5 text-xs font-medium text-muted-foreground", l.class)} {...rest} />
+}

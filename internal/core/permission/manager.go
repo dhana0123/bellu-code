@@ -6,11 +6,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"sort"
-	"strings"
 	"sync"
 
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/event"
+	"github.com/dhana0123/bellu-code/internal/core/hook"
 )
 
 // Event types published on the Event_Stream.
@@ -64,6 +64,8 @@ type Request struct {
 	SessionID string `json:"session_id"`
 	Tool      string `json:"tool"`
 	Target    string `json:"target"`
+	// Save holds the patterns an allow-always reply stores for the project.
+	Save []string `json:"save,omitempty"`
 }
 
 // Replied is the payload of the permission.replied event.
@@ -80,110 +82,145 @@ type Check struct {
 	Tool      string
 	// Target is the path, command or URL. Empty for tools without a target.
 	Target string
-	// Command marks Target as a shell command, which changes the pattern
-	// remembered by allow-always.
+	// Command marks Target as a shell line: it is decided per command, and
+	// allow-always saves each command's prefix.
 	Command bool
 	// Outside forces ask for a path outside the project and the allowed
-	// paths, even under an allow rule. A deny rule still denies.
+	// paths, even under an allow rule, unless an ExternalDirectory rule
+	// allows the path. A deny rule still denies.
 	Outside bool
 	// Agent holds the agent's rules; they override the global rules.
 	Agent config.Permissions
+	// Save, when set, replaces the patterns allow-always stores (e.g. the
+	// agent id for a subagent call).
+	Save []string
+	// NoAsk decides without a user: where the rules say ask, the verdict is
+	// Rejected with Unasked set and nothing is published. Used for checks
+	// that run unattended, like schedule conditions.
+	NoAsk bool
 }
 
 type pending struct {
-	req     Request
-	project string
-	pattern string
-	exact   bool
-	done    chan string
+	req   Request
+	check Check
+	done  chan Verdict
 }
 
-type memKey struct{ project, tool string }
-
-type memEntry struct {
-	pattern string
-	exact   bool
-}
-
-// Manager holds global rules, pending requests and remembered approvals.
+// Manager holds global rules, pending requests and saved approvals.
 type Manager struct {
 	bus *event.Bus
+	// Hooks fires permission.evaluate after the rules decided a call; its
+	// handlers may change the effect. Set it before use; nil fires nothing.
+	Hooks *hook.Runner
 
 	mu      sync.Mutex
 	global  config.Permissions
 	pending map[string]*pending
 	order   []string
-	memory  map[memKey][]memEntry
+	rules   RuleStore
+	cache   map[string][]Rule // saved rules per project, loaded on first use
 }
 
 // New returns a manager that publishes on bus (which may be nil) and uses
-// global as the global rules.
+// global as the global rules. Saved approvals live in memory until
+// SetRuleStore gives it a persistent store.
 func New(bus *event.Bus, global config.Permissions) *Manager {
 	return &Manager{
 		bus:     bus,
 		global:  global,
 		pending: map[string]*pending{},
-		memory:  map[memKey][]memEntry{},
+		rules:   newMemRules(),
+		cache:   map[string][]Rule{},
 	}
 }
 
+// SetRuleStore makes saved approvals persistent. Call it before use.
+func (m *Manager) SetRuleStore(rs RuleStore) {
+	if rs == nil {
+		return
+	}
+	m.mu.Lock()
+	m.rules = rs
+	m.cache = map[string][]Rule{}
+	m.mu.Unlock()
+}
+
 // SetGlobal replaces the global rules, for example after a config reload.
-// Pending requests and remembered approvals are kept.
+// Pending requests and saved approvals are kept.
 func (m *Manager) SetGlobal(global config.Permissions) {
 	m.mu.Lock()
 	m.global = global
 	m.mu.Unlock()
 }
 
-// rememberPattern is the pattern stored for allow-always: the first command
-// word plus "*" for shell commands, the exact target otherwise.
-func rememberPattern(c Check) (pattern string, exact bool) {
-	if c.Command {
-		if f := strings.Fields(c.Target); len(f) > 0 {
-			return f[0] + " *", false
-		}
+// projectRules returns the saved rules of a project, loading them once. The
+// caller holds m.mu. A store failure counts as no saved rules.
+func (m *Manager) projectRules(project string) []Rule {
+	if rs, ok := m.cache[project]; ok {
+		return rs
 	}
-	return c.Target, true
+	rs, err := m.rules.ListRules(context.Background(), project)
+	if err != nil {
+		return nil
+	}
+	m.cache[project] = rs
+	return rs
 }
 
-func (m *Manager) remembered(project, tool, target string) bool {
-	for _, e := range m.memory[memKey{project, tool}] {
-		if e.exact && e.pattern == target || !e.exact && Match(e.pattern, target) {
-			return true
-		}
-	}
-	return false
-}
-
-// Check decides one tool call. A deny rule returns Denied. An allow rule or a
-// remembered approval returns Allowed without an event. Otherwise it
-// publishes permission.requested and blocks until the client replies or ctx
-// ends; ctx ending counts as a rejection.
+// Check decides one tool call; see CheckVerdict.
 func (m *Manager) Check(ctx context.Context, c Check) Decision {
+	return m.CheckVerdict(ctx, c).Decision
+}
+
+// CheckVerdict decides one tool call. A deny rule returns Denied. A saved
+// approval of the project or an allow rule returns Allowed without an event.
+// permission.evaluate handlers then may change that effect (allow, ask,
+// deny). Otherwise it publishes permission.requested and blocks until the client
+// replies or ctx ends; ctx ending counts as a rejection. A reject reply may
+// carry feedback for the model.
+func (m *Manager) CheckVerdict(ctx context.Context, c Check) Verdict {
 	m.mu.Lock()
+	effect := hook.EffectAsk
 	action := Evaluate(m.global, c.Agent, c.Tool, c.Target)
-	if action == config.ActionDeny {
-		m.mu.Unlock()
-		return Denied
+	switch {
+	case action == config.ActionDeny:
+		effect = hook.EffectDeny
+	case savedAllows(m.projectRules(c.ProjectID), c):
+		effect = hook.EffectAllow
+	case action == config.ActionAllow && !(c.Outside && !OutsideAllowed(m.global, c.Agent, c.Target)):
+		effect = hook.EffectAllow
 	}
-	if m.remembered(c.ProjectID, c.Tool, c.Target) {
-		m.mu.Unlock()
-		return Allowed
+	m.mu.Unlock()
+	if m.Hooks.Has(hook.PermissionEvaluate) {
+		// Handlers run without m.mu; an unknown effect keeps the rules' one.
+		got := effect
+		_ = m.Hooks.Fire(ctx, &hook.Event{Point: hook.PermissionEvaluate, SessionID: c.SessionID,
+			Tool: c.Tool, Target: c.Target, Effect: &got})
+		switch got {
+		case hook.EffectAllow, hook.EffectAsk, hook.EffectDeny:
+			effect = got
+		default:
+			m.Hooks.Logf("hook %s: unknown effect %q ignored", hook.PermissionEvaluate, got)
+		}
 	}
-	if action == config.ActionAllow && !c.Outside {
-		m.mu.Unlock()
-		return Allowed
+	switch effect {
+	case hook.EffectDeny:
+		return Verdict{Decision: Denied}
+	case hook.EffectAllow:
+		return Verdict{Decision: Allowed}
+	}
+	if c.NoAsk {
+		return Verdict{Decision: Rejected, Unasked: true}
 	}
 	if ctx.Err() != nil {
-		m.mu.Unlock()
-		return Rejected
+		return Verdict{Decision: Rejected}
 	}
+	m.mu.Lock()
 	p := &pending{
-		req:     Request{ID: newID(), SessionID: c.SessionID, Tool: c.Tool, Target: c.Target},
-		project: c.ProjectID,
-		done:    make(chan string, 1),
+		req:   Request{ID: newID(), SessionID: c.SessionID, Tool: c.Tool, Target: c.Target, Save: savePatterns(c)},
+		check: c,
+		done:  make(chan Verdict, 1),
 	}
-	p.pattern, p.exact = rememberPattern(c)
 	m.pending[p.req.ID] = p
 	m.order = append(m.order, p.req.ID)
 	m.mu.Unlock()
@@ -191,24 +228,18 @@ func (m *Manager) Check(ctx context.Context, c Check) Decision {
 	m.publish(EventRequested, p.req)
 
 	select {
-	case reply := <-p.done:
-		if reply == ReplyReject {
-			return Rejected
-		}
-		return Allowed
+	case v := <-p.done:
+		return v
 	case <-ctx.Done():
 		m.mu.Lock()
 		if m.take(p.req.ID) == nil {
 			// A reply won the race; honour it.
 			m.mu.Unlock()
-			if <-p.done == ReplyReject {
-				return Rejected
-			}
-			return Allowed
+			return <-p.done
 		}
 		m.mu.Unlock()
 		m.publish(EventReplied, Replied{ID: p.req.ID, SessionID: p.req.SessionID, Reply: ReplyReject})
-		return Rejected
+		return Verdict{Decision: Rejected}
 	}
 }
 
@@ -228,13 +259,34 @@ func (m *Manager) take(id string) *pending {
 	return p
 }
 
-// Reply answers a pending request. An unknown or already answered id returns
-// ErrNotFound; a value other than the three replies returns ErrBadValue. In
-// both cases nothing changes. The value is checked first.
+// Reply answers a pending request without feedback; see ReplyWith.
 func (m *Manager) Reply(id, reply string) error {
-	switch reply {
+	return m.ReplyWith(id, ReplyInput{Value: reply})
+}
+
+type answer struct {
+	p     *pending
+	reply string
+	v     Verdict
+}
+
+// ReplyWith answers a pending request. An unknown or already answered id
+// returns ErrNotFound; a bad value, or feedback with a non-reject reply or
+// longer than MaxFeedback, returns ErrBadValue. In both cases nothing
+// changes.
+//
+// A reject also rejects every other pending request of the same session,
+// with the same feedback. An allow-always stores the request's save
+// patterns for the project and then approves every other pending request of
+// the project that the saved rules now allow. When storing fails the reply
+// counts as allow-once and the error is returned after answering.
+func (m *Manager) ReplyWith(id string, in ReplyInput) error {
+	switch in.Value {
 	case ReplyAllowOnce, ReplyAllowAlways, ReplyReject:
 	default:
+		return ErrBadValue
+	}
+	if in.Feedback != "" && (in.Value != ReplyReject || len([]rune(in.Feedback)) > MaxFeedback) {
 		return ErrBadValue
 	}
 	m.mu.Lock()
@@ -243,13 +295,123 @@ func (m *Manager) Reply(id, reply string) error {
 		m.mu.Unlock()
 		return ErrNotFound
 	}
-	if reply == ReplyAllowAlways {
-		k := memKey{p.project, p.req.Tool}
-		m.memory[k] = append(m.memory[k], memEntry{p.pattern, p.exact})
+	var (
+		answers []answer
+		saved   []Rule
+		saveErr error
+	)
+	switch in.Value {
+	case ReplyReject:
+		v := Verdict{Decision: Rejected, Feedback: in.Feedback}
+		answers = append(answers, answer{p, ReplyReject, v})
+		for _, oid := range append([]string(nil), m.order...) {
+			if o := m.pending[oid]; o != nil && o.req.SessionID == p.req.SessionID {
+				m.take(oid)
+				answers = append(answers, answer{o, ReplyReject, v})
+			}
+		}
+	case ReplyAllowAlways:
+		reply := ReplyAllowAlways
+		if pats := p.req.Save; len(pats) > 0 {
+			project := p.check.ProjectID
+			rs, err := m.rules.AddRules(context.Background(), project, p.req.Tool, pats)
+			if err != nil {
+				saveErr, reply = err, ReplyAllowOnce
+			} else {
+				cur := m.projectRules(project)
+				for _, r := range rs {
+					if !hasRule(cur, r.ID) {
+						cur = append(cur, r)
+						saved = append(saved, r)
+					}
+				}
+				m.cache[project] = cur
+			}
+		}
+		answers = append(answers, answer{p, reply, Verdict{Decision: Allowed}})
+		if saveErr == nil && len(p.req.Save) > 0 {
+			rules := m.cache[p.check.ProjectID]
+			for _, oid := range append([]string(nil), m.order...) {
+				o := m.pending[oid]
+				if o == nil || o.check.ProjectID != p.check.ProjectID {
+					continue
+				}
+				if Evaluate(m.global, o.check.Agent, o.check.Tool, o.check.Target) != config.ActionDeny && savedAllows(rules, o.check) {
+					m.take(oid)
+					answers = append(answers, answer{o, ReplyAllowAlways, Verdict{Decision: Allowed}})
+				}
+			}
+		}
+	default:
+		answers = append(answers, answer{p, in.Value, Verdict{Decision: Allowed}})
 	}
 	m.mu.Unlock()
-	p.done <- reply
-	m.publish(EventReplied, Replied{ID: id, SessionID: p.req.SessionID, Reply: reply})
+	for _, a := range answers {
+		a.p.done <- a.v
+	}
+	for _, r := range saved {
+		m.publish(EventRuleSaved, r)
+	}
+	for _, a := range answers {
+		m.publish(EventReplied, Replied{ID: a.p.req.ID, SessionID: a.p.req.SessionID, Reply: a.reply})
+	}
+	return saveErr
+}
+
+func hasRule(rs []Rule, id string) bool {
+	for _, r := range rs {
+		if r.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// Rules lists the saved approvals of a project ("" lists every project),
+// read from the store.
+func (m *Manager) Rules(projectID string) ([]Rule, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	rs, err := m.rules.ListRules(context.Background(), projectID)
+	if err != nil {
+		return nil, err
+	}
+	if projectID != "" {
+		m.cache[projectID] = rs
+	}
+	if rs == nil {
+		rs = []Rule{}
+	}
+	return rs, nil
+}
+
+// EditRule changes a saved approval's tool or pattern and applies it at once.
+func (m *Manager) EditRule(id string, tool, pattern *string) (Rule, error) {
+	m.mu.Lock()
+	r, err := m.rules.UpdateRule(context.Background(), id, tool, pattern)
+	if err == nil {
+		delete(m.cache, r.ProjectID) // reloaded on next use
+	}
+	m.mu.Unlock()
+	if err != nil {
+		return Rule{}, err
+	}
+	m.publish(EventRuleSaved, r)
+	return r, nil
+}
+
+// Revoke deletes a saved approval; it stops applying at once.
+func (m *Manager) Revoke(id string) error {
+	m.mu.Lock()
+	r, err := m.rules.DeleteRule(context.Background(), id)
+	if err == nil {
+		delete(m.cache, r.ProjectID)
+	}
+	m.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	m.publish(EventRuleRemoved, r)
 	return nil
 }
 
@@ -278,13 +440,15 @@ func (m *Manager) List(sessionID string) []Request {
 	return out
 }
 
-// Remembered lists the allow-always patterns for a project and tool, sorted.
+// Remembered lists the saved patterns for a project and tool, sorted.
 func (m *Manager) Remembered(project, tool string) []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var out []string
-	for _, e := range m.memory[memKey{project, tool}] {
-		out = append(out, e.pattern)
+	for _, r := range m.projectRules(project) {
+		if r.Tool == tool {
+			out = append(out, r.Pattern)
+		}
 	}
 	sort.Strings(out)
 	return out
@@ -297,7 +461,11 @@ func (m *Manager) publish(typ string, v any) {
 }
 
 func newID() string {
+	return newPrefixedID("per_")
+}
+
+func newPrefixedID(prefix string) string {
 	var b [12]byte
 	_, _ = rand.Read(b[:])
-	return "per_" + hex.EncodeToString(b[:])
+	return prefix + hex.EncodeToString(b[:])
 }
