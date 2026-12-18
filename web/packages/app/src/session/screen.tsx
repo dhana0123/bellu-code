@@ -1,4 +1,4 @@
-import { useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import type { Message } from "@bellucode/client";
 import { ArrowDown, Brush, Clock, Diff, Files, Globe, LayoutTemplate, MessageCircle, Redo2, SquareTerminal } from "lucide-solid";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
@@ -19,11 +19,16 @@ import { queueParked } from "./logic/inbox";
 import { PermissionDock, requestsForSession } from "./permission-dock";
 import { createSessionQuestions, QuestionDock } from "./question-dock";
 import { createSessionLive } from "./live";
+import { forkMessageId } from "./logic/fork";
+import { createSessionFeedback } from "./feedback";
 import { Timeline } from "./timeline";
+import { Navigator } from "./navigator";
+import { SessionSearch } from "./search";
 
 /** Session screen: header and the live timeline. */
 export function SessionScreen() {
   const params = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const client = useClient();
   const events = useEvents();
   const store = createSessionsStore();
@@ -36,11 +41,15 @@ export function SessionScreen() {
   const [actionError, setActionError] = createSignal<string | null>(null);
   const [reverting, setReverting] = createSignal(false);
   const [resuming, setResuming] = createSignal(false);
+  const [forking, setForking] = createSignal(false);
   const inbox = createSessionInbox(() => params.id);
   const questions = createSessionQuestions(() => params.id);
   const live = createSessionLive(() => params.id);
+  const feedback = createSessionFeedback(() => params.id);
   const actions = createSessionActions(client);
   let setDraft: ((text: string) => void) | undefined;
+  // Adds a quote to the composer; the Quote action and selection popover call it.
+  let addQuote: ((text: string) => void) | undefined;
 
   const load = async (id: string) => {
     try {
@@ -110,6 +119,20 @@ export function SessionScreen() {
       setReverting(false);
     }
   };
+  // Fork copies the history up to and including the reply, then opens the new session.
+  const fork = async (message: Message) => {
+    if (forking()) return;
+    setForking(true);
+    try {
+      const created = await actions.fork(params.id, forkMessageId(messages(), message));
+      setActionError(null);
+      navigate(`/session/${created.id}`);
+    } catch (e) {
+      setActionError(describeError(e));
+    } finally {
+      setForking(false);
+    }
+  };
   const redo = async () => {
     if (reverting()) return;
     setReverting(true);
@@ -144,6 +167,9 @@ export function SessionScreen() {
   const projectName = () => data.projectIndex().get(session()?.project_id ?? "")?.name ?? "This computer";
   const [following, setFollowing] = createSignal(true);
   let jump: (() => void) | undefined;
+  let reveal: ((id: string) => boolean) | undefined;
+  let screenEl: HTMLElement | undefined;
+  const [searching, setSearching] = createSignal(false);
   // The last turn ended without completing (stopped or interrupted): offer to resume it.
   // Pending inbox items with no turn running are parked as well.
   const stopped = () => {
@@ -152,7 +178,7 @@ export function SessionScreen() {
   };
   const canResume = () => stopped() || queueParked(inbox.items(), busy());
   return (
-    <section data-screen="Session" class="flex h-full min-h-0">
+    <section ref={screenEl} data-screen="Session" class="relative flex h-full min-h-0">
       <HeaderContent>
         <SessionTitleChip title={session()?.title?.trim() || "Untitled"} location={projectName()} />
       </HeaderContent>
@@ -173,8 +199,14 @@ export function SessionScreen() {
               parts={store.state.parts}
               onFollowingChange={setFollowing}
               jumpRef={(fn) => (jump = fn)}
+              revealRef={(r) => (reveal = r)}
+              pauseFollow={searching()}
               onUndo={(m) => void undo(m)}
               undoDisabled={busy() || reverting()}
+              onFork={(m) => void fork(m)}
+              forking={forking()}
+              feedback={feedback}
+              onQuote={(text) => addQuote?.(text)}
               live={live()}
             />
           </Show>
@@ -223,7 +255,7 @@ export function SessionScreen() {
                 </div>
               )}
             </Show>
-            <Show when={actionError()}>
+            <Show when={actionError() ?? feedback.error()}>
               {(message) => <p role="alert" data-action-error class="px-1 text-[13px] text-danger">{message()}</p>}
             </Show>
             <Show when={modelProblem()}>
@@ -247,6 +279,7 @@ export function SessionScreen() {
               sessionId={params.id}
               busy={busy()}
               draftRef={(set) => (setDraft = set)}
+              quoteRef={(add) => (addQuote = add)}
               onSubmitted={() => {
                 setModelProblem(null);
                 setRunning(true);
@@ -259,6 +292,14 @@ export function SessionScreen() {
       <Show when={!dock?.open()}>
         <SidePanel project={projectName()} />
       </Show>
+      <SessionSearch
+        root={() => screenEl}
+        messages={messages()}
+        parts={store.state.parts}
+        reveal={(id) => reveal?.(id) ?? false}
+        onOpenChange={setSearching}
+      />
+      <Navigator messages={messages()} parts={store.state.parts} reveal={(id) => reveal?.(id) ?? false} />
     </section>
   );
 }

@@ -18,6 +18,7 @@ const (
 	CodeValidationFailed        = "validation_failed"
 	CodeUnauthorized            = "unauthorized"
 	CodeNotFound                = "not_found"
+	CodeForbidden               = "forbidden"
 	CodeConflict                = "conflict"
 	CodeUnauthenticatedProvider = "unauthenticated_provider"
 	CodeStorageFailed           = "storage_failed"
@@ -83,6 +84,8 @@ func StatusFor(code string) int {
 		return http.StatusBadRequest
 	case CodeUnauthorized:
 		return http.StatusUnauthorized
+	case CodeForbidden:
+		return http.StatusForbidden
 	case CodeNotFound:
 		return http.StatusNotFound
 	case CodeConflict, CodeUnauthenticatedProvider, CodeSessionBusyElsewhere:

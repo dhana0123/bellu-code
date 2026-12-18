@@ -2,6 +2,7 @@ import { RequestError } from "@bellucode/client";
 import { MemoryRouter, Route } from "@solidjs/router";
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
+import { createSignal } from "solid-js";
 import { AppEventsProvider, type BelluClient } from "../events/provider";
 import { Composer, defaultModelLabel, groupModels, pickableAgents } from "./composer";
 
@@ -129,5 +130,73 @@ describe("Composer", () => {
     const { view } = setup(vi.fn(async () => ({})));
     await waitFor(() => expect(view.getByLabelText("Prompt")).toBeTruthy());
     expect(view.container.querySelector("[data-delivery-toggle]")).toBeNull();
+  });
+});
+describe("Composer quotes", () => {
+  function setupQuotes(prompt: ReturnType<typeof vi.fn>) {
+    let add: (t: string) => void = () => {};
+    const [sid, setSid] = createSignal("s1");
+    const client = {
+      subscribe: () => () => {},
+      agent: { list: async () => ({ data: [] }) },
+      model: {
+        list: async () => ({ data: [] }),
+        default: async () => ({ provider_id: "fake", model_id: "m", name: "Fake M", source: "fallback" }),
+      },
+      provider: { list: async () => ({ data: [] }) },
+      session: { prompt, interrupt: vi.fn(async () => ({})) },
+    } as unknown as BelluClient;
+    const view = render(() => (
+      <AppEventsProvider client={client}>
+        <MemoryRouter>
+          <Route path="/" component={() => <Composer sessionId={sid()} busy={false} quoteRef={(a) => (add = a)} />} />
+        </MemoryRouter>
+      </AppEventsProvider>
+    ));
+    return { view, add: (t: string) => add(t), setSid };
+  }
+  const chips = (v: { container: HTMLElement }) => Array.from(v.container.querySelectorAll("[data-quote-chip]"));
+  it("a sixth quote evicts the oldest", async () => {
+    const { view, add } = setupQuotes(vi.fn(async () => ({})));
+    for (let i = 1; i <= 6; i++) add(`q${i}`);
+    await waitFor(() => expect(chips(view).length).toBe(5));
+    expect(chips(view).map((c) => c.getAttribute("title"))).toEqual(["q2", "q3", "q4", "q5", "q6"]);
+  });
+  it("sends quotes with the typed text and clears them on success", async () => {
+    const prompt = vi.fn(async () => ({}));
+    const { view, add } = setupQuotes(prompt);
+    add("hi");
+    await waitFor(() => expect(chips(view).length).toBe(1));
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "answer" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "> hi\n\nanswer" }));
+    await waitFor(() => expect(chips(view).length).toBe(0));
+  });
+  it("a failed submit keeps the quotes and typed text", async () => {
+    const { view, add } = setupQuotes(vi.fn(async () => Promise.reject(new Error("boom"))));
+    add("keep");
+    await waitFor(() => expect(chips(view).length).toBe(1));
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "typed" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(view.getByRole("alert")).toBeTruthy());
+    expect(chips(view).length).toBe(1);
+    expect(box.value).toBe("typed");
+  });
+  it("removes a quote with the Remove quote control", async () => {
+    const { view, add } = setupQuotes(vi.fn(async () => ({})));
+    add("a");
+    add("b");
+    await waitFor(() => expect(chips(view).length).toBe(2));
+    fireEvent.click(view.getAllByLabelText("Remove quote")[0]!);
+    expect(chips(view).map((c) => c.getAttribute("title"))).toEqual(["b"]);
+  });
+  it("clears quotes when the session changes", async () => {
+    const { view, add, setSid } = setupQuotes(vi.fn(async () => ({})));
+    add("x");
+    await waitFor(() => expect(chips(view).length).toBe(1));
+    setSid("s2");
+    await waitFor(() => expect(chips(view).length).toBe(0));
   });
 });

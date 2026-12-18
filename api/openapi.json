@@ -1419,6 +1419,24 @@
         ],
         "type": "object"
       },
+      "DataListFeedback": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Feedback"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "DataListInboxItem": {
         "additionalProperties": false,
         "properties": {
@@ -1750,6 +1768,7 @@
             "tool.input.delta": "#/components/schemas/EventToolInputDelta",
             "tool.input.ended": "#/components/schemas/EventToolInputEnded",
             "tool.input.started": "#/components/schemas/EventToolInputStarted",
+            "tool.output.delta": "#/components/schemas/EventToolOutputDelta",
             "turn.started": "#/components/schemas/EventTurnStarted"
           },
           "propertyName": "type"
@@ -1895,6 +1914,9 @@
           },
           {
             "$ref": "#/components/schemas/EventToolInputStarted"
+          },
+          {
+            "$ref": "#/components/schemas/EventToolOutputDelta"
           },
           {
             "$ref": "#/components/schemas/EventTurnStarted"
@@ -2899,6 +2921,27 @@
         ],
         "type": "object"
       },
+      "EventToolOutputDelta": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ToolOutputDeltaData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "tool.output.delta"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
       "EventTurnStarted": {
         "additionalProperties": false,
         "properties": {
@@ -2917,6 +2960,48 @@
         "required": [
           "type",
           "data"
+        ],
+        "type": "object"
+      },
+      "Feedback": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "time_updated": {
+            "type": "integer"
+          },
+          "value": {
+            "description": "good or bad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "session_id",
+          "value",
+          "time_updated"
+        ],
+        "type": "object"
+      },
+      "FeedbackRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "description": "good or bad",
+            "enum": [
+              "good",
+              "bad"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
         ],
         "type": "object"
       },
@@ -5416,6 +5501,43 @@
         ],
         "type": "object"
       },
+      "SessionFile": {
+        "additionalProperties": false,
+        "properties": {
+          "binary": {
+            "type": "boolean"
+          },
+          "content": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "content",
+          "size",
+          "truncated",
+          "binary"
+        ],
+        "type": "object"
+      },
+      "SessionFileQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "description": "required",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
       "SessionForkRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5957,6 +6079,30 @@
           "part_id",
           "call_id",
           "tool"
+        ],
+        "type": "object"
+      },
+      "ToolOutputDeltaData": {
+        "additionalProperties": false,
+        "properties": {
+          "delta": {
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "part_id": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "message_id",
+          "part_id",
+          "delta"
         ],
         "type": "object"
       },
@@ -9583,6 +9729,156 @@
         ]
       }
     },
+    "/api/session/{id}/feedback": {
+      "get": {
+        "operationId": "message.feedback.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListFeedback"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "message"
+        ]
+      }
+    },
+    "/api/session/{id}/file": {
+      "get": {
+        "operationId": "session.file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "required",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "required",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionFile"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/session/{id}/fork": {
       "post": {
         "operationId": "session.fork",
@@ -9973,6 +10269,153 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DataListMessageWithParts"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "message"
+        ]
+      }
+    },
+    "/api/session/{id}/message/{message_id}/feedback": {
+      "delete": {
+        "operationId": "message.feedback.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "message"
+        ]
+      },
+      "put": {
+        "operationId": "message.feedback.set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feedback"
                 }
               }
             },

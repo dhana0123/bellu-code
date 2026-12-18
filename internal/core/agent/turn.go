@@ -609,7 +609,15 @@ func (t *turn) runTool(ctx context.Context, tp *liveTool, specs []provider.ToolS
 	scope := t.r.callScope(t.in.Agent.Permissions)
 	scope.Agent = t.in.Agent.Name
 	ctx = WithCallScope(ctx, scope)
-	out, err := t.r.d.Tools.Run(ctx, c, func(meta map[string]any) { tp.progress(t, meta) })
+	live := newDeltaCoalescer(outputDeltaInterval, func(d string) { tp.publishOutput(t, d) })
+	out, err := t.r.d.Tools.Run(ctx, c, func(meta map[string]any) {
+		if d, ok := meta[outputDeltaKey].(string); ok {
+			live.Add(d)
+			meta = withoutKey(meta, outputDeltaKey)
+		}
+		tp.progress(t, meta)
+	})
+	live.Close()
 	if out.Spill != nil {
 		tp.mu.Lock()
 		tp.spill = out.Spill
@@ -691,6 +699,7 @@ func (w *streamWriter) delta(typ, text string) {
 		return
 	}
 	if w.cur == nil || w.cur.typ != typ {
+		w.cur.close() // a reasoning block ends where the next part begins
 		w.cur = &liveText{t: w.t, id: session.NewPartID(), msgID: w.msgID, typ: typ, interval: w.interval}
 		w.texts = append(w.texts, w.cur)
 	}
@@ -711,6 +720,7 @@ func (w *streamWriter) delta(typ, text string) {
 // toolCall creates the pending part of a call in arrival order and returns
 // it. A repeated call id returns nil.
 func (w *streamWriter) toolCall(c provider.ToolCall) *liveTool {
+	w.cur.close()
 	w.cur = nil
 	if w.tools == nil {
 		w.tools = map[string]*liveTool{}
@@ -780,11 +790,17 @@ type liveText struct {
 	dirty   bool
 	created bool
 	timer   *time.Timer
+	// startMs and endMs (ms epoch) are recorded for reasoning parts only;
+	// endMs is zero while the block is open.
+	startMs, endMs int64
 }
 
 func (p *liveText) append(s string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.startMs == 0 {
+		p.startMs = time.Now().UnixMilli()
+	}
 	p.text.WriteString(s)
 	p.dirty = true
 	wait := p.interval - time.Since(p.last)
@@ -806,11 +822,18 @@ func (p *liveText) flush() {
 }
 
 func (p *liveText) close() {
+	if p == nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.timer != nil {
 		p.timer.Stop()
 		p.timer = nil
+	}
+	if p.typ == session.PartReasoning && p.endMs == 0 && p.created {
+		p.endMs = max(time.Now().UnixMilli(), p.startMs)
+		p.dirty = true
 	}
 	if p.dirty {
 		p.commitLocked()
@@ -818,9 +841,16 @@ func (p *liveText) close() {
 }
 
 func (p *liveText) commitLocked() {
+	data := map[string]any{"text": p.text.String()}
+	if p.typ == session.PartReasoning {
+		data["time_start"] = p.startMs
+		if p.endMs != 0 {
+			data["time_end"] = p.endMs
+		}
+	}
 	err := p.t.r.d.Store.UpsertPart(context.Background(), session.Part{
 		ID: p.id, MessageID: p.msgID, Type: p.typ,
-		Data: mustJSON(map[string]string{"text": p.text.String()}),
+		Data: mustJSON(data),
 	})
 	p.t.setStoreErr(err)
 	p.created, p.dirty, p.last = true, false, time.Now()
@@ -896,6 +926,25 @@ func (tp *liveTool) start(t *turn) {
 	defer tp.mu.Unlock()
 	tp.status, tp.start_ = "running", time.Now().UnixMilli()
 	tp.commitLocked(t)
+}
+
+// publishOutput publishes a chunk of live tool output; it is ephemeral.
+func (tp *liveTool) publishOutput(t *turn, delta string) {
+	if bus := t.r.d.Bus; bus != nil {
+		_ = bus.PublishEphemeralJSON(event.TypeToolOutputDelta, map[string]any{
+			"session_id": t.r.d.SessionID, "message_id": tp.msgID, "part_id": tp.id, "delta": delta,
+		})
+	}
+}
+
+func withoutKey(m map[string]any, key string) map[string]any {
+	out := make(map[string]any, len(m))
+	for k, v := range m {
+		if k != key {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // progress merges metadata published while the call runs.

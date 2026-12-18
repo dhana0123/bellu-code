@@ -1,10 +1,12 @@
 import type { Message, Part } from "@bellucode/client";
-import { render } from "@solidjs/testing-library";
+import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { renderMarkdown } from "./markdown";
 import { describePart } from "./parts";
 import { Timeline } from "./timeline";
+import { MemoryRouter, Route, useLocation } from "@solidjs/router";
+import { DockProvider, useDock } from "../shell/right-dock";
 
 const msg = (id: string, seq: number, role = "assistant"): Message => ({ id, role, seq, session_id: "s", time_created: 1 });
 const part = (id: string, message_id: string, ordinal: number, type: string, data: unknown): Part => ({
@@ -49,6 +51,33 @@ describe("describePart", () => {
   });
 });
 
+describe("Timeline fork action", () => {
+  const done = (id: string, seq: number): Message => ({ ...msg(id, seq), time_completed: 5 });
+  const fork = (c: HTMLElement) => c.querySelector<HTMLButtonElement>('button[aria-label="Fork from here"]')!;
+  it("calls onFork with the reply when activated", () => {
+    const seen: string[] = [];
+    const { container } = render(() => (
+      <Timeline messages={[msg("u", 1, "user"), done("a", 2)]} parts={{}} onFork={(m) => seen.push(m.id)} />
+    ));
+    fireEvent.click(fork(container));
+    expect(seen).toEqual(["a"]);
+  });
+  it("is busy and disabled while the fork is pending", () => {
+    const seen: string[] = [];
+    const { container } = render(() => (
+      <Timeline messages={[done("a", 2)]} parts={{}} onFork={(m) => seen.push(m.id)} forking />
+    ));
+    expect(fork(container).getAttribute("aria-busy")).toBe("true");
+    expect(fork(container).disabled).toBe(true);
+    fireEvent.click(fork(container));
+    expect(seen).toEqual([]);
+  });
+  it("is idle and enabled otherwise", () => {
+    const { container } = render(() => <Timeline messages={[done("a", 2)]} parts={{}} onFork={() => {}} />);
+    expect(fork(container).hasAttribute("aria-busy")).toBe(false);
+    expect(fork(container).disabled).toBe(false);
+  });
+});
 describe("Timeline", () => {
   it("shows every part type in order", () => {
     const parts = {
@@ -66,7 +95,7 @@ describe("Timeline", () => {
     expect(container.querySelector('[data-role="user"]')?.className).toContain("items-end");
     expect(container.querySelector('[data-role="user"] > div')?.className).toContain("bg-layer-2");
     expect(container.querySelector("[data-markdown] strong")?.textContent).toBe("world");
-    for (const s of ["Reasoning", "read", "completed", "file body", "a.png", "Conversation compacted", "Finished: stop"])
+    for (const s of ["Thinking…", "read", "completed", "file body", "a.png", "Conversation compacted", "Finished: stop"])
       expect(text).toContain(s);
     expect(container.querySelectorAll("article")).toHaveLength(2);
   });
@@ -107,6 +136,7 @@ describe("Timeline", () => {
       ],
       retry: { attempt: 3, delayMs: 5000, at: Date.now() + 5000, error: "overloaded" },
       compaction: { status: "failed" as const, reason: "auto", error: "too long" },
+      shellOutput: {},
     };
     const { container } = render(() => (
       <Timeline messages={[msg("u1", 1, "user"), synthetic, msg("m3", 3)]} parts={parts} live={live} />
@@ -145,5 +175,105 @@ describe("Timeline", () => {
     el.dispatchEvent(new Event("scroll"));
     expect(seen.at(-1)).toBe(false);
     expect(queryByLabelText("Jump to latest")).toBeNull();
+  });
+});
+describe("Timeline tool groups", () => {
+  it("folds consecutive groupable tools into one group and leaves a lone tool alone", () => {
+    const parts = {
+      m: [
+        part("a", "m", 0, "tool", { tool: "read", status: "completed" }),
+        part("b", "m", 1, "tool", { tool: "grep", status: "completed" }),
+        part("t", "m", 2, "text", { text: "hi" }),
+        part("c", "m", 3, "tool", { tool: "shell", status: "completed" }),
+      ],
+    };
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts} />);
+    expect(container.querySelectorAll("[data-tool-group]").length).toBe(1);
+    expect(container.querySelector("[data-tool-group] button")?.textContent).toBe("Explored 1 file, 1 search");
+  });
+});
+
+describe("Timeline link activation", () => {
+  const withLinks = () => {
+    const m = msg("a", 1);
+    const t = part("t1", "a", 0, "text", { text: "see src/a.ts:12 and ses_abc123" });
+    const tool = part("t2", "a", 1, "tool", { tool: "read", status: "completed", input: { path: "src/a.ts" } });
+    return { m, parts: { a: [t, tool] } };
+  };
+  const setup = () => {
+    const { m, parts } = withLinks();
+    let dock: ReturnType<typeof useDock>;
+    const Probe = () => {
+      dock = useDock();
+      return null;
+    };
+    const r = render(() => (
+      <DockProvider>
+        <Probe />
+        <Timeline messages={[m]} parts={parts} />
+      </DockProvider>
+    ));
+    return { seen: { get: () => dock?.file() }, r };
+  };
+  it("opens the dock on the file path and line when a file link is clicked", () => {
+    const { seen, r } = setup();
+    fireEvent.click(r.container.querySelector("[data-file-path]")!);
+    expect(seen.get()).toEqual({ path: "src/a.ts", line: 12 });
+  });
+  it("activates a file link with Enter", () => {
+    const { seen, r } = setup();
+    fireEvent.keyDown(r.container.querySelector("[data-file-path]")!, { key: "Enter" });
+    expect(seen.get()).toEqual({ path: "src/a.ts", line: 12 });
+  });
+  it("navigates to the session when a session link is clicked", async () => {
+    const { m, parts } = withLinks();
+    let loc = () => "";
+    const Probe = () => {
+      const l = useLocation();
+      loc = () => l.pathname;
+      return null;
+    };
+    const r = render(() => (
+      <MemoryRouter root={(p) => (<>{p.children}<Probe /></>)}>
+        <Route path="/" component={() => <Timeline messages={[m]} parts={parts} />} />
+        <Route path="*" component={() => null} />
+      </MemoryRouter>
+    ));
+    const link = await r.findByRole("link", { name: "ses_abc123" });
+    fireEvent.click(link);
+    await waitFor(() => expect(loc()).toBe("/session/ses_abc123"));
+  });
+  it("does nothing without dock or router context", () => {
+    const { m, parts } = withLinks();
+    const r = render(() => <Timeline messages={[m]} parts={parts} />);
+    expect(() => fireEvent.click(r.container.querySelector("[data-file-path]")!)).not.toThrow();
+  });
+});
+
+describe("Timeline separators", () => {
+  const DAY = 86_400_000;
+  const at = (m: Message, t: number): Message => ({ ...m, time_created: t });
+  const base = new Date(2024, 5, 10, 12).getTime();
+  const seps = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('[role="separator"]')];
+  it("renders a date separator across a day change", () => {
+    const messages = [at(msg("u1", 1, "user"), base - 2 * DAY), at(msg("u2", 2, "user"), base)];
+    const { container } = render(() => <Timeline messages={messages} parts={{}} />);
+    const found = seps(container).filter((s) => s.getAttribute("data-separator") === "date");
+    expect(found.length).toBeGreaterThanOrEqual(1);
+    expect(found[found.length - 1]!.textContent).toBeTruthy();
+    expect(found[0]!.hasAttribute("tabindex")).toBe(false);
+  });
+  it("renders a turn separator after a turn with tools", () => {
+    const t = Date.now();
+    const messages = [at(msg("u1", 1, "user"), t), at(msg("a1", 2), t), at(msg("u2", 3, "user"), t)];
+    const parts = { a1: [part("t", "a1", 0, "tool", { tool: "bash", status: "completed", input: "ls" })] };
+    const { container } = render(() => <Timeline messages={messages} parts={parts} />);
+    expect(seps(container).map((s) => s.getAttribute("data-separator"))).toEqual(["turn"]);
+  });
+  it("renders none between same-day turns without tools", () => {
+    const t = Date.now();
+    const messages = [at(msg("u1", 1, "user"), t), at(msg("a1", 2), t), at(msg("u2", 3, "user"), t)];
+    const { container } = render(() => <Timeline messages={messages} parts={{ a1: [part("x", "a1", 0, "text", { text: "hi" })] }} />);
+    expect(seps(container)).toHaveLength(0);
   });
 });

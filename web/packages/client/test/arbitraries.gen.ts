@@ -168,6 +168,10 @@ export function arbDataListBackgroundChild(): fc.Arbitrary<T.DataListBackgroundC
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbBackgroundChild(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListBackgroundChild>;
 }
 
+export function arbDataListFeedback(): fc.Arbitrary<T.DataListFeedback> {
+  return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbFeedback(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListFeedback>;
+}
+
 export function arbDataListInboxItem(): fc.Arbitrary<T.DataListInboxItem> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbInboxItem(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListInboxItem>;
 }
@@ -229,7 +233,7 @@ export function arbErrorDetail(): fc.Arbitrary<T.ErrorDetail> {
 }
 
 export function arbEvent(): fc.Arbitrary<T.Event> {
-  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
+  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventToolOutputDelta(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
 }
 
 export function arbEventArtifactDeleted(): fc.Arbitrary<T.EventArtifactDeleted> {
@@ -424,8 +428,20 @@ export function arbEventToolInputStarted(): fc.Arbitrary<T.EventToolInputStarted
   return fc.record({ "data": arbToolInputStartedData(), "id": fc.integer({ min: 1 }), "type": fc.constant("tool.input.started") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventToolInputStarted>;
 }
 
+export function arbEventToolOutputDelta(): fc.Arbitrary<T.EventToolOutputDelta> {
+  return fc.record({ "data": arbToolOutputDeltaData(), "id": fc.integer({ min: 1 }), "type": fc.constant("tool.output.delta") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventToolOutputDelta>;
+}
+
 export function arbEventTurnStarted(): fc.Arbitrary<T.EventTurnStarted> {
   return fc.record({ "data": arbTurnStartedData(), "id": fc.integer({ min: 1 }), "type": fc.constant("turn.started") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventTurnStarted>;
+}
+
+export function arbFeedback(): fc.Arbitrary<T.Feedback> {
+  return fc.record({ "message_id": fc.string(), "session_id": fc.string(), "time_updated": fc.integer(), "value": fc.string() }) as unknown as fc.Arbitrary<T.Feedback>;
+}
+
+export function arbFeedbackRequest(): fc.Arbitrary<T.FeedbackRequest> {
+  return fc.record({ "value": fc.constantFrom("good", "bad") }) as unknown as fc.Arbitrary<T.FeedbackRequest>;
 }
 
 export function arbFieldError(): fc.Arbitrary<T.FieldError> {
@@ -808,6 +824,14 @@ export function arbSessionErrorData(): fc.Arbitrary<T.SessionErrorData> {
   return fc.record({ "error": fc.jsonValue(), "model_id": fc.string(), "provider_id": fc.string(), "session_id": fc.string() }) as unknown as fc.Arbitrary<T.SessionErrorData>;
 }
 
+export function arbSessionFile(): fc.Arbitrary<T.SessionFile> {
+  return fc.record({ "binary": fc.boolean(), "content": fc.string(), "size": fc.integer(), "truncated": fc.boolean() }) as unknown as fc.Arbitrary<T.SessionFile>;
+}
+
+export function arbSessionFileQuery(): fc.Arbitrary<T.SessionFileQuery> {
+  return fc.record({ "path": fc.string() }) as unknown as fc.Arbitrary<T.SessionFileQuery>;
+}
+
 export function arbSessionForkRequest(): fc.Arbitrary<T.SessionForkRequest> {
   return fc.record({ "message_id": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.SessionForkRequest>;
 }
@@ -884,6 +908,10 @@ export function arbToolInputStartedData(): fc.Arbitrary<T.ToolInputStartedData> 
   return fc.record({ "call_id": fc.string(), "message_id": fc.string(), "part_id": fc.string(), "session_id": fc.string(), "tool": fc.string() }) as unknown as fc.Arbitrary<T.ToolInputStartedData>;
 }
 
+export function arbToolOutputDeltaData(): fc.Arbitrary<T.ToolOutputDeltaData> {
+  return fc.record({ "delta": fc.string(), "message_id": fc.string(), "part_id": fc.string(), "session_id": fc.string() }) as unknown as fc.Arbitrary<T.ToolOutputDeltaData>;
+}
+
 export function arbTurnStartedData(): fc.Arbitrary<T.TurnStartedData> {
   return fc.record({ "inbox_id": fc.string({ minLength: 1 }), "message_id": fc.string(), "session_id": fc.string(), "turn_id": fc.string() }, { requiredKeys: ["message_id", "session_id", "turn_id"] }) as unknown as fc.Arbitrary<T.TurnStartedData>;
 }
@@ -955,6 +983,7 @@ export const arbitraries = {
   "DataListAgentEntry": arbDataListAgentEntry,
   "DataListArtifact": arbDataListArtifact,
   "DataListBackgroundChild": arbDataListBackgroundChild,
+  "DataListFeedback": arbDataListFeedback,
   "DataListInboxItem": arbDataListInboxItem,
   "DataListMcpStatus": arbDataListMcpStatus,
   "DataListMessageWithParts": arbDataListMessageWithParts,
@@ -1019,7 +1048,10 @@ export const arbitraries = {
   "EventToolInputDelta": arbEventToolInputDelta,
   "EventToolInputEnded": arbEventToolInputEnded,
   "EventToolInputStarted": arbEventToolInputStarted,
+  "EventToolOutputDelta": arbEventToolOutputDelta,
   "EventTurnStarted": arbEventTurnStarted,
+  "Feedback": arbFeedback,
+  "FeedbackRequest": arbFeedbackRequest,
   "FieldError": arbFieldError,
   "FileChange": arbFileChange,
   "Graph.Attributes": arbGraphAttributes,
@@ -1115,6 +1147,8 @@ export const arbitraries = {
   "SessionDiffQuery": arbSessionDiffQuery,
   "SessionDirectoryRequest": arbSessionDirectoryRequest,
   "SessionErrorData": arbSessionErrorData,
+  "SessionFile": arbSessionFile,
+  "SessionFileQuery": arbSessionFileQuery,
   "SessionForkRequest": arbSessionForkRequest,
   "SessionIdleData": arbSessionIdleData,
   "SessionInfo": arbSessionInfo,
@@ -1134,6 +1168,7 @@ export const arbitraries = {
   "ToolInputDeltaData": arbToolInputDeltaData,
   "ToolInputEndedData": arbToolInputEndedData,
   "ToolInputStartedData": arbToolInputStartedData,
+  "ToolOutputDeltaData": arbToolOutputDeltaData,
   "TurnStartedData": arbTurnStartedData,
   "UnauthorizedErrorEncoded": arbUnauthorizedErrorEncoded,
   "Warning": arbWarning,

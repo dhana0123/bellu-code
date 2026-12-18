@@ -6,3 +6,100 @@
 @source "../../../ui/src";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Hides the scrollbar of a scroll area while it still scrolls (wheel, touch, keys). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Lets the browser skip layout and paint of off-screen turns; the size hint keeps the scrollbar steady. */
+@utility content-visibility-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 200px;
+}
+/* In-conversation search matches (CSS Custom Highlight API); see session/search-highlight.ts. */
+::highlight(bellu-search) {
+  background-color: var(--bellu-warning);
+  color: var(--bellu-warning-fg);
+}
+::highlight(bellu-search-current) {
+  background-color: var(--bellu-primary);
+  color: var(--bellu-primary-fg);
+}
+/* ANSI palette for shell output: oklch values tuned for contrast on the layer-2 surface. */
+:root {
+  --ansi-black: oklch(0.25 0 0);
+  --ansi-red: oklch(0.55 0.2 27);
+  --ansi-green: oklch(0.5 0.15 145);
+  --ansi-yellow: oklch(0.55 0.13 85);
+  --ansi-blue: oklch(0.5 0.17 255);
+  --ansi-magenta: oklch(0.5 0.18 320);
+  --ansi-cyan: oklch(0.55 0.1 205);
+  --ansi-white: oklch(0.6 0 0);
+  --ansi-bright-black: oklch(0.4 0 0);
+  --ansi-bright-red: oklch(0.6 0.22 27);
+  --ansi-bright-green: oklch(0.58 0.17 145);
+  --ansi-bright-yellow: oklch(0.62 0.14 85);
+  --ansi-bright-blue: oklch(0.58 0.19 255);
+  --ansi-bright-magenta: oklch(0.58 0.2 320);
+  --ansi-bright-cyan: oklch(0.62 0.11 205);
+  --ansi-bright-white: oklch(0.35 0 0);
+}
+.dark {
+  --ansi-black: oklch(0.5 0 0);
+  --ansi-red: oklch(0.7 0.17 27);
+  --ansi-green: oklch(0.75 0.17 145);
+  --ansi-yellow: oklch(0.82 0.14 90);
+  --ansi-blue: oklch(0.72 0.14 255);
+  --ansi-magenta: oklch(0.74 0.16 320);
+  --ansi-cyan: oklch(0.8 0.1 205);
+  --ansi-white: oklch(0.85 0 0);
+  --ansi-bright-black: oklch(0.65 0 0);
+  --ansi-bright-red: oklch(0.78 0.15 27);
+  --ansi-bright-green: oklch(0.83 0.17 145);
+  --ansi-bright-yellow: oklch(0.9 0.14 95);
+  --ansi-bright-blue: oklch(0.8 0.12 255);
+  --ansi-bright-magenta: oklch(0.82 0.14 320);
+  --ansi-bright-cyan: oklch(0.88 0.09 205);
+  --ansi-bright-white: oklch(0.97 0 0);
+}
+.ansi-fg-black { color: var(--ansi-black); }
+.ansi-bg-black { background-color: var(--ansi-black); }
+.ansi-fg-bright-black { color: var(--ansi-bright-black); }
+.ansi-bg-bright-black { background-color: var(--ansi-bright-black); }
+.ansi-fg-red { color: var(--ansi-red); }
+.ansi-bg-red { background-color: var(--ansi-red); }
+.ansi-fg-bright-red { color: var(--ansi-bright-red); }
+.ansi-bg-bright-red { background-color: var(--ansi-bright-red); }
+.ansi-fg-green { color: var(--ansi-green); }
+.ansi-bg-green { background-color: var(--ansi-green); }
+.ansi-fg-bright-green { color: var(--ansi-bright-green); }
+.ansi-bg-bright-green { background-color: var(--ansi-bright-green); }
+.ansi-fg-yellow { color: var(--ansi-yellow); }
+.ansi-bg-yellow { background-color: var(--ansi-yellow); }
+.ansi-fg-bright-yellow { color: var(--ansi-bright-yellow); }
+.ansi-bg-bright-yellow { background-color: var(--ansi-bright-yellow); }
+.ansi-fg-blue { color: var(--ansi-blue); }
+.ansi-bg-blue { background-color: var(--ansi-blue); }
+.ansi-fg-bright-blue { color: var(--ansi-bright-blue); }
+.ansi-bg-bright-blue { background-color: var(--ansi-bright-blue); }
+.ansi-fg-magenta { color: var(--ansi-magenta); }
+.ansi-bg-magenta { background-color: var(--ansi-magenta); }
+.ansi-fg-bright-magenta { color: var(--ansi-bright-magenta); }
+.ansi-bg-bright-magenta { background-color: var(--ansi-bright-magenta); }
+.ansi-fg-cyan { color: var(--ansi-cyan); }
+.ansi-bg-cyan { background-color: var(--ansi-cyan); }
+.ansi-fg-bright-cyan { color: var(--ansi-bright-cyan); }
+.ansi-bg-bright-cyan { background-color: var(--ansi-bright-cyan); }
+.ansi-fg-white { color: var(--ansi-white); }
+.ansi-bg-white { background-color: var(--ansi-white); }
+.ansi-fg-bright-white { color: var(--ansi-bright-white); }
+.ansi-bg-bright-white { background-color: var(--ansi-bright-white); }
+
+/* Shiki dual-theme output: tokens carry --shiki-light / --shiki-dark variables. */
+.shiki, .shiki span { color: var(--shiki-light); background-color: transparent; }
+.dark .shiki, .dark .shiki span { color: var(--shiki-dark); }

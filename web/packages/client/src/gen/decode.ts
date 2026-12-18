@@ -1488,6 +1488,24 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "DataListFeedback": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "Feedback"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
   "DataListInboxItem": {
     "additionalProperties": false,
     "properties": {
@@ -1817,6 +1835,7 @@ const schemas: { [name: string]: Schema } = {
         "tool.input.delta": "EventToolInputDelta",
         "tool.input.ended": "EventToolInputEnded",
         "tool.input.started": "EventToolInputStarted",
+        "tool.output.delta": "EventToolOutputDelta",
         "turn.started": "EventTurnStarted"
       },
       "propertyName": "type"
@@ -1962,6 +1981,9 @@ const schemas: { [name: string]: Schema } = {
       },
       {
         "$ref": "EventToolInputStarted"
+      },
+      {
+        "$ref": "EventToolOutputDelta"
       },
       {
         "$ref": "EventTurnStarted"
@@ -2918,6 +2940,26 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "EventToolOutputDelta": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ToolOutputDeltaData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "tool.output.delta"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
   "EventTurnStarted": {
     "additionalProperties": false,
     "properties": {
@@ -2935,6 +2977,46 @@ const schemas: { [name: string]: Schema } = {
     "required": [
       "type",
       "data"
+    ],
+    "type": "object"
+  },
+  "Feedback": {
+    "additionalProperties": false,
+    "properties": {
+      "message_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "time_updated": {
+        "type": "integer"
+      },
+      "value": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message_id",
+      "session_id",
+      "value",
+      "time_updated"
+    ],
+    "type": "object"
+  },
+  "FeedbackRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "value": {
+        "enum": [
+          "good",
+          "bad"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "value"
     ],
     "type": "object"
   },
@@ -5372,6 +5454,42 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SessionFile": {
+    "additionalProperties": false,
+    "properties": {
+      "binary": {
+        "type": "boolean"
+      },
+      "content": {
+        "type": "string"
+      },
+      "size": {
+        "type": "integer"
+      },
+      "truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "content",
+      "size",
+      "truncated",
+      "binary"
+    ],
+    "type": "object"
+  },
+  "SessionFileQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
   "SessionForkRequest": {
     "additionalProperties": false,
     "properties": {
@@ -5902,6 +6020,30 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "ToolOutputDeltaData": {
+    "additionalProperties": false,
+    "properties": {
+      "delta": {
+        "type": "string"
+      },
+      "message_id": {
+        "type": "string"
+      },
+      "part_id": {
+        "type": "string"
+      },
+      "session_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "message_id",
+      "part_id",
+      "delta"
+    ],
+    "type": "object"
+  },
   "TurnStartedData": {
     "additionalProperties": false,
     "properties": {
@@ -6195,6 +6337,10 @@ export function decodeDataListBackgroundChild(x: unknown): Result<T.DataListBack
   return run<T.DataListBackgroundChild>({ $ref: "DataListBackgroundChild" }, x);
 }
 
+export function decodeDataListFeedback(x: unknown): Result<T.DataListFeedback> {
+  return run<T.DataListFeedback>({ $ref: "DataListFeedback" }, x);
+}
+
 export function decodeDataListInboxItem(x: unknown): Result<T.DataListInboxItem> {
   return run<T.DataListInboxItem>({ $ref: "DataListInboxItem" }, x);
 }
@@ -6451,8 +6597,20 @@ export function decodeEventToolInputStarted(x: unknown): Result<T.EventToolInput
   return run<T.EventToolInputStarted>({ $ref: "EventToolInputStarted" }, x);
 }
 
+export function decodeEventToolOutputDelta(x: unknown): Result<T.EventToolOutputDelta> {
+  return run<T.EventToolOutputDelta>({ $ref: "EventToolOutputDelta" }, x);
+}
+
 export function decodeEventTurnStarted(x: unknown): Result<T.EventTurnStarted> {
   return run<T.EventTurnStarted>({ $ref: "EventTurnStarted" }, x);
+}
+
+export function decodeFeedback(x: unknown): Result<T.Feedback> {
+  return run<T.Feedback>({ $ref: "Feedback" }, x);
+}
+
+export function decodeFeedbackRequest(x: unknown): Result<T.FeedbackRequest> {
+  return run<T.FeedbackRequest>({ $ref: "FeedbackRequest" }, x);
 }
 
 export function decodeFieldError(x: unknown): Result<T.FieldError> {
@@ -6835,6 +6993,14 @@ export function decodeSessionErrorData(x: unknown): Result<T.SessionErrorData> {
   return run<T.SessionErrorData>({ $ref: "SessionErrorData" }, x);
 }
 
+export function decodeSessionFile(x: unknown): Result<T.SessionFile> {
+  return run<T.SessionFile>({ $ref: "SessionFile" }, x);
+}
+
+export function decodeSessionFileQuery(x: unknown): Result<T.SessionFileQuery> {
+  return run<T.SessionFileQuery>({ $ref: "SessionFileQuery" }, x);
+}
+
 export function decodeSessionForkRequest(x: unknown): Result<T.SessionForkRequest> {
   return run<T.SessionForkRequest>({ $ref: "SessionForkRequest" }, x);
 }
@@ -6909,6 +7075,10 @@ export function decodeToolInputEndedData(x: unknown): Result<T.ToolInputEndedDat
 
 export function decodeToolInputStartedData(x: unknown): Result<T.ToolInputStartedData> {
   return run<T.ToolInputStartedData>({ $ref: "ToolInputStartedData" }, x);
+}
+
+export function decodeToolOutputDeltaData(x: unknown): Result<T.ToolOutputDeltaData> {
+  return run<T.ToolOutputDeltaData>({ $ref: "ToolOutputDeltaData" }, x);
 }
 
 export function decodeTurnStartedData(x: unknown): Result<T.TurnStartedData> {

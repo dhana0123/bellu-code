@@ -49,7 +49,7 @@ function Preview(props: { preview: ArtifactPreview }) {
 }
 
 /** The artifacts of a session: pages, charts and reports the agent made, one open at a time. */
-export function ArtifactsPanel(props: { sessionId: string }) {
+export function ArtifactsPanel(props: { sessionId: string; selectedId?: string | null }) {
   const client = useClient();
   const events = useEvents();
   const [list, setList] = createSignal<readonly Artifact[]>([]);
@@ -87,6 +87,7 @@ export function ArtifactsPanel(props: { sessionId: string }) {
     });
     onCleanup(off);
   });
+  createEffect(on(() => props.selectedId, (id) => id && setOpen(id)));
   createEffect(on(() => [open(), current()?.version] as const, ([id]) => (id ? void loadPreview(id) : setPreview(null))));
 
   return (

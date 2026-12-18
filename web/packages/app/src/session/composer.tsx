@@ -1,11 +1,13 @@
 import { Alert, AlertDescription } from "@bellucode/ui";
 import { A } from "@solidjs/router";
 import { ChevronDown, KeyRound, Laptop, ListEnd, Loader2, RotateCw, Zap } from "lucide-solid";
-import { createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, on, Show } from "solid-js";
 import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
+import { QuoteChip } from "../composer/quote-chip";
 import { PromptComposer } from "../composer/prompt-composer";
 import { useClient } from "../events/provider";
 import { describeError } from "../shell/errors";
+import { composePrompt } from "./logic/quote";
 import { deliveryFor, type Delivery } from "./logic/inbox";
 
 export { defaultModelLabel, groupModels, pickableAgents } from "../composer/options";
@@ -31,12 +33,15 @@ export function AddProviderKey(props: { class?: string }) {
  * While a turn runs, a prompt steers it (server default) or, with Mod+Enter or the queue mode, waits
  * for the next turn.
  */
+export const MAX_QUOTES = 5;
 export function Composer(props: {
   sessionId: string;
   busy: boolean;
   onSubmitted?: () => void;
   /** Receives a function that puts text in the prompt box. */
   draftRef?: (set: (text: string) => void) => void;
+  /** Receives a function that adds a quote. The sixth quote evicts the oldest. */
+  quoteRef?: (add: (text: string) => void) => void;
 }) {
   const client = useClient();
   const options = createComposerOptions(client);
@@ -45,6 +50,12 @@ export function Composer(props: {
   // Delivery used by Enter while busy; Mod+Enter always queues.
   const [mode, setMode] = createSignal<Delivery>("steer");
   const { agent, model, noModel } = options;
+  const [quotes, setQuotes] = createSignal<string[]>([]);
+  props.quoteRef?.((text) => {
+    if (text.trim() === "") return;
+    setQuotes((q) => [...q, text].slice(-MAX_QUOTES));
+  });
+  createEffect(on(() => props.sessionId, () => setQuotes([]), { defer: true }));
   const submit = async (value: string, opts: { queue: boolean }): Promise<boolean> => {
     if (!value || sending() || noModel()) return false;
     const ref = modelRef(model());
@@ -53,11 +64,12 @@ export function Composer(props: {
     setError(null);
     try {
       await client.session.prompt(props.sessionId, {
-        text: value,
+        text: composePrompt(quotes(), value),
         ...(agent() ? { agent: agent() } : {}),
         ...(delivery ? { delivery } : {}),
         ...(ref ? { model: ref } : {}),
       });
+      setQuotes([]);
       props.onSubmitted?.();
       return true;
     } catch (e) {
@@ -86,6 +98,13 @@ export function Composer(props: {
             <AlertDescription>{message()}</AlertDescription>
           </Alert>
         )}
+      </Show>
+      <Show when={quotes().length > 0}>
+        <div data-quote-chips class="flex flex-col gap-1">
+          <For each={quotes()}>
+            {(q, i) => <QuoteChip text={q} onRemove={() => setQuotes((all) => all.filter((_, j) => j !== i()))} />}
+          </For>
+        </div>
       </Show>
       <PromptComposer
         placeholder="Send follow-up"

@@ -4,7 +4,9 @@ import { Brush, ChevronLeft, Clock, Diff, FileText, GitPullRequest, Globe, Layou
 import { createContext, createSignal, For, Match, Show, Switch, useContext, type Accessor, type ParentProps } from "solid-js";
 import { ArtifactsPanel } from "../session/artifacts-panel";
 import { ChangesPanel } from "../session/changes-panel";
+import { FileViewer } from "../session/file-viewer";
 import { SchedulesPanel } from "../session/schedules-panel";
+import { useShellData } from "./shell-data";
 
 interface DockState {
   open: Accessor<boolean>;
@@ -14,6 +16,13 @@ interface DockState {
   /** Opens the dock on one tool. */
   openTool: (id: string) => void;
   setTool: (id: string | null) => void;
+  /** Artifact the artifacts panel should show; set by timeline "Open" controls. */
+  artifactId: Accessor<string | null>;
+  selectArtifact: (id: string | null) => void;
+  /** File the file viewer shows, with an optional 1-based line to scroll to. */
+  file: Accessor<{ path: string; line?: number } | null>;
+  /** Opens the dock on the file viewer at a path (and line). */
+  openFile: (path: string, line?: number) => void;
   setOpen: (open: boolean) => void;
   toggle: () => void;
   toggleExpanded: () => void;
@@ -22,13 +31,15 @@ interface DockState {
 const DockContext = createContext<DockState>();
 
 /** Tools that have a panel; the others open the launcher grid until they are built. */
-const PANELS = new Set(["changes", "artifacts", "schedules"]);
+const PANELS = new Set(["file", "changes", "artifacts", "schedules"]);
 
 /** Open and expanded state of the right dock, shared by the shell and the screens. */
 export function DockProvider(props: ParentProps) {
   const [open, setOpenSignal] = createSignal(false);
   const [expanded, setExpanded] = createSignal(false);
   const [tool, setToolSignal] = createSignal<string | null>(null);
+  const [artifactId, selectArtifact] = createSignal<string | null>(null);
+  const [file, setFile] = createSignal<{ path: string; line?: number } | null>(null);
   const setTool = (id: string | null) => setToolSignal(id && PANELS.has(id) ? id : null);
   const setOpen = (value: boolean) => {
     setOpenSignal(value);
@@ -41,6 +52,14 @@ export function DockProvider(props: ParentProps) {
         expanded,
         tool,
         setTool,
+        artifactId,
+        selectArtifact,
+        file,
+        openFile: (path: string, line?: number) => {
+          setFile({ path, line });
+          setTool("file");
+          setOpenSignal(true);
+        },
         openTool: (id: string) => {
           setTool(id);
           setOpenSignal(true);
@@ -82,6 +101,7 @@ export function sessionIdOf(pathname: string): string | null {
 /** Right dock: its own top bar and either the launcher grid or the chosen tool. */
 export function RightDock(props: { class?: string }) {
   const dock = useDock();
+  const data = useShellData();
   const location = useLocation();
   const sessionId = () => sessionIdOf(location.pathname);
   const active = () => DOCK_TOOLS.find((t) => t.id === dock?.tool());
@@ -128,13 +148,26 @@ export function RightDock(props: { class?: string }) {
         </button>
       </header>
       <Switch fallback={<Launcher onPick={(id) => dock?.setTool(id)} />}>
+        <Match when={dock?.tool() === "file"}>
+          <Show
+            when={sessionId()}
+            keyed
+            fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a session to see its files.</p>}
+          >
+            {(id) => (
+              <Show when={dock?.file()} fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a file link to view it here.</p>}>
+                {(f) => <FileViewer sessionId={id} path={f().path} line={f().line} />}
+              </Show>
+            )}
+          </Show>
+        </Match>
         <Match when={dock?.tool() === "changes"}>
           <Show
             when={sessionId()}
             keyed
             fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a session to see its changes.</p>}
           >
-            {(id) => <ChangesPanel sessionId={id} />}
+            {(id) => <ChangesPanel sessionId={id} busy={() => data.sessions().find((x) => x.id === id)?.busy ?? false} />}
           </Show>
         </Match>
         <Match when={dock?.tool() === "artifacts"}>
@@ -143,7 +176,7 @@ export function RightDock(props: { class?: string }) {
             keyed
             fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a session to see its artifacts.</p>}
           >
-            {(id) => <ArtifactsPanel sessionId={id} />}
+            {(id) => <ArtifactsPanel sessionId={id} selectedId={dock?.artifactId()} />}
           </Show>
         </Match>
         <Match when={dock?.tool() === "schedules"}>

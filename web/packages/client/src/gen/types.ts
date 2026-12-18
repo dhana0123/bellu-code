@@ -401,6 +401,10 @@ export type DataListBackgroundChild = {
   data: null | BackgroundChild[];
 };
 
+export type DataListFeedback = {
+  data: null | Feedback[];
+};
+
 export type DataListInboxItem = {
   data: null | InboxItem[];
 };
@@ -469,7 +473,7 @@ export type ErrorDetail = {
 };
 
 /** One Event_Stream message. On the wire the SSE event name is type and the data line is data. */
-export type Event = EventArtifactDeleted | EventArtifactUpdated | EventBskgStatus | EventCodegraphBuild | EventCompactionEnded | EventCompactionFailed | EventCompactionStarted | EventConfigInvalid | EventConfigUpdated | EventInboxAdded | EventInboxChanged | EventInboxDelivered | EventInboxRemoved | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageRemoved | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventPermissionRuleRemoved | EventPermissionRuleSaved | EventPluginStatus | EventQuestionAsked | EventQuestionReplied | EventReasoningDelta | EventScanProgress | EventScheduleDeleted | EventScheduleUpdated | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionDiff | EventSessionError | EventSessionIdle | EventSessionRetry | EventSessionUpdated | EventStepEnded | EventStepStarted | EventSubagentBackgroundEnded | EventSubagentBackgroundStarted | EventTextDelta | EventToolInputDelta | EventToolInputEnded | EventToolInputStarted | EventTurnStarted;
+export type Event = EventArtifactDeleted | EventArtifactUpdated | EventBskgStatus | EventCodegraphBuild | EventCompactionEnded | EventCompactionFailed | EventCompactionStarted | EventConfigInvalid | EventConfigUpdated | EventInboxAdded | EventInboxChanged | EventInboxDelivered | EventInboxRemoved | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageRemoved | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventPermissionRuleRemoved | EventPermissionRuleSaved | EventPluginStatus | EventQuestionAsked | EventQuestionReplied | EventReasoningDelta | EventScanProgress | EventScheduleDeleted | EventScheduleUpdated | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionDiff | EventSessionError | EventSessionIdle | EventSessionRetry | EventSessionUpdated | EventStepEnded | EventStepStarted | EventSubagentBackgroundEnded | EventSubagentBackgroundStarted | EventTextDelta | EventToolInputDelta | EventToolInputEnded | EventToolInputStarted | EventToolOutputDelta | EventTurnStarted;
 
 export type EventArtifactDeleted = {
   data: ArtifactDeletedData;
@@ -805,11 +809,31 @@ export type EventToolInputStarted = {
   type: "tool.input.started";
 };
 
+export type EventToolOutputDelta = {
+  data: ToolOutputDeltaData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "tool.output.delta";
+};
+
 export type EventTurnStarted = {
   data: TurnStartedData;
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
   id?: number;
   type: "turn.started";
+};
+
+export type Feedback = {
+  message_id: string;
+  session_id: string;
+  time_updated: number;
+  /** good or bad */
+  value: string;
+};
+
+export type FeedbackRequest = {
+  /** good or bad */
+  value: "good" | "bad";
 };
 
 export type FieldError = {
@@ -1500,6 +1524,18 @@ export type SessionErrorData = {
   session_id: string;
 };
 
+export type SessionFile = {
+  binary: boolean;
+  content: string;
+  size: number;
+  truncated: boolean;
+};
+
+export type SessionFileQuery = {
+  /** required */
+  path: string;
+};
+
 export type SessionForkRequest = {
   /** Copy the history before this message; empty copies all settled messages */
   message_id?: string;
@@ -1662,6 +1698,13 @@ export type ToolInputStartedData = {
   part_id: string;
   session_id: string;
   tool: string;
+};
+
+export type ToolOutputDeltaData = {
+  delta: string;
+  message_id: string;
+  part_id: string;
+  session_id: string;
 };
 
 export type TurnStartedData = {

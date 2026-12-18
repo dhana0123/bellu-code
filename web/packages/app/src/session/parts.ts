@@ -6,8 +6,8 @@ export type ToolStatus = "pending" | "running" | "completed" | "error" | string;
 export type PartView =
   | { kind: "text"; id: string; text: string }
   | { kind: "reasoning"; id: string; text: string }
-  | { kind: "tool"; id: string; tool: string; status: ToolStatus; input: string; output?: string; error?: string; childSession?: string }
-  | { kind: "attachment"; id: string; name: string }
+  | { kind: "tool"; id: string; tool: string; status: ToolStatus; input: string; output?: string; error?: string; childSession?: string; metadata?: Record<string, unknown> }
+  | { kind: "attachment"; id: string; name: string; mime?: string; url?: string; data?: string }
   | { kind: "compaction"; id: string; summary: string }
   | { kind: "finish"; id: string; reason: string }
   | { kind: "unknown"; id: string; type: string };
@@ -39,6 +39,7 @@ export function describePart(part: Part): PartView {
       const tool = str(d.tool) || "tool";
       // Subagent rows (and older `task` rows) carry the child session id in their metadata.
       const childSession = SUBAGENT_TOOLS.has(tool) ? str(rec(d.metadata).session_id) : "";
+      const metadata = d.metadata && typeof d.metadata === "object" && !Array.isArray(d.metadata) ? (d.metadata as Record<string, unknown>) : undefined;
       return {
         kind: "tool",
         id: part.id,
@@ -48,10 +49,18 @@ export function describePart(part: Part): PartView {
         ...(output ? { output } : {}),
         ...(error ? { error } : {}),
         ...(childSession ? { childSession } : {}),
+        ...(metadata ? { metadata } : {}),
       };
     }
     case "attachment":
-      return { kind: "attachment", id: part.id, name: str(d.name) || "attachment" };
+      return {
+        kind: "attachment",
+        id: part.id,
+        name: str(d.name) || str(d.filename) || "attachment",
+        ...(str(d.mime) ? { mime: str(d.mime) } : {}),
+        ...(str(d.url) ? { url: str(d.url) } : {}),
+        ...(str(d.data) ? { data: str(d.data) } : {}),
+      };
     case "compaction":
       return { kind: "compaction", id: part.id, summary: str(d.summary) };
     case "finish":
@@ -59,4 +68,11 @@ export function describePart(part: Part): PartView {
     default:
       return { kind: "unknown", id: part.id, type: part.type };
   }
+}
+/** Markdown for the Copy action: the text Parts in order, one blank line apart. */
+export function copyMarkdown(parts: Part[]): string {
+  return parts
+    .map(describePart)
+    .flatMap((v) => (v.kind === "text" && v.text.trim() !== "" ? [v.text] : []))
+    .join("\n\n");
 }

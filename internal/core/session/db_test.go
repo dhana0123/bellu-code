@@ -80,6 +80,7 @@ func TestMigrateUpgradesExistingDatabase(t *testing.T) {
 		`ALTER TABLE session DROP COLUMN title_auto`,
 		`ALTER TABLE session DROP COLUMN directory`,
 		`DROP TABLE schedule`, `DROP TABLE artifact`, `DROP TABLE background_child`,
+		`DROP TABLE message_feedback`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_old','prj_1','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,parent_id,title,agent,time_created,time_updated) VALUES ('ses_kid','prj_1','ses_old','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_named','prj_1','Named','a',1,1)`,
@@ -113,6 +114,15 @@ func TestMigrateUpgradesExistingDatabase(t *testing.T) {
 	}
 	if _, err := db.Exec(`INSERT INTO session_instruction (session_id, initial, current) VALUES ('ses_1','[]','[]')`); err != nil {
 		t.Fatalf("instruction table: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO message (id,session_id,seq,role,time_created) VALUES ('msg_1','ses_1',1,'assistant',1)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO message_feedback (message_id, session_id, value, time_updated) VALUES ('msg_1','ses_1','good',1)`); err != nil {
+		t.Fatalf("feedback table: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO message_feedback (message_id, session_id, value, time_updated) VALUES ('msg_1','ses_1','meh',1)`); err == nil {
+		t.Error("feedback value check not enforced")
 	}
 	// 0008 marks only top-level sessions with the default title automatic.
 	for id, want := range map[string]int{"ses_old": 1, "ses_kid": 0, "ses_named": 0, "ses_1": 0} {

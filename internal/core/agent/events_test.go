@@ -329,3 +329,49 @@ func TestToolInputEndsWhenCallNeverCompletes(t *testing.T) {
 		t.Fatalf("tool parts = %v", ids)
 	}
 }
+
+// A reasoning part records time_start when it opens and time_end when its
+// block closes, so clients can show it as finished.
+func TestReasoningPartTimes(t *testing.T) {
+	ctx := context.Background()
+	p := fake.New(fake.Turn{Parts: []provider.Part{
+		provider.ReasoningDelta{Text: "th"}, provider.ReasoningDelta{Text: "ink"},
+		provider.TextDelta{Text: "hi"},
+		provider.Finish{Reason: provider.FinishStop},
+	}})
+	r, st, bus, sid := setup(t, p)
+	sub := bus.Subscribe()
+	defer sub.Close()
+	if _, err := r.Start(ctx, prompt()); err != nil {
+		t.Fatal(err)
+	}
+	drain(t, sub)
+	waitIdle(t, r)
+	msgs, err := st.Messages(ctx, sid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, m := range msgs {
+		for _, part := range m.Parts {
+			if part.Type != session.PartReasoning {
+				continue
+			}
+			found = true
+			var d struct {
+				Text  string `json:"text"`
+				Start *int64 `json:"time_start"`
+				End   *int64 `json:"time_end"`
+			}
+			if err := json.Unmarshal(part.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			if d.Text != "think" || d.Start == nil || d.End == nil || *d.Start <= 0 || *d.End < *d.Start {
+				t.Fatalf("reasoning data = %s", part.Data)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no reasoning part stored")
+	}
+}

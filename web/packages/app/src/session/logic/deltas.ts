@@ -101,9 +101,36 @@ export interface LiveState {
   preparing: PreparingTool[];
   retry: RetryNote | null;
   compaction: CompactionNote | null;
+  /** Live shell output per tool part id, capped to the last SHELL_OUTPUT_CAP bytes. */
+  shellOutput: Record<string, string>;
 }
 
-export const initialLiveState = (): LiveState => ({ preparing: [], retry: null, compaction: null });
+export const initialLiveState = (): LiveState => ({ preparing: [], retry: null, compaction: null, shellOutput: {} });
+
+/** Maximum bytes of live shell output kept per part. */
+export const SHELL_OUTPUT_CAP = 65536;
+
+/** Keeps the last `cap` bytes of `text` (UTF-8), starting on a character boundary. */
+export function capTail(text: string, cap: number = SHELL_OUTPUT_CAP): string {
+  if (text.length * 3 <= cap) return text;
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length <= cap) return text;
+  let start = bytes.length - cap;
+  while (start < bytes.length && (bytes[start]! & 0xc0) === 0x80) start++;
+  return new TextDecoder().decode(bytes.subarray(start));
+}
+
+/** Live shell output of a tool part, or "". */
+export function shellOutputFor(state: LiveState, partId: string): string {
+  return state.shellOutput[partId] ?? "";
+}
+
+function dropShell(state: LiveState, partId: string): LiveState {
+  if (!(partId in state.shellOutput)) return state;
+  const rest = { ...state.shellOutput };
+  delete rest[partId];
+  return { ...state, shellOutput: rest };
+}
 
 /** A readable message from an error payload (a string or an object with `message`). */
 export function errorText(error: unknown): string {
@@ -124,7 +151,8 @@ function sessionOf(event: Event): string | undefined {
  */
 export function applyLiveEvent(state: LiveState, sessionId: string, event: Event): LiveState {
   if (event.type === "server.resync") {
-    return state.preparing.length === 0 && !state.retry ? state : { ...state, preparing: [], retry: null };
+    const empty = Object.keys(state.shellOutput).length === 0;
+    return state.preparing.length === 0 && !state.retry && empty ? state : { ...state, preparing: [], retry: null, shellOutput: {} };
   }
   if (sessionOf(event) !== sessionId) return state;
   switch (event.type) {
@@ -138,11 +166,16 @@ export function applyLiveEvent(state: LiveState, sessionId: string, event: Event
       if (!state.preparing.some((p) => p.partId === part_id)) return state;
       return { ...state, preparing: state.preparing.map((p) => (p.partId === part_id ? { ...p, input: p.input + delta } : p)) };
     }
+    case "tool.output.delta": {
+      const { part_id, delta } = event.data;
+      if (delta === "") return state;
+      return { ...state, shellOutput: { ...state.shellOutput, [part_id]: capTail((state.shellOutput[part_id] ?? "") + delta) } };
+    }
     case "tool.input.ended":
-      return dropPreparing(state, event.data.part_id);
+      return dropShell(dropPreparing(state, event.data.part_id), event.data.part_id);
     case "message.part.updated":
-      // The real tool part replaces the preparing row.
-      return dropPreparing(state, event.data.part.id);
+      // The real tool part replaces the preparing row and the live output.
+      return dropShell(dropPreparing(state, event.data.part.id), event.data.part.id);
     case "session.retry": {
       const { attempt, delay_ms, at, error } = event.data;
       return { ...state, retry: { attempt, delayMs: delay_ms, at, error: errorText(error) } };
@@ -164,7 +197,7 @@ export function applyLiveEvent(state: LiveState, sessionId: string, event: Event
       // The turn is over: nothing is preparing or waiting, and a running compaction is stale.
       const compaction = state.compaction?.status === "started" ? null : state.compaction;
       if (state.preparing.length === 0 && !state.retry && compaction === state.compaction) return state;
-      return { preparing: [], retry: null, compaction };
+      return { ...state, preparing: [], retry: null, compaction };
     }
     default:
       return state;

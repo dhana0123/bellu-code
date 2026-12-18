@@ -313,6 +313,35 @@ export function createOperations(request: Requester) {
         }),
     },
     message: {
+      feedback: {
+        /** DELETE /api/session/{id}/message/{message_id}/feedback */
+        delete: (id: string, message_id: string): Promise<void> =>
+          request<void>({
+            operation: "message.feedback.delete",
+            method: "DELETE",
+            path: "/api/session/{id}/message/{message_id}/feedback",
+            params: { "id": id, "message_id": message_id },
+          }),
+        /** GET /api/session/{id}/feedback */
+        list: (id: string): Promise<T.DataListFeedback> =>
+          request<T.DataListFeedback>({
+            operation: "message.feedback.list",
+            method: "GET",
+            path: "/api/session/{id}/feedback",
+            params: { "id": id },
+            decode: D.decodeDataListFeedback,
+          }),
+        /** PUT /api/session/{id}/message/{message_id}/feedback */
+        set: (id: string, message_id: string, body: T.FeedbackRequest): Promise<T.Feedback> =>
+          request<T.Feedback>({
+            operation: "message.feedback.set",
+            method: "PUT",
+            path: "/api/session/{id}/message/{message_id}/feedback",
+            params: { "id": id, "message_id": message_id },
+            body,
+            decode: D.decodeFeedback,
+          }),
+      },
       /** GET /api/session/{id}/message */
       list: (id: string, query?: { include_reverted?: true }): Promise<T.DataListMessageWithParts> =>
         request<T.DataListMessageWithParts>({
@@ -552,6 +581,16 @@ export function createOperations(request: Requester) {
           params: { "id": id },
           body,
           decode: D.decodeSessionInfo,
+        }),
+      /** GET /api/session/{id}/file */
+      file: (id: string, query: { path: string }): Promise<T.SessionFile> =>
+        request<T.SessionFile>({
+          operation: "session.file",
+          method: "GET",
+          path: "/api/session/{id}/file",
+          params: { "id": id },
+          query,
+          decode: D.decodeSessionFile,
         }),
       /** POST /api/session/{id}/fork */
       fork: (id: string, body: T.SessionForkRequest): Promise<T.SessionInfo> =>

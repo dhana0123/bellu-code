@@ -137,6 +137,14 @@ type (
 		CallID    string `json:"call_id"`
 		Delta     string `json:"delta"`
 	}
+	// ToolOutputDeltaData is the payload of tool.output.delta, an increment
+	// of the output of a running shell call. Live only, like text.delta.
+	ToolOutputDeltaData struct {
+		SessionID string `json:"session_id"`
+		MessageID string `json:"message_id"`
+		PartID    string `json:"part_id"`
+		Delta     string `json:"delta"`
+	}
 	// ToolInputEndedData is the payload of tool.input.ended. It follows the
 	// message.part.updated of the tool part, or the end of a step whose call
 	// never completed.
@@ -250,6 +258,7 @@ func EventPayloads() map[string]any {
 		event.TypeToolInputStarted:      ToolInputStartedData{},
 		event.TypeToolInputDelta:        ToolInputDeltaData{},
 		event.TypeToolInputEnded:        ToolInputEndedData{},
+		event.TypeToolOutputDelta:       ToolOutputDeltaData{},
 		event.TypeSessionError:          SessionErrorData{},
 		event.TypeSessionRetry:          SessionRetryData{},
 		event.TypeMessageUpdated:        MessageUpdatedData{},

@@ -1,8 +1,11 @@
-import { createMemo } from "solid-js";
+import { createEffect, createMemo, onCleanup } from "solid-js";
+import { render } from "solid-js/web";
 import "katex/dist/katex.min.css";
 import { cn } from "@bellucode/ui";
-import { renderMarkdown } from "./markdown";
-
+import { annotateLinks } from "./logic/links";
+import { fromBase64, renderMarkdown } from "./markdown";
+import { CodeBlock } from "./markdown/code-block";
+import { MermaidBlock } from "./markdown/mermaid-block";
 const STYLE = [
   "text-sm leading-relaxed break-words",
   "[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold",
@@ -19,8 +22,64 @@ const STYLE = [
   "[&_.math-block]:my-3 [&_.math-block]:overflow-x-auto",
 ].join(" ");
 
-/** Renders markdown text with themed typography. Output is sanitised by `renderMarkdown`. */
-export function MarkdownView(props: { text: string; class?: string }) {
+/** True when the text ends inside a fenced block that has not been closed yet (a streaming tail). */
+export function hasOpenFence(text: string): boolean {
+  let open: { ch: string; len: number } | null = null;
+  for (const line of text.split("\n")) {
+    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (!m) continue;
+    const run = m[1]!;
+    if (!open) {
+      if (run[0] === "`" && m[2]!.includes("`")) continue;
+      open = { ch: run[0]!, len: run.length };
+    } else if (run[0] === open.ch && run.length >= open.len && m[2]!.trim() === "") open = null;
+  }
+  return open !== null;
+}
+
+/**
+ * Renders markdown text with themed typography. Output is sanitised by `renderMarkdown`, then file and
+ * session references are annotated in place (`targets` is the set from `fileLinkTargets`). Fenced code and
+ * mermaid placeholders are upgraded to CodeBlock / MermaidBlock; while `streaming`, a trailing unclosed fence
+ * and all mermaid fences stay plain.
+ */
+export function MarkdownView(props: { text: string; class?: string; targets?: Set<string>; streaming?: boolean }) {
   const html = createMemo(() => renderMarkdown(props.text));
-  return <div data-markdown class={cn(STYLE, props.class)} innerHTML={html()} />;
+  let el: HTMLDivElement | undefined;
+  const mounted = new Map<Element, () => void>();
+  const disposeAll = () => {
+    for (const dispose of mounted.values()) dispose();
+    mounted.clear();
+  };
+  // Runs after innerHTML is applied for the current html (effects run after render effects).
+  createEffect(() => {
+    html();
+    const known = props.targets;
+    const streaming = props.streaming === true;
+    const openTail = streaming && hasOpenFence(props.text);
+    if (!el) return;
+    annotateLinks(el, known ?? new Set());
+    for (const [host, dispose] of mounted) {
+      if (!el.contains(host)) {
+        dispose();
+        mounted.delete(host);
+      }
+    }
+    const hosts = Array.from(el.querySelectorAll<HTMLElement>("[data-code-block][data-code-b64]"));
+    hosts.forEach((host, i) => {
+      if (mounted.has(host)) return;
+      if (openTail && i === hosts.length - 1) return;
+      const mermaid = host.dataset.mermaidB64;
+      if (mermaid !== undefined && streaming) return;
+      const code = fromBase64(host.dataset.codeB64 ?? "");
+      const lang = host.dataset.lang || undefined;
+      host.textContent = "";
+      mounted.set(
+        host,
+        render(() => (mermaid !== undefined ? <MermaidBlock source={fromBase64(mermaid)} /> : <CodeBlock code={code} lang={lang} />), host),
+      );
+    });
+  });
+  onCleanup(disposeAll);
+  return <div ref={el} data-markdown class={cn(STYLE, props.class)} innerHTML={html()} />;
 }

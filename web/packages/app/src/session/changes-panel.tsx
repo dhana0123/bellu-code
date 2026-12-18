@@ -1,20 +1,20 @@
 import type { FileChange, SessionDiff } from "@bellucode/client";
-import { cn } from "@bellucode/ui";
-import { ChevronRight, FileText, Loader2, RotateCw } from "lucide-solid";
+import { Button, Switch, cn } from "@bellucode/ui";
+import { ChevronRight, FileText, Loader2, RotateCw, Send } from "lucide-solid";
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { useClient, useEvents } from "../events/provider";
 import { describeError } from "../shell/errors";
-import { diffTotals, patchLines, statusMark } from "./logic/diff";
+import { DiffView } from "./diff-view";
+import { diffTotals, patchToViewLines, statusMark } from "./logic/diff";
+import { formatReviewPrompt, reconcileOutdated, type ReviewComment } from "./logic/review";
+import { reviewStoreFor } from "./review-store";
 
-const LINE: Record<string, string> = {
-  add: "bg-success/10 text-foreground",
-  del: "bg-danger/10 text-foreground",
-  hunk: "text-info",
-  meta: "text-fg-faint",
-  ctx: "text-muted-foreground",
-};
-
-function FileRow(props: { file: FileChange }) {
+function FileRow(props: {
+  file: FileChange;
+  reviewMode: boolean;
+  comments: ReviewComment[];
+  onComment: (next: ReviewComment[]) => void;
+}) {
   const [open, setOpen] = createSignal(false);
   return (
     <li data-change={props.file.path} class="border-b border-hairline last:border-b-0">
@@ -36,9 +36,13 @@ function FileRow(props: { file: FileChange }) {
           fallback={<p class="px-9 pb-2 text-[12px] text-fg-faint">{props.file.binary ? "Binary file" : "No text changes"}</p>}
         >
           {(patch) => (
-            <pre data-change-patch class="overflow-x-auto bg-layer-1 py-1 font-mono text-[12px] leading-5">
-              <For each={patchLines(patch())}>{(l) => <div class={cn("px-3", LINE[l.kind])}>{l.text || " "}</div>}</For>
-            </pre>
+            <DiffView
+              lines={patchToViewLines(patch())}
+              path={props.file.path}
+              comments={props.comments}
+              onComment={props.onComment}
+              reviewMode={props.reviewMode}
+            />
           )}
         </Show>
       </Show>
@@ -47,14 +51,21 @@ function FileRow(props: { file: FileChange }) {
 }
 
 /** Files the agent changed in a session, with a unified diff per file. Refreshes on session.diff. */
-export function ChangesPanel(props: { sessionId: string }) {
+export function ChangesPanel(props: { sessionId: string; busy?: () => boolean }) {
   const client = useClient();
   const events = useEvents();
   const [diff, setDiff] = createSignal<SessionDiff | null>(null);
   const [error, setError] = createSignal<string | null>(null);
+  const review = reviewStoreFor(props.sessionId);
+  const [sending, setSending] = createSignal(false);
   const load = async () => {
     try {
-      setDiff(await client.session.diff(props.sessionId, { patch: true }));
+      const next = await client.session.diff(props.sessionId, { patch: true });
+      setDiff(next);
+      // Comments whose line is gone from the refreshed diff are marked outdated, never dropped.
+      const current = review.comments();
+      const reconciled = reconcileOutdated(current, next);
+      if (reconciled.some((c, i) => c !== current[i])) review.setComments(reconciled);
       setError(null);
     } catch (e) {
       setError(describeError(e));
@@ -83,6 +94,25 @@ export function ChangesPanel(props: { sessionId: string }) {
       setSummarizing(false);
     }
   };
+  // One prompt carries every comment. A running turn takes it as a steer; otherwise it is queued behind the turn.
+  const sendComments = async () => {
+    const comments = review.comments();
+    if (comments.length === 0 || sending()) return;
+    setSending(true);
+    try {
+      await client.session.prompt(props.sessionId, {
+        text: formatReviewPrompt(comments),
+        delivery: props.busy?.() ? "queue" : "steer",
+      });
+      review.setComments([]);
+      review.setReviewMode(false);
+      setError(null);
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setSending(false);
+    }
+  };
   return (
     <section data-component="changes-panel" aria-label="Changes" class="flex min-h-0 flex-1 flex-col">
       <div class="flex h-9 shrink-0 items-center gap-2 border-b border-hairline px-3 text-[12px] leading-4 text-muted-foreground">
@@ -91,6 +121,27 @@ export function ChangesPanel(props: { sessionId: string }) {
           <span class="ms-2 text-success">+{totals().additions}</span>
           <span class="ms-1 text-danger">−{totals().deletions}</span>
         </span>
+        <label class="inline-flex shrink-0 items-center gap-1.5">
+          <Switch aria-label="Review mode" checked={review.reviewMode()} onChange={review.setReviewMode} />
+          <span>Review mode</span>
+        </label>
+        <Show when={review.comments().length > 0}>
+          <span data-comment-count class="shrink-0 text-[11px] text-fg-faint">
+            {review.comments().length} {review.comments().length === 1 ? "comment" : "comments"}
+          </span>
+        </Show>
+        <Button
+          type="button"
+          size="sm"
+          data-send-comments
+          disabled={review.comments().length === 0 || sending()}
+          onClick={() => void sendComments()}
+        >
+          <Show when={sending()} fallback={<Send size={12} />}>
+            <Loader2 size={12} class="animate-spin" />
+          </Show>
+          Send comments ({review.comments().length})
+        </Button>
         <button
           type="button"
           data-summarize
@@ -130,7 +181,9 @@ export function ChangesPanel(props: { sessionId: string }) {
         <p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">No changes yet.</p>
       </Show>
       <ul class="min-h-0 flex-1 overflow-y-auto">
-        <For each={diff()?.files ?? []}>{(f) => <FileRow file={f} />}</For>
+        <For each={diff()?.files ?? []}>{(f) => (
+            <FileRow file={f} reviewMode={review.reviewMode()} comments={review.comments()} onComment={review.setComments} />
+          )}</For>
       </ul>
     </section>
   );

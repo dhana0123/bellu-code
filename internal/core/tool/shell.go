@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/jsonschema-go/jsonschema"
 
@@ -140,8 +142,14 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 	cmd.Env = append(os.Environ(), added...)
 	var out tailBuffer
 	out.limit = shellMaxOutput
-	cmd.Stdout = &out
-	cmd.Stderr = &out
+	var w io.Writer = &out
+	if call.Progress != nil {
+		cw := &chunkWriter{emit: func(s string) { call.Progress(map[string]any{ProgressOutputDelta: s}) }}
+		defer cw.flush()
+		w = io.MultiWriter(&out, cw)
+	}
+	cmd.Stdout = w
+	cmd.Stderr = w
 	configureProcess(cmd)
 	// Descendants that keep the pipe open must not hold Wait forever.
 	cmd.WaitDelay = shellKillGrace + time.Second
@@ -198,6 +206,51 @@ func joinShellText(output, notice string) string {
 		return notice
 	}
 	return output + "\n\n" + notice
+}
+
+// ProgressOutputDelta is the Call.Progress metadata key under which the shell
+// reports each chunk of output while the command runs.
+const ProgressOutputDelta = "output_delta"
+
+// chunkWriter hands written output to emit as valid UTF-8, holding back a
+// character that a write cut in the middle.
+type chunkWriter struct {
+	emit func(string)
+	mu   sync.Mutex
+	part []byte
+}
+
+func (c *chunkWriter) Write(p []byte) (int, error) {
+	c.mu.Lock()
+	b := append(c.part, p...)
+	cut := len(b)
+	for i := 1; i <= utf8.UTFMax-1 && i <= len(b); i++ {
+		r := b[len(b)-i:]
+		if utf8.RuneStart(r[0]) {
+			if !utf8.FullRune(r) {
+				cut = len(b) - i
+			}
+			break
+		}
+	}
+	c.part = append([]byte(nil), b[cut:]...)
+	out := strings.ToValidUTF8(string(b[:cut]), "")
+	c.mu.Unlock()
+	if out != "" {
+		c.emit(out)
+	}
+	return len(p), nil
+}
+
+// flush emits a held incomplete tail, dropping invalid bytes.
+func (c *chunkWriter) flush() {
+	c.mu.Lock()
+	out := strings.ToValidUTF8(string(c.part), "")
+	c.part = nil
+	c.mu.Unlock()
+	if out != "" {
+		c.emit(out)
+	}
 }
 
 // tailBuffer keeps the last limit bytes written to it.

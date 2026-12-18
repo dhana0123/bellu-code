@@ -14,6 +14,20 @@ interface MathToken extends Tokens.Generic {
   text: string;
 }
 
+// A markdown link target with no URL scheme and no anchor/protocol-relative form is a file reference
+// (optionally `:line` or `:line:col`); `a.ts:12` is a path, not a scheme.
+const SCHEME = /^[a-z][a-z0-9+.-]*:(?!\d+(?::\d+)?$)/i;
+const isFileTarget = (href: string) => href !== "" && !href.startsWith("#") && !href.startsWith("//") && !SCHEME.test(href);
+/** UTF-8 safe base64 (btoa alone rejects code points above U+00FF). */
+export function toBase64(s: string): string {
+  let bin = "";
+  for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+export function fromBase64(b64: string): string {
+  const bin = atob(b64);
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
 const SAFE_HREF = /^(https?:|mailto:|#|\/)/i;
 
 const marked = new Marked({
@@ -47,8 +61,16 @@ const marked = new Marked({
     html: (token) => escapeHtml(token.text),
     link(token) {
       const text = this.parser.parseInline(token.tokens);
+      if (isFileTarget(token.href)) return `<span data-file-link="${escapeHtml(token.href)}">${text}</span>`;
       if (!SAFE_HREF.test(token.href)) return text;
       return `<a href="${escapeHtml(token.href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+    },
+    // A placeholder that MarkdownView upgrades to CodeBlock / MermaidBlock; the inner pre is the no-JS/streaming fallback.
+    code(token) {
+      const lang = (token.lang ?? "").trim().split(/\s+/)[0] ?? "";
+      const mermaid = lang.toLowerCase() === "mermaid" ? ` data-mermaid-b64="${toBase64(token.text)}"` : "";
+      const code = `<pre><code>${escapeHtml(token.text)}</code></pre>`;
+      return `<div data-code-block data-lang="${escapeHtml(lang)}" data-code-b64="${toBase64(token.text)}"${mermaid}>${code}</div>\n`;
     },
     image: (token) => escapeHtml(token.text || token.href),
   },

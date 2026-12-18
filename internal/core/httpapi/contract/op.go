@@ -38,6 +38,7 @@ type Op struct {
 var ErrorStatuses = map[int]bool{
 	http.StatusBadRequest:          true, // validation_failed
 	http.StatusUnauthorized:        true, // unauthorized
+	http.StatusForbidden:           true, // forbidden
 	http.StatusNotFound:            true, // not_found
 	http.StatusConflict:            true, // conflict, unauthenticated_provider, session_busy_elsewhere
 	http.StatusInternalServerError: true, // storage_failed

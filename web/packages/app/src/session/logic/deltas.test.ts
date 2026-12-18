@@ -7,6 +7,8 @@ import {
   applyTextDelta,
   compactionText,
   initialLiveState,
+  SHELL_OUTPUT_CAP,
+  shellOutputFor,
   isSynthetic,
   preparingFor,
   retryText,
@@ -136,5 +138,42 @@ describe("synthetic messages", () => {
   it("collapses the text to one line", () => {
     expect(syntheticLine([part("a", "Continue\n\n where   you stopped.")])).toBe("Continue where you stopped.");
     expect(syntheticLine([])).toBe("Added by Bellu");
+  });
+});
+
+describe("shellOutput", () => {
+  const out = (id: string, d: string) =>
+    ({ type: "tool.output.delta", data: { session_id: "s", message_id: "m", part_id: id, delta: d } }) as Event;
+  const apply = (events: Event[]) => events.reduce((st, e) => applyLiveEvent(st, "s", e), initialLiveState());
+  it("appends deltas per part", () => {
+    const st = apply([out("a", "he"), out("a", "llo"), out("b", "x")]);
+    expect(shellOutputFor(st, "a")).toBe("hello");
+    expect(shellOutputFor(st, "b")).toBe("x");
+    expect(shellOutputFor(st, "none")).toBe("");
+  });
+  it("ignores other sessions", () => {
+    const e = { type: "tool.output.delta", data: { session_id: "z", message_id: "m", part_id: "a", delta: "x" } } as Event;
+    expect(applyLiveEvent(initialLiveState(), "s", e).shellOutput).toEqual({});
+  });
+  it("caps at 65536 bytes and keeps the tail", () => {
+    const st = apply([out("a", "a".repeat(SHELL_OUTPUT_CAP)), out("a", "tail")]);
+    const text = shellOutputFor(st, "a");
+    expect(new TextEncoder().encode(text).length).toBe(SHELL_OUTPUT_CAP);
+    expect(text.endsWith("atail")).toBe(true);
+  });
+  it("cap does not split a multibyte character", () => {
+    const text = shellOutputFor(apply([out("a", "€".repeat(30000))]), "a");
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(SHELL_OUTPUT_CAP);
+    expect(text).not.toContain("\uFFFD");
+  });
+  it("clears on message.part.updated and tool.input.ended for that part only", () => {
+    const base = [out("a", "1"), out("b", "2")];
+    expect(shellOutputFor(apply([...base, updated(part("a", "", "tool"))]), "a")).toBe("");
+    const ended = apply([...base, { type: "tool.input.ended", data: { session_id: "s", message_id: "m", part_id: "a" } } as Event]);
+    expect(ended.shellOutput).toEqual({ b: "2" });
+  });
+  it("clears on server.resync", () => {
+    const st = apply([out("a", "1"), { type: "server.resync", data: {} } as Event]);
+    expect(st.shellOutput).toEqual({});
   });
 });

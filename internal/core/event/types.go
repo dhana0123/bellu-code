@@ -23,6 +23,7 @@ const (
 	TypeToolInputStarted      = "tool.input.started"
 	TypeToolInputDelta        = "tool.input.delta" // ephemeral
 	TypeToolInputEnded        = "tool.input.ended"
+	TypeToolOutputDelta       = "tool.output.delta" // ephemeral
 	TypeMessageUpdated        = "message.updated"
 	TypeMessagePartUpdate     = "message.part.updated"
 	TypeMessageRemoved        = "message.removed"
@@ -59,7 +60,7 @@ var AllTypes = []string{
 	TypeSessionCreated, TypeSessionUpdated, TypeSessionDeleted, TypeSessionIdle, TypeSessionError,
 	TypeSessionRetry,
 	TypeTurnStarted, TypeSubagentStarted, TypeSubagentEnded, TypeStepStarted, TypeStepEnded, TypeTextDelta, TypeReasoningDelta,
-	TypeToolInputStarted, TypeToolInputDelta, TypeToolInputEnded,
+	TypeToolInputStarted, TypeToolInputDelta, TypeToolInputEnded, TypeToolOutputDelta,
 	TypeMessageUpdated, TypeMessagePartUpdate, TypeMessageRemoved, TypeSessionDiff,
 	TypeInboxAdded, TypeInboxChanged, TypeInboxDelivered, TypeInboxRemoved,
 	TypeCompactionStarted, TypeCompactionEnded, TypeCompactionFailed,

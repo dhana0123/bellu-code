@@ -1,9 +1,8 @@
 import type { Message, Part } from "@bellucode/client";
 import { cn } from "@bellucode/ui";
-import { AlertCircle, ArrowDown, CheckCircle2, ChevronRight, CircleDashed, Copy, GitFork, Loader2, SquareArrowOutUpRight, ThumbsDown, ThumbsUp, Undo2 } from "lucide-solid";
+import { ArrowDown, Check, Copy, GitFork, Loader2, Quote, ThumbsDown, ThumbsUp, Undo2 } from "lucide-solid";
 import { compactAge } from "../shell/logic/age";
-import { sessionPath } from "../shell/nav";
-import { createEffect, createSignal, For, type JSX, Match, on, onCleanup, Show, Switch } from "solid-js";
+import { createContext, createEffect, createMemo, createSignal, For, type JSX, useContext, Match, on, onCleanup, Show, Switch } from "solid-js";
 import {
   compactionText,
   isSynthetic,
@@ -14,102 +13,29 @@ import {
   type PreparingTool,
   type RetryNote,
 } from "./logic/deltas";
+import { AttachmentView } from "./attachments";
 import { MarkdownView } from "./markdown-view";
-import { describePart, type PartView } from "./parts";
+import { copyMarkdown, describePart, type PartView } from "./parts";
+import type { SessionFeedback } from "./feedback";
+import { LiveContext } from "./live-context";
+import { useCopy } from "./use-copy";
+import { Collapsible } from "./tools/collapsible";
+import type { ToolView } from "./tools/registry";
+import { ThoughtBlock } from "./tools/thought-block";
+import { ToolCall } from "./tools/tool-call";
+import { ToolGroup } from "./tools/tool-group";
+import { turnRows, turnsOf, type Row, type Turn } from "./logic/rows";
+import { windowedTurns, windowToReveal, WINDOW_SIZE } from "./logic/render-window";
+import { QuotePopover, selectedTextWithin } from "./quote-popover";
 import { shouldFollow } from "./view-helpers";
+import { fileLinkTargets } from "./logic/links";
+import { dateLabel, separatorBefore } from "./logic/separators";
+import { useDock } from "../shell/right-dock";
+import { sessionPath } from "../shell/nav";
+import { useNavigate } from "@solidjs/router";
 
-type ToolView = Extract<PartView, { kind: "tool" }>;
-
-/** Disclosure card: the body height animates through a grid-rows transition, the chevron rotates. */
-function Collapsible(props: { open?: boolean; header: JSX.Element; aside?: JSX.Element; children: JSX.Element; part: string; status?: string }) {
-  const [open, setOpen] = createSignal(props.open ?? false);
-  return (
-    <div data-part={props.part} data-status={props.status} data-state={open() ? "open" : "closed"} class="rounded-lg border border-hairline bg-layer-1 text-foreground">
-      <div class="flex items-center">
-        <button
-          type="button"
-          aria-expanded={open()}
-          onClick={() => setOpen(!open())}
-          class="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronRight class={cn("size-4 shrink-0 transition-transform duration-150", open() && "rotate-90")} />
-          {props.header}
-        </button>
-        {props.aside}
-      </div>
-      <div class={cn("grid transition-[grid-template-rows] duration-150", open() ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-        <div class="min-h-0 overflow-hidden" aria-hidden={!open()}>
-          <div class="space-y-2 border-t border-hairline p-3">{props.children}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function formatDuration(ms: number): string {
-  if (!Number.isFinite(ms) || ms < 0) return "";
-  return ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`;
-}
-
-function StatusIcon(props: { status: string }) {
-  return (
-    <Switch fallback={<CircleDashed class="size-4 text-muted-foreground" data-icon="pending" />}>
-      <Match when={props.status === "completed"}>
-        <CheckCircle2 class="size-4 text-success" data-icon="completed" />
-      </Match>
-      <Match when={props.status === "error"}>
-        <AlertCircle class="size-4 text-danger" data-icon="error" />
-      </Match>
-      <Match when={props.status === "running"}>
-        <Loader2 class="size-4 animate-spin text-muted-foreground" data-icon="running" />
-      </Match>
-    </Switch>
-  );
-}
-
-function ToolCard(props: { view: ToolView; part: Part }) {
-  const duration = () => (props.view.status === "completed" || props.view.status === "error" ? formatDuration(props.part.time_updated - props.part.time_created) : "");
-  return (
-    <Collapsible
-      part="tool"
-      status={props.view.status}
-      open={props.view.status === "error"}
-      header={
-        <>
-          <StatusIcon status={props.view.status} />
-          <span class="font-mono text-xs">{props.view.tool}</span>
-          <span class="text-xs text-muted-foreground" data-tool-status>{props.view.status}</span>
-          <Show when={duration()}>
-            <span class="ml-auto text-xs text-muted-foreground" data-tool-duration>{duration()}</span>
-          </Show>
-        </>
-      }
-      aside={
-        <Show when={props.view.childSession}>
-          {(id) => (
-            <a
-              href={sessionPath(id())}
-              data-child-session={id()}
-              class="me-2 inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Open session <SquareArrowOutUpRight size={12} />
-            </a>
-          )}
-        </Show>
-      }
-    >
-      <Show when={props.view.input}>
-        <pre data-tool-input class="overflow-x-auto rounded bg-layer-2 p-2 font-mono text-xs">{props.view.input}</pre>
-      </Show>
-      <Show when={props.view.output}>
-        <pre data-tool-output class="overflow-x-auto rounded bg-layer-2 p-2 font-mono text-xs">{props.view.output}</pre>
-      </Show>
-      <Show when={props.view.error}>
-        <pre data-tool-error role="alert" class="overflow-x-auto rounded bg-danger/10 p-2 font-mono text-xs text-danger">{props.view.error}</pre>
-      </Show>
-    </Collapsible>
-  );
-}
+/** Known file paths of the session, used to annotate links in text parts. */
+const LinkTargets = createContext<() => Set<string> | undefined>();
 
 /** A tool call whose input is still streaming: the tool name and the arguments so far. */
 function PreparingRow(props: { tool: PreparingTool }) {
@@ -156,21 +82,22 @@ function RetryNoteLine(props: { note: RetryNote }) {
   );
 }
 
-function PartBlock(props: { part: Part }) {
+function ToolRow(props: { view: ToolView; part: Part }) {
+  return <ToolCall view={props.view} part={props.part} />;
+}
+
+function PartBlock(props: { part: Part; streaming?: boolean }) {
+  const targets = useContext(LinkTargets);
   const view = () => describePart(props.part);
   return (
     <Switch>
-      <Match when={view().kind === "text" && view()}>{(v) => <MarkdownView text={(v() as Extract<PartView, { kind: "text" }>).text} />}</Match>
-      <Match when={view().kind === "reasoning" && view()}>
-        {(v) => (
-          <Collapsible part="reasoning" header={<span class="text-xs text-muted-foreground">Reasoning</span>}>
-            <MarkdownView text={(v() as Extract<PartView, { kind: "reasoning" }>).text} class="text-muted-foreground" />
-          </Collapsible>
-        )}
+      <Match when={view().kind === "text" && view()}>{(v) => <MarkdownView text={(v() as Extract<PartView, { kind: "text" }>).text} targets={targets?.()} streaming={props.streaming} />}</Match>
+      <Match when={view().kind === "reasoning"}>
+        <ThoughtBlock part={props.part} streaming={props.streaming} />
       </Match>
-      <Match when={view().kind === "tool" && view()}>{(v) => <ToolCard view={v() as ToolView} part={props.part} />}</Match>
+      <Match when={view().kind === "tool" && view()}>{(v) => <ToolRow view={v() as ToolView} part={props.part} />}</Match>
       <Match when={view().kind === "attachment" && view()}>
-        {(v) => <p data-part="attachment" class="text-sm text-muted-foreground">Attachment: {(v() as Extract<PartView, { kind: "attachment" }>).name}</p>}
+        {(v) => <AttachmentView attachment={v() as Extract<PartView, { kind: "attachment" }>} />}
       </Match>
       <Match when={view().kind === "compaction" && view()}>
         {(v) => (
@@ -186,9 +113,29 @@ function PartBlock(props: { part: Part }) {
   );
 }
 
-function workedFor(message: Message): string {
+const rowKey = (row: Row): string => (row.kind === "tool-group" ? row.parts[0]!.id : row.part.id);
+/** A message's parts as rows. Rows are keyed by their first part id so a row keeps its state (open groups, thoughts) while parts update. */
+function PartRows(props: { rows: Row[]; streaming?: boolean }) {
+  const rows = () => props.rows;
+  const keys = createMemo(() => rows().map(rowKey));
+  const rowFor = (key: string) => rows().find((r) => rowKey(r) === key);
+  return (
+    <For each={keys()}>
+      {(key) => (
+        <Show when={rowFor(key)}>
+          {(row) => (
+            <Show when={row().kind === "tool-group"} fallback={<PartBlock part={(row() as Exclude<Row, { kind: "tool-group" }>).part} streaming={props.streaming} />}>
+              <ToolGroup parts={(row() as Extract<Row, { kind: "tool-group" }>).parts} />
+            </Show>
+          )}
+        </Show>
+      )}
+    </For>
+  );
+}
+function workedFor(message: Message, since: Message = message): string {
   if (!message.time_completed) return "";
-  const sec = Math.max(0, Math.round((message.time_completed - message.time_created) / 1000));
+  const sec = Math.max(0, Math.round((message.time_completed - since.time_created) / 1000));
   return sec < 60 ? `Worked for ${sec}s` : `Worked for ${Math.floor(sec / 60)}m ${sec % 60}s`;
 }
 
@@ -197,13 +144,78 @@ const ACTION =
   "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Row under an assistant message: feedback, copy, fork, undo and the age. View only. */
-function MessageActions(props: { message: Message; onUndo?: () => void; undoDisabled?: boolean }) {
+function MessageActions(props: {
+  message: Message;
+  parts?: Part[];
+  onUndo?: () => void;
+  undoDisabled?: boolean;
+  onFork?: () => void;
+  forking?: boolean;
+  feedback?: SessionFeedback;
+  onQuote?: (text: string) => void;
+}) {
+  const clip = useCopy();
+  // Quotes the selection inside this message, or the whole message when nothing is selected there.
+  const quote = (e: MouseEvent) => {
+    const article = (e.currentTarget as HTMLElement).closest("article");
+    const text = (selectedTextWithin(article) || copyMarkdown(props.parts ?? [])).trim();
+    if (text) props.onQuote?.(text);
+  };
   return (
     <div data-message-actions class="flex items-center gap-0.5 text-[12px] leading-4 text-fg-faint">
-      <button type="button" aria-label="Good response" class={ACTION}><ThumbsUp size={13} /></button>
-      <button type="button" aria-label="Bad response" class={ACTION}><ThumbsDown size={13} /></button>
-      <button type="button" aria-label="Copy" class={ACTION}><Copy size={13} /></button>
-      <button type="button" aria-label="Fork from here" class={ACTION}><GitFork size={13} /></button>
+      <button
+        type="button"
+        aria-label="Good response"
+        aria-pressed={props.feedback?.value(props.message.id) === "good"}
+        disabled={!props.feedback}
+        onClick={() => void (props.feedback?.value(props.message.id) === "good" ? props.feedback.clear(props.message.id) : props.feedback?.set(props.message.id, "good"))}
+        class={cn(ACTION, "aria-pressed:text-foreground disabled:pointer-events-none disabled:opacity-50")}
+      >
+        <ThumbsUp size={13} />
+      </button>
+      <button
+        type="button"
+        aria-label="Bad response"
+        aria-pressed={props.feedback?.value(props.message.id) === "bad"}
+        disabled={!props.feedback}
+        onClick={() => void (props.feedback?.value(props.message.id) === "bad" ? props.feedback.clear(props.message.id) : props.feedback?.set(props.message.id, "bad"))}
+        class={cn(ACTION, "aria-pressed:text-foreground disabled:pointer-events-none disabled:opacity-50")}
+      >
+        <ThumbsDown size={13} />
+      </button>
+      <button
+        type="button"
+        aria-label="Copy"
+        title={clip.state() === "failed" ? "Copy failed" : "Copy"}
+        data-copy-state={clip.state()}
+        class={ACTION}
+        onClick={() => void clip.copy(copyMarkdown(props.parts ?? []))}
+      >
+        {clip.state() === "copied" ? <Check size={13} /> : <Copy size={13} />}
+      </button>
+      <span role="status" aria-live="polite" class={clip.state() === "idle" ? "sr-only" : "ms-1 text-[12px]"}>{clip.message()}</span>
+      <button
+        type="button"
+        aria-label="Quote"
+        title="Quote in composer"
+        disabled={!props.onQuote}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={quote}
+        class={cn(ACTION, "disabled:pointer-events-none disabled:opacity-50")}
+      >
+        <Quote size={13} />
+      </button>
+      <button
+        type="button"
+        aria-label="Fork from here"
+        title="Fork from here"
+        aria-busy={props.forking ? "true" : undefined}
+        disabled={!props.onFork || props.forking}
+        onClick={() => props.onFork?.()}
+        class={cn(ACTION, "disabled:pointer-events-none disabled:opacity-50")}
+      >
+        {props.forking ? <Loader2 size={13} class="animate-spin" /> : <GitFork size={13} />}
+      </button>
       <button
         type="button"
         aria-label="Undo to here"
@@ -227,17 +239,53 @@ export function Timeline(props: {
   onFollowingChange?: (following: boolean) => void;
   /** Receives a function that scrolls to the latest message. */
   jumpRef?: (jump: () => void) => void;
+  /** Receives a function that mounts the turn of a message (growing the render window) and reports whether it is mounted. */
+  revealRef?: (reveal: (messageId: string) => boolean) => void;
+  /** Stops the follow-the-end behaviour (for example while search is open). */
+  pauseFollow?: boolean;
   /** Undo on an assistant reply: reverts the session to the turn that produced it. */
   onUndo?: (message: Message) => void;
   /** Disables Undo, for example while a turn runs. */
   undoDisabled?: boolean;
+  /** Fork on an assistant reply: the screen forks the session at this message. */
+  onFork?: (message: Message) => void;
+  /** True while a fork request is pending; the Fork button is busy and disabled. */
+  forking?: boolean;
+  /** Thumbs feedback state for the session's assistant messages. */
+  feedback?: SessionFeedback;
+  /** Quote action and selection popover: adds the text to the composer. */
+  onQuote?: (text: string) => void;
   /** Transient state from live events: preparing tool calls, retry and compaction notes. */
   live?: LiveState;
 }) {
   const known = () => new Set(props.messages.map((m) => m.id));
   // Preparing calls of a message the timeline does not hold yet go at the end.
   const orphans = () => (props.live?.preparing ?? []).filter((p) => !known().has(p.messageId));
+  const linkTargets = createMemo(() => fileLinkTargets([...props.messages], props.parts));
+  const dock = useDock();
+  let navigate: ((to: string) => void) | undefined;
+  try {
+    navigate = useNavigate();
+  } catch {
+    navigate = undefined; // no router context (tests)
+  }
+  const activate = (e: Event) => {
+    const el = (e.target as HTMLElement | null)?.closest?.("[data-file-path],[data-session-id]") as HTMLElement | null;
+    if (!el) return;
+    const path = el.getAttribute("data-file-path");
+    const sid = el.getAttribute("data-session-id");
+    if (path) {
+      const line = el.getAttribute("data-line");
+      dock?.openFile(path, line ? Number(line) : undefined);
+    } else if (sid) navigate?.(sessionPath(sid));
+    else return;
+    e.preventDefault();
+  };
+  const onLinkKey = (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") activate(e);
+  };
   let scroller: HTMLDivElement | undefined;
+  let frame: HTMLDivElement | undefined;
   const [following, setFollowingSignal] = createSignal(true);
   const setFollowing = (value: boolean) => {
     setFollowingSignal(value);
@@ -249,6 +297,113 @@ export function Timeline(props: {
     toBottom();
   });
   const onScroll = () => scroller && setFollowing(shouldFollow(scroller));
+  // Render window: only the latest turns are mounted; earlier ones come back in steps of WINDOW_SIZE.
+  const turns = createMemo(() => turnsOf(props.messages));
+  const [size, setSize] = createSignal(WINDOW_SIZE);
+  const win = createMemo(() => windowedTurns(turns(), size()));
+  const turnKey = (turn: Turn): string => (turn.kind === "user" ? turn.message.id : turn.messages[0]!.id);
+  const keys = createMemo(() => win().shown.map(turnKey));
+  // `now` moves to the next local midnight so "Today"/"Yesterday" labels stay right.
+  const [now, setNow] = createSignal(Date.now());
+  let midnight: ReturnType<typeof setTimeout> | undefined;
+  const armMidnight = () => {
+    const d = new Date();
+    const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    midnight = setTimeout(() => {
+      setNow(Date.now());
+      armMidnight();
+    }, Math.max(1000, next - d.getTime() + 50));
+  };
+  armMidnight();
+  onCleanup(() => clearTimeout(midnight));
+  /** The separator before a user turn, computed against the real previous message (not just the windowed ones). */
+  const separatorFor = (turn: Turn): { kind: "date" | "turn"; label: string } | null => {
+    if (turn.kind !== "user") return null;
+    const all = props.messages;
+    const index = all.findIndex((m) => m.id === turn.message.id);
+    if (index < 0) return null;
+    const prev = index > 0 ? all[index - 1]! : null;
+    let hadTools = false;
+    for (let i = index - 1; i >= 0 && all[i]!.role !== "user" && !hadTools; i--) hadTools = (props.parts[all[i]!.id] ?? []).some((p) => p.type === "tool");
+    const kind = separatorBefore(prev, turn.message, hadTools, now());
+    if (!kind) return null;
+    return { kind, label: kind === "date" ? dateLabel(turn.message.time_created, now(), typeof navigator === "undefined" ? "" : navigator.language) : "" };
+  };
+  const turnFor = (key: string) => win().shown.find((t) => turnKey(t) === key);
+  /** Grows the window and keeps what the reader sees in place: scrollTop moves by the height the earlier turns added. */
+  const growTo = (next: number) => {
+    if (next <= size()) return;
+    const before = scroller?.scrollHeight ?? 0;
+    setSize(next);
+    if (scroller && before > 0) scroller.scrollTop += scroller.scrollHeight - before;
+  };
+  const reveal = (messageId: string): boolean => {
+    const index = turns().findIndex((t) => (t.kind === "user" ? t.message.id === messageId : t.messages.some((m) => m.id === messageId)));
+    if (index < 0) return false;
+    growTo(windowToReveal(turns().length, index, size()));
+    return true;
+  };
+  props.revealRef?.(reveal);
+  /** One message as an article. For an assistant turn, rows are built over the whole turn (so tool groups span steps); a row sits in the article of its first part, and only the last message carries the actions. */
+  const MessageArticle = (p: { message: Message; messages: readonly Message[] }) => {
+    const message = p.message;
+    const user = () => message.role === "user";
+    if (isSynthetic(message)) {
+      return (
+        <article data-message-id={message.id} data-role="user" data-synthetic class="flex flex-col">
+          <Note kind="synthetic" title={syntheticLine(props.parts[message.id])}>
+            {syntheticLine(props.parts[message.id])}
+          </Note>
+        </article>
+      );
+    }
+    const inTurn = () => (p.messages.length > 0 ? p.messages : [message]);
+    const last = () => inTurn()[inTurn().length - 1]!;
+    const isLast = () => last().id === message.id;
+    const rows = createMemo(() => {
+      if (p.messages.length === 0) return turnRows([message], props.parts);
+      const owner = new Map<string, string>();
+      for (const m of p.messages) for (const part of props.parts[m.id] ?? []) owner.set(part.id, m.id);
+      return turnRows(p.messages, props.parts).filter((r) => owner.get(r.kind === "tool-group" ? r.parts[0]!.id : r.part.id) === message.id);
+    });
+    const preparing = () => preparingFor(props.live?.preparing ?? [], message.id, props.parts[message.id]);
+    const empty = () => !isLast() && rows().length === 0 && preparing().length === 0 && !message.error;
+    return (
+      <article data-message-id={message.id} data-role={message.role} tabindex="-1" class={cn("flex flex-col gap-2 focus-visible:outline-none", user() ? "items-end" : "items-start", empty() && "hidden")}>
+        <span data-author class="sr-only">{user() ? "You" : message.agent || "Assistant"}</span>
+        <Show when={!user() && isLast() && workedFor(message, inTurn()[0])}>
+          <p class="text-[13px] leading-5 text-muted-foreground">{workedFor(message, inTurn()[0])}</p>
+        </Show>
+        <Show when={message.outcome && message.outcome !== "completed"}>
+          <small data-outcome class="text-[12px] text-muted-foreground">{message.outcome === "interrupted" || message.outcome === "aborted" ? "Stopped" : message.outcome}</small>
+        </Show>
+        <div
+          class={cn(
+            "flex flex-col gap-3 text-[13px] leading-6",
+            user() ? "max-w-[80%] rounded-2xl bg-layer-2 px-3.5 py-2 text-foreground" : "w-full text-foreground",
+          )}
+        >
+          <PartRows rows={rows()} streaming={!user() && !message.time_completed} />
+          <For each={preparing()}>{(tool) => <PreparingRow tool={tool} />}</For>
+        </div>
+        <Show when={message.error}>
+          <p role="alert" data-message-error class="text-[13px] text-danger">This message ended with an error.</p>
+        </Show>
+        <Show when={!user() && isLast() && message.time_completed}>
+          <MessageActions
+            message={message}
+            parts={inTurn().flatMap((m) => props.parts[m.id] ?? [])}
+            onUndo={props.onUndo ? () => props.onUndo?.(message) : undefined}
+            undoDisabled={props.undoDisabled}
+            onFork={props.onFork ? () => props.onFork?.(message) : undefined}
+            forking={props.forking}
+            feedback={props.feedback}
+            onQuote={props.onQuote}
+          />
+        </Show>
+      </article>
+    );
+  };
   createEffect(
     on(
       () => [
@@ -259,59 +414,60 @@ export function Timeline(props: {
         props.live?.compaction,
       ],
       () => {
-        if (following()) queueMicrotask(toBottom);
+        if (following() && !props.pauseFollow) queueMicrotask(toBottom);
       },
     ),
   );
   return (
-    <div class="relative min-h-0 flex-1">
-      <div ref={scroller} onScroll={onScroll} data-timeline class="h-full overflow-y-auto">
+    <LiveContext.Provider value={() => props.live}>
+    <LinkTargets.Provider value={linkTargets}>
+    <div ref={frame} class="relative min-h-0 flex-1">
+      <Show when={props.onQuote}>
+        <QuotePopover root={() => frame} onQuote={(text) => props.onQuote?.(text)} />
+      </Show>
+      <div ref={scroller} onScroll={onScroll} onClick={activate} onKeyDown={onLinkKey} data-timeline class="scrollbar-none h-full overflow-y-auto">
         <div class="flex flex-col gap-6 py-4">
-          <For each={props.messages}>
-            {(message) => {
-              const user = () => message.role === "user";
-              if (isSynthetic(message)) {
-                return (
-                  <article data-message-id={message.id} data-role="user" data-synthetic class="flex flex-col">
-                    <Note kind="synthetic" title={syntheticLine(props.parts[message.id])}>
-                      {syntheticLine(props.parts[message.id])}
-                    </Note>
-                  </article>
-                );
-              }
-              return (
-                <article data-message-id={message.id} data-role={message.role} class={cn("flex flex-col gap-2", user() ? "items-end" : "items-start")}>
-                  <span data-author class="sr-only">{user() ? "You" : message.agent || "Assistant"}</span>
-                  <Show when={!user() && workedFor(message)}>
-                    <p class="text-[13px] leading-5 text-muted-foreground">{workedFor(message)}</p>
-                  </Show>
-                  <Show when={message.outcome && message.outcome !== "completed"}>
-                    <small data-outcome class="text-[12px] text-muted-foreground">{message.outcome === "interrupted" || message.outcome === "aborted" ? "Stopped" : message.outcome}</small>
-                  </Show>
-                  <div
-                    class={cn(
-                      "flex flex-col gap-3 text-[13px] leading-6",
-                      user() ? "max-w-[80%] rounded-2xl bg-layer-2 px-3.5 py-2 text-foreground" : "w-full text-foreground",
-                    )}
-                  >
-                    <For each={props.parts[message.id] ?? []}>{(part) => <PartBlock part={part} />}</For>
-                    <For each={preparingFor(props.live?.preparing ?? [], message.id, props.parts[message.id])}>
-                      {(tool) => <PreparingRow tool={tool} />}
-                    </For>
+          <Show when={win().hidden > 0}>
+            <button
+              type="button"
+              data-show-earlier
+              onClick={() => growTo(size() + WINDOW_SIZE)}
+              class="self-center rounded-md border border-hairline px-3 py-1 text-[12px] text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Show earlier ({win().hidden})
+            </button>
+          </Show>
+          <For each={keys()}>
+            {(key) => (
+              <Show when={turnFor(key)}>
+                {(turn) => (
+                  <div data-turn class={cn("flex flex-col gap-6", key !== keys()[keys().length - 1] && "content-visibility-auto")}>
+                    <Show when={separatorFor(turn())}>
+                      {(sep) => (
+                        <Show
+                          when={sep().kind === "date"}
+                          fallback={<div role="separator" data-separator="turn" aria-orientation="horizontal" class="h-px w-full bg-hairline" />}
+                        >
+                          <div role="separator" data-separator="date" aria-label={sep().label} class="flex items-center gap-3 text-[12px] leading-4 text-fg-faint">
+                            <span class="h-px flex-1 bg-hairline" />
+                            <span>{sep().label}</span>
+                            <span class="h-px flex-1 bg-hairline" />
+                          </div>
+                        </Show>
+                      )}
+                    </Show>
+                    <Show
+                      when={turn().kind === "assistant" && (turn() as Extract<Turn, { kind: "assistant" }>)}
+                      fallback={<MessageArticle message={(turn() as Extract<Turn, { kind: "user" }>).message} messages={[]} />}
+                    >
+                      {(assistant) => (
+                        <For each={assistant().messages}>{(message) => <MessageArticle message={message} messages={assistant().messages} />}</For>
+                      )}
+                    </Show>
                   </div>
-                  <Show when={message.error}>
-                    <p role="alert" data-message-error class="text-[13px] text-danger">This message ended with an error.</p>
-                  </Show>
-                  <Show when={!user() && message.time_completed}>
-                    <MessageActions
-                      message={message}
-                      onUndo={props.onUndo ? () => props.onUndo?.(message) : undefined}
-                      undoDisabled={props.undoDisabled}
-                    />
-                  </Show>
-                </article>
-              );
-            }}
+                )}
+              </Show>
+            )}
           </For>
           <Show when={orphans().length > 0}>
             <div class="flex w-full flex-col gap-3">
@@ -342,5 +498,7 @@ export function Timeline(props: {
         </button>
       </Show>
     </div>
+    </LinkTargets.Provider>
+    </LiveContext.Provider>
   );
 }
