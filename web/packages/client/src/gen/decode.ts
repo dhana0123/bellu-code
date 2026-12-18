@@ -4601,12 +4601,16 @@ const schemas: { [name: string]: Schema } = {
       },
       "name": {
         "type": "string"
+      },
+      "usable": {
+        "type": "boolean"
       }
     },
     "required": [
       "id",
       "name",
-      "has_credentials"
+      "has_credentials",
+      "usable"
     ],
     "type": "object"
   },

@@ -677,7 +677,7 @@ export function arbPromptRequest(): fc.Arbitrary<T.PromptRequest> {
 }
 
 export function arbProviderEntry(): fc.Arbitrary<T.ProviderEntry> {
-  return fc.record({ "has_credentials": fc.boolean(), "id": fc.string(), "name": fc.string() }) as unknown as fc.Arbitrary<T.ProviderEntry>;
+  return fc.record({ "has_credentials": fc.boolean(), "id": fc.string(), "name": fc.string(), "usable": fc.boolean() }) as unknown as fc.Arbitrary<T.ProviderEntry>;
 }
 
 export function arbQuestionDismissBody(): fc.Arbitrary<T.QuestionDismissBody> {

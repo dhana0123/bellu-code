@@ -19,6 +19,9 @@ type ProviderEntry struct {
 	ID             string `json:"id"`
 	Name           string `json:"name"`
 	HasCredentials bool   `json:"has_credentials"`
+	// Usable: the provider can serve a request now (it has a key, or needs
+	// none and is active, like a running local server or plugin provider).
+	Usable bool `json:"usable"`
 }
 
 // CredentialRequest is the body of PUT /api/credential/{provider}. A key
@@ -83,7 +86,7 @@ func (c *Core) providerList(w http.ResponseWriter, r *http.Request) error {
 	names := c.knownProviders()
 	out := make([]ProviderEntry, 0, len(names))
 	for id, n := range names {
-		out = append(out, ProviderEntry{ID: id, Name: n, HasCredentials: c.hasCredentials(id)})
+		out = append(out, ProviderEntry{ID: id, Name: n, HasCredentials: c.hasCredentials(id), Usable: c.resolver().Usable(id)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return ok(w, http.StatusOK, list(out))

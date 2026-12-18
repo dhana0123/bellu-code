@@ -1,8 +1,13 @@
 import type { SessionInfo } from "@bellucode/client";
-import { cn, Logo } from "@bellucode/ui";
+import { Alert, AlertDescription, cn, Logo } from "@bellucode/ui";
+import { useNavigate } from "@solidjs/router";
 import { Bug, ChevronDown, ListChecks, Monitor, ShieldCheck } from "lucide-solid";
-import { For, onCleanup, onMount, type JSX } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
 import { PromptComposer } from "../composer/prompt-composer";
+import { useClient } from "../events/provider";
+import { AddProviderKey } from "../session/composer";
+import { describeError } from "../shell/errors";
 import { StartMenu } from "./start-menu";
 import { FOCUS_SEARCH_EVENT } from "../shell/nav-sidebar";
 
@@ -33,16 +38,60 @@ interface Suggestion {
   icon: JSX.Element;
   title: string;
   detail: string;
+  /** Put in the prompt box when picked. */
+  prompt: string;
 }
 const SUGGESTIONS: Suggestion[] = [
-  { icon: <ListChecks size={15} />, title: "Start with a plan", detail: "Agree on the approach before writing code" },
-  { icon: <Bug size={15} />, title: "Debug an issue", detail: "Find root causes and fix tricky bugs" },
-  { icon: <ShieldCheck size={15} />, title: "Scan for vulnerabilities", detail: "Check code, dependencies and config for risks" },
+  { icon: <ListChecks size={15} />, title: "Start with a plan", detail: "Agree on the approach before writing code", prompt: "Make a plan before writing code: " },
+  { icon: <Bug size={15} />, title: "Debug an issue", detail: "Find root causes and fix tricky bugs", prompt: "Find the root cause of this bug and fix it: " },
+  {
+    icon: <ShieldCheck size={15} />,
+    title: "Scan for vulnerabilities",
+    detail: "Check code, dependencies and config for risks",
+    prompt: "Scan this project for vulnerabilities in the code, dependencies and config, and report what you find.",
+  },
 ];
 
-/** Home: an empty workspace with the prompt composer in the middle. Layout only for now. */
+/**
+ * Home: an empty workspace with the prompt composer in the middle. Sending a prompt creates a session
+ * (titled from the prompt), sends the prompt with the chosen model and agent, and opens the session.
+ */
 export function Home() {
+  const client = useClient();
+  const navigate = useNavigate();
+  const options = createComposerOptions(client);
+  const [error, setError] = createSignal<string | null>(null);
+  const [starting, setStarting] = createSignal(false);
   let prompt: HTMLTextAreaElement | undefined;
+  let setDraft: ((text: string) => void) | undefined;
+  const start = async (text: string): Promise<boolean> => {
+    if (starting() || options.noModel()) return false;
+    setStarting(true);
+    setError(null);
+    try {
+      const session = await client.session.create({});
+      const ref = modelRef(options.model());
+      try {
+        await client.session.prompt(session.id, {
+          text,
+          ...(options.agent() ? { agent: options.agent() } : {}),
+          ...(ref ? { model: ref } : {}),
+        });
+      } catch (e) {
+        // The session exists; open it so the prompt can be sent again there.
+        setError(describeError(e));
+        navigate(`/session/${session.id}`);
+        return false;
+      }
+      navigate(`/session/${session.id}`);
+      return true;
+    } catch (e) {
+      setError(describeError(e));
+      return false;
+    } finally {
+      setStarting(false);
+    }
+  };
   onMount(() => {
     const focus = () => prompt?.focus();
     window.addEventListener(FOCUS_SEARCH_EVENT, focus);
@@ -66,7 +115,21 @@ export function Home() {
           </button>
         </div>
 
-        <PromptComposer ref={(el) => (prompt = el)} />
+        <Show when={error()}>
+          {(message) => (
+            <Alert variant="destructive" data-home-error>
+              <AlertDescription>{message()}</AlertDescription>
+            </Alert>
+          )}
+        </Show>
+        <PromptComposer
+          ref={(el) => (prompt = el)}
+          draftRef={(set) => (setDraft = set)}
+          onSubmit={(text) => start(text)}
+          sendDisabled={starting() || options.noModel()}
+          modelSlot={options.noModel() ? <AddProviderKey /> : <ModelPicker options={options} />}
+          agentSlot={<AgentPicker options={options} />}
+        />
 
         {/* Mode chip */}
         <div>
@@ -82,6 +145,11 @@ export function Home() {
               <li class={cn(index() > 0 && "border-t border-hairline")}>
                 <button
                   type="button"
+                  data-suggestion={item.title}
+                  onClick={() => {
+                    setDraft?.(item.prompt);
+                    prompt?.focus();
+                  }}
                   class="flex h-9 w-full min-w-0 items-center gap-3 rounded-md px-2 text-start text-[13px] leading-4 transition-colors duration-120 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
                 >
                   <span class="flex size-4 shrink-0 items-center justify-center text-icon-muted">{item.icon}</span>

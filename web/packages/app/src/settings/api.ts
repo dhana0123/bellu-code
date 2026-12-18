@@ -9,6 +9,8 @@ export type SettingsApi = {
   credential: Pick<Operations["credential"], "set" | "delete">;
   provider: Pick<Operations["provider"], "list">;
   mcp: Pick<Operations["mcp"], "list">;
+  model: Pick<Operations["model"], "list">;
+  agent: Pick<Operations["agent"], "list">;
   plugin: Pick<Operations["plugin"], "list">;
   skill: Pick<Operations["skill"], "list">;
   permission: Pick<Operations["permission"], "rule">;

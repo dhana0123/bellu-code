@@ -5,7 +5,9 @@ import { GeneralPage } from "../src/settings/general";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { McpPage } from "../src/settings/mcp";
 import { ProvidersPage } from "../src/settings/providers";
-import { parsePage, SETTINGS_PAGES, SettingsShell } from "../src/settings/shell";
+import { filterPages, parsePage, SETTINGS_PAGES, SettingsNav, SettingsShell } from "../src/settings/shell";
+import { AppearancePage } from "../src/settings/appearance";
+import { ModelsPage } from "../src/settings/models";
 import { SkillsPage } from "../src/settings/skills";
 import { ApprovalsPage } from "../src/settings/approvals";
 import type { SettingsApi } from "../src/settings/api";
@@ -15,49 +17,93 @@ afterEach(cleanup);
 const api = (parts: Record<string, unknown>) => parts as unknown as SettingsApi;
 
 describe("settings shell", () => {
-  it("lists every section in order and defaults unknown pages to general", () => {
-    expect(SETTINGS_PAGES.map((p) => p.id)).toEqual(["general", "providers", "mcp", "plugins", "skills", "approvals"]);
+  it("lists every section in order, finds pages by keyword and defaults unknown pages to general", () => {
+    expect(SETTINGS_PAGES.map((p) => p.id)).toEqual(["general", "appearance", "models", "providers", "mcp", "plugins", "skills", "approvals"]);
     expect(parsePage("nope")).toBe("general");
     expect(parsePage("skills")).toBe("skills");
+    expect(filterPages("theme").map((p) => p.id)).toEqual(["appearance"]);
+    expect(filterPages("api key").map((p) => p.id)).toEqual(["providers"]);
   });
-
-  it("renders the navigation without an error state", () => {
+  it("shows the navigation with the current page and filters it by search", async () => {
+    window.history.pushState({}, "", "/settings/skills");
     render(() => (
       <Router>
-        <Route path="/" component={() => <SettingsShell page="skills" api={api({ skill: { list: async () => ({ skills: [], warnings: [] }) } })} />} />
+        <Route path="/settings/:page" component={() => <><SettingsNav /><SettingsShell api={api({ skill: { list: async () => ({ skills: [], warnings: [] }) } })} /></>} />
       </Router>
     ));
+    await waitFor(() => expect(document.querySelector("[data-page='skills']")).toBeTruthy());
     expect(document.querySelectorAll("[data-settings-page]").length).toBe(SETTINGS_PAGES.length);
-    expect(document.querySelector("[role='tablist']")?.getAttribute("aria-orientation")).toBe("vertical");
-    expect(document.querySelector("[data-page='skills']")).toBeTruthy();
+    expect(document.querySelector("[data-settings-page='skills']")?.getAttribute("aria-current")).toBe("page");
+    fireEvent.input(screen.getByLabelText("Search settings"), { target: { value: "dark" } });
+    expect([...document.querySelectorAll("[data-settings-page]")].map((e) => e.getAttribute("data-settings-page"))).toEqual(["appearance"]);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
+const CONFIG = { model: "a/m1", default_agent: "build", compaction: { auto: true }, snapshot: { enabled: true } };
+const lists = {
+  model: { list: async () => ({ data: [{ provider_id: "a", model_id: "m1", name: "Model One" }, { provider_id: "a", model_id: "m2", name: "Model Two" }] }) },
+  provider: { list: async () => ({ data: [{ id: "a", name: "Prov A", has_credentials: true, usable: true }] }) },
+  agent: { list: async () => ({ data: [{ name: "build", mode: "primary", hidden: false, builtin: true }, { name: "explore", mode: "subagent", hidden: false, builtin: true, description: "Searches" }] }) },
+};
+
 describe("GeneralPage", () => {
-  const renderGeneral = (update: () => Promise<unknown>) =>
+  const renderGeneral = (update: (body: unknown) => Promise<unknown>) =>
+    render(() => (
+      <>
+        <Toaster />
+        <GeneralPage api={api({ config: { get: async () => CONFIG, update }, ...lists })} />
+      </>
+    ));
+  it("saves a toggle at once with a merge patch", async () => {
+    const update = vi.fn(async (b: unknown) => ({ ...CONFIG, ...(b as object) }));
+    renderGeneral(update);
+    const sw = await waitFor(() => screen.getByRole("switch", { name: "Automatic compaction" }));
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(sw);
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ compaction: { auto: false } }));
+    expect(screen.getByRole("switch", { name: "Codemode" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByLabelText("Default model").textContent).toContain("Model One");
+  });
+  it("shows an error toast and the old value when saving fails", async () => {
+    const update = vi.fn().mockRejectedValue(new Error("disk full"));
+    renderGeneral(update);
+    const sw = await waitFor(() => screen.getByRole("switch", { name: "Change tracking" }));
+    fireEvent.click(sw);
+    await waitFor(() => expect(screen.getByText("disk full")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Change tracking" }).getAttribute("aria-checked")).toBe("true"));
+  });
+});
+
+describe("AppearancePage", () => {
+  it("switches the theme preference", () => {
     render(() => (
       <ThemeProvider>
-        <Toaster />
-        <GeneralPage api={api({ config: { get: async () => ({ model: "m", default_agent: "a" }), update } })} />
+        <AppearancePage />
       </ThemeProvider>
     ));
-  it("switches the theme preference", () => {
-    renderGeneral(async () => {});
     fireEvent.click(document.querySelector("[data-theme-choice='dark']")!);
     expect(document.querySelector("[data-theme-choice='dark']")?.getAttribute("aria-pressed")).toBe("true");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
-  it("shows a success toast on save and an error toast with the message on failure", async () => {
-    const update = vi.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("disk full"));
-    renderGeneral(update);
-    await waitFor(() => expect((screen.getByLabelText("Default model") as HTMLInputElement).value).toBe("m"));
-    fireEvent.click(screen.getByText("Save"));
-    await waitFor(() => expect(screen.getByText("Settings saved")).toBeTruthy());
-    fireEvent.click(screen.getByText("Save"));
-    await waitFor(() => expect(screen.getByText("disk full")).toBeTruthy());
+});
+
+describe("ModelsPage", () => {
+  it("lists models with switches, keeps disabled ones and hides a model through the config", async () => {
+    const cfg = { providers: { a: { models: { old: { disabled: true } } } } };
+    const update = vi.fn(async () => cfg);
+    render(() => <ModelsPage api={api({ config: { get: async () => cfg, update }, ...lists })} />);
+    await waitFor(() => expect(document.querySelector("[data-model-row='a/m1']")).toBeTruthy());
+    expect(document.querySelector("[data-model-row='a/old'] [role='switch']")?.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("switch", { name: "Show Model Two" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ providers: { a: { models: { m2: { disabled: true } } } } }));
+    expect(screen.getByRole("switch", { name: "Show Model Two" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.input(screen.getByLabelText("Search models"), { target: { value: "one" } });
+    expect(document.querySelectorAll("[data-model-row]").length).toBe(1);
+    expect(screen.getByText("Explore subagent model")).toBeTruthy();
   });
 });
+
 describe("SkillsPage", () => {
   it("shows skills and their warnings", async () => {
     render(() => (

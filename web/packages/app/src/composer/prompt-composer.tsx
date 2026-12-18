@@ -3,7 +3,7 @@ import { ArrowUp, AudioLines, ChevronUp, Mic, Plus, Square } from "lucide-solid"
 import { createSignal, Show, type JSX } from "solid-js";
 
 const ICON_BUTTON =
-  "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-icon-muted transition-colors duration-120 " +
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 " +
   "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const CHIP =
   "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 " +
@@ -24,8 +24,10 @@ export interface PromptComposerProps {
   /** While true a stop button is shown; sending stays available once there is text. */
   busy?: boolean;
   onStop?: () => void;
-  /** Replaces the model chip, e.g. with a link when no model is available. */
+  /** Replaces the model chip, e.g. with a model picker, or a link when no model is available. */
   modelSlot?: JSX.Element;
+  /** Shown after the attach button, e.g. an agent picker. */
+  agentSlot?: JSX.Element;
   /** Disables sending (Enter and the send button) while true. */
   sendDisabled?: boolean;
   /** Receives a function that replaces the text in the box, e.g. with an undone prompt. */
@@ -34,7 +36,7 @@ export interface PromptComposerProps {
 
 /**
  * Prompt box: text area on top, a footer with attach, model, voice and send.
- * The send button shows a voice-mode glyph while empty and an arrow once there is text. View only.
+ * The send button shows a voice-mode glyph while empty and an arrow once there is text.
  */
 export function PromptComposer(props: PromptComposerProps) {
   const [text, setText] = createSignal("");
@@ -50,7 +52,7 @@ export function PromptComposer(props: PromptComposerProps) {
     <div
       data-component="prompt-composer"
       class={cn(
-        "flex flex-col rounded-2xl border border-hairline bg-layer-1 transition-colors duration-120 focus-within:border-hairline-strong",
+        "flex flex-col rounded-lg border border-hairline bg-layer-1 transition-colors duration-120 focus-within:border-hairline-strong",
         props.class,
       )}
     >
@@ -70,9 +72,10 @@ export function PromptComposer(props: PromptComposerProps) {
         class="max-h-[200px] min-h-[44px] w-full resize-none bg-transparent px-3 pt-3 pb-2 text-[13px] leading-5 text-foreground outline-none placeholder:text-muted-foreground"
       />
       <div class="flex items-center gap-1 px-2 pb-2">
-        <button type="button" aria-label="Add context" class={cn(ICON_BUTTON, "size-6 bg-layer-3")}>
+        <button type="button" aria-label="Add context" class={cn(ICON_BUTTON, "size-6 rounded-md bg-layer-3")}>
           <Plus size={14} />
         </button>
+        {props.agentSlot}
         <span class="flex-1" />
         <Show
           when={props.modelSlot}
@@ -94,7 +97,7 @@ export function PromptComposer(props: PromptComposerProps) {
             aria-label="Stop"
             onClick={() => props.onStop?.()}
             class={cn(
-              "inline-flex size-7 shrink-0 items-center justify-center rounded-full transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               // With text the send button is the main action and Stop steps back.
               hasText() ? "bg-layer-3 text-foreground hover:bg-hover" : "bg-foreground text-background hover:opacity-90",
             )}
@@ -108,7 +111,7 @@ export function PromptComposer(props: PromptComposerProps) {
             aria-label={hasText() ? "Send" : "Voice mode"}
             disabled={props.sendDisabled}
             onClick={() => void submit()}
-            class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            class="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
           >
             <Show when={hasText()} fallback={<AudioLines size={15} />}>
               <ArrowUp size={16} />

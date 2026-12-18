@@ -1,7 +1,8 @@
 import type { QuestionRequest } from "@bellucode/client";
-import { Alert, Button } from "@bellucode/ui";
+import { Alert, Button, Checkbox, Radio } from "@bellucode/ui";
 import { Globe, MessageCircleQuestion } from "lucide-solid";
 import { createEffect, createSignal, For, Index, on, onCleanup, Show, type Accessor } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import { useClient, useEvents } from "../events/provider";
 import { describeError } from "../shell/errors";
 import {
@@ -124,14 +125,14 @@ function QuestionForm(props: { sessionId: string; request: QuestionRequest; wait
                 <For each={item().options ?? []}>
                   {(option) => (
                     <label class="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1 hover:bg-hover">
-                      <input
-                        type={item().multiple ? "checkbox" : "radio"}
+                      <Dynamic
+                        component={item().multiple ? Checkbox : Radio}
                         name={group()}
                         value={option.label}
                         checked={draft().selected.includes(option.label)}
                         disabled={sending()}
                         onChange={() => edit(i, (d) => pickOption(d, option.label, item().multiple))}
-                        class="mt-1 size-3.5 shrink-0 accent-primary"
+                        class="mt-0.5"
                       />
                       <span class="flex min-w-0 flex-col">
                         <span class="text-[13px] leading-5 text-foreground">{option.label}</span>

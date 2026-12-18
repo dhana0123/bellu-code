@@ -15,8 +15,8 @@ describe("composer helpers", () => {
   it("groups models by provider and drops providers without credentials", () => {
     const m = (provider_id: string, model_id: string) => ({ provider_id, model_id, name: model_id }) as never;
     const groups = groupModels([m("a", "x"), m("b", "y")], [
-      { id: "a", name: "A", has_credentials: true },
-      { id: "b", name: "B", has_credentials: false },
+      { id: "a", name: "A", has_credentials: true, usable: true },
+      { id: "b", name: "B", has_credentials: false, usable: false },
     ]);
     expect(groups.map((g) => g.provider.id)).toEqual(["a"]);
   });

@@ -1243,6 +1243,7 @@ export type ProviderEntry = {
   has_credentials: boolean;
   id: string;
   name: string;
+  usable: boolean;
 };
 
 export type QuestionDismissBody = {

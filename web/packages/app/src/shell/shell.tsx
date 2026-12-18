@@ -6,6 +6,7 @@ import { matchShortcut } from "./logic/shortcuts";
 import { navMotion, type NavMotion } from "./logic/nav-motion";
 import { readCollapsed, writeCollapsed } from "./logic/storage";
 import { focusHomeSearch, NavSidebar } from "./nav-sidebar";
+import { SettingsNav } from "../settings/shell";
 import { HeaderSlotProvider, useHeaderSlot } from "./header-slot";
 import { DockProvider, RightDock, useDock } from "./right-dock";
 import { ShellDataProvider } from "./shell-data";
@@ -75,7 +76,9 @@ function ShellBody(props: ParentProps) {
           onLanded={(attempt) => run({ type: "landed", attempt })}
           class="border-e border-hairline bg-background"
         >
-          <NavSidebar onCollapse={toggle} />
+          <Show when={location.pathname.startsWith("/settings")} fallback={<NavSidebar onCollapse={toggle} />}>
+            <SettingsNav />
+          </Show>
         </NavPanel>
       </div>
       <main class="relative flex min-h-0 min-w-0 flex-1">

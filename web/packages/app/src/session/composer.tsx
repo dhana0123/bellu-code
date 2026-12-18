@@ -1,36 +1,14 @@
-import { RequestError, type AgentEntry, type DefaultModel, type ModelEntry, type ModelRef, type ProviderEntry } from "@bellucode/client";
 import { Alert, AlertDescription } from "@bellucode/ui";
 import { A } from "@solidjs/router";
 import { ChevronDown, KeyRound, Laptop, ListEnd, Loader2, RotateCw, Zap } from "lucide-solid";
-import { createSignal, onMount, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
+import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
 import { PromptComposer } from "../composer/prompt-composer";
 import { useClient } from "../events/provider";
 import { describeError } from "../shell/errors";
 import { deliveryFor, type Delivery } from "./logic/inbox";
 
-const modelKey = (m: ModelRef) => `${m.provider_id}/${m.model_id}`;
-
-/** Agents offered in the picker: visible ones, with build and plan first. */
-export function pickableAgents(list: readonly AgentEntry[]): AgentEntry[] {
-  const rank = (a: AgentEntry) => (a.name === "build" ? 0 : a.name === "plan" ? 1 : 2);
-  return list.filter((a) => !a.hidden && a.mode !== "subagent").sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-}
-
-/** Models grouped under their provider name; providers without credentials are left out. */
-export function groupModels(
-  models: readonly ModelEntry[],
-  providers: readonly ProviderEntry[],
-): { provider: ProviderEntry; models: ModelEntry[] }[] {
-  return providers
-    .filter((p) => p.has_credentials)
-    .map((provider) => ({ provider, models: models.filter((m) => m.provider_id === provider.id) }))
-    .filter((g) => g.models.length > 0);
-}
-
-/** The default model's chip label: "Default · <name>", or "Default model" while unknown. */
-export function defaultModelLabel(d: DefaultModel | null | undefined): string {
-  return d ? `Default · ${d.name || d.model_id}` : "Default model";
-}
+export { defaultModelLabel, groupModels, pickableAgents } from "../composer/options";
 
 /** Link shown instead of the model chip when no model can be used. */
 export function AddProviderKey(props: { class?: string }) {
@@ -61,36 +39,16 @@ export function Composer(props: {
   draftRef?: (set: (text: string) => void) => void;
 }) {
   const client = useClient();
-  const [text, setText] = createSignal("");
-  const [agents, setAgents] = createSignal<AgentEntry[]>([]);
-  const [models, setModels] = createSignal<{ provider: ProviderEntry; models: ModelEntry[] }[]>([]);
-  const [agent, setAgent] = createSignal("");
-  const [model, setModel] = createSignal("");
+  const options = createComposerOptions(client);
   const [sending, setSending] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   // Delivery used by Enter while busy; Mod+Enter always queues.
   const [mode, setMode] = createSignal<Delivery>("steer");
-  // undefined: loading; null: no usable provider (404); else the Default_Model.
-  const [fallback, setFallback] = createSignal<DefaultModel | null | undefined>(undefined);
-
-  onMount(() => {
-    client.model.default().then(setFallback, (e) => {
-      if (e instanceof RequestError && e.kind === "not_found") setFallback(null);
-    });
-    // Pickers are optional: when they fail to load, the server defaults apply.
-    client.agent.list().then((r) => setAgents(pickableAgents(r.data ?? [])), () => {});
-    Promise.all([client.model.list(), client.provider.list()]).then(
-      ([m, p]) => setModels(groupModels(m.data ?? [], p.data ?? [])),
-      () => {},
-    );
-  });
-
-  // Without a chosen model and without a usable provider nothing can run.
-  const noModel = () => !model() && fallback() === null;
-  const submit = async (value: string, options: { queue: boolean }): Promise<boolean> => {
+  const { agent, model, noModel } = options;
+  const submit = async (value: string, opts: { queue: boolean }): Promise<boolean> => {
     if (!value || sending() || noModel()) return false;
-    const [provider_id, ...rest] = model().split("/");
-    const delivery = deliveryFor(props.busy, options.queue || mode() === "queue");
+    const ref = modelRef(model());
+    const delivery = deliveryFor(props.busy, opts.queue || mode() === "queue");
     setSending(true);
     setError(null);
     try {
@@ -98,7 +56,7 @@ export function Composer(props: {
         text: value,
         ...(agent() ? { agent: agent() } : {}),
         ...(delivery ? { delivery } : {}),
-        ...(model() ? { model: { provider_id: provider_id!, model_id: rest.join("/") } } : {}),
+        ...(ref ? { model: ref } : {}),
       });
       props.onSubmitted?.();
       return true;
@@ -120,12 +78,6 @@ export function Composer(props: {
     }
   };
 
-  const modelLabel = () => {
-    const key = model();
-    if (!key) return defaultModelLabel(fallback());
-    for (const g of models()) for (const m of g.models) if (modelKey(m) === key) return m.name;
-    return key;
-  };
   return (
     <div data-component="composer" class="flex flex-col gap-1.5">
       <Show when={error()}>
@@ -137,8 +89,8 @@ export function Composer(props: {
       </Show>
       <PromptComposer
         placeholder="Send follow-up"
-        modelLabel={modelLabel()}
-        modelSlot={noModel() ? <AddProviderKey /> : undefined}
+        modelSlot={noModel() ? <AddProviderKey /> : <ModelPicker options={options} />}
+        agentSlot={<AgentPicker options={options} />}
         sendDisabled={noModel()}
         busy={props.busy}
         onStop={() => void abort()}

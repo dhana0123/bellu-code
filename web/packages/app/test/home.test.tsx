@@ -15,7 +15,13 @@ const info = (id: string, updated: number): SessionInfo => ({
 
 afterEach(cleanup);
 function fake(session: Record<string, unknown>): BelluClient {
-  return { session, subscribe: () => () => {} } as unknown as BelluClient;
+  return {
+    session,
+    subscribe: () => () => {},
+    model: { default: async () => ({ provider_id: "a", model_id: "m", name: "M", source: "fallback" }), list: async () => ({ data: [] }) },
+    provider: { list: async () => ({ data: [] }) },
+    agent: { list: async () => ({ data: [] }) },
+  } as unknown as BelluClient;
 }
 function mount(client: BelluClient) {
   return render(() => (
