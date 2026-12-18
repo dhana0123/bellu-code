@@ -1560,6 +1560,13 @@ export type SessionRevertRequest = {
   message_id: string;
 };
 
+export type SessionSummary = {
+  /** provider/model that wrote it */
+  model: string;
+  /** Two or three sentences on what the session changed, like a pull request description */
+  summary: string;
+};
+
 export type SessionUpdateRequest = {
   /** 1 to 256 characters after trimming */
   title: string;

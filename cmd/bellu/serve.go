@@ -273,6 +273,8 @@ func serve(args []string, stdout io.Writer) error {
 	builtins.Worktrees = wtHost
 	hosts := &coreHost{}
 	builtins.Schedules, builtins.Artifacts = hosts, hosts
+	// The seek tool (and the seek subagent) need the security knowledge graph.
+	builtins.Seek = agentSeek(logger)
 	builtin := tool.Builtins(builtins)
 	external := func() []tool.Tool { return externalTools(mcpm.Tools(), plugins.Tools()) }
 	toolbox.Source = func() []tool.Tool {

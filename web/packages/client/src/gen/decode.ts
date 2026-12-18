@@ -5546,6 +5546,22 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SessionSummary": {
+    "additionalProperties": false,
+    "properties": {
+      "model": {
+        "type": "string"
+      },
+      "summary": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "summary",
+      "model"
+    ],
+    "type": "object"
+  },
   "SessionUpdateRequest": {
     "additionalProperties": false,
     "properties": {
@@ -6845,6 +6861,10 @@ export function decodeSessionRetryData(x: unknown): Result<T.SessionRetryData> {
 
 export function decodeSessionRevertRequest(x: unknown): Result<T.SessionRevertRequest> {
   return run<T.SessionRevertRequest>({ $ref: "SessionRevertRequest" }, x);
+}
+
+export function decodeSessionSummary(x: unknown): Result<T.SessionSummary> {
+  return run<T.SessionSummary>({ $ref: "SessionSummary" }, x);
 }
 
 export function decodeSessionUpdateRequest(x: unknown): Result<T.SessionUpdateRequest> {

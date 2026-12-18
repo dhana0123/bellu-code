@@ -161,10 +161,15 @@ func TestNoStepLimitNeverWrapsUp(t *testing.T) {
 	}
 }
 
+// Only seek has a step limit: it plans, retrieves and answers.
 func TestBuiltinAgentsHaveNoStepLimit(t *testing.T) {
 	for name, a := range agent.Agents(config.Config{}) {
-		if a.Builtin && a.Steps != 0 {
-			t.Fatalf("built-in agent %s has step limit %d", name, a.Steps)
+		want := 0
+		if name == agent.Seek {
+			want = 4
+		}
+		if a.Builtin && a.Steps != want {
+			t.Fatalf("built-in agent %s has step limit %d, want %d", name, a.Steps, want)
 		}
 	}
 }

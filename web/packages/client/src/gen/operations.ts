@@ -619,6 +619,15 @@ export function createOperations(request: Requester) {
           body,
           decode: D.decodeSessionInfo,
         }),
+      /** POST /api/session/{id}/summary */
+      summary: (id: string): Promise<T.SessionSummary> =>
+        request<T.SessionSummary>({
+          operation: "session.summary",
+          method: "POST",
+          path: "/api/session/{id}/summary",
+          params: { "id": id },
+          decode: D.decodeSessionSummary,
+        }),
       /** POST /api/session/{id}/unrevert */
       unrevert: (id: string): Promise<T.SessionInfo> =>
         request<T.SessionInfo>({

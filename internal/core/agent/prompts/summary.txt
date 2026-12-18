@@ -1,0 +1,8 @@
+Summarise what this conversation changed, the way a pull request description would.
+
+Rules:
+- Two or three sentences, plain text, no headings or lists.
+- Describe the result: what was added, fixed or changed, and where. Name files, features or commands when they matter.
+- Leave out how the work was done, dead ends, and anything that was only discussed.
+- If nothing was changed, say what was looked into and what was found, in one sentence.
+- Write in the language of the conversation.

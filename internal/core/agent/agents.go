@@ -24,6 +24,7 @@ const (
 	Plan    = "plan"
 	General = "general"
 	Explore = "explore"
+	Seek    = "seek"
 )
 
 // Agent modes.
@@ -39,7 +40,7 @@ const (
 var DefaultTools = []string{
 	"read", "list", "glob", "grep",
 	"write", "edit", "patch",
-	"shell", "webfetch", "websearch",
+	"shell", "webfetch", "websearch", "seek",
 	"todo", "question", "skill", "subagent", "worktree", "schedule", "artifact", "codemode",
 }
 
@@ -61,6 +62,15 @@ func generalRules() config.Permissions {
 	return config.Permissions{
 		"question": deny(),
 		"subagent": deny(),
+	}
+}
+
+// seekRules allow the seek tool only: no files, no shell, no questions and
+// no subagents of its own.
+func seekRules() config.Permissions {
+	return config.Permissions{
+		permission.WildcardTool: deny(),
+		"seek":                  allow(),
 	}
 }
 
@@ -110,6 +120,9 @@ type Agent struct {
 	// is listed false.
 	Tools       map[string]bool
 	Permissions config.Permissions
+	// Requires names a tool the agent cannot work without; while that tool
+	// is not on offer the agent is not offered as a subagent.
+	Requires string
 }
 
 // ToolEnabled reports whether the named tool is enabled for the agent. A
@@ -197,6 +210,18 @@ func builtins() map[string]Agent {
 			Builtin:     true,
 			Tools:       map[string]bool{},
 			Permissions: exploreRules(),
+		},
+		Seek: {
+			Name:        Seek,
+			Description: "Security subagent: finds known CVEs and the commits that fixed them for the weaknesses a task may introduce. Run it before writing or reviewing security-sensitive code (input handling, queries, shell commands, file paths, auth, crypto, parsers) and describe the code or task in the prompt.",
+			Mode:        ModeSubagent,
+			Prompt:      prompt(Seek),
+			PromptFile:  Seek,
+			Builtin:     true,
+			Steps:       4,
+			Tools:       map[string]bool{},
+			Permissions: seekRules(),
+			Requires:    "seek",
 		},
 	}
 }

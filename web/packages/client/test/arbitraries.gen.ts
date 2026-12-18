@@ -836,6 +836,10 @@ export function arbSessionRevertRequest(): fc.Arbitrary<T.SessionRevertRequest> 
   return fc.record({ "files": fc.boolean(), "message_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["message_id"] }) as unknown as fc.Arbitrary<T.SessionRevertRequest>;
 }
 
+export function arbSessionSummary(): fc.Arbitrary<T.SessionSummary> {
+  return fc.record({ "model": fc.string(), "summary": fc.string() }) as unknown as fc.Arbitrary<T.SessionSummary>;
+}
+
 export function arbSessionUpdateRequest(): fc.Arbitrary<T.SessionUpdateRequest> {
   return fc.record({ "title": fc.string({ minLength: 1, maxLength: 256 }) }) as unknown as fc.Arbitrary<T.SessionUpdateRequest>;
 }
@@ -1118,6 +1122,7 @@ export const arbitraries = {
   "SessionResumeRequest": arbSessionResumeRequest,
   "SessionRetryData": arbSessionRetryData,
   "SessionRevertRequest": arbSessionRevertRequest,
+  "SessionSummary": arbSessionSummary,
   "SessionUpdateRequest": arbSessionUpdateRequest,
   "SessionUpdatedData": arbSessionUpdatedData,
   "SkillInfo": arbSkillInfo,

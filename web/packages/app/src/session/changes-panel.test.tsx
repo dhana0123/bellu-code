@@ -13,14 +13,14 @@ const DIFF: SessionDiff = {
   ],
 };
 
-function mount(diff: (id: string, q: unknown) => Promise<SessionDiff>) {
+function mount(diff: (id: string, q: unknown) => Promise<SessionDiff>, summary?: (id: string) => Promise<{ summary: string; model: string }>) {
   let emit: (e: Event) => void = () => {};
   const client = {
     subscribe: (o: { onEvent: (e: Event) => void }) => {
       emit = o.onEvent;
       return () => {};
     },
-    session: { diff },
+    session: { diff, summary },
   } as unknown as BelluClient;
   render(() => (
     <AppEventsProvider client={client}>
@@ -55,5 +55,13 @@ describe("ChangesPanel", () => {
     emit({ id: 1, type: "session.diff", data: { session_id: "other", message_id: "m", files: [] } } as unknown as Event);
     emit({ id: 2, type: "session.diff", data: { session_id: "s", message_id: "m", files: [] } } as unknown as Event);
     await waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
+  });
+  it("writes a summary of the session on request", async () => {
+    const summary = vi.fn(async () => ({ summary: "Fixed the login redirect in src/a.go.", model: "a/m" }));
+    mount(async () => DIFF, summary);
+    await waitFor(() => expect(screen.getByText("src/a.go")).toBeTruthy());
+    fireEvent.click(document.querySelector("[data-summarize]")!);
+    await waitFor(() => expect(document.querySelector("[data-summary]")?.textContent).toContain("Fixed the login redirect"));
+    expect(summary).toHaveBeenCalledWith("s");
   });
 });

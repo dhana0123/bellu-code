@@ -79,13 +79,33 @@ func (s *SubagentHost) config() config.Config {
 	return config.Config{}
 }
 
-// Subagents lists the agents a subagent call may name.
+// Subagents lists the agents a subagent call may name. An agent whose
+// required tool is not on offer (seek without the knowledge graph) is left
+// out.
 func (s *SubagentHost) Subagents() []tool.SubagentInfo {
 	var out []tool.SubagentInfo
 	for _, a := range Subagents(s.config()) {
-		out = append(out, tool.SubagentInfo{Name: a.Name, Description: a.Description})
+		if s.usable(a) {
+			out = append(out, tool.SubagentInfo{Name: a.Name, Description: a.Description})
+		}
 	}
 	return out
+}
+
+// usable reports whether the agent's required tool is on offer.
+func (s *SubagentHost) usable(a Agent) bool {
+	if a.Requires == "" {
+		return true
+	}
+	if s.Tools == nil {
+		return false
+	}
+	for _, spec := range s.Tools.Specs() {
+		if spec.Name == a.Requires {
+			return true
+		}
+	}
+	return false
 }
 
 // runner returns the Runner of a child session, creating it on first use,
@@ -162,6 +182,9 @@ func (s *SubagentHost) RunSubagent(ctx context.Context, req tool.SubagentRequest
 	}
 	if ag.Mode == ModePrimary {
 		return tool.SubagentResult{}, tool.Refusal(fmt.Sprintf("Agent %s cannot run as a subagent", ag.Name))
+	}
+	if !s.usable(ag) {
+		return tool.SubagentResult{}, tool.Refusal(fmt.Sprintf("Agent %s needs the %s tool, which is not available on this server", ag.Name, ag.Requires))
 	}
 	if req.Model != "" && splitRef(req.Model) == nil {
 		return tool.SubagentResult{}, tool.Refusal(fmt.Sprintf("Model %q must have the form provider/model", req.Model))

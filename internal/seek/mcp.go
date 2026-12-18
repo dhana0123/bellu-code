@@ -105,3 +105,17 @@ func reply(res Result) *mcp.CallToolResult {
 		Content:           []mcp.Content{&mcp.TextContent{Text: string(b)}},
 	}
 }
+
+// Call runs one seek_retrieve call outside MCP, for the agent runtime's
+// built-in seek tool: raw holds the arguments ({plan, top_k}). It returns the
+// JSON result text and whether it is an error (an invalid plan).
+func (r *Retriever) Call(ctx context.Context, raw json.RawMessage) (string, bool) {
+	res := handle(ctx, r, raw)
+	var text string
+	for _, c := range res.Content {
+		if t, ok := c.(*mcp.TextContent); ok {
+			text += t.Text
+		}
+	}
+	return text, res.IsError
+}

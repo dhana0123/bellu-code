@@ -42,7 +42,7 @@ func TestBuiltinSubagents(t *testing.T) {
 	for _, a := range Subagents(cfg) {
 		names = append(names, a.Name)
 	}
-	if !reflect.DeepEqual(names, []string{Explore, General}) {
+	if !reflect.DeepEqual(names, []string{Explore, General, Seek}) {
 		t.Fatalf("subagents: %v", names)
 	}
 	pool := append(append([]string{}, DefaultTools...), "subagent", "srv_x")

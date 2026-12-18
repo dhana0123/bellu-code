@@ -147,7 +147,11 @@ The `subagent` tool runs another agent in a child session and returns its answer
 
 - `general` has every tool except `question` and `subagent`.
 - `explore` has shell, read, list, glob, grep, webfetch and websearch. Paths outside the project are allowed; reading `.env` files asks.
-- Both are subagent-mode agents and are shown in the agent list.
+- `seek` finds known CVEs and the commits that fixed them for the weaknesses a task may introduce. It may call only the `seek` tool (no files, shell, questions or subagents) and stops after 4 steps. It writes a plan of likely weaknesses (language, reasoning, and per weakness a CWE id, root cause and code snippet), retrieves matches from the Bellu security knowledge graph, and reports the CVEs and fixes that apply. The `seek` tool and the `seek` subagent are offered only when the knowledge graph is configured (`BELLU_BSKG_*`, see the BSKG docs); otherwise a call to the agent is refused.
+- They are subagent-mode agents and are shown in the agent list.
+- An agent can name a tool it `Requires`; while that tool is not on offer the agent is not offered as a subagent.
+### Session summary
+`POST /api/session/{id}/summary` writes two or three sentences on what a session changed, like a pull request description, with the model the session's turns use. It sends the visible conversation text, the tools that ran and the changed files (the end of a long conversation), and stores nothing. The Changes panel has a Summarize button for it.
 - Nesting stops at `runtime.subagent_depth` (default 1).
 - A call may pass `session_id` of an earlier child to send it a follow-up in the same session.
 - The child's model is the call's `model`, else the agent's model, else the parent's model. It is stored on the child.

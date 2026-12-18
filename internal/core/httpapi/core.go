@@ -142,6 +142,7 @@ func (c *Core) Handlers() map[string]Handler {
 		"worktree.finish":        c.worktreeFinish,
 		"session.directory":      c.sessionDirectory,
 		"session.background":     c.sessionBackground,
+		"session.summary":        c.sessionSummary,
 		"schedule.create":        c.scheduleCreate,
 		"schedule.list":          c.scheduleList,
 		"schedule.get":           c.scheduleGet,

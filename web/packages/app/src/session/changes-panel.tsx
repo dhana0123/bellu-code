@@ -1,6 +1,6 @@
 import type { FileChange, SessionDiff } from "@bellucode/client";
 import { cn } from "@bellucode/ui";
-import { ChevronRight, RotateCw } from "lucide-solid";
+import { ChevronRight, FileText, Loader2, RotateCw } from "lucide-solid";
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { useClient, useEvents } from "../events/provider";
 import { describeError } from "../shell/errors";
@@ -69,6 +69,20 @@ export function ChangesPanel(props: { sessionId: string }) {
     onCleanup(off);
   });
   const totals = () => diffTotals(diff()?.files ?? []);
+  const [summary, setSummary] = createSignal<string | null>(null);
+  const [summarizing, setSummarizing] = createSignal(false);
+  // A pull-request style summary of what the session changed, written by the session's model.
+  const summarize = async () => {
+    setSummarizing(true);
+    try {
+      setSummary((await client.session.summary(props.sessionId)).summary);
+      setError(null);
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setSummarizing(false);
+    }
+  };
   return (
     <section data-component="changes-panel" aria-label="Changes" class="flex min-h-0 flex-1 flex-col">
       <div class="flex h-9 shrink-0 items-center gap-2 border-b border-hairline px-3 text-[12px] leading-4 text-muted-foreground">
@@ -79,6 +93,18 @@ export function ChangesPanel(props: { sessionId: string }) {
         </span>
         <button
           type="button"
+          data-summarize
+          disabled={summarizing()}
+          onClick={() => void summarize()}
+          class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground disabled:opacity-50"
+        >
+          <Show when={summarizing()} fallback={<FileText size={12} />}>
+            <Loader2 size={12} class="animate-spin" />
+          </Show>
+          Summarize
+        </button>
+        <button
+          type="button"
           aria-label="Refresh changes"
           onClick={() => void load()}
           class="inline-flex size-6 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 hover:bg-hover hover:text-foreground"
@@ -87,6 +113,14 @@ export function ChangesPanel(props: { sessionId: string }) {
         </button>
       </div>
       <Show when={error()}>{(m) => <p role="alert" class="px-3 py-2 text-[13px] text-danger">{m()}</p>}</Show>
+      <Show when={summary()}>
+        {(text) => (
+          <div data-summary class="flex flex-col gap-1 border-b border-hairline bg-layer-1 px-3 py-2.5">
+            <span class="text-[11px] leading-4 font-medium text-muted-foreground">Summary</span>
+            <p class="text-[13px] leading-5 text-foreground">{text()}</p>
+          </div>
+        )}
+      </Show>
       <Show when={diff()?.mode === "disabled"}>
         <p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">
           Change tracking is off: the project is not a git repository, or snapshots are disabled.

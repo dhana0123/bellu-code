@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"log/slog"
 	"net/http"
 	"os"
 	"os/exec"
@@ -36,7 +35,6 @@ import (
 	"github.com/dhana0123/bellu-code/internal/lens/lensmcp"
 	"github.com/dhana0123/bellu-code/internal/mcptoken"
 	"github.com/dhana0123/bellu-code/internal/seek"
-	"github.com/dhana0123/bellu-code/internal/seek/bskg"
 )
 
 const (
@@ -53,27 +51,10 @@ func main() {
 // and seek_retrieve only when both seek settings are valid. Warnings and errors
 // name the variable, never its value.
 func mcpExtras(logger *log.Logger, lens func(*mcp.Server)) func(*mcp.Server) {
-	sc, err := config.LoadSeek(os.LookupEnv)
-	if err != nil {
-		logger.Println("warning: seek config:", err)
+	ret := seekRetriever(logger)
+	if ret == nil {
 		return lens
 	}
-	for _, w := range sc.Warnings {
-		logger.Println("warning: seek:", w)
-	}
-	bc, ok, err := bskg.Load(os.LookupEnv)
-	if err != nil {
-		logger.Println("warning: seek config:", err)
-	}
-	if !ok || len(sc.Warnings) > 0 {
-		return lens
-	}
-	client, err := bskg.New(bc)
-	if err != nil {
-		logger.Println("warning: seek client:", err)
-		return lens
-	}
-	ret := seek.NewRetriever(client, seek.Config{MinRelevance: sc.MinRelevance}, slog.Default())
 	seekExtras := seek.Extras(ret)
 	return func(s *mcp.Server) {
 		lens(s)

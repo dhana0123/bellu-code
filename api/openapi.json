@@ -5598,6 +5598,24 @@
         ],
         "type": "object"
       },
+      "SessionSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "description": "provider/model that wrote it",
+            "type": "string"
+          },
+          "summary": {
+            "description": "Two or three sentences on what the session changed, like a pull request description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "model"
+        ],
+        "type": "object"
+      },
       "SessionUpdateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -10472,6 +10490,76 @@
               }
             },
             "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/summary": {
+      "post": {
+        "operationId": "session.summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSummary"
+                }
+              }
+            },
+            "description": "OK"
           },
           "401": {
             "content": {

@@ -309,6 +309,7 @@ var guidance = map[string]string{
 	"patch":     "patch: applies changes to several places or files in one call.",
 	"shell":     "shell: runs builds, tests, git and other commands; do not use it to read, search or edit files when a tool for that is on offer.",
 	"webfetch":  "webfetch: reads a web page from a URL you know.",
+	"seek":      "seek: looks up known CVEs and their fixes for weaknesses (CWE ids) a change may have; for security-sensitive code, prefer handing the task to the seek subagent.",
 	"websearch": "websearch: searches the web for current information; cite the pages you use.",
 	"todo":      "todo: keeps the step list of multi-step work; update it as steps start and finish.",
 	"question":  "question: asks the user when an answer changes the work and the project cannot tell you; offer choices when you can.",
