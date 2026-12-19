@@ -6485,6 +6485,46 @@
         ],
         "type": "object"
       },
+      "SessionTree": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "description": "Folders first, then files, each sorted by name ignoring case",
+            "items": {
+              "$ref": "#/components/schemas/TreeEntry"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "path": {
+            "description": "The listed folder relative to the session folder; empty for the session folder",
+            "type": "string"
+          },
+          "truncated": {
+            "description": "True when the folder holds more than 2000 entries and only the first are listed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "entries",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "SessionTreeQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "description": "Folder relative to the session folder; empty for the session folder itself",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SessionUpdateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6608,6 +6648,72 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "SkillCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "When the agent should use the skill; a placeholder when empty",
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Skill and folder name: letters, digits, dot, dash and underscore, at most 64",
+            "type": "string"
+          },
+          "scope": {
+            "description": "user writes ~/.config/bellu/skills (the default), project writes .bellu/skills of the project",
+            "enum": [
+              "user",
+              "project"
+            ],
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "SkillFile": {
+        "additionalProperties": false,
+        "properties": {
+          "editable": {
+            "description": "False for installed and plugin skills",
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "save_to": {
+            "description": "File a save creates when it differs from path, e.g. the user's copy of a built-in skill",
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "text",
+          "editable"
+        ],
+        "type": "object"
+      },
+      "SkillFileUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "The new file text, front matter included",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
         ],
         "type": "object"
       },
@@ -6990,6 +7096,28 @@
           "message_id",
           "part_id",
           "delta"
+        ],
+        "type": "object"
+      },
+      "TreeEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "description": "True for a folder",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "description": "Path relative to the session folder, with forward slashes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "dir"
         ],
         "type": "object"
       },
@@ -13286,6 +13414,97 @@
         ]
       }
     },
+    "/api/session/{id}/tree": {
+      "get": {
+        "operationId": "session.tree",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Folder relative to the session folder; empty for the session folder itself",
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "description": "Folder relative to the session folder; empty for the session folder itself",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTree"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/session/{id}/unrevert": {
       "post": {
         "operationId": "session.unrevert",
@@ -13479,6 +13698,74 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "skill"
+        ]
+      },
+      "post": {
+        "operationId": "skill.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillInfo"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "500": {
             "content": {
@@ -13711,6 +13998,164 @@
               }
             },
             "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "skill"
+        ]
+      }
+    },
+    "/api/skill/{name}/file": {
+      "get": {
+        "operationId": "skill.file.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillFile"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "skill"
+        ]
+      },
+      "put": {
+        "operationId": "skill.file.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillFileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
           },
           "500": {
             "content": {

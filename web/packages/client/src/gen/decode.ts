@@ -6367,6 +6367,42 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SessionTree": {
+    "additionalProperties": false,
+    "properties": {
+      "entries": {
+        "items": {
+          "$ref": "TreeEntry"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "path": {
+        "type": "string"
+      },
+      "truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "path",
+      "entries",
+      "truncated"
+    ],
+    "type": "object"
+  },
+  "SessionTreeQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
   "SessionUpdateRequest": {
     "additionalProperties": false,
     "properties": {
@@ -6486,6 +6522,66 @@ const schemas: { [name: string]: Schema } = {
     },
     "required": [
       "name"
+    ],
+    "type": "object"
+  },
+  "SkillCreateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "description": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "scope": {
+        "enum": [
+          "user",
+          "project"
+        ],
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
+  "SkillFile": {
+    "additionalProperties": false,
+    "properties": {
+      "editable": {
+        "type": "boolean"
+      },
+      "path": {
+        "type": "string"
+      },
+      "save_to": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "text",
+      "editable"
+    ],
+    "type": "object"
+  },
+  "SkillFileUpdate": {
+    "additionalProperties": false,
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
     ],
     "type": "object"
   },
@@ -6853,6 +6949,26 @@ const schemas: { [name: string]: Schema } = {
       "message_id",
       "part_id",
       "delta"
+    ],
+    "type": "object"
+  },
+  "TreeEntry": {
+    "additionalProperties": false,
+    "properties": {
+      "dir": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "path",
+      "dir"
     ],
     "type": "object"
   },
@@ -7997,6 +8113,14 @@ export function decodeSessionSystem(x: unknown): Result<T.SessionSystem> {
   return run<T.SessionSystem>({ $ref: "SessionSystem" }, x);
 }
 
+export function decodeSessionTree(x: unknown): Result<T.SessionTree> {
+  return run<T.SessionTree>({ $ref: "SessionTree" }, x);
+}
+
+export function decodeSessionTreeQuery(x: unknown): Result<T.SessionTreeQuery> {
+  return run<T.SessionTreeQuery>({ $ref: "SessionTreeQuery" }, x);
+}
+
 export function decodeSessionUpdateRequest(x: unknown): Result<T.SessionUpdateRequest> {
   return run<T.SessionUpdateRequest>({ $ref: "SessionUpdateRequest" }, x);
 }
@@ -8007,6 +8131,18 @@ export function decodeSessionUpdatedData(x: unknown): Result<T.SessionUpdatedDat
 
 export function decodeSkillActivateRequest(x: unknown): Result<T.SkillActivateRequest> {
   return run<T.SkillActivateRequest>({ $ref: "SkillActivateRequest" }, x);
+}
+
+export function decodeSkillCreateRequest(x: unknown): Result<T.SkillCreateRequest> {
+  return run<T.SkillCreateRequest>({ $ref: "SkillCreateRequest" }, x);
+}
+
+export function decodeSkillFile(x: unknown): Result<T.SkillFile> {
+  return run<T.SkillFile>({ $ref: "SkillFile" }, x);
+}
+
+export function decodeSkillFileUpdate(x: unknown): Result<T.SkillFileUpdate> {
+  return run<T.SkillFileUpdate>({ $ref: "SkillFileUpdate" }, x);
 }
 
 export function decodeSkillIndexEntry(x: unknown): Result<T.SkillIndexEntry> {
@@ -8067,6 +8203,10 @@ export function decodeToolInputStartedData(x: unknown): Result<T.ToolInputStarte
 
 export function decodeToolOutputDeltaData(x: unknown): Result<T.ToolOutputDeltaData> {
   return run<T.ToolOutputDeltaData>({ $ref: "ToolOutputDeltaData" }, x);
+}
+
+export function decodeTreeEntry(x: unknown): Result<T.TreeEntry> {
+  return run<T.TreeEntry>({ $ref: "TreeEntry" }, x);
 }
 
 export function decodeTurnStartedData(x: unknown): Result<T.TurnStartedData> {

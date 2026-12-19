@@ -1836,6 +1836,20 @@ export type SessionSystem = {
   blocks: null | string[];
 };
 
+export type SessionTree = {
+  /** Folders first, then files, each sorted by name ignoring case */
+  entries: null | TreeEntry[];
+  /** The listed folder relative to the session folder; empty for the session folder */
+  path: string;
+  /** True when the folder holds more than 2000 entries and only the first are listed */
+  truncated: boolean;
+};
+
+export type SessionTreeQuery = {
+  /** Folder relative to the session folder; empty for the session folder itself */
+  path?: string;
+};
+
 export type SessionUpdateRequest = {
   /** 1 to 256 characters after trimming */
   title: string;
@@ -1870,6 +1884,29 @@ export type SkillActivateRequest = {
   delivery?: "steer" | "queue";
   /** Name of an enabled skill */
   name: string;
+};
+
+export type SkillCreateRequest = {
+  /** When the agent should use the skill; a placeholder when empty */
+  description?: string;
+  /** Skill and folder name: letters, digits, dot, dash and underscore, at most 64 */
+  name: string;
+  /** user writes ~/.config/bellu/skills (the default), project writes .bellu/skills of the project */
+  scope?: "user" | "project";
+};
+
+export type SkillFile = {
+  /** False for installed and plugin skills */
+  editable: boolean;
+  path: string;
+  /** File a save creates when it differs from path, e.g. the user's copy of a built-in skill */
+  save_to?: string;
+  text: string;
+};
+
+export type SkillFileUpdate = {
+  /** The new file text, front matter included */
+  text: string;
 };
 
 export type SkillIndexEntry = {
@@ -1989,6 +2026,14 @@ export type ToolOutputDeltaData = {
   message_id: string;
   part_id: string;
   session_id: string;
+};
+
+export type TreeEntry = {
+  /** True for a folder */
+  dir: boolean;
+  name: string;
+  /** Path relative to the session folder, with forward slashes */
+  path: string;
 };
 
 export type TurnStartedData = {

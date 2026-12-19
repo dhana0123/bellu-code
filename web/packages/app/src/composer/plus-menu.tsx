@@ -193,12 +193,12 @@ export function PlusMenu(props: {
                 <span class="text-[12px] text-muted-foreground">{servers().filter((s) => s.enabled).length || ""}</span>
                 <ChevronRight size={14} class="shrink-0 text-icon-muted" />
               </button>
-              <A href="/settings/plugins" data-plus-plugins class={ROW} onClick={() => props.close()}>
+              <A href="/customize?tab=plugins" data-plus-plugins class={ROW} onClick={() => props.close()}>
                 <Puzzle size={14} class="shrink-0 text-icon-muted" />
                 <span class="flex-1">Plugins</span>
                 <ArrowUpRight size={12} class="shrink-0 text-icon-muted" />
               </A>
-              <A href="/settings/skills" data-plus-skills-settings class={ROW} onClick={() => props.close()}>
+              <A href="/customize?tab=skills" data-plus-skills-settings class={ROW} onClick={() => props.close()}>
                 <Sparkles size={14} class="shrink-0 text-icon-muted" />
                 <span class="flex-1">Manage skills</span>
                 <ArrowUpRight size={12} class="shrink-0 text-icon-muted" />
@@ -220,7 +220,7 @@ export function PlusMenu(props: {
             class={SEARCH}
           />
           <A
-            href="/settings/mcp"
+            href="/customize?tab=mcp"
             onClick={() => props.close()}
             class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground"
           >

@@ -1,14 +1,15 @@
-import type { SessionInfo } from "@bellucode/client";
-import { cn } from "@bellucode/ui";
+import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@bellucode/ui";
 import { useLocation, useNavigate } from "@solidjs/router";
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpDown,
+  Check,
   ChevronDown,
+  ChevronRight,
   FolderOpen,
   FolderPlus,
   House,
+  ListFilter,
   Package,
   PanelLeft,
   ScanSearch,
@@ -21,10 +22,11 @@ import {
 } from "lucide-solid";
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { compactAge } from "./logic/age";
+import { projectGroups, readView, toggleIn, writeView, type ProjectView } from "./logic/project-view";
 import { securityOpen } from "./logic/security-group";
 import { readSecurityOpen, writeSecurityOpen } from "./logic/storage";
 import { SECURITY_NAV_ITEMS, sessionPath } from "./nav";
-import { useShellData } from "./shell-data";
+import { useShellData, type ShellData } from "./shell-data";
 
 /** Event that asks the Home screen to focus its prompt. */
 export const FOCUS_SEARCH_EVENT = "bellu:focus-search";
@@ -79,7 +81,12 @@ export function NavSidebar(props: { onCollapse: () => void }) {
   const open = () => securityOpen(storedOpen(), location.pathname);
   const at = (path: string) => location.pathname === path || location.pathname.startsWith(`${path}/`);
   const securityItems = SECURITY_ORDER.map((p) => SECURITY_NAV_ITEMS.find((i) => i.path === p)).filter((i) => i !== undefined);
-
+  const data = useShellData();
+  const [view, setViewSignal] = createSignal<ProjectView>(readView());
+  const setView = (next: ProjectView) => {
+    setViewSignal(next);
+    writeView(next);
+  };
   return (
     <div class="flex h-full min-h-0 flex-col">
       {/* Tool row */}
@@ -127,20 +134,18 @@ export function NavSidebar(props: { onCollapse: () => void }) {
             }}
           </For>
         </Show>
-        <NavLink href="/settings/providers" label="Customize" icon={<SlidersHorizontal size={15} />} current={location.pathname === "/settings/providers"} />
+        <NavLink href="/customize" label="Customize" icon={<SlidersHorizontal size={15} />} current={location.pathname === "/customize"} />
       </nav>
 
       {/* Repositories */}
       <div class="mt-6 flex h-7 shrink-0 items-center gap-0.5 ps-2">
         <h2 class="min-w-0 flex-1 truncate text-[13px] leading-4 text-muted-foreground">Repositories</h2>
-        <IconButton label="Sort repositories">
-          <ArrowUpDown size={14} />
-        </IconButton>
+        <ProjectsMenu data={data} view={view()} onChange={setView} />
         <IconButton label="Add repository" onClick={() => navigate("/new-session")}>
           <FolderPlus size={14} />
         </IconButton>
       </div>
-      <Repositories />
+      <Repositories view={view()} onChange={setView} />
 
       {/* Footer */}
       <div class="mt-2 flex shrink-0 flex-col gap-2">
@@ -151,60 +156,140 @@ export function NavSidebar(props: { onCollapse: () => void }) {
   );
 }
 
-/** Sessions grouped by project, most recent project first. */
-function Repositories() {
+const MENU_ITEM = "flex items-center gap-2 text-[13px] leading-4";
+
+/** Filter menu of the Repositories heading: ordering, which projects are listed, fold or unfold all. */
+function ProjectsMenu(props: { data: ShellData; view: ProjectView; onChange: (view: ProjectView) => void }) {
+  const tick = (on: boolean) => <Check size={13} class={cn("ms-auto shrink-0 text-foreground", !on && "invisible")} />;
+  const set = (patch: Partial<ProjectView>) => props.onChange({ ...props.view, ...patch });
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label="Filter repositories" title="Filter repositories" class={ICON_BUTTON}>
+        <ListFilter size={14} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent class="max-h-96 w-60 overflow-y-auto scrollbar-none">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Ordering</DropdownMenuLabel>
+          <DropdownMenuItem data-order="recent" class={MENU_ITEM} closeOnSelect={false} onSelect={() => set({ order: "recent" })}>
+            Most recent {tick(props.view.order === "recent")}
+          </DropdownMenuItem>
+          <DropdownMenuItem data-order="name" class={MENU_ITEM} closeOnSelect={false} onSelect={() => set({ order: "name" })}>
+            Name {tick(props.view.order === "name")}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Show projects</DropdownMenuLabel>
+          <For each={props.data.projects()} fallback={<p class="px-2 py-1.5 text-[12px] text-muted-foreground">No projects yet</p>}>
+            {(project) => {
+              const shown = () => !props.view.hidden.includes(project.key);
+              return (
+                <DropdownMenuItem
+                  data-show-project={project.key}
+                  class={MENU_ITEM}
+                  closeOnSelect={false}
+                  onSelect={() => set({ hidden: toggleIn(props.view.hidden, project.key, shown()) })}
+                >
+                  <span class="min-w-0 flex-1 truncate">{project.name}</span>
+                  {tick(shown())}
+                </DropdownMenuItem>
+              );
+            }}
+          </For>
+          <Show when={props.view.hidden.length > 0}>
+            <DropdownMenuItem class={MENU_ITEM} closeOnSelect={false} onSelect={() => set({ hidden: [] })}>
+              Show all
+            </DropdownMenuItem>
+          </Show>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem class={MENU_ITEM} onSelect={() => set({ collapsed: [] })}>
+          Expand all
+        </DropdownMenuItem>
+        <DropdownMenuItem class={MENU_ITEM} onSelect={() => set({ collapsed: props.data.projects().map((p) => p.key) })}>
+          Collapse all
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** The session id of a /session/:id path, else null. */
+const currentSession = (pathname: string): string | null => /^\/session\/([^/]+)/.exec(pathname)?.[1] ?? null;
+
+/**
+ * Sessions grouped by project. Each project folds open and closed from its heading (the folder icon
+ * turns into a chevron on hover); a folded project still shows the session that is open.
+ */
+function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) => void }) {
   const data = useShellData();
   const location = useLocation();
-  const groups = createMemo(() => {
-    const byProject = new Map<string, SessionInfo[]>();
-    for (const s of data.sessions()) {
-      const list = byProject.get(s.project_id) ?? [];
-      list.push(s);
-      byProject.set(s.project_id, list);
-    }
-    return data.projects().map((project) => ({ project, sessions: byProject.get(project.key) ?? [] }));
-  });
+  const groups = createMemo(() => projectGroups(data.projects(), data.sessions(), props.view, currentSession(location.pathname)));
+  const toggle = (key: string, collapse: boolean) => props.onChange({ ...props.view, collapsed: toggleIn(props.view.collapsed, key, collapse) });
 
   return (
-    <div class="mt-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
+    <div data-repositories class="mt-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scrollbar-none pb-2">
       <Show
         when={groups().length > 0}
         fallback={
           <Show when={data.loaded()}>
-            <p class="px-2 text-[13px] leading-4 text-fg-faint">No sessions yet</p>
+            <p class="px-2 text-[13px] leading-4 text-fg-faint">{data.projects().length > 0 ? "All projects are hidden" : "No sessions yet"}</p>
           </Show>
         }
       >
         <For each={groups()}>
-          {(group, index) => (
-            <section class="flex flex-col gap-0.5" aria-label={group.project.name}>
-              <div class={ROW}>
-                <span class="flex size-4 shrink-0 items-center justify-center text-icon-muted">
-                  {index() === groups().length - 1 ? <House size={15} /> : <FolderOpen size={15} />}
-                </span>
-                <span class="min-w-0 flex-1 truncate">{group.project.name}</span>
-              </div>
-              <For each={group.sessions}>
-                {(s) => {
-                  const current = () => location.pathname === sessionPath(s.id);
-                  return (
-                    <a
-                      href={sessionPath(s.id)}
-                      data-nav={sessionPath(s.id)}
-                      aria-current={current() ? "page" : undefined}
-                      class={cn(ROW, current() && ROW_CURRENT)}
-                    >
-                      <span class="flex size-4 shrink-0 items-center justify-center">
-                        <span class={cn("size-1.5 rounded-full", s.busy ? "bg-info" : "bg-icon-muted")} />
-                      </span>
-                      <span class="min-w-0 flex-1 truncate">{s.title?.trim() || "Untitled"}</span>
-                      <span data-slot="age" class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint">{compactAge(s.time_updated, data.now())}</span>
-                    </a>
-                  );
-                }}
-              </For>
-            </section>
-          )}
+          {(group) => {
+            const home = () => group.project.key === data.projects().at(-1)?.key;
+            return (
+              <section data-project={group.project.key} class="flex flex-col gap-0.5" aria-label={group.project.name}>
+                <button
+                  type="button"
+                  data-project-toggle
+                  aria-expanded={!group.collapsed}
+                  title={group.collapsed ? `Show sessions of ${group.project.name}` : `Hide sessions of ${group.project.name}`}
+                  onClick={() => toggle(group.project.key, !group.collapsed)}
+                  class={ROW}
+                >
+                  <span class="relative flex size-4 shrink-0 items-center justify-center text-icon-muted">
+                    <span class="flex items-center justify-center group-hover:invisible group-focus-visible:invisible">
+                      {home() ? <House size={15} /> : <FolderOpen size={15} />}
+                    </span>
+                    <ChevronRight
+                      size={14}
+                      aria-hidden="true"
+                      class={cn(
+                        "invisible absolute transition-transform duration-150 group-hover:visible group-focus-visible:visible",
+                        !group.collapsed && "rotate-90",
+                      )}
+                    />
+                  </span>
+                  <span class="min-w-0 flex-1 truncate">{group.project.name}</span>
+                  <Show when={group.collapsed && group.total > 0}>
+                    <span data-slot="count" class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint">{group.total}</span>
+                  </Show>
+                </button>
+                <For each={group.sessions}>
+                  {(s) => {
+                    const current = () => location.pathname === sessionPath(s.id);
+                    return (
+                      <a
+                        href={sessionPath(s.id)}
+                        data-nav={sessionPath(s.id)}
+                        aria-current={current() ? "page" : undefined}
+                        class={cn(ROW, current() && ROW_CURRENT)}
+                      >
+                        <span class="flex size-4 shrink-0 items-center justify-center">
+                          <span class={cn("size-1.5 rounded-full", s.busy ? "bg-info" : "bg-icon-muted")} />
+                        </span>
+                        <span class="min-w-0 flex-1 truncate">{s.title?.trim() || "Untitled"}</span>
+                        <span data-slot="age" class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint">{compactAge(s.time_updated, data.now())}</span>
+                      </a>
+                    );
+                  }}
+                </For>
+              </section>
+            );
+          }}
         </For>
       </Show>
     </div>

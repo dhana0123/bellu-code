@@ -1,7 +1,7 @@
 import { cn, NavPanel, Toaster } from "@bellucode/ui";
 import { ArrowUpRight, Ellipsis, PanelLeft, PanelRight } from "lucide-solid";
 import { useLocation, useNavigate } from "@solidjs/router";
-import { createSignal, onCleanup, onMount, Show, type ParentProps } from "solid-js";
+import { createEffect, createSignal, on, onCleanup, onMount, Show, type ParentProps } from "solid-js";
 import { matchShortcut } from "./logic/shortcuts";
 import { navMotion, type NavMotion } from "./logic/nav-motion";
 import { readCollapsed, writeCollapsed } from "./logic/storage";
@@ -9,6 +9,7 @@ import { focusHomeSearch, NavSidebar } from "./nav-sidebar";
 import { SettingsNav } from "../settings/shell";
 import { HeaderSlotProvider, useHeaderSlot } from "./header-slot";
 import { DockProvider, RightDock, useDock } from "./right-dock";
+import { createDockWidth, DockResizeHandle } from "./dock-resize";
 import { ShellDataProvider } from "./shell-data";
 
 const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -27,6 +28,20 @@ function ShellBody(props: ParentProps) {
   const dock = useDock();
   const navigate = useNavigate();
   const location = useLocation();
+  const dockWidth = createDockWidth();
+  // A preview belongs to the page that opened it (e.g. a skill on Customize): leaving the page closes it.
+  createEffect(
+    on(
+      () => location.pathname,
+      () => {
+        if (dock?.tool() === "preview") {
+          dock.setTool(null);
+          dock.setOpen(false);
+        }
+      },
+      { defer: true },
+    ),
+  );
   // Restore the stored state without animating.
   const [motion, setMotion] = createSignal<NavMotion>({ phase: readCollapsed() ? "closed" : "open", attempt: 0 });
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -81,7 +96,7 @@ function ShellBody(props: ParentProps) {
           </Show>
         </NavPanel>
       </div>
-      <main class="relative flex min-h-0 min-w-0 flex-1">
+      <main ref={dockWidth.bind} class="relative flex min-h-0 min-w-0 flex-1">
         <div class={cn("flex min-h-0 min-w-0 flex-1 flex-col", dock?.expanded() && "hidden")}>
           <header class="flex h-11 shrink-0 items-center gap-1 px-3">
             <Show when={motion().phase === "closed"}>
@@ -112,7 +127,10 @@ function ShellBody(props: ParentProps) {
           <div class="min-h-0 flex-1 overflow-y-auto">{props.children}</div>
         </div>
         <Show when={dock?.open()}>
-          <RightDock class={dock?.expanded() ? "flex-1" : "w-1/2 shrink-0"} />
+          <Show when={!dock?.expanded()}>
+            <DockResizeHandle width={dockWidth} />
+          </Show>
+          <RightDock class={dock?.expanded() ? "flex-1" : "w-[var(--dock-width,50%)] max-w-[calc(100%-360px)] min-w-80 shrink-0"} />
         </Show>
       </main>
       <Toaster />

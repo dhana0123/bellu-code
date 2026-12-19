@@ -7,7 +7,7 @@ import { ShellDataProvider } from "../src/shell/shell-data";
 
 afterEach(cleanup);
 
-function mount(over: Record<string, unknown> = {}) {
+function mount(over: Record<string, unknown> = {}, url = "/") {
   const create = vi.fn(async () => ({ id: "ses_new" }));
   const prompt = vi.fn(async () => ({}));
   const client = {
@@ -22,7 +22,7 @@ function mount(over: Record<string, unknown> = {}) {
     agent: { list: async () => ({ data: [] }) },
     ...over,
   } as unknown as BelluClient;
-  window.history.pushState({}, "", "/");
+  window.history.pushState({}, "", url);
   render(() => (
     <AppEventsProvider client={client}>
       <ShellDataProvider>
@@ -37,6 +37,15 @@ function mount(over: Record<string, unknown> = {}) {
 }
 
 describe("home composer", () => {
+  it("puts ?prompt= in the box ready to send and clears it from the address", async () => {
+    const { prompt } = mount({}, "/?prompt=" + encodeURIComponent("Help me create a new Bellu Code skill."));
+    const box = (await screen.findByLabelText("Prompt")) as HTMLTextAreaElement;
+    await waitFor(() => expect(box.value).toBe("Help me create a new Bellu Code skill."));
+    await waitFor(() => expect(window.location.search).toBe(""));
+    await waitFor(() => expect(screen.getByText("Default · Model One")).toBeTruthy());
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("ses_new", { text: "Help me create a new Bellu Code skill." }));
+  });
   it("creates a session, sends the prompt and opens the session", async () => {
     const { create, prompt } = mount();
     await waitFor(() => expect(screen.getByText("Default · Model One")).toBeTruthy());

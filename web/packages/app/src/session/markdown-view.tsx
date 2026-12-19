@@ -6,7 +6,8 @@ import { annotateLinks } from "./logic/links";
 import { fromBase64, renderMarkdown } from "./markdown";
 import { CodeBlock } from "./markdown/code-block";
 import { MermaidBlock } from "./markdown/mermaid-block";
-const STYLE = [
+/** Typography of rendered markdown; also used by the skill editor so editing looks like reading. */
+export const MARKDOWN_STYLE = [
   "text-sm leading-relaxed break-words",
   "[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold",
   "[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold",
@@ -21,6 +22,7 @@ const STYLE = [
   "[&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground",
   "[&_.math-block]:my-3 [&_.math-block]:overflow-x-auto",
 ].join(" ");
+const STYLE = MARKDOWN_STYLE;
 
 /** True when the text ends inside a fenced block that has not been closed yet (a streaming tail). */
 export function hasOpenFence(text: string): boolean {

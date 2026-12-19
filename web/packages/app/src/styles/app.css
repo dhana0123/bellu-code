@@ -103,6 +103,16 @@
 /* Shiki dual-theme output: tokens carry --shiki-light / --shiki-dark variables. */
 .shiki, .shiki span { color: var(--shiki-light); background-color: transparent; }
 .dark .shiki, .dark .shiki span { color: var(--shiki-dark); }
+/* The file viewer keeps Shiki's token spans per line, without the .shiki wrapper. */
+[data-highlighted] span { color: var(--shiki-light, inherit); }
+.dark [data-highlighted] span { color: var(--shiki-dark, inherit); }
+/*
+ * Scrollbars: thin, drawn over a reserved gutter so content width does not change when a scrollbar
+ * appears, and the thumb is only visible while the pointer is over the scroll area.
+ */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+*:hover, *:focus-within { scrollbar-color: color-mix(in srgb, var(--bellu-fg) 22%, transparent) transparent; }
+.overflow-y-auto, .overflow-auto, .overflow-y-scroll { scrollbar-gutter: stable; }
 
 /* Context usage categories: one strong colour each, shared by the legend squares and the bar. */
 @utility usage-system { background-color: var(--ansi-bright-black); fill: var(--ansi-bright-black); }

@@ -848,6 +848,16 @@ export function createOperations(request: Requester) {
           params: { "id": id },
           decode: D.decodeSessionSystem,
         }),
+      /** GET /api/session/{id}/tree */
+      tree: (id: string, query?: { path?: string }): Promise<T.SessionTree> =>
+        request<T.SessionTree>({
+          operation: "session.tree",
+          method: "GET",
+          path: "/api/session/{id}/tree",
+          params: { "id": id },
+          query,
+          decode: D.decodeSessionTree,
+        }),
       /** POST /api/session/{id}/unrevert */
       unrevert: (id: string): Promise<T.SessionInfo> =>
         request<T.SessionInfo>({
@@ -879,6 +889,36 @@ export function createOperations(request: Requester) {
         }),
     },
     skill: {
+      /** POST /api/skill */
+      create: (body: T.SkillCreateRequest): Promise<T.SkillInfo> =>
+        request<T.SkillInfo>({
+          operation: "skill.create",
+          method: "POST",
+          path: "/api/skill",
+          body,
+          decode: D.decodeSkillInfo,
+        }),
+      file: {
+        /** GET /api/skill/{name}/file */
+        get: (name: string): Promise<T.SkillFile> =>
+          request<T.SkillFile>({
+            operation: "skill.file.get",
+            method: "GET",
+            path: "/api/skill/{name}/file",
+            params: { "name": name },
+            decode: D.decodeSkillFile,
+          }),
+        /** PUT /api/skill/{name}/file */
+        update: (name: string, body: T.SkillFileUpdate): Promise<T.SkillInfo> =>
+          request<T.SkillInfo>({
+            operation: "skill.file.update",
+            method: "PUT",
+            path: "/api/skill/{name}/file",
+            params: { "name": name },
+            body,
+            decode: D.decodeSkillInfo,
+          }),
+      },
       /** GET /api/skill/index */
       index: (query: { url: string }): Promise<T.DataListSkillIndexEntry> =>
         request<T.DataListSkillIndexEntry>({

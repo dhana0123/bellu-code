@@ -968,6 +968,14 @@ export function arbSessionSystem(): fc.Arbitrary<T.SessionSystem> {
   return fc.record({ "blocks": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.SessionSystem>;
 }
 
+export function arbSessionTree(): fc.Arbitrary<T.SessionTree> {
+  return fc.record({ "entries": fc.oneof(fc.constant(null), fc.array(arbTreeEntry(), { maxLength: Math.max(0, 0) + 4 })), "path": fc.string(), "truncated": fc.boolean() }) as unknown as fc.Arbitrary<T.SessionTree>;
+}
+
+export function arbSessionTreeQuery(): fc.Arbitrary<T.SessionTreeQuery> {
+  return fc.record({ "path": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.SessionTreeQuery>;
+}
+
 export function arbSessionUpdateRequest(): fc.Arbitrary<T.SessionUpdateRequest> {
   return fc.record({ "title": fc.string({ minLength: 1, maxLength: 256 }) }) as unknown as fc.Arbitrary<T.SessionUpdateRequest>;
 }
@@ -978,6 +986,18 @@ export function arbSessionUpdatedData(): fc.Arbitrary<T.SessionUpdatedData> {
 
 export function arbSkillActivateRequest(): fc.Arbitrary<T.SkillActivateRequest> {
   return fc.record({ "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "name": fc.string({ minLength: 1 }) }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.SkillActivateRequest>;
+}
+
+export function arbSkillCreateRequest(): fc.Arbitrary<T.SkillCreateRequest> {
+  return fc.record({ "description": fc.string({ minLength: 1 }), "name": fc.string(), "scope": fc.constantFrom("user", "project") }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.SkillCreateRequest>;
+}
+
+export function arbSkillFile(): fc.Arbitrary<T.SkillFile> {
+  return fc.record({ "editable": fc.boolean(), "path": fc.string(), "save_to": fc.string({ minLength: 1 }), "text": fc.string() }, { requiredKeys: ["editable", "path", "text"] }) as unknown as fc.Arbitrary<T.SkillFile>;
+}
+
+export function arbSkillFileUpdate(): fc.Arbitrary<T.SkillFileUpdate> {
+  return fc.record({ "text": fc.string() }) as unknown as fc.Arbitrary<T.SkillFileUpdate>;
 }
 
 export function arbSkillIndexEntry(): fc.Arbitrary<T.SkillIndexEntry> {
@@ -1038,6 +1058,10 @@ export function arbToolInputStartedData(): fc.Arbitrary<T.ToolInputStartedData> 
 
 export function arbToolOutputDeltaData(): fc.Arbitrary<T.ToolOutputDeltaData> {
   return fc.record({ "delta": fc.string(), "message_id": fc.string(), "part_id": fc.string(), "session_id": fc.string() }) as unknown as fc.Arbitrary<T.ToolOutputDeltaData>;
+}
+
+export function arbTreeEntry(): fc.Arbitrary<T.TreeEntry> {
+  return fc.record({ "dir": fc.boolean(), "name": fc.string(), "path": fc.string() }) as unknown as fc.Arbitrary<T.TreeEntry>;
 }
 
 export function arbTurnStartedData(): fc.Arbitrary<T.TurnStartedData> {
@@ -1319,9 +1343,14 @@ export const arbitraries = {
   "SessionStatsResponse": arbSessionStatsResponse,
   "SessionSummary": arbSessionSummary,
   "SessionSystem": arbSessionSystem,
+  "SessionTree": arbSessionTree,
+  "SessionTreeQuery": arbSessionTreeQuery,
   "SessionUpdateRequest": arbSessionUpdateRequest,
   "SessionUpdatedData": arbSessionUpdatedData,
   "SkillActivateRequest": arbSkillActivateRequest,
+  "SkillCreateRequest": arbSkillCreateRequest,
+  "SkillFile": arbSkillFile,
+  "SkillFileUpdate": arbSkillFileUpdate,
   "SkillIndexEntry": arbSkillIndexEntry,
   "SkillIndexQuery": arbSkillIndexQuery,
   "SkillInfo": arbSkillInfo,
@@ -1337,6 +1366,7 @@ export const arbitraries = {
   "ToolInputEndedData": arbToolInputEndedData,
   "ToolInputStartedData": arbToolInputStartedData,
   "ToolOutputDeltaData": arbToolOutputDeltaData,
+  "TreeEntry": arbTreeEntry,
   "TurnStartedData": arbTurnStartedData,
   "UnauthorizedErrorEncoded": arbUnauthorizedErrorEncoded,
   "UploadRequest": arbUploadRequest,

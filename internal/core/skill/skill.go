@@ -555,3 +555,20 @@ func Discover(folders []Folder) Result {
 	sort.Slice(res.Warnings, func(i, j int) bool { return res.Warnings[i].Path < res.Warnings[j].Path })
 	return res
 }
+
+// CheckFile reports why data could not be loaded as a skill file, or nil when
+// it can. It applies the same rules as Discover.
+func CheckFile(data []byte) error {
+	_, _, _, err := parseLoose(data, filepath.Join("x", "SKILL.md"), "")
+	return err
+}
+
+// Editable reports whether a skill's file may be changed from the app: skills
+// in the user's own folders can, built-in, installed and plugin skills cannot.
+func Editable(s Info) bool {
+	switch s.Source {
+	case SourceGlobal, SourceProject, SourceConfig:
+		return true
+	}
+	return false
+}

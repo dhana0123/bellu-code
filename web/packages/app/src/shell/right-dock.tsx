@@ -5,7 +5,8 @@ import { createContext, createSignal, For, Match, Show, Switch, useContext, type
 import { ArtifactsPanel } from "../session/artifacts-panel";
 import { ChangesPanel } from "../session/changes-panel";
 import { ContextTab } from "../session/context-tab";
-import { FileViewer } from "../session/file-viewer";
+import { FilesPanel } from "../session/files-panel";
+import { PreviewPanel, type Preview } from "./preview-panel";
 import { SchedulesPanel } from "../session/schedules-panel";
 import { useShellData } from "./shell-data";
 
@@ -24,6 +25,10 @@ interface DockState {
   file: Accessor<{ path: string; line?: number } | null>;
   /** Opens the dock on the file viewer at a path (and line). */
   openFile: (path: string, line?: number) => void;
+  /** Item shown by the preview tool, e.g. a skill opened from Customize. */
+  preview: Accessor<Preview | null>;
+  /** Opens the dock on a preview. */
+  openPreview: (preview: Preview) => void;
   setOpen: (open: boolean) => void;
   toggle: () => void;
   toggleExpanded: () => void;
@@ -32,7 +37,7 @@ interface DockState {
 const DockContext = createContext<DockState>();
 
 /** Tools that have a panel; the others open the launcher grid until they are built. */
-const PANELS = new Set(["file", "changes", "artifacts", "schedules", "context"]);
+const PANELS = new Set(["file", "changes", "artifacts", "schedules", "context", "preview"]);
 
 /** Open and expanded state of the right dock, shared by the shell and the screens. */
 export function DockProvider(props: ParentProps) {
@@ -41,6 +46,7 @@ export function DockProvider(props: ParentProps) {
   const [tool, setToolSignal] = createSignal<string | null>(null);
   const [artifactId, selectArtifact] = createSignal<string | null>(null);
   const [file, setFile] = createSignal<{ path: string; line?: number } | null>(null);
+  const [preview, setPreview] = createSignal<Preview | null>(null);
   const setTool = (id: string | null) => setToolSignal(id && PANELS.has(id) ? id : null);
   const setOpen = (value: boolean) => {
     setOpenSignal(value);
@@ -59,6 +65,12 @@ export function DockProvider(props: ParentProps) {
         openFile: (path: string, line?: number) => {
           setFile({ path, line });
           setTool("file");
+          setOpenSignal(true);
+        },
+        preview,
+        openPreview: (value: Preview) => {
+          setPreview(value);
+          setTool("preview");
           setOpenSignal(true);
         },
         openTool: (id: string) => {
@@ -106,7 +118,8 @@ export function RightDock(props: { class?: string }) {
   const data = useShellData();
   const location = useLocation();
   const sessionId = () => sessionIdOf(location.pathname);
-  const active = () => DOCK_TOOLS.find((t) => t.id === dock?.tool());
+  const active = () =>
+    dock?.tool() === "preview" ? { label: dock.preview()?.title ?? "Preview" } : DOCK_TOOLS.find((t) => t.id === dock?.tool());
   return (
     <aside
       aria-label="Tools"
@@ -156,11 +169,7 @@ export function RightDock(props: { class?: string }) {
             keyed
             fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a session to see its files.</p>}
           >
-            {(id) => (
-              <Show when={dock?.file()} fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a file link to view it here.</p>}>
-                {(f) => <FileViewer sessionId={id} path={f().path} line={f().line} />}
-              </Show>
-            )}
+            {(id) => <FilesPanel sessionId={id} file={dock?.file()} onOpen={(path) => dock?.openFile(path)} />}
           </Show>
         </Match>
         <Match when={dock?.tool() === "changes"}>
@@ -189,6 +198,9 @@ export function RightDock(props: { class?: string }) {
           >
             {(id) => <SchedulesPanel sessionId={id} />}
           </Show>
+        </Match>
+        <Match when={dock?.tool() === "preview" && dock.preview()}>
+          {(preview) => <PreviewPanel preview={preview()} />}
         </Match>
         <Match when={dock?.tool() === "context"}>
           <Show

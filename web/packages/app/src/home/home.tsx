@@ -1,6 +1,6 @@
 import type { SessionInfo } from "@bellucode/client";
 import { Alert, AlertDescription, cn, Logo } from "@bellucode/ui";
-import { useNavigate } from "@solidjs/router";
+import { useNavigate, useSearchParams } from "@solidjs/router";
 import { Bug, ChevronDown, ListChecks, Monitor, ShieldCheck } from "lucide-solid";
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
@@ -96,6 +96,18 @@ export function Home() {
       setStarting(false);
     }
   };
+  // `/?prompt=…` (e.g. "Create with Bellu Code" on Customize) opens a new chat with that text ready to send.
+  const [params, setParams] = useSearchParams<{ prompt?: string }>();
+  onMount(() => {
+    const text = params.prompt;
+    if (!text) return;
+    setDraft?.(text);
+    setParams({ prompt: undefined }, { replace: true });
+    queueMicrotask(() => {
+      prompt?.focus();
+      prompt?.setSelectionRange(prompt.value.length, prompt.value.length);
+    });
+  });
   onMount(() => {
     const focus = () => prompt?.focus();
     window.addEventListener(FOCUS_SEARCH_EVENT, focus);

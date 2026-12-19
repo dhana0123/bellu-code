@@ -72,7 +72,7 @@ describe("PlusMenu", () => {
     expect(sw.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(sw);
     await waitFor(() => expect(s.update).toHaveBeenCalledWith({ mcp: { docs: { enabled: false } } }));
-    expect(screen.getByText("Manage").closest("a")?.getAttribute("href")).toBe("/settings/mcp");
+    expect(screen.getByText("Manage").closest("a")?.getAttribute("href")).toBe("/customize?tab=mcp");
   });
   it("Attach hands picked files to onFiles and never inserts text", async () => {
     const s = setup();
