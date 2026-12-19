@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
 	"github.com/dhana0123/bellu-code/internal/core/session"
@@ -10,12 +11,20 @@ import (
 
 // InboxUpdateRequest is the body of PATCH /api/session/{id}/inbox/{item_id}.
 type InboxUpdateRequest struct {
-	Delivery string `json:"delivery" jsonschema:"steer joins the running turn at its next step; queue starts a turn after it completes"`
+	Delivery string `json:"delivery,omitempty" jsonschema:"steer joins the running turn at its next step; queue starts a turn after it completes"`
+	Text     string `json:"text,omitempty" jsonschema:"new text of a pending item; must not be empty after trimming"`
+	Move     string `json:"move,omitempty" jsonschema:"up or down: swap the item with its neighbouring pending item"`
 }
 
 func deliveryEnum(s *jsonschema.Schema) {
 	if p := s.Properties["delivery"]; p != nil {
 		p.Enum = []any{session.DeliverySteer, session.DeliveryQueue}
+	}
+}
+
+func moveEnum(s *jsonschema.Schema) {
+	if p := s.Properties["move"]; p != nil {
+		p.Enum = []any{"up", "down"}
 	}
 }
 
@@ -25,7 +34,7 @@ func init() {
 			Response: map[int]any{200: DataList[session.InboxItem]{}}, Errors: []int{404}},
 		contract.Op{ID: "inbox.update", Method: "PATCH", Path: "/api/session/{id}/inbox/{item_id}",
 			Request: InboxUpdateRequest{}, Response: map[int]any{200: session.InboxItem{}}, Errors: []int{400, 404, 409},
-			Refine: func(req, _ *jsonschema.Schema) { deliveryEnum(req) }},
+			Refine: func(req, _ *jsonschema.Schema) { deliveryEnum(req); moveEnum(req) }},
 		contract.Op{ID: "inbox.cancel", Method: "DELETE", Path: "/api/session/{id}/inbox/{item_id}",
 			Response: map[int]any{204: nil}, Errors: []int{404, 409}},
 	)
@@ -62,13 +71,41 @@ func (c *Core) inboxUpdate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if req.Delivery == "" && req.Text == "" && req.Move == "" {
+		return invalid("body", "delivery, text or move is required")
+	}
+	if req.Delivery != "" && req.Delivery != session.DeliverySteer && req.Delivery != session.DeliveryQueue {
+		return invalid("delivery", "invalid")
+	}
+	if req.Move != "" && req.Move != "up" && req.Move != "down" {
+		return invalid("move", "invalid")
+	}
+	if req.Text != "" && strings.TrimSpace(req.Text) == "" {
+		return invalid("text", "required")
+	}
 	it, err := c.inboxItem(r)
 	if err != nil {
 		return err
 	}
-	out, err := c.d.Store.SetDelivery(r.Context(), it.ID, req.Delivery)
-	if err != nil {
-		return err
+	if it.Status != session.InboxPending {
+		return session.ErrNotPending
+	}
+	ctx := r.Context()
+	out := it
+	if req.Text != "" {
+		if out, err = c.d.Store.UpdateInboxText(ctx, it.ID, req.Text); err != nil {
+			return err
+		}
+	}
+	if req.Delivery != "" {
+		if out, err = c.d.Store.SetDelivery(ctx, it.ID, req.Delivery); err != nil {
+			return err
+		}
+	}
+	if req.Move != "" {
+		if out, err = c.d.Store.MoveInbox(ctx, it.SessionID, it.ID, req.Move); err != nil {
+			return err
+		}
 	}
 	return ok(w, http.StatusOK, out)
 }

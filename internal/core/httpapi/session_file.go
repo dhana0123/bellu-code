@@ -8,7 +8,6 @@ import (
 	"os"
 
 	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
-	"github.com/dhana0123/bellu-code/internal/core/tool"
 )
 
 const (
@@ -51,15 +50,7 @@ func (c *Core) sessionFile(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	root := c.d.ProjectDir
-	if sess.Directory != "" {
-		root = sess.Directory
-	}
-	var allowed []string
-	if p := c.d.Config.Current().Config.Paths; p != nil {
-		allowed = p.Allowed
-	}
-	paths, err := tool.NewPaths(root, allowed)
+	paths, err := c.resolveSessionRoot(sess)
 	if err != nil {
 		return err
 	}

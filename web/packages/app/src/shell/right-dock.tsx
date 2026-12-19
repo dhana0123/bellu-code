@@ -1,9 +1,10 @@
 import { cn } from "@bellucode/ui";
 import { useLocation } from "@solidjs/router";
-import { Brush, ChevronLeft, Clock, Diff, FileText, GitPullRequest, Globe, LayoutTemplate, Maximize2, MessageCircle, Minimize2, PanelRight, Plus, SquareTerminal } from "lucide-solid";
+import { Brush, ChevronLeft, Clock, Diff, Gauge, FileText, GitPullRequest, Globe, LayoutTemplate, Maximize2, MessageCircle, Minimize2, PanelRight, Plus, SquareTerminal } from "lucide-solid";
 import { createContext, createSignal, For, Match, Show, Switch, useContext, type Accessor, type ParentProps } from "solid-js";
 import { ArtifactsPanel } from "../session/artifacts-panel";
 import { ChangesPanel } from "../session/changes-panel";
+import { ContextTab } from "../session/context-tab";
 import { FileViewer } from "../session/file-viewer";
 import { SchedulesPanel } from "../session/schedules-panel";
 import { useShellData } from "./shell-data";
@@ -31,7 +32,7 @@ interface DockState {
 const DockContext = createContext<DockState>();
 
 /** Tools that have a panel; the others open the launcher grid until they are built. */
-const PANELS = new Set(["file", "changes", "artifacts", "schedules"]);
+const PANELS = new Set(["file", "changes", "artifacts", "schedules", "context"]);
 
 /** Open and expanded state of the right dock, shared by the shell and the screens. */
 export function DockProvider(props: ParentProps) {
@@ -81,6 +82,7 @@ export const DOCK_TOOLS = [
   { id: "changes", label: "Changes", icon: Diff },
   { id: "artifacts", label: "Artifacts", icon: LayoutTemplate },
   { id: "schedules", label: "Schedules", icon: Clock },
+  { id: "context", label: "Context", icon: Gauge },
   { id: "pull-requests", label: "Pull Requests", icon: GitPullRequest },
   { id: "terminal", label: "Terminal", icon: SquareTerminal },
   { id: "browser", label: "Browser", icon: Globe },
@@ -186,6 +188,15 @@ export function RightDock(props: { class?: string }) {
             fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a session to see its schedules.</p>}
           >
             {(id) => <SchedulesPanel sessionId={id} />}
+          </Show>
+        </Match>
+        <Match when={dock?.tool() === "context"}>
+          <Show
+            when={sessionId()}
+            keyed
+            fallback={<p data-slot="empty" class="px-3 py-4 text-[13px] text-muted-foreground">Open a session to see its context.</p>}
+          >
+            {(id) => <ContextTab sessionId={id} />}
           </Show>
         </Match>
       </Switch>

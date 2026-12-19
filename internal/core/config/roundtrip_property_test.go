@@ -193,15 +193,16 @@ func rtProvider() *rapid.Generator[Provider] {
 func rtConfig() *rapid.Generator[Config] {
 	return rapid.Custom(func(t *rapid.T) Config {
 		c := Config{
-			Model:        rtStr(t, "model", rtModel()),
-			SmallModel:   rtStr(t, "small", rtModel()),
-			DefaultAgent: rtStr(t, "defagent", rtKey()),
-			Permissions:  rtPermissions(t, "perms"),
-			Skills:       rtList(t, "skills", rtText()),
-			Instructions: rtList(t, "instr", rtText()),
-			Shell:        rtStr(t, "shell", rtText()),
-			Username:     rtStr(t, "user", rtText()),
-			Update:       rtStr(t, "update", rapid.SampledFrom([]string{"disable", "notify", "auto"})),
+			Model:          rtStr(t, "model", rtModel()),
+			SmallModel:     rtStr(t, "small", rtModel()),
+			DefaultAgent:   rtStr(t, "defagent", rtKey()),
+			Permissions:    rtPermissions(t, "perms"),
+			Skills:         rtList(t, "skills", rtText()),
+			Instructions:   rtList(t, "instr", rtText()),
+			DisabledSkills: rtList(t, "disabled", rtText()),
+			Shell:          rtStr(t, "shell", rtText()),
+			Username:       rtStr(t, "user", rtText()),
+			Update:         rtStr(t, "update", rapid.SampledFrom([]string{"disable", "notify", "auto"})),
 		}
 		if rapid.Bool().Draw(t, "agents?") {
 			c.Agents = rapid.MapOfN(rtKey(), rtAgent(), 1, 3).Draw(t, "agents")

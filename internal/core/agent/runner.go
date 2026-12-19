@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -50,8 +51,11 @@ type Deps struct {
 	Store     *session.Store
 	Bus       *event.Bus
 	SessionID string
-	Provider  provider.Provider
-	Tools     ToolExecutor // may be nil: no tools
+	// ResolveRefs re-resolves the Refs of a stored Inbox item into attachment
+	// parts when its in-memory input is gone; may be nil.
+	ResolveRefs func(ctx context.Context, sessionID string, refs json.RawMessage) ([]session.Part, error)
+	Provider    provider.Provider
+	Tools       ToolExecutor // may be nil: no tools
 	// Instructions returns the project instruction files for each request.
 	Instructions func() []InstructionFile
 	// Environment describes where the session runs, for the environment
@@ -107,6 +111,9 @@ type PromptInput struct {
 	// automatic compaction off.
 	ContextLimit int
 	OutputLimit  int
+	// Images reports that the model accepts image input; Resolve replaces
+	// it at every step.
+	Images bool
 	// Prices are the catalog prices of the model, used for the cost of each
 	// response; nil records no cost.
 	Prices *session.Prices
@@ -117,6 +124,13 @@ type PromptInput struct {
 	// Synthetic marks a prompt the runtime writes itself (a background
 	// subagent's result); it is stored as a synthetic user message.
 	Synthetic bool
+	// Attachments are the attachment parts stored on the user message after
+	// its text part, in order. Refs is the JSON of the prompt's skills,
+	// agents and files, stored on the Inbox item; applying the Refs of an
+	// item whose in-memory input is gone (a restart) is the seam of the
+	// queued-delivery work.
+	Attachments []session.Part
+	Refs        json.RawMessage
 }
 
 // ResolvedModel is the model of one step.
@@ -125,6 +139,8 @@ type ResolvedModel struct {
 	Model        string
 	ContextLimit int
 	OutputLimit  int
+	// Images reports that the model accepts image input.
+	Images bool
 	// Prices are the catalog prices of the model; nil when unknown.
 	Prices *session.Prices
 }

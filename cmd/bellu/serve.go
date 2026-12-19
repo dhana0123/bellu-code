@@ -187,7 +187,10 @@ func serve(args []string, stdout io.Writer) error {
 	qm := question.New(bus)
 	// "Allow always" approvals are saved per project in the session database.
 	pm.SetRuleStore(permission.FromStore(store))
-	mcpm := mcp.New(mcp.Options{Publisher: bus, Dir: projectDir})
+	// OAuth sign-in of remote MCP servers; its Redirect is set once the
+	// listener is bound (see below).
+	mcpOAuth := &mcp.OAuth{Store: creds}
+	mcpm := mcp.New(mcp.Options{Publisher: bus, Dir: projectDir, OAuth: mcpOAuth})
 	// Plugins are local programs from the config; they add tools (offered
 	// like MCP tools) and take part in hook points.
 	// A plugin's config layer (agents, providers, models, MCP servers, ...)
@@ -215,9 +218,9 @@ func serve(args []string, stdout io.Writer) error {
 	}
 	current := func() coreconfig.Config { return snap.Current().Config }
 	skills := func() skill.Result {
-		return skill.Discover(skill.Folders(home, projectDir, current().Skills))
+		return skill.Discover(skill.Folders(home, projectDir, current().Skills, append([]skill.FolderOpt{skill.WithBuiltins(), skill.WithCache(skill.CacheDir(home))}, plugins.SkillFolders()...)...))
 	}
-	builtins := tool.Builtin{Paths: paths, Skills: skillSource{skills}, Questions: qm, Hooks: hooks}
+	builtins := tool.Builtin{Paths: paths, Skills: tool.NewEnabledSkills(skills, func() []string { return current().DisabledSkills }), Questions: qm, Hooks: hooks}
 	// Web search asks the user once which backend may be used and stores
 	// the answer in the app settings.
 	builtins.Search = newWebSearch(current, creds, store, qm)
@@ -357,7 +360,7 @@ func serve(args []string, stdout io.Writer) error {
 	coreAPI := httpapi.NewCore(httpapi.Deps{
 		CodeBuild: codeBuild,
 		Store:     store, Bus: bus, Permissions: pm, Questions: qm, Config: snap, Credentials: creds,
-		Catalog: cat, Providers: reg, MCP: mcpm,
+		Catalog: cat, Providers: reg, MCP: mcpm, OAuth: mcpOAuth,
 		// Instance turns on turn claims: a turn cut off by a crash or a
 		// restart is resumed by the next start.
 		Runner: agent.Deps{Provider: router, Tools: toolbox, Instance: instance, Hooks: hooks,
@@ -369,6 +372,7 @@ func serve(args []string, stdout io.Writer) error {
 		SnapshotsFor: folderSnapshots(dataDir, projectID, cur.SnapshotsEnabled(), logger),
 		Subagents:    subs,
 		ScheduleWake: schedules.Wake, Artifacts: artifacts, Plugins: plugins,
+		UploadDir: filepath.Join(dataDir, "uploads"),
 	})
 	wtHost.core = coreAPI
 	hosts.core = coreAPI
@@ -502,6 +506,13 @@ func serve(args []string, stdout io.Writer) error {
 		return fmt.Errorf("bellu: cannot bind %s:%d: %w", cfg.Hostname, cfg.Port, err)
 	}
 
+	// The OAuth redirect points at this server's callback route:
+	// BELLU_PUBLIC_URL when set (a server behind a proxy), else the URL the
+	// listener is reachable at.
+	mcpOAuth.Redirect = strings.TrimRight(appURL(dialHost(cfg.Hostname), listenPort(ln, cfg.Port)), "/") + "/api/mcp/auth/callback"
+	if pub := strings.TrimRight(os.Getenv("BELLU_PUBLIC_URL"), "/"); pub != "" {
+		mcpOAuth.Redirect = pub + "/api/mcp/auth/callback"
+	}
 	var origins []string
 	for _, o := range strings.Split(cfg.CORS, ",") {
 		if o = strings.TrimSpace(o); o != "" {
@@ -646,18 +657,6 @@ func newProviders(current func() coreconfig.Config, creds *credential.Store) (*p
 		}
 	}
 	return reg, nil
-}
-
-// skillSource looks skills up by name for the skill tool.
-type skillSource struct{ list func() skill.Result }
-
-func (s skillSource) Skill(name string) (tool.SkillBody, bool) {
-	for _, k := range s.list().Skills {
-		if k.Name == name {
-			return tool.SkillBody{Name: k.Name, Directory: filepath.Dir(k.Path), Body: k.Content}, true
-		}
-	}
-	return tool.SkillBody{}, false
 }
 
 // openAuth lets every request through. serve uses it only without a password,

@@ -4,7 +4,9 @@ import { useNavigate } from "@solidjs/router";
 import { Bug, ChevronDown, ListChecks, Monitor, ShieldCheck } from "lucide-solid";
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
+import { PlusMenu } from "../composer/plus-menu";
 import { PromptComposer } from "../composer/prompt-composer";
+import { uploadAll } from "../composer/upload";
 import { useClient } from "../events/provider";
 import { AddProviderKey } from "../session/composer";
 import { describeError } from "../shell/errors";
@@ -64,7 +66,7 @@ export function Home() {
   const [starting, setStarting] = createSignal(false);
   let prompt: HTMLTextAreaElement | undefined;
   let setDraft: ((text: string) => void) | undefined;
-  const start = async (text: string): Promise<boolean> => {
+  const start = async (text: string, files: File[] = []): Promise<boolean> => {
     if (starting() || options.noModel()) return false;
     setStarting(true);
     setError(null);
@@ -72,8 +74,10 @@ export function Home() {
       const session = await client.session.create({});
       const ref = modelRef(options.model());
       try {
+        const refs = files.length ? await uploadAll(client, session.id, files) : [];
         await client.session.prompt(session.id, {
           text,
+          ...(refs.length ? { files: refs } : {}),
           ...(options.agent() ? { agent: options.agent() } : {}),
           ...(ref ? { model: ref } : {}),
         });
@@ -125,10 +129,13 @@ export function Home() {
         <PromptComposer
           ref={(el) => (prompt = el)}
           draftRef={(set) => (setDraft = set)}
-          onSubmit={(text) => start(text)}
+          onSubmit={(text, o) => start(text, o.files)}
           sendDisabled={starting() || options.noModel()}
           modelSlot={options.noModel() ? <AddProviderKey /> : <ModelPicker options={options} />}
           agentSlot={<AgentPicker options={options} />}
+          menu={(close, insert, attach) => (
+            <PlusMenu client={client} options={options} close={close} onInsert={insert} onFiles={attach} />
+          )}
         />
 
         {/* Mode chip */}

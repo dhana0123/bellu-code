@@ -663,6 +663,13 @@
       "description": "Default primary agent when no session agent is selected",
       "type": "string"
     },
+    "disabled_skills": {
+      "description": "Names of skills that are turned off: listed as not enabled and never offered to the skill tool",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
     "endpoints": {
       "$ref": "#/$defs/Endpoints",
       "description": "Bellu service endpoints; a feature whose endpoint is unset is disabled"

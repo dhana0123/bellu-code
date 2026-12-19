@@ -12,10 +12,11 @@ import { createSessionsStore } from "../state/sessions";
 import { createSessionActions, messageText, turnStart } from "./actions";
 import { revertSummary } from "./logic/diff";
 import { AddProviderKey, Composer } from "./composer";
-import { createSessionInbox, InboxStrip } from "./inbox-strip";
+import { createSessionInbox } from "./inbox-strip";
 import { WorktreePanel } from "./worktree-panel";
-import { BackgroundIndicator } from "./background-indicator";
+import { StatusStrip } from "./status-strip";
 import { queueParked } from "./logic/inbox";
+import { QueuePanel } from "./queue-panel";
 import { PermissionDock, requestsForSession } from "./permission-dock";
 import { createSessionQuestions, QuestionDock } from "./question-dock";
 import { createSessionLive } from "./live";
@@ -24,6 +25,7 @@ import { createSessionFeedback } from "./feedback";
 import { Timeline } from "./timeline";
 import { Navigator } from "./navigator";
 import { SessionSearch } from "./search";
+import { UsageWarning } from "./usage-warning";
 
 /** Session screen: header and the live timeline. */
 export function SessionScreen() {
@@ -270,11 +272,17 @@ export function SessionScreen() {
                 </div>
               )}
             </Show>
-            <BackgroundIndicator sessionId={params.id} />
+            <StatusStrip
+              sessionId={params.id}
+              parts={messages().flatMap((m) => store.state.parts[m.id] ?? [])}
+              live={live()}
+              busy={busy()}
+            />
             <WorktreePanel session={session()} busy={busy()} />
-            <InboxStrip sessionId={params.id} inbox={inbox} />
+            <QueuePanel sessionId={params.id} inbox={inbox} />
             <PermissionDock sessionId={params.id} requests={requestsForSession(store.state.permissions, params.id)} />
             <QuestionDock sessionId={params.id} questions={questions} />
+            <UsageWarning sessionId={params.id} />
             <Composer
               sessionId={params.id}
               busy={busy()}

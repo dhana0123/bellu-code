@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/hook"
@@ -54,7 +55,7 @@ func (r *Runner) Submit(ctx context.Context, in PromptInput, delivery string) (S
 	}
 	it, err := r.d.Store.AddInbox(ctx, session.InboxItem{
 		SessionID: r.d.SessionID, Kind: session.InboxPrompt, Delivery: delivery, Synthetic: in.Synthetic,
-		Text: in.Text, Agent: in.Agent.Name,
+		Text: in.Text, Agent: in.Agent.Name, Refs: in.Refs,
 	})
 	if err != nil {
 		return Submitted{}, err
@@ -228,9 +229,9 @@ func (r *Runner) beginLocked(items []session.InboxItem, fallback *PromptInput) (
 		var err error
 		if from == "" {
 			// The first item starts the turn: claim, settle and deliver.
-			err = r.beginTx(ctx, &it, msgID, t.id, in.Agent.Name)
+			err = r.beginTx(ctx, &it, msgID, t.id, in.Agent.Name, r.attachmentsFor(ctx, it))
 		} else {
-			err = r.deliver(ctx, it, msgID, t.id, in.Agent.Name)
+			err = r.deliver(ctx, it, msgID, t.id, in.Agent.Name, r.attachmentsFor(ctx, it))
 		}
 		if errors.Is(err, session.ErrNotPending) {
 			continue
@@ -257,7 +258,7 @@ func (r *Runner) beginLocked(items []session.InboxItem, fallback *PromptInput) (
 		return nil, "", session.ErrNotPending
 	}
 	if len(items) == 0 {
-		if err := r.beginTx(ctx, nil, "", t.id, ""); err != nil {
+		if err := r.beginTx(ctx, nil, "", t.id, "", nil); err != nil {
 			return nil, "", err
 		}
 	}
@@ -284,6 +285,27 @@ func (r *Runner) launchLocked(t *turn, from string) {
 		_, _ = r.d.Bus.PublishJSON(event.TypeTurnStarted, data)
 	}
 	go t.run()
+}
+
+// attachmentsFor returns the attachment parts an item is delivered with: those
+// of its in-memory input, else (after a restart or for an item stored by
+// another path) the Refs of the item re-resolved by Deps.ResolveRefs. A failed
+// re-resolve is logged and the text is delivered with a short note part. The
+// caller holds r.mu.
+func (r *Runner) attachmentsFor(ctx context.Context, it session.InboxItem) []session.Part {
+	if in, ok := r.inputs[it.ID]; ok {
+		return in.Attachments
+	}
+	if r.d.ResolveRefs == nil || len(it.Refs) == 0 {
+		return nil
+	}
+	parts, err := r.d.ResolveRefs(ctx, r.d.SessionID, it.Refs)
+	if err != nil {
+		slog.Warn("queued prompt refs could not be resolved", "session", r.d.SessionID, "inbox", it.ID, "error", err)
+		note := map[string]any{"text": "[Some attached files could not be loaded when this queued prompt was delivered.]"}
+		return []session.Part{{ID: session.NewPartID(), Type: session.PartText, Data: mustJSON(note)}}
+	}
+	return parts
 }
 
 func hasInput(m map[string]PromptInput, id string) bool {
@@ -384,9 +406,9 @@ func (r *Runner) commitRevertLocked(ctx context.Context) error {
 
 // deliver turns a pending item into a user message of turnID. A compact
 // item becomes a user message without parts.
-func (r *Runner) deliver(ctx context.Context, it session.InboxItem, msgID, turnID, agentName string) error {
+func (r *Runner) deliver(ctx context.Context, it session.InboxItem, msgID, turnID, agentName string, extra []session.Part) error {
 	user, text := r.userMessage(it, msgID, turnID, agentName)
-	return r.d.Store.DeliverInbox(ctx, it.ID, user, text)
+	return r.d.Store.DeliverInbox(ctx, it.ID, user, text, extra...)
 }
 
 // userMessage is the user message and text part an item is delivered as.
@@ -418,7 +440,10 @@ func (t *turn) deliverSteer() (int, error) {
 		if it.Delivery != session.DeliverySteer {
 			continue
 		}
-		err := r.deliver(ctx, it, session.NewMessageID(), t.id, t.in.Agent.Name)
+		r.mu.Lock()
+		extra := r.attachmentsFor(ctx, it)
+		r.mu.Unlock()
+		err := r.deliver(ctx, it, session.NewMessageID(), t.id, t.in.Agent.Name, extra)
 		if errors.Is(err, session.ErrNotPending) {
 			continue
 		}

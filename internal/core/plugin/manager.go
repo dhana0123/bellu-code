@@ -18,6 +18,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/skill"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
 )
 
@@ -104,6 +105,12 @@ type proc struct {
 	layer     *config.Config
 	providers []string
 	served    []ProviderSpec
+	// skills are the skill folders the plugin declared; workDir is the
+	// folder they are relative to.
+	skills  []string
+	workDir string
+	// composer is true when the plugin opted in to composer/status.
+	composer bool
 }
 
 // Manager starts, watches and stops plugins.
@@ -197,6 +204,26 @@ func (m *Manager) Statuses() []Status {
 		out = append(out, p.status)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// SkillFolders returns the skill folders declared by running plugins, as
+// options for skill.Folders, sorted by plugin name.
+func (m *Manager) SkillFolders() []skill.FolderOpt {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	names := make([]string, 0, len(m.procs))
+	for name, p := range m.procs {
+		if p.status.Status == StateRunning && len(p.skills) > 0 {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	out := make([]skill.FolderOpt, 0, len(names))
+	for _, name := range names {
+		p := m.procs[name]
+		out = append(out, skill.WithPlugin(name, p.workDir, slices.Clone(p.skills)...))
+	}
 	return out
 }
 
@@ -361,6 +388,8 @@ func (m *Manager) runOnce(ctx context.Context, p *proc) error {
 	if m.procs[p.name] == p {
 		p.conn, p.cmd, p.tools, p.hooks = c, cmd, tools, hooks
 		p.layer, p.served = &layer, init.Providers
+		p.skills, p.workDir = slices.Clone(init.Skills), cmd.Dir
+		p.composer = init.ComposerStatus
 		p.providers = nil
 		for _, ps := range init.Providers {
 			p.providers = append(p.providers, ps.ID)
@@ -381,6 +410,7 @@ func (m *Manager) runOnce(ctx context.Context, p *proc) error {
 		m.mu.Lock()
 		p.conn, p.tools, p.hooks = nil, nil, nil
 		p.layer, p.providers, p.served = nil, nil, nil
+		p.skills, p.workDir, p.composer = nil, "", false
 		m.mu.Unlock()
 		m.layersChanged()
 	}()

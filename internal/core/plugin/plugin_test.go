@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"iter"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/hook"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/skill"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
 )
 
@@ -81,6 +83,14 @@ func fakePlugin(mode string) {
 				})
 				continue
 			}
+			if mode == "composer" || mode == "composer-bad" {
+				reply(map[string]any{"tools": []map[string]any{}, "hooks": []string{}, "composer_status": mode == "composer"})
+				continue
+			}
+			if mode == "skills" {
+				reply(map[string]any{"tools": []map[string]any{}, "hooks": []string{}, "skills": []string{"plugin-skills"}})
+				continue
+			}
 			reply(map[string]any{
 				"tools": []map[string]any{
 					{"name": "echo", "description": "Echo the input", "input_schema": map[string]any{"type": "object"}},
@@ -89,6 +99,14 @@ func fakePlugin(mode string) {
 				},
 				"hooks": hooks,
 			})
+		case "composer/status":
+			var p ComposerStatusParams
+			_ = json.Unmarshal(req.Params, &p)
+			items := []map[string]any{}
+			for i := 0; i < 5; i++ {
+				items = append(items, map[string]any{"id": fmt.Sprint("i", i), "text": p.SessionID + "@" + p.Dir + strings.Repeat("é", 60), "severity": "warning"})
+			}
+			reply(map[string]any{"items": items})
 		case "tool/call":
 			var p ToolCallParams
 			_ = json.Unmarshal(req.Params, &p)
@@ -584,4 +602,34 @@ func (s stubProvider) ID() string           { return s.id }
 func (stubProvider) NeedsCredentials() bool { return true }
 func (stubProvider) Stream(context.Context, provider.Request) iter.Seq2[provider.Part, error] {
 	return func(func(provider.Part, error) bool) {}
+}
+
+func TestPluginSkillsRemovedOnStop(t *testing.T) {
+	m, _ := newManager(t)
+	dir := m.opts.Dir
+	body := "---\nname: plug-skill\ndescription: From a plugin\n---\nDo the thing.\n"
+	if err := os.MkdirAll(filepath.Join(dir, "plugin-skills", "plug-skill"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "plugin-skills", "plug-skill", "SKILL.md"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	find := func() *skill.Info {
+		res := skill.Discover(skill.Folders(t.TempDir(), t.TempDir(), nil, m.SkillFolders()...))
+		for i := range res.Skills {
+			if res.Skills[i].Name == "plug-skill" {
+				return &res.Skills[i]
+			}
+		}
+		return nil
+	}
+	m.Apply(map[string]config.Plugin{"skiller": fake("skills")})
+	waitFor(t, m, "skiller", StateRunning)
+	if k := find(); k == nil || k.Source != skill.SourcePlugin {
+		t.Fatalf("running plugin skill = %+v", k)
+	}
+	m.Apply(nil)
+	if k := find(); k != nil {
+		t.Fatalf("skill still listed after stop: %+v", k)
+	}
 }

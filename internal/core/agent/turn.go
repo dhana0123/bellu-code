@@ -123,6 +123,7 @@ func (t *turn) run() {
 			}
 			t.in.Model, t.in.ContextLimit, t.in.OutputLimit = rm.Model, rm.ContextLimit, rm.OutputLimit
 			t.in.Prices = rm.Prices
+			t.in.Images = rm.Images
 			providerID, model = splitModel(rm.Model)
 		}
 		// Inbox boundary: pending steer items join the turn here.
@@ -287,7 +288,7 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 	ag.Prompt = promptFor(ag, providerID, model)
 	req, err := BuildRequest(RequestInput{
 		Agent: ag, Model: t.in.Model, Entries: entries, Baseline: baseline, History: history,
-		Tools: specs, MaxOut: t.in.MaxOut, Options: t.in.Option,
+		Tools: specs, MaxOut: t.in.MaxOut, Options: t.in.Option, Images: t.in.Images,
 	})
 	if err != nil {
 		return fail(err)
@@ -465,8 +466,8 @@ func (t *turn) boundaryOutcome(providerID, model string, err error) string {
 
 // usageRecord is the usage and cost stored on an assistant message.
 type usageRecord struct {
-	in, out, cacheRead, cacheWrite int64
-	cost                           *float64
+	in, out, cacheRead, cacheWrite, reasoning int64
+	cost                                      *float64
 }
 
 // stepUsage picks the usage of a step: the Finish counts when they report
@@ -475,10 +476,12 @@ type usageRecord struct {
 func stepUsage(u provider.Usage, f *provider.Finish, prices *session.Prices) usageRecord {
 	if f != nil && (f.InputTokens > 0 || f.OutputTokens > 0) {
 		u = provider.Usage{InputTokens: f.InputTokens, OutputTokens: f.OutputTokens,
-			CacheReadTokens: f.CacheReadTokens, CacheWriteTokens: f.CacheWriteTokens}
+			CacheReadTokens: f.CacheReadTokens, CacheWriteTokens: f.CacheWriteTokens,
+			ReasoningTokens: max(f.ReasoningTokens, u.ReasoningTokens)}
 	}
 	r := usageRecord{in: int64(u.InputTokens), out: int64(u.OutputTokens),
-		cacheRead: int64(u.CacheReadTokens), cacheWrite: int64(u.CacheWriteTokens)}
+		cacheRead: int64(u.CacheReadTokens), cacheWrite: int64(u.CacheWriteTokens),
+		reasoning: int64(u.ReasoningTokens)}
 	if prices != nil {
 		c := session.MessageCost(*prices, r.in, r.out, r.cacheRead, r.cacheWrite)
 		r.cost = &c
@@ -491,7 +494,7 @@ func stepUsage(u provider.Usage, f *provider.Finish, prices *session.Prices) usa
 func (t *turn) finishMessage(msgID string, step int, res stepResult, reason string, u usageRecord, sr snapResult) {
 	c := session.Completion{
 		Outcome: res.outcome, FinishReason: reason, TokensInput: &u.in, TokensOutput: &u.out,
-		TokensCacheRead: &u.cacheRead, TokensCacheWrite: &u.cacheWrite, Cost: u.cost,
+		TokensCacheRead: &u.cacheRead, TokensCacheWrite: &u.cacheWrite, TokensReasoning: &u.reasoning, Cost: u.cost,
 		SnapshotStart: string(sr.start), SnapshotEnd: string(sr.end), ChangedFiles: sr.changed,
 	}
 	if res.err != nil {

@@ -58,6 +58,8 @@ var httpAllowed = map[string]string{
 	"cmd/bellu":                           "rebuilt core: CLI client",
 	"internal/core/catalog":               "rebuilt core: model catalog fetch",
 	"internal/core/mcp":                   "rebuilt core: remote MCP servers",
+	"internal/core/skill":                 "rebuilt core: remote skill index and archive fetch",
+	"internal/core/httpapi":               "rebuilt core: skill install fetch (injectable client)",
 	"internal/core/provider/anthropic":    "rebuilt core: provider client",
 	"internal/core/provider/copilot":      "rebuilt core: provider client",
 	"internal/core/provider/google":       "rebuilt core: provider client",

@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -248,10 +249,18 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 				msgs = append(msgs, wireMessage{Role: "user", Content: []block{b}})
 			}
 		default:
-			if strings.TrimSpace(m.Text) == "" {
+			var content []block
+			for _, im := range m.Images {
+				content = append(content, block{"type": "image", "source": map[string]any{
+					"type": "base64", "media_type": im.MediaType, "data": base64.StdEncoding.EncodeToString(im.Data)}})
+			}
+			if strings.TrimSpace(m.Text) != "" {
+				content = append(content, block{"type": "text", "text": m.Text})
+			}
+			if len(content) == 0 {
 				continue
 			}
-			msgs = append(msgs, wireMessage{Role: "user", Content: []block{{"type": "text", "text": m.Text}}})
+			msgs = append(msgs, wireMessage{Role: "user", Content: content})
 		}
 	}
 	body["messages"] = msgs

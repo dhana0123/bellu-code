@@ -52,6 +52,8 @@ func GenerateRoutes(infos []OperationInfo) []Route {
 		Route{Method: "GET", Pattern: "/api/experimental/graph/debug/*", Group: "experimental", Owner: OwnerGo},
 		Route{Method: "GET", Pattern: "/api/experimental/graph/metrics", Group: "experimental", Owner: OwnerGo},
 		Route{Method: "POST", Pattern: "/api/experimental/graph/batches", Group: "experimental", Owner: OwnerGo},
+		// The OAuth redirect of a remote MCP server; the browser carries no API token.
+		Route{Method: "GET", Pattern: "/api/mcp/auth/callback", Group: "mcp", Owner: OwnerGo, Public: true},
 		Route{Method: "*", Pattern: "/api", Group: "api", Owner: OwnerGo},
 		Route{Method: "*", Pattern: "/api/*", Group: "api", Owner: OwnerGo},
 		Route{Method: "*", Pattern: "/auth/*", Group: "auth", Owner: OwnerGo, Public: true},

@@ -402,6 +402,21 @@ func removeEmptyKeys(v any) any {
 	return v
 }
 
+// imageFormat maps an image media type to the Converse image format.
+func imageFormat(mediaType string) (types.ImageFormat, bool) {
+	switch strings.ToLower(mediaType) {
+	case "image/png":
+		return types.ImageFormatPng, true
+	case "image/jpeg", "image/jpg":
+		return types.ImageFormatJpeg, true
+	case "image/gif":
+		return types.ImageFormatGif, true
+	case "image/webp":
+		return types.ImageFormatWebp, true
+	}
+	return "", false
+}
+
 func lastUser(msgs []types.Message) *types.Message {
 	if n := len(msgs); n > 0 && msgs[n-1].Role == types.ConversationRoleUser {
 		return &msgs[n-1]
@@ -478,10 +493,17 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 				Content:   []types.ToolResultContentBlock{&types.ToolResultContentBlockMemberText{Value: text}},
 			}})
 		default:
-			if strings.TrimSpace(m.Text) == "" {
-				continue
+			var blocks []types.ContentBlock
+			for _, im := range m.Images {
+				if f, ok := imageFormat(im.MediaType); ok {
+					blocks = append(blocks, &types.ContentBlockMemberImage{Value: types.ImageBlock{
+						Format: f, Source: &types.ImageSourceMemberBytes{Value: im.Data}}})
+				}
 			}
-			msgs = addUser(msgs, &types.ContentBlockMemberText{Value: m.Text})
+			if strings.TrimSpace(m.Text) != "" {
+				blocks = append(blocks, &types.ContentBlockMemberText{Value: m.Text})
+			}
+			msgs = addUser(msgs, blocks...)
 		}
 	}
 	marks := req.Cache.Marks(len(req.Tools), len(in.System), len(msgs))

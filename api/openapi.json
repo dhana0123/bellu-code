@@ -286,6 +286,86 @@
         ],
         "type": "object"
       },
+      "CommandInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "hint": {
+            "description": "Argument hint shown after the name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Command name; an MCP prompt is \u003cserver\u003e:\u003cprompt\u003e",
+            "type": "string"
+          },
+          "plugin": {
+            "description": "Plugin that provides the skill behind the command",
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "description": "builtin, skill, mcp, file or config",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "CommandListQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "session": {
+            "description": "Session id whose folder supplies the project commands; defaults to the project folder",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommandRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "description": "Agent for the turn; overrides the agent of the command",
+            "minLength": 1,
+            "type": "string"
+          },
+          "arguments": {
+            "description": "Text that replaces $ARGUMENTS in the template, or is appended",
+            "minLength": 1,
+            "type": "string"
+          },
+          "delivery": {
+            "description": "While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes",
+            "enum": [
+              "steer",
+              "queue"
+            ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelRef",
+            "description": "Model for the turn; overrides the model of the command"
+          },
+          "name": {
+            "description": "Command name from command.list",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "CompactAccepted": {
         "additionalProperties": false,
         "properties": {
@@ -325,6 +405,25 @@
         "required": [
           "session_id",
           "reason"
+        ],
+        "type": "object"
+      },
+      "ComposerStatusResult": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Footer items of the plugins that answered within a second",
+            "items": {
+              "$ref": "#/components/schemas/StatusItem"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -368,6 +467,14 @@
             "description": "Default primary agent when no session agent is selected",
             "minLength": 1,
             "type": "string"
+          },
+          "disabled_skills": {
+            "description": "Names of skills that are turned off: listed as not enabled and never offered to the skill tool",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
           },
           "endpoints": {
             "$ref": "#/components/schemas/ConfigEndpoints",
@@ -1324,6 +1431,23 @@
         ],
         "type": "object"
       },
+      "ContextUsagePart": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "One of system, tools, rules, skills, mcp, subagents, conversation",
+            "type": "string"
+          },
+          "tokens": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "tokens"
+        ],
+        "type": "object"
+      },
       "CredentialRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1407,6 +1531,24 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/BackgroundChild"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListCommandInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CommandInfo"
             },
             "type": [
               "null",
@@ -1605,6 +1747,24 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/SessionInfo"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "DataListSkillIndexEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SkillIndexEntry"
             },
             "type": [
               "null",
@@ -3053,6 +3213,88 @@
         ],
         "type": "object"
       },
+      "FileRef": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "path, upload or mcp",
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "Path in the session folder when kind is path",
+            "minLength": 1,
+            "type": "string"
+          },
+          "server": {
+            "description": "MCP server when kind is mcp",
+            "minLength": 1,
+            "type": "string"
+          },
+          "upload_id": {
+            "description": "Upload id of the session when kind is upload",
+            "minLength": 1,
+            "type": "string"
+          },
+          "uri": {
+            "description": "MCP resource URI when kind is mcp",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "FsFindQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": -1,
+                "type": "integer"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "Most paths to return; at most 50",
+            "type": "integer"
+          },
+          "query": {
+            "description": "Characters the path must contain in order, ignoring case",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FsFindResult": {
+        "additionalProperties": false,
+        "properties": {
+          "paths": {
+            "description": "File paths relative to the session folder, best match first",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "type": "object"
+      },
       "Graph.Attributes": {
         "type": "object"
       },
@@ -3933,6 +4175,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "refs": {},
           "seq": {
             "type": "integer"
           },
@@ -3990,12 +4233,24 @@
               "steer",
               "queue"
             ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "move": {
+            "description": "up or down: swap the item with its neighbouring pending item",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "description": "new text of a pending item; must not be empty after trimming",
+            "minLength": 1,
             "type": "string"
           }
         },
-        "required": [
-          "delivery"
-        ],
         "type": "object"
       },
       "InvalidRequestErrorEncoded": {
@@ -4101,9 +4356,181 @@
         },
         "type": "object"
       },
+      "McpAuthCallbackQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Authorization code from the OAuth server",
+            "type": "string"
+          },
+          "state": {
+            "description": "State value issued by mcp.auth.start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "code"
+        ],
+        "type": "object"
+      },
+      "McpAuthStart": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "Authorization URL to open in a browser",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "McpCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Name of the new server",
+            "type": "string"
+          },
+          "server": {
+            "$ref": "#/components/schemas/McpServerBody",
+            "description": "Definition of the server"
+          }
+        },
+        "required": [
+          "name",
+          "server"
+        ],
+        "type": "object"
+      },
+      "McpResource": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "mimeType": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "server": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "uri",
+          "name"
+        ],
+        "type": "object"
+      },
+      "McpResourceList": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/McpResource"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Server name to the reason its resources could not be listed",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "errors"
+        ],
+        "type": "object"
+      },
+      "McpServerBody": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "Command and arguments of a local server",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "cwd": {
+            "description": "Working directory of a local server",
+            "minLength": 1,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Connect the server; true by default",
+            "type": "boolean"
+          },
+          "env": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Environment of a local server",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Headers sent to a remote server",
+            "minProperties": 1,
+            "type": "object"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "maximum": -1,
+                "type": "integer"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "Seconds allowed to connect and to run one call",
+            "type": "integer"
+          },
+          "type": {
+            "description": "local or remote",
+            "type": "string"
+          },
+          "url": {
+            "description": "Streamable HTTP URL of a remote server",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
       "McpStatus": {
         "additionalProperties": false,
         "properties": {
+          "auth": {
+            "description": "none, required or authorized",
+            "type": "string"
+          },
           "error": {
             "minLength": 1,
             "type": "string"
@@ -4113,11 +4540,16 @@
           },
           "status": {
             "type": "string"
+          },
+          "tools": {
+            "type": "integer"
           }
         },
         "required": [
           "name",
-          "status"
+          "status",
+          "tools",
+          "auth"
         ],
         "type": "object"
       },
@@ -4195,6 +4627,9 @@
             "type": "integer"
           },
           "tokens_output": {
+            "type": "integer"
+          },
+          "tokens_reasoning": {
             "type": "integer"
           },
           "turn_id": {
@@ -4332,6 +4767,23 @@
         ],
         "type": "object"
       },
+      "ModelImage": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "Size of the image data in bytes",
+            "type": "integer"
+          },
+          "media_type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type",
+          "bytes"
+        ],
+        "type": "object"
+      },
       "ModelListQuery": {
         "additionalProperties": false,
         "properties": {
@@ -4341,6 +4793,44 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ModelMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ModelImage"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "is_error": {
+            "const": true,
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "tool_call_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/ModelToolCall"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
         "type": "object"
       },
       "ModelRef": {
@@ -4356,6 +4846,27 @@
         "required": [
           "provider_id",
           "model_id"
+        ],
+        "type": "object"
+      },
+      "ModelToolCall": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "description": "Arguments as JSON text",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "arguments"
         ],
         "type": "object"
       },
@@ -4652,6 +5163,14 @@
             "minLength": 1,
             "type": "string"
           },
+          "agents": {
+            "description": "Subagents the model is told to consider delegating to; an unknown name answers 400",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
           "delivery": {
             "description": "While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes",
             "enum": [
@@ -4661,9 +5180,25 @@
             "minLength": 1,
             "type": "string"
           },
+          "files": {
+            "description": "Files attached to the message, one attachment part each, in order",
+            "items": {
+              "$ref": "#/components/schemas/FileRef"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
           "model": {
             "$ref": "#/components/schemas/ModelRef",
             "description": "Switches the session to this model; without it the session, agent or default model is used"
+          },
+          "skills": {
+            "description": "Enabled skills whose bodies are added to the message; an unknown name answers 400",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
           },
           "text": {
             "description": "The user message",
@@ -5280,6 +5815,45 @@
         },
         "type": "object"
       },
+      "SessionContext": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "description": "Context window of the model in tokens; 0 when unknown",
+            "type": "integer"
+          },
+          "measured": {
+            "description": "True when the estimate starts from the input tokens the provider reported for the last step",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "provider/model the next turn uses; empty when none can be used",
+            "minLength": 1,
+            "type": "string"
+          },
+          "parts": {
+            "description": "Estimated tokens per category, in display order; they add up to used",
+            "items": {
+              "$ref": "#/components/schemas/ContextUsagePart"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "used": {
+            "description": "Estimated tokens of the next request",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "used",
+          "measured",
+          "parts"
+        ],
+        "type": "object"
+      },
       "SessionCreateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5501,6 +6075,38 @@
         ],
         "type": "object"
       },
+      "SessionExport": {
+        "additionalProperties": false,
+        "properties": {
+          "messages": {
+            "description": "All messages with parts, including those a staged revert hides",
+            "items": {
+              "$ref": "#/components/schemas/MessageWithParts"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionInfo"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SessionStatsResponse"
+          },
+          "version": {
+            "description": "Export format version, 1",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "session",
+          "messages",
+          "stats"
+        ],
+        "type": "object"
+      },
       "SessionFile": {
         "additionalProperties": false,
         "properties": {
@@ -5585,6 +6191,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "directory_missing": {
+            "const": true,
+            "type": "boolean"
+          },
           "forked_from": {
             "minLength": 1,
             "type": "string"
@@ -5658,6 +6268,25 @@
         },
         "type": "object"
       },
+      "SessionModelMessages": {
+        "additionalProperties": false,
+        "properties": {
+          "messages": {
+            "description": "Messages after the last compaction in provider form, summary first",
+            "items": {
+              "$ref": "#/components/schemas/ModelMessage"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "type": "object"
+      },
       "SessionResumeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5720,6 +6349,105 @@
         ],
         "type": "object"
       },
+      "SessionShellRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "The shell command, without the leading !",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "type": "object"
+      },
+      "SessionShellResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "assistant_message_id": {
+            "description": "The stored assistant message holding the shell tool part",
+            "type": "string"
+          },
+          "part_id": {
+            "description": "The tool part with the command and its output",
+            "type": "string"
+          },
+          "user_message_id": {
+            "description": "The stored user message, with the text !\u003ccommand\u003e",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_message_id",
+          "assistant_message_id",
+          "part_id"
+        ],
+        "type": "object"
+      },
+      "SessionStatsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "assistant_messages": {
+            "type": "integer"
+          },
+          "cache_read": {
+            "type": "integer"
+          },
+          "cache_write": {
+            "type": "integer"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "input": {
+            "type": "integer"
+          },
+          "last_activity": {
+            "type": "integer"
+          },
+          "limit": {
+            "description": "Context window of the model in tokens; 0 when unknown",
+            "type": "integer"
+          },
+          "model": {
+            "description": "provider/model the next turn uses; empty when none can be used",
+            "minLength": 1,
+            "type": "string"
+          },
+          "output": {
+            "type": "integer"
+          },
+          "provider": {
+            "description": "Provider id of the model",
+            "minLength": 1,
+            "type": "string"
+          },
+          "reasoning": {
+            "type": "integer"
+          },
+          "user_messages": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "input",
+          "output",
+          "reasoning",
+          "cache_read",
+          "cache_write",
+          "user_messages",
+          "assistant_messages",
+          "cost",
+          "created",
+          "last_activity"
+        ],
+        "type": "object"
+      },
       "SessionSummary": {
         "additionalProperties": false,
         "properties": {
@@ -5735,6 +6463,25 @@
         "required": [
           "summary",
           "model"
+        ],
+        "type": "object"
+      },
+      "SessionSystem": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "description": "System blocks of the next request, in order",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "blocks"
         ],
         "type": "object"
       },
@@ -5836,6 +6583,75 @@
         ],
         "type": "object"
       },
+      "SkillActivateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "description": "Text added after the skill body",
+            "minLength": 1,
+            "type": "string"
+          },
+          "delivery": {
+            "description": "While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes",
+            "enum": [
+              "steer",
+              "queue"
+            ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of an enabled skill",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "SkillIndexEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "What the skill does",
+            "type": "string"
+          },
+          "installed": {
+            "description": "True when this name and version is in the skill cache",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Skill name",
+            "type": "string"
+          },
+          "version": {
+            "description": "Skill version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "version",
+          "installed"
+        ],
+        "type": "object"
+      },
+      "SkillIndexQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "HTTPS URL of the skill index",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
       "SkillInfo": {
         "additionalProperties": false,
         "properties": {
@@ -5845,10 +6661,21 @@
           "description": {
             "type": "string"
           },
+          "enabled": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
           "path": {
+            "type": "string"
+          },
+          "plugin": {
+            "description": "Plugin that declared the skill folder, when source is plugin",
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
             "type": "string"
           }
         },
@@ -5856,7 +6683,27 @@
           "name",
           "description",
           "path",
-          "content"
+          "content",
+          "source",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "SkillInstallRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Name of the index entry to install",
+            "type": "string"
+          },
+          "url": {
+            "description": "HTTPS URL of the skill index",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "name"
         ],
         "type": "object"
       },
@@ -5888,6 +6735,18 @@
         ],
         "type": "object"
       },
+      "SkillUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "SkippedFile": {
         "additionalProperties": false,
         "properties": {
@@ -5901,6 +6760,34 @@
         "required": [
           "Path",
           "Cause"
+        ],
+        "type": "object"
+      },
+      "StatusItem": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Plugin-chosen identifier of the item",
+            "type": "string"
+          },
+          "plugin": {
+            "description": "Name of the plugin that reported the item",
+            "type": "string"
+          },
+          "severity": {
+            "description": "info, warning or error",
+            "type": "string"
+          },
+          "text": {
+            "description": "Text to show, at most 40 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin",
+          "id",
+          "text",
+          "severity"
         ],
         "type": "object"
       },
@@ -6146,6 +7033,54 @@
         "required": [
           "_tag",
           "message"
+        ],
+        "type": "object"
+      },
+      "UploadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "mime",
+          "data"
+        ],
+        "type": "object"
+      },
+      "UploadResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "size",
+          "kind",
+          "mime",
+          "name"
         ],
         "type": "object"
       },
@@ -6608,6 +7543,79 @@
         },
         "tags": [
           "artifact"
+        ]
+      }
+    },
+    "/api/command": {
+      "get": {
+        "operationId": "command.list",
+        "parameters": [
+          {
+            "description": "Session id whose folder supplies the project commands; defaults to the project folder",
+            "in": "query",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "description": "Session id whose folder supplies the project commands; defaults to the project folder",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListCommandInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "command"
         ]
       }
     },
@@ -8161,6 +9169,473 @@
         "tags": [
           "mcp"
         ]
+      },
+      "post": {
+        "operationId": "mcp.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpStatus"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/api/mcp/auth/callback": {
+      "get": {
+        "operationId": "mcp.auth.callback",
+        "parameters": [
+          {
+            "description": "Authorization code from the OAuth server",
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "description": "Authorization code from the OAuth server",
+              "type": "string"
+            }
+          },
+          {
+            "description": "State value issued by mcp.auth.start",
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "description": "State value issued by mcp.auth.start",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/api/mcp/resource": {
+      "get": {
+        "operationId": "mcp.resource.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpResourceList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/api/mcp/{name}": {
+      "delete": {
+        "operationId": "mcp.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/api/mcp/{name}/auth": {
+      "delete": {
+        "operationId": "mcp.auth.remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp.auth.start",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpAuthStart"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/api/mcp/{name}/connect": {
+      "post": {
+        "operationId": "mcp.connect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/api/mcp/{name}/disconnect": {
+      "post": {
+        "operationId": "mcp.disconnect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "mcp"
+        ]
       }
     },
     "/api/model": {
@@ -9467,6 +10942,106 @@
         ]
       }
     },
+    "/api/session/{id}/command": {
+      "post": {
+        "operationId": "session.command",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptAccepted"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/session/{id}/compact": {
       "post": {
         "operationId": "session.compact",
@@ -9510,6 +11085,126 @@
               }
             },
             "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/composer-status": {
+      "get": {
+        "operationId": "composer.status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComposerStatusResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "composer"
+        ]
+      }
+    },
+    "/api/session/{id}/context": {
+      "get": {
+        "operationId": "session.context",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionContext"
+                }
+              }
+            },
+            "description": "OK"
           },
           "401": {
             "content": {
@@ -9729,6 +11424,66 @@
         ]
       }
     },
+    "/api/session/{id}/export": {
+      "get": {
+        "operationId": "session.export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionExport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/session/{id}/feedback": {
       "get": {
         "operationId": "message.feedback.list",
@@ -9876,6 +11631,107 @@
         },
         "tags": [
           "session"
+        ]
+      }
+    },
+    "/api/session/{id}/find": {
+      "get": {
+        "operationId": "fs.find",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Most paths to return; at most 50",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": -1,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "description": "Most paths to return; at most 50",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Characters the path must contain in order, ignoring case",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "description": "Characters the path must contain in order, ignoring case",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsFindResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "fs"
         ]
       }
     },
@@ -10467,6 +12323,66 @@
         ]
       }
     },
+    "/api/session/{id}/model-messages": {
+      "get": {
+        "operationId": "session.model_messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionModelMessages"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/session/{id}/permission/{request_id}/reply": {
       "post": {
         "operationId": "permission.reply",
@@ -10601,6 +12517,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -10980,6 +12906,256 @@
         ]
       }
     },
+    "/api/session/{id}/shell": {
+      "post": {
+        "operationId": "session.shell",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionShellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionShellResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/skill": {
+      "post": {
+        "operationId": "session.skill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillActivateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptAccepted"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/stats": {
+      "get": {
+        "operationId": "session.stats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionStatsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/session/{id}/summary": {
       "post": {
         "operationId": "session.summary",
@@ -11033,6 +13209,66 @@
               }
             },
             "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/{id}/system": {
+      "get": {
+        "operationId": "session.system",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSystem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "500": {
             "content": {
@@ -11120,6 +13356,106 @@
         ]
       }
     },
+    "/api/session/{id}/upload": {
+      "post": {
+        "operationId": "session.upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/skill": {
       "get": {
         "operationId": "skill.list",
@@ -11143,6 +13479,238 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "skill"
+        ]
+      }
+    },
+    "/api/skill/index": {
+      "get": {
+        "operationId": "skill.index",
+        "parameters": [
+          {
+            "description": "HTTPS URL of the skill index",
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "description": "HTTPS URL of the skill index",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListSkillIndexEntry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "tags": [
+          "skill"
+        ]
+      }
+    },
+    "/api/skill/install": {
+      "post": {
+        "operationId": "skill.install",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillInstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "tags": [
+          "skill"
+        ]
+      }
+    },
+    "/api/skill/{name}": {
+      "patch": {
+        "operationId": "skill.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "500": {
             "content": {

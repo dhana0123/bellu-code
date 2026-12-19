@@ -5,7 +5,7 @@
 //
 // Requests from the host:
 //
-//	initialize   {protocol, name, project_dir, version} -> {tools, hooks, config, providers}
+//	initialize   {protocol, name, project_dir, version} -> {tools, hooks, config, providers, skills}
 //	tool/call    {tool, input, session_id, call_id}     -> {text, is_error, metadata}
 //	hook/fire    HookEvent                              -> HookResult
 //	model/stream ModelRequest                           -> {} after the model/part notifications
@@ -70,6 +70,23 @@ type InitializeResult struct {
 	Config json.RawMessage `json:"config,omitempty"`
 	// Providers are model providers the plugin serves through model/stream.
 	Providers []ProviderSpec `json:"providers,omitempty"`
+	// Skills are skill folders, relative to the plugin's working folder.
+	// A folder outside that folder is skipped with a warning.
+	Skills []string `json:"skills,omitempty"`
+	// ComposerStatus opts the plugin in to the composer/status call that
+	// feeds the Composer footer.
+	ComposerStatus bool `json:"composer_status,omitempty"`
+}
+
+// ComposerStatusParams are the params of composer/status.
+type ComposerStatusParams struct {
+	SessionID string `json:"session_id"`
+	Dir       string `json:"dir"`
+}
+
+// ComposerStatusResult is the answer to composer/status.
+type ComposerStatusResult struct {
+	Items []StatusItem `json:"items"`
 }
 
 // ProviderSpec is a model provider served by a plugin.

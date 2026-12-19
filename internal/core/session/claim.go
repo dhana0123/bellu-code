@@ -165,6 +165,8 @@ type TurnStart struct {
 	ItemID string
 	User   Message
 	Text   Part
+	// Extra are further parts of the user message, stored after Text.
+	Extra []Part
 }
 
 // BeginTurn is the transaction that starts a turn of a session: it takes
@@ -199,7 +201,7 @@ func (s *Store) BeginTurn(ctx context.Context, sessionID string, ts TurnStart) (
 			if ts.User.SessionID == "" {
 				ts.User.SessionID = sessionID
 			}
-			return s.deliverTx(ctx, tx, ev, ts.ItemID, ts.User, ts.Text)
+			return s.deliverTx(ctx, tx, ev, ts.ItemID, ts.User, ts.Text, ts.Extra)
 		}
 		return nil
 	})

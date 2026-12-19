@@ -43,6 +43,8 @@ type Deps struct {
 	Catalog     *catalog.Catalog
 	Providers   *provider.Registry
 	MCP         *mcp.Manager
+	// OAuth signs in remote MCP servers. Nil answers 503 to the auth routes.
+	OAuth *mcp.OAuth
 
 	// Runner is the template of every session Runner. Store, Bus and
 	// SessionID are filled in per session. Its Provider should be
@@ -63,6 +65,8 @@ type Deps struct {
 	// watcher has not picked up a PATCH within ConfigReloadWait.
 	Reload func() error
 
+	// HTTPClient fetches skill indexes and files; nil uses a default client.
+	HTTPClient *http.Client
 	// Skills lists skills. Nil discovers them from the skill folders.
 	Skills func() skill.Result
 
@@ -96,6 +100,9 @@ type Deps struct {
 	Artifacts *artifact.Manager
 	// Plugins lists the plugins; nil lists none.
 	Plugins Plugins
+	// UploadDir holds the uploads of sessions, <data>/uploads, one folder
+	// per session; empty turns upload File_Refs off (404).
+	UploadDir string
 }
 
 // ConfigReloadWait is how long PATCH /api/config waits for the watcher to
@@ -132,6 +139,15 @@ func (c *Core) Handlers() map[string]Handler {
 		"session.unrevert":        c.sessionUnrevert,
 		"session.diff":            c.sessionDiff,
 		"session.file":            c.sessionFile,
+		"session.upload":          c.sessionUpload,
+		"fs.find":                 c.fsFind,
+		"session.shell":           c.sessionShell,
+		"composer.status":         c.composerStatus,
+		"session.context":         c.sessionContext,
+		"session.stats":           c.sessionStats,
+		"session.export":          c.sessionExport,
+		"session.system":          c.sessionSystem,
+		"session.model_messages":  c.sessionModelMessages,
 		"session.prompt":          c.sessionPrompt,
 		"session.interrupt":       c.sessionInterrupt,
 		"session.resume":          c.sessionResume,
@@ -179,7 +195,21 @@ func (c *Core) Handlers() map[string]Handler {
 		"model.default":           c.modelDefault,
 		"agent.list":              c.agentList,
 		"mcp.list":                c.mcpList,
+		"mcp.create":              c.mcpCreate,
+		"mcp.delete":              c.mcpDelete,
+		"mcp.connect":             c.mcpConnect,
+		"mcp.disconnect":          c.mcpDisconnect,
+		"mcp.resource.list":       c.mcpResourceList,
+		"mcp.auth.start":          c.mcpAuthStart,
+		"mcp.auth.callback":       c.mcpAuthCallback,
+		"mcp.auth.remove":         c.mcpAuthRemove,
 		"skill.list":              c.skillList,
+		"skill.update":            c.skillUpdate,
+		"command.list":            c.commandList,
+		"session.skill":           c.sessionSkill,
+		"session.command":         c.sessionCommand,
+		"skill.index":             c.skillIndex,
+		"skill.install":           c.skillInstall,
 		"codegraph.build":         c.codegraphBuild,
 		"info.get":                c.infoGet,
 		"event.subscribe":         c.eventSubscribe,
@@ -309,6 +339,9 @@ func (c *Core) runner(id string) *agent.Runner {
 	}
 	d := c.d.Runner
 	d.Store, d.Bus, d.SessionID = c.d.Store, c.d.Bus, id
+	if d.ResolveRefs == nil {
+		d.ResolveRefs = c.resolvePromptRefs
+	}
 	if d.Provider == nil && c.d.Providers != nil {
 		d.Provider = RouteProviders(c.d.Providers)
 	}

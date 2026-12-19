@@ -81,6 +81,11 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.upgrade(w, r, c)
 		return
 	}
+	// The HTTP/1 server closes the request body on the first response write. The
+	// transport's final EOF check on that body would then fail, and it would drop the
+	// upstream connection mid-response. Full duplex keeps the body readable. The error
+	// (not supported, e.g. HTTP/2) is ignored: those servers never close it early.
+	_ = http.NewResponseController(w).EnableFullDuplex()
 	// Carry the resolved child through the context so Rewrite uses the same one
 	// that passed the nil check.
 	p.rp.ServeHTTP(w, r.WithContext(withChild(r.Context(), c)))

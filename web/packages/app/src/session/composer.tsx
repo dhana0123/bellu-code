@@ -1,18 +1,33 @@
+import { RequestError } from "@bellucode/client";
 import { Alert, AlertDescription } from "@bellucode/ui";
 import { A } from "@solidjs/router";
-import { ChevronDown, KeyRound, Laptop, ListEnd, Loader2, RotateCw, Zap } from "lucide-solid";
-import { createEffect, createSignal, For, on, Show } from "solid-js";
+import { KeyRound, ListEnd, Zap } from "lucide-solid";
+import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { loadDraft, saveDraft } from "../composer/logic/draft";
+import { debounce } from "./logic/debounce";
 import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
+import { PlusMenu } from "../composer/plus-menu";
+import { uploadAll } from "../composer/upload";
+import { ContextMeter } from "./context-meter";
+import { createLocation, LocationChip, LocationNotice } from "./location-chip";
 import { QuoteChip } from "../composer/quote-chip";
 import { PromptComposer } from "../composer/prompt-composer";
-import { useClient } from "../events/provider";
+import { matchCommand, planMentions } from "../composer/send-plan";
+import { createSuggest } from "../composer/suggest";
+import type { MentionTarget } from "../composer/logic/mention";
+import { useClient, useEvents } from "../events/provider";
+import { createComposerStatus } from "./use-composer-status";
 import { describeError } from "../shell/errors";
-import { composePrompt } from "./logic/quote";
+import { composeQuotes, type QuoteWithComment } from "../composer/logic/comments";
+import { parseShellLine } from "../composer/logic/shell-line";
 import { deliveryFor, type Delivery } from "./logic/inbox";
 
 export { defaultModelLabel, groupModels, pickableAgents } from "../composer/options";
 
 /** Link shown instead of the model chip when no model can be used. */
+const statusTone = (severity: string) =>
+  `max-w-48 truncate px-1.5 text-[12px] leading-4 ${severity === "error" ? "text-danger" : severity === "warning" ? "text-warning" : "text-muted-foreground"}`;
+
 export function AddProviderKey(props: { class?: string }) {
   return (
     <A
@@ -45,26 +60,100 @@ export function Composer(props: {
 }) {
   const client = useClient();
   const options = createComposerOptions(client);
+  const location = createLocation(client, () => props.sessionId, () => props.busy);
+  const status = createComposerStatus(client, useEvents(), () => props.sessionId, () => location.info()?.directory);
   const [sending, setSending] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   // Delivery used by Enter while busy; Mod+Enter always queues.
+  const [shellLine, setShellLine] = createSignal(false);
   const [mode, setMode] = createSignal<Delivery>("steer");
   const { agent, model, noModel } = options;
-  const [quotes, setQuotes] = createSignal<string[]>([]);
+  const [quotes, setQuotes] = createSignal<QuoteWithComment[]>([]);
   props.quoteRef?.((text) => {
     if (text.trim() === "") return;
-    setQuotes((q) => [...q, text].slice(-MAX_QUOTES));
+    setQuotes((q) => [...q, { text, comment: "" }].slice(-MAX_QUOTES));
   });
   createEffect(on(() => props.sessionId, () => setQuotes([]), { defer: true }));
-  const submit = async (value: string, opts: { queue: boolean }): Promise<boolean> => {
-    if (!value || sending() || noModel()) return false;
+  // Drafts: saved 300 ms after the last change, flushed on session switch and unmount, cleared on send.
+  let setBox: ((text: string) => void) | undefined;
+  let pending: { id: string; text: string } | undefined;
+  const saveSoon = debounce(() => flushDraft(), 300);
+  const flushDraft = () => {
+    saveSoon.cancel();
+    if (pending) saveDraft(pending.id, pending.text);
+    pending = undefined;
+  };
+  createEffect(
+    on(
+      () => props.sessionId,
+      (id) => {
+        flushDraft();
+        setBox?.(loadDraft(id) ?? "");
+      },
+    ),
+  );
+  onCleanup(flushDraft);
+  const suggest = createSuggest(client, props.sessionId);
+  // Targets picked from the popup; mentions in the sent text resolve against them.
+  const picked: MentionTarget[] = [];
+  const suggestWithPicks = { ...suggest, picked: (t: MentionTarget) => void picked.push(t) };
+  const submit = async (value: string, opts: { queue: boolean; files?: File[] }): Promise<boolean> => {
+    if (!value || sending()) return false;
+    if (value.trimStart().startsWith("!")) {
+      const command = parseShellLine(value);
+      if (!command) {
+        setError("Enter a command after ! to run it in the shell.");
+        return false;
+      }
+      setSending(true);
+      setError(null);
+      try {
+        await client.session.shell(props.sessionId, { command });
+        setShellLine(false);
+        props.onSubmitted?.();
+        return true;
+      } catch (e) {
+        const status = e instanceof RequestError ? e.status : undefined;
+        setError(status === 409 ? "Wait for the current turn to finish before running a shell command." : describeError(e));
+        return false;
+      } finally {
+        setSending(false);
+      }
+    }
+    if (noModel()) return false;
     const ref = modelRef(model());
     const delivery = deliveryFor(props.busy, opts.queue || mode() === "queue");
     setSending(true);
     setError(null);
     try {
+      // Upload first: if an upload fails nothing is sent and the box keeps its text and files.
+      const files = opts.files?.length ? await uploadAll(client, props.sessionId, opts.files) : [];
+      const slash = value.startsWith("/") && !files.length ? matchCommand(value, (await suggest.commands()).commands) : undefined;
+      if (slash?.command.source === "skill") {
+        await client.session.skill(props.sessionId, {
+          name: slash.command.name,
+          ...(slash.args ? { arguments: slash.args } : {}),
+          ...(delivery ? { delivery } : {}),
+        });
+        props.onSubmitted?.();
+        return true;
+      }
+      if (slash) {
+        await client.session.command(props.sessionId, {
+          name: slash.command.name,
+          ...(slash.args ? { arguments: slash.args } : {}),
+          ...(agent() ? { agent: agent() } : {}),
+          ...(delivery ? { delivery } : {}),
+          ...(ref ? { model: ref } : {}),
+        });
+        props.onSubmitted?.();
+        return true;
+      }
+      const plan = planMentions(value, picked);
       await client.session.prompt(props.sessionId, {
-        text: composePrompt(quotes(), value),
+        text: composeQuotes(quotes(), plan.text),
+        ...(files.length || plan.files.length ? { files: [...files, ...plan.files] } : {}),
+        ...(plan.agents.length ? { agents: plan.agents } : {}),
         ...(agent() ? { agent: agent() } : {}),
         ...(delivery ? { delivery } : {}),
         ...(ref ? { model: ref } : {}),
@@ -91,7 +180,13 @@ export function Composer(props: {
   };
 
   return (
-    <div data-component="composer" class="flex flex-col gap-1.5">
+    <div
+      data-component="composer"
+      class="flex flex-col gap-1.5"
+      onInput={(e) => {
+        if (e.target instanceof HTMLTextAreaElement) setShellLine(e.target.value.trimStart().startsWith("!"));
+      }}
+    >
       <Show when={error()}>
         {(message) => (
           <Alert variant="destructive" data-composer-error>
@@ -102,27 +197,71 @@ export function Composer(props: {
       <Show when={quotes().length > 0}>
         <div data-quote-chips class="flex flex-col gap-1">
           <For each={quotes()}>
-            {(q, i) => <QuoteChip text={q} onRemove={() => setQuotes((all) => all.filter((_, j) => j !== i()))} />}
+            {(q, i) => (
+              <QuoteChip
+                text={q.text}
+                comment={q.comment}
+                onComment={(c) => setQuotes((all) => all.map((x, j) => (j === i() ? { ...x, comment: c } : x)))}
+                onRemove={() => setQuotes((all) => all.filter((_, j) => j !== i()))}
+              />
+            )}
           </For>
         </div>
       </Show>
+      <Show when={shellLine()}>
+        <span data-shell-hint class="px-1 text-[12px] leading-4 text-muted-foreground">
+          Runs as a shell command, no model turn
+        </span>
+      </Show>
+      <LocationNotice state={location} />
       <PromptComposer
         placeholder="Send follow-up"
+        compact
+        menu={(close, insert, attach) => (
+          <PlusMenu
+            client={client}
+            options={options}
+            close={close}
+            onInsert={insert}
+            onFiles={attach}
+          />
+        )}
         modelSlot={noModel() ? <AddProviderKey /> : <ModelPicker options={options} />}
         agentSlot={<AgentPicker options={options} />}
         sendDisabled={noModel()}
         busy={props.busy}
         onStop={() => void abort()}
-        onSubmit={submit}
-        draftRef={props.draftRef}
+        onSubmit={async (value, opts) => {
+          const id = props.sessionId;
+          const ok = await submit(value, opts);
+          if (ok) {
+            if (pending?.id === id) {
+              saveSoon.cancel();
+              pending = undefined;
+            }
+            saveDraft(id, "");
+          }
+          return ok;
+        }}
+        draftRef={(set) => {
+          setBox = set;
+          props.draftRef?.(set);
+        }}
+        onTextChange={(text) => {
+          pending = { id: props.sessionId, text };
+          saveSoon();
+        }}
+        suggest={suggestWithPicks}
       />
       <div class="flex items-center gap-1 px-1">
-        <button
-          type="button"
-          class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground"
-        >
-          <Laptop size={12} /> This computer <ChevronDown size={12} />
-        </button>
+        <LocationChip state={location} />
+        <For each={status()}>
+          {(item) => (
+            <span data-composer-status={item.severity} title={item.plugin} class={statusTone(item.severity)}>
+              {item.text}
+            </span>
+          )}
+        </For>
         <span class="flex-1" />
         <Show when={props.busy}>
           <button
@@ -138,11 +277,7 @@ export function Composer(props: {
             </Show>
           </button>
         </Show>
-        <span class="flex size-6 items-center justify-center text-icon-muted" aria-hidden="true">
-          <Show when={props.busy} fallback={<RotateCw size={13} />}>
-            <Loader2 size={13} class="animate-spin" />
-          </Show>
-        </span>
+        <ContextMeter sessionId={props.sessionId} busy={props.busy} />
       </div>
     </div>
   );

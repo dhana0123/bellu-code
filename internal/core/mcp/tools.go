@@ -3,8 +3,10 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -119,4 +121,69 @@ func (t *mcpTool) Run(ctx context.Context, call tool.Call) (tool.Result, error) 
 		}
 	}
 	return tool.Result{Text: strings.Join(parts, "\n"), IsError: res.IsError}, nil
+}
+
+// ResourceReadName is the name of the tool that reads an MCP resource.
+const ResourceReadName = "mcp_resource_read"
+
+// maxResourceBytes is the most resource text a read returns (200 KiB, as for
+// inline attachments).
+const maxResourceBytes = 200 * 1024
+
+// resourceReadTool reads a resource of a connected server. It is offered only
+// while a connected server lists resources.
+type resourceReadTool struct{ m *Manager }
+
+func newResourceReadTool(m *Manager) *resourceReadTool { return &resourceReadTool{m: m} }
+
+func (t *resourceReadTool) Name() string { return ResourceReadName }
+
+func (t *resourceReadTool) Description() string {
+	return "Read a resource of a connected MCP server. Input: server (the MCP server name) and uri (the resource URI)."
+}
+
+func (t *resourceReadTool) InputSchema() *jsonschema.Schema {
+	return &jsonschema.Schema{
+		Type: "object",
+		Properties: map[string]*jsonschema.Schema{
+			"server": {Type: "string", Description: "Name of the connected MCP server"},
+			"uri":    {Type: "string", Description: "URI of the resource"},
+		},
+		Required: []string{"server", "uri"},
+	}
+}
+
+func (t *resourceReadTool) Target(input json.RawMessage) (tool.Target, error) {
+	return tool.Target{Kind: tool.TargetName, Value: ResourceReadName}, nil
+}
+
+func (t *resourceReadTool) Run(ctx context.Context, call tool.Call) (tool.Result, error) {
+	var in struct {
+		Server string `json:"server"`
+		URI    string `json:"uri"`
+	}
+	if err := json.Unmarshal(call.Input, &in); err != nil {
+		return tool.ErrorResult("arguments are not a JSON object: %v", err), nil
+	}
+	if in.Server == "" || in.URI == "" {
+		return tool.ErrorResult("server and uri are required"), nil
+	}
+	text, _, err := t.m.ReadResource(ctx, in.Server, in.URI)
+	if err != nil {
+		return tool.ErrorResult("%v", err), nil
+	}
+	return tool.Result{Text: cutResource(text)}, nil
+}
+
+// cutResource cuts text at 200 KiB on a character boundary and appends a
+// cut notice.
+func cutResource(s string) string {
+	if len(s) <= maxResourceBytes {
+		return s
+	}
+	n := maxResourceBytes
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n] + fmt.Sprintf("\n[content cut at 200 KiB; %d bytes omitted]", len(s)-n)
 }

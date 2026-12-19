@@ -3,9 +3,14 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+
+	"pgregory.net/rapid"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -324,4 +329,97 @@ func TestWaitReturnsWhileServerConnected(t *testing.T) {
 	if got := status(t, m, "alpha"); got.Status != StateConnected {
 		t.Fatalf("status = %+v", got)
 	}
+}
+
+func TestReconnectUnknownAndFailed(t *testing.T) {
+	env := newEnv(t)
+	m := New(Options{Transport: env.transport})
+	defer m.Close()
+	if err := m.Reconnect("nope"); err == nil {
+		t.Fatal("expected error for unknown server")
+	}
+	// No tools registered and no server: the first connect succeeds with 0 tools.
+	env.tools["a"] = []string{"x"}
+	m.Apply(map[string]config.MCPServer{"a": local()})
+	m.Wait()
+	if st := status(t, m, "a"); st.Status != StateConnected || st.Tools != 1 || st.Auth != AuthNone {
+		t.Fatalf("status %+v", st)
+	}
+	env.cut("a")
+	waitFor(t, "failed", func() bool { return status(t, m, "a").Status == StateFailed })
+	if err := m.Reconnect("a"); err != nil {
+		t.Fatal(err)
+	}
+	m.Wait()
+	if st := status(t, m, "a"); st.Status != StateConnected || st.Tools != 1 {
+		t.Fatalf("after reconnect %+v", st)
+	}
+}
+
+func TestUnauthorizedSetsAuthRequired(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "secret-body-token", http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+	m := New(Options{})
+	defer m.Close()
+	m.Apply(map[string]config.MCPServer{"r": {Type: "remote", URL: srv.URL}})
+	m.Wait()
+	st := status(t, m, "r")
+	if st.Status != StateFailed || st.Auth != AuthRequired || strings.Contains(st.Error, "secret-body-token") || st.Error == "" {
+		t.Fatalf("status %+v", st)
+	}
+}
+
+// Feature: skills-mcp-context-composer-parity, Property 15: Reported tool count matches the connected tool list
+func TestPropertyReportedToolCount(t *testing.T) {
+	rapid.Check(t, func(rt *rapid.T) {
+		env := &testEnv{t: t, tools: map[string][]string{}, hang: map[string]bool{}, sessions: map[string]*sdk.ServerSession{}}
+		n := rapid.IntRange(1, 5).Draw(rt, "servers")
+		want := map[string]config.MCPServer{}
+		counts := map[string]int{}
+		kinds := map[string]string{}
+		failing := map[string]bool{}
+		for i := 0; i < n; i++ {
+			name := fmt.Sprintf("s%d", i)
+			kind := rapid.SampledFrom([]string{"connected", "failed", "disabled"}).Draw(rt, "kind")
+			kinds[name] = kind
+			cfg := local()
+			switch kind {
+			case "connected":
+				k := rapid.IntRange(0, 5).Draw(rt, "tools")
+				for j := 0; j < k; j++ {
+					env.tools[name] = append(env.tools[name], fmt.Sprintf("t%d", j))
+				}
+				counts[name] = k
+			case "failed":
+				failing[name] = true
+			case "disabled":
+				f := false
+				cfg.Enabled = &f
+			}
+			want[name] = cfg
+		}
+		m := New(Options{Transport: func(name string, cfg config.MCPServer) (sdk.Transport, error) {
+			if failing[name] {
+				return nil, fmt.Errorf("refused")
+			}
+			return env.transport(name, cfg)
+		}})
+		defer m.Close()
+		m.Apply(want)
+		m.Wait()
+		for _, s := range m.Statuses() {
+			exp := 0
+			if s.Status == StateConnected {
+				exp = counts[s.Name]
+			}
+			if kinds[s.Name] == "connected" && s.Status != StateConnected {
+				rt.Fatalf("%s not connected: %+v", s.Name, s)
+			}
+			if s.Tools != exp {
+				rt.Fatalf("%s: tools %d, want %d (%s)", s.Name, s.Tools, exp, s.Status)
+			}
+		}
+	})
 }

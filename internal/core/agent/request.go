@@ -1,8 +1,10 @@
 package agent
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"os"
 	"sort"
 	"strings"
 
@@ -39,6 +41,9 @@ type RequestInput struct {
 	MaxOut int
 	// Options are provider specific options.
 	Options map[string]any
+	// Images reports that the model accepts image input. When false, image
+	// attachments become a text note naming the file.
+	Images bool
 }
 
 // BuildRequest assembles a provider request. The system blocks come in a
@@ -57,6 +62,22 @@ func BuildRequest(in RequestInput) (provider.Request, error) {
 	}
 
 	tools := FilterTools(in.Agent, in.Tools)
+	req := provider.Request{
+		Model:    in.Model,
+		System:   SystemBlocks(in),
+		Messages: modelMessages(history, in.Images),
+		Tools:    tools,
+		MaxOut:   in.MaxOut,
+		Options:  in.Options,
+	}
+	return req, nil
+}
+
+// SystemBlocks returns the system blocks of a request for in: the agent
+// prompt, the tool guidance, the Instruction_Baseline, in that order, empty
+// blocks left out. BuildRequest and the session.system route share it.
+func SystemBlocks(in RequestInput) []string {
+	tools := FilterTools(in.Agent, in.Tools)
 	baseline := in.Baseline
 	if baseline == "" && in.Entries != nil {
 		baseline = RenderEntries(in.Entries)
@@ -69,16 +90,19 @@ func BuildRequest(in RequestInput) (provider.Request, error) {
 			system = append(system, b)
 		}
 	}
+	return system
+}
 
-	req := provider.Request{
-		Model:    in.Model,
-		System:   system,
-		Messages: toProviderMessages(history.Summary, history.messages),
-		Tools:    tools,
-		MaxOut:   in.MaxOut,
-		Options:  in.Options,
-	}
-	return req, nil
+// ModelMessages returns the provider messages the model sees for history:
+// the messages after the last compaction, preceded by the compaction summary
+// when there is one. images tells whether the model accepts image input.
+// BuildRequest and the session.model_messages route share it.
+func ModelMessages(history []session.MessageWithParts, images bool) []provider.Message {
+	return modelMessages(FromLastCompaction(history), images)
+}
+
+func modelMessages(h CompactedHistory, images bool) []provider.Message {
+	return toProviderMessagesImages(h.Summary, h.messages, images)
 }
 
 // RenderInstructions renders instruction files as one system block, each
@@ -202,6 +226,13 @@ type textData struct {
 }
 
 func toProviderMessages(summary string, msgs []session.MessageWithParts) []provider.Message {
+	return toProviderMessagesImages(summary, msgs, false)
+}
+
+// toProviderMessagesImages is toProviderMessages with the model's image
+// capability: image attachments of user messages go to Message.Images when
+// images is true, and become a text note otherwise.
+func toProviderMessagesImages(summary string, msgs []session.MessageWithParts, images bool) []provider.Message {
 	var out []provider.Message
 	if summary != "" {
 		out = append(out, provider.Message{
@@ -212,8 +243,9 @@ func toProviderMessages(summary string, msgs []session.MessageWithParts) []provi
 	for _, m := range msgs {
 		switch m.Message.Role {
 		case session.RoleUser:
-			if t := userText(m.Parts); t != "" {
-				out = append(out, provider.Message{Role: provider.RoleUser, Text: t})
+			t, imgs := userContent(m.Parts, images)
+			if t != "" || len(imgs) > 0 {
+				out = append(out, provider.Message{Role: provider.RoleUser, Text: t, Images: imgs})
 			}
 		case session.RoleAssistant:
 			out = appendAssistant(out, m.Parts)
@@ -222,8 +254,9 @@ func toProviderMessages(summary string, msgs []session.MessageWithParts) []provi
 	return out
 }
 
-func userText(parts []session.Part) string {
+func userContent(parts []session.Part, images bool) (string, []provider.Image) {
 	var texts []string
+	var imgs []provider.Image
 	for _, p := range parts {
 		var d textData
 		_ = json.Unmarshal(p.Data, &d)
@@ -231,12 +264,42 @@ func userText(parts []session.Part) string {
 		case session.PartText:
 			texts = append(texts, d.Text)
 		case session.PartAttachment:
-			if d.Name != "" {
-				texts = append(texts, "[attachment: "+d.Name+"]")
+			var a AttachmentData
+			_ = json.Unmarshal(p.Data, &a)
+			switch a.Kind {
+			case AttachmentText:
+				content := a.Text
+				if content == "" && a.Path != "" {
+					if b, err := os.ReadFile(a.Path); err == nil {
+						content = string(b)
+					} else {
+						texts = append(texts, "[attachment not readable: "+a.Name+"]")
+						continue
+					}
+				}
+				texts = append(texts, InlineText(a.Name, content))
+			case AttachmentImage:
+				var data []byte
+				if a.Data != "" {
+					data, _ = base64.StdEncoding.DecodeString(a.Data)
+				} else if a.Path != "" {
+					data, _ = os.ReadFile(a.Path)
+				}
+				if images && len(data) > 0 {
+					imgs = append(imgs, provider.Image{MediaType: a.Mime, Data: data})
+				} else if images {
+					texts = append(texts, "[image attachment not readable: "+a.Name+"]")
+				} else {
+					texts = append(texts, "[image attachment not sent, the model does not accept images: "+a.Name+"]")
+				}
+			default:
+				if a.Name != "" {
+					texts = append(texts, "[attachment: "+a.Name+"]")
+				}
 			}
 		}
 	}
-	return strings.Join(texts, "\n")
+	return strings.Join(texts, "\n"), imgs
 }
 
 // appendAssistant adds one assistant message with its tool calls, then one

@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppEventsProvider, type BelluClient } from "../src/events/provider";
 import { sortSessions } from "../src/home/home";
 import { Composer } from "../src/session/composer";
-import { createSessionInbox, InboxStrip } from "../src/session/inbox-strip";
+import { createSessionInbox } from "../src/session/inbox-strip";
+import { QueuePanel } from "../src/session/queue-panel";
 import { SessionHeader } from "../src/session/header";
 import { PermissionDock } from "../src/session/permission-dock";
 import { SessionScreen } from "../src/session/screen";
@@ -131,7 +132,7 @@ describe("composer error banner", () => {
   });
 });
 
-describe("inbox strip", () => {
+describe("queue panel on the session screen", () => {
   const item = (id: string, seq: number, over: Partial<InboxItem> = {}): InboxItem => ({
     id, seq, session_id: "s", kind: "prompt", delivery: "steer", status: "pending", text: `text ${id}`, time_created: 1, time_updated: 1, ...over,
   });
@@ -146,7 +147,7 @@ describe("inbox strip", () => {
     } as unknown as BelluClient;
     const Strip = () => {
       const inbox = createSessionInbox(() => "s");
-      return <InboxStrip sessionId="s" inbox={inbox} />;
+      return <QueuePanel sessionId="s" inbox={inbox} />;
     };
     const view = render(() => (
       <AppEventsProvider client={client}>
@@ -168,18 +169,18 @@ describe("inbox strip", () => {
     await waitFor(() => expect(rows()).toEqual(["b"]));
     expect(document.querySelector("[data-delivery-chip]")?.textContent).toBe("Queued");
     emit({ type: "inbox.removed", data: { item: item("b", 2, { status: "cancelled" }) } } as Event);
-    await waitFor(() => expect(document.querySelector("[data-component=inbox-strip]")).toBeNull());
+    await waitFor(() => expect(document.querySelector("[data-component=queue-panel]")).toBeNull());
   });
 
   it("switches the mode and cancels an item", async () => {
-    const update = vi.fn(async (_s: string, id: string, body: { delivery: string }) => item(id, 1, { delivery: body.delivery }));
+    const update = vi.fn(async (_s: string, id: string, body: { delivery?: string }) => item(id, 1, { delivery: body.delivery ?? "steer" }));
     const cancel = vi.fn(async () => undefined);
     mount({ list: async () => ({ data: [item("a", 1)] }), update, cancel });
     await waitFor(() => expect(rows()).toEqual(["a"]));
-    fireEvent.click(screen.getByLabelText("Switch to queue"));
+    fireEvent.click(screen.getByLabelText("Switch to queue: text a"));
     await waitFor(() => expect(update).toHaveBeenCalledWith("s", "a", { delivery: "queue" }));
     await waitFor(() => expect(document.querySelector("[data-delivery-chip]")?.textContent).toBe("Queued"));
-    fireEvent.click(screen.getByLabelText("Cancel"));
+    fireEvent.click(screen.getByLabelText("Remove: text a"));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith("s", "a"));
     await waitFor(() => expect(rows()).toEqual([]));
   });
@@ -190,7 +191,7 @@ describe("inbox strip", () => {
     });
     mount({ list: async () => ({ data: [item("a", 1)] }), cancel });
     await waitFor(() => expect(rows()).toEqual(["a"]));
-    fireEvent.click(screen.getByLabelText("Cancel"));
+    fireEvent.click(screen.getByLabelText("Remove: text a"));
     await waitFor(() => expect(screen.getByText("already delivered")).toBeTruthy());
     expect(rows()).toEqual(["a"]);
   });

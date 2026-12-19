@@ -33,33 +33,34 @@ const (
 // Config is the whole Bellu_Config document. Scalars use their zero value as
 // "unset"; booleans and ints whose zero value is meaningful are pointers.
 type Config struct {
-	Schema       string               `json:"$schema,omitempty" description:"JSON schema reference for configuration validation"`
-	Model        string               `json:"model,omitempty" jsonschema:"pattern=^[^/#]+/[^#]+(#[^#]+)?$" description:"Default model as provider/model, optionally followed by #variant"`
-	SmallModel   string               `json:"small_model,omitempty" jsonschema:"pattern=^[^/#]+/[^#]+(#[^#]+)?$" description:"Model used for small tasks such as titles"`
-	DefaultAgent string               `json:"default_agent,omitempty" description:"Default primary agent when no session agent is selected"`
-	Agents       map[string]Agent     `json:"agents,omitempty" description:"Built-in agent overrides and custom agent definitions"`
-	Permissions  Permissions          `json:"permissions,omitempty" description:"Tool permission rules: tool name (or *) to an action or to an ordered map of glob pattern to action; the last matching pattern wins"`
-	Providers    map[string]Provider  `json:"providers,omitempty" description:"Provider configuration by provider id"`
-	MCP          map[string]MCPServer `json:"mcp,omitempty" description:"MCP servers by name"`
-	Plugins      map[string]Plugin    `json:"plugins,omitempty" description:"Plugins by name: local programs that add tools and hooks, spoken to with JSON-RPC over stdin and stdout"`
-	Skills       []string             `json:"skills,omitempty" description:"Extra folders to discover skills in"`
-	Commands     map[string]Command   `json:"commands,omitempty" description:"Named slash command definitions"`
-	Instructions []string             `json:"instructions,omitempty" description:"Extra paths supplying ambient instructions"`
-	Compaction   *Compaction          `json:"compaction,omitempty" description:"Conversation compaction behavior"`
-	Shell        string               `json:"shell,omitempty" description:"Default shell for the shell tool"`
-	Username     string               `json:"username,omitempty" description:"Username shown in conversations"`
-	Update       string               `json:"update,omitempty" jsonschema:"enum=disable|notify|auto" description:"Disable updates, notify when one is available, or install automatically"`
-	Server       *Server              `json:"server,omitempty" description:"HTTP listener settings"`
-	Endpoints    *Endpoints           `json:"endpoints,omitempty" description:"Bellu service endpoints; a feature whose endpoint is unset is disabled"`
-	Runtime      *Runtime             `json:"runtime,omitempty" description:"Model request runtime limits"`
-	Paths        *Paths               `json:"paths,omitempty" description:"Filesystem access settings for tools"`
-	Scanner      *Scanner             `json:"scanner,omitempty" description:"Bellu_Scan settings"`
-	BSKG         *BSKG                `json:"bskg,omitempty" description:"Bellu Security Knowledge Graph lookup settings"`
-	Snapshot     *SnapshotSettings    `json:"snapshot,omitempty" description:"Workspace snapshots for undoing the agent's file changes"`
-	ToolOutput   *ToolOutput          `json:"tool_output,omitempty" description:"Size limits of the tool output sent to the model; longer output is cut and saved to a file"`
-	Codemode     *Codemode            `json:"codemode,omitempty" description:"Codemode: the model writes one JavaScript program that calls tools and gets back only its result"`
-	WebSearch    *WebSearch           `json:"websearch,omitempty" description:"Web search: false turns the websearch tool off, {\"provider\": \"exa\"} or {\"provider\": \"tavily\"} picks the backend; unset asks the user on first use"`
-	Formatters   *Formatters          `json:"formatters,omitempty" description:"Format files after the agent writes them: unset or false runs none, true enables the built-in formatters whose tools are found, an object enables them plus its named entries (command, extensions, environment, disabled)"`
+	Schema         string               `json:"$schema,omitempty" description:"JSON schema reference for configuration validation"`
+	Model          string               `json:"model,omitempty" jsonschema:"pattern=^[^/#]+/[^#]+(#[^#]+)?$" description:"Default model as provider/model, optionally followed by #variant"`
+	SmallModel     string               `json:"small_model,omitempty" jsonschema:"pattern=^[^/#]+/[^#]+(#[^#]+)?$" description:"Model used for small tasks such as titles"`
+	DefaultAgent   string               `json:"default_agent,omitempty" description:"Default primary agent when no session agent is selected"`
+	Agents         map[string]Agent     `json:"agents,omitempty" description:"Built-in agent overrides and custom agent definitions"`
+	Permissions    Permissions          `json:"permissions,omitempty" description:"Tool permission rules: tool name (or *) to an action or to an ordered map of glob pattern to action; the last matching pattern wins"`
+	Providers      map[string]Provider  `json:"providers,omitempty" description:"Provider configuration by provider id"`
+	MCP            map[string]MCPServer `json:"mcp,omitempty" description:"MCP servers by name"`
+	Plugins        map[string]Plugin    `json:"plugins,omitempty" description:"Plugins by name: local programs that add tools and hooks, spoken to with JSON-RPC over stdin and stdout"`
+	Skills         []string             `json:"skills,omitempty" description:"Extra folders to discover skills in"`
+	DisabledSkills []string             `json:"disabled_skills,omitempty" description:"Names of skills that are turned off: listed as not enabled and never offered to the skill tool"`
+	Commands       map[string]Command   `json:"commands,omitempty" description:"Named slash command definitions"`
+	Instructions   []string             `json:"instructions,omitempty" description:"Extra paths supplying ambient instructions"`
+	Compaction     *Compaction          `json:"compaction,omitempty" description:"Conversation compaction behavior"`
+	Shell          string               `json:"shell,omitempty" description:"Default shell for the shell tool"`
+	Username       string               `json:"username,omitempty" description:"Username shown in conversations"`
+	Update         string               `json:"update,omitempty" jsonschema:"enum=disable|notify|auto" description:"Disable updates, notify when one is available, or install automatically"`
+	Server         *Server              `json:"server,omitempty" description:"HTTP listener settings"`
+	Endpoints      *Endpoints           `json:"endpoints,omitempty" description:"Bellu service endpoints; a feature whose endpoint is unset is disabled"`
+	Runtime        *Runtime             `json:"runtime,omitempty" description:"Model request runtime limits"`
+	Paths          *Paths               `json:"paths,omitempty" description:"Filesystem access settings for tools"`
+	Scanner        *Scanner             `json:"scanner,omitempty" description:"Bellu_Scan settings"`
+	BSKG           *BSKG                `json:"bskg,omitempty" description:"Bellu Security Knowledge Graph lookup settings"`
+	Snapshot       *SnapshotSettings    `json:"snapshot,omitempty" description:"Workspace snapshots for undoing the agent's file changes"`
+	ToolOutput     *ToolOutput          `json:"tool_output,omitempty" description:"Size limits of the tool output sent to the model; longer output is cut and saved to a file"`
+	Codemode       *Codemode            `json:"codemode,omitempty" description:"Codemode: the model writes one JavaScript program that calls tools and gets back only its result"`
+	WebSearch      *WebSearch           `json:"websearch,omitempty" description:"Web search: false turns the websearch tool off, {\"provider\": \"exa\"} or {\"provider\": \"tavily\"} picks the backend; unset asks the user on first use"`
+	Formatters     *Formatters          `json:"formatters,omitempty" description:"Format files after the agent writes them: unset or false runs none, true enables the built-in formatters whose tools are found, an object enables them plus its named entries (command, extensions, environment, disabled)"`
 }
 
 // WebSearch is the websearch key: WebSearchOff for JSON false, otherwise

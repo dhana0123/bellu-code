@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -256,10 +257,18 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 				contents = append(contents, content{Role: "user", Parts: []part{pt}})
 			}
 		default:
-			if strings.TrimSpace(m.Text) == "" {
+			var parts []part
+			for _, im := range m.Images {
+				parts = append(parts, part{"inlineData": map[string]any{
+					"mimeType": im.MediaType, "data": base64.StdEncoding.EncodeToString(im.Data)}})
+			}
+			if strings.TrimSpace(m.Text) != "" {
+				parts = append(parts, part{"text": m.Text})
+			}
+			if len(parts) == 0 {
 				continue
 			}
-			contents = append(contents, content{Role: "user", Parts: []part{{"text": m.Text}}})
+			contents = append(contents, content{Role: "user", Parts: parts})
 		}
 	}
 	body["contents"] = contents
@@ -374,6 +383,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		sawToolCalls bool
 		haveUsage    bool
 		in, out      int
+		reasoning    int
 		seenIDs      = map[string]bool{}
 	)
 	br := bufio.NewReaderSize(r, 64<<10)
@@ -425,7 +435,8 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			// candidatesTokenCount excludes thoughts; output is their sum.
 			in = val(u.PromptTokenCount) + val(u.ToolUsePromptTokenCount)
 			out = val(u.CandidatesTokenCount) + val(u.ThoughtsTokenCount)
-			if !yield(provider.Usage{InputTokens: in, OutputTokens: out}, nil) {
+			reasoning = val(u.ThoughtsTokenCount)
+			if !yield(provider.Usage{InputTokens: in, OutputTokens: out, ReasoningTokens: reasoning}, nil) {
 				return
 			}
 		}
@@ -497,7 +508,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 	case sawToolCalls:
 		reason = provider.FinishToolCalls
 	}
-	yield(provider.Finish{Reason: reason, InputTokens: in, OutputTokens: out}, nil)
+	yield(provider.Finish{Reason: reason, InputTokens: in, OutputTokens: out, ReasoningTokens: reasoning}, nil)
 }
 
 var contentFiltered = map[string]bool{

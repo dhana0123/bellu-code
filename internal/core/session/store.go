@@ -570,19 +570,19 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 
 const messageCols = `id, session_id, seq, role, turn_id, agent, provider_id, model_id, outcome, error,
   tokens_input, tokens_output, finish_reason, time_created, time_completed, snapshot_start, snapshot_end, changed_files,
-  synthetic, tokens_cache_read, tokens_cache_write, cost`
+  synthetic, tokens_cache_read, tokens_cache_write, cost, tokens_reasoning`
 
 func scanMessage(r scanner) (Message, error) {
 	var (
 		m                                               Message
 		turn, agent, prov, model, outcome, errj, finish sql.NullString
-		tin, tout, done, cread, cwrite                  sql.NullInt64
+		tin, tout, done, cread, cwrite, treason         sql.NullInt64
 		snapStart, snapEnd, changed                     sql.NullString
 		cost                                            sql.NullFloat64
 	)
 	if err := r.Scan(&m.ID, &m.SessionID, &m.Seq, &m.Role, &turn, &agent, &prov, &model, &outcome, &errj,
 		&tin, &tout, &finish, &m.TimeCreated, &done, &snapStart, &snapEnd, &changed, &m.Synthetic,
-		&cread, &cwrite, &cost); err != nil {
+		&cread, &cwrite, &cost, &treason); err != nil {
 		return Message{}, err
 	}
 	m.SnapshotStart, m.SnapshotEnd = snapStart.String, snapEnd.String
@@ -607,6 +607,9 @@ func scanMessage(r scanner) (Message, error) {
 	}
 	if cwrite.Valid {
 		m.TokensCacheWrite = &cwrite.Int64
+	}
+	if treason.Valid {
+		m.TokensReasoning = &treason.Int64
 	}
 	if cost.Valid {
 		m.Cost = &cost.Float64
@@ -684,11 +687,11 @@ func insertMessage(ctx context.Context, q querier, m Message) error {
 		}
 		changed = string(b)
 	}
-	_, err := q.ExecContext(ctx, `INSERT INTO message (`+messageCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	_, err := q.ExecContext(ctx, `INSERT INTO message (`+messageCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		m.ID, m.SessionID, m.Seq, m.Role, nullStr(m.TurnID), nullStr(m.Agent), nullStr(m.ProviderID),
 		nullStr(m.ModelID), nullStr(m.Outcome), errj, m.TokensInput, m.TokensOutput, nullStr(m.FinishReason),
 		m.TimeCreated, m.TimeCompleted, nullStr(m.SnapshotStart), nullStr(m.SnapshotEnd), changed, m.Synthetic,
-		m.TokensCacheRead, m.TokensCacheWrite, m.Cost)
+		m.TokensCacheRead, m.TokensCacheWrite, m.Cost, m.TokensReasoning)
 	return err
 }
 

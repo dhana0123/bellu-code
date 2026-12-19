@@ -52,6 +52,18 @@ export function arbCodegraphBuildData(): fc.Arbitrary<T.CodegraphBuildData> {
   return fc.record({ "repo_id": fc.string({ minLength: 1 }), "status": fc.string() }, { requiredKeys: ["status"] }) as unknown as fc.Arbitrary<T.CodegraphBuildData>;
 }
 
+export function arbCommandInfo(): fc.Arbitrary<T.CommandInfo> {
+  return fc.record({ "description": fc.string({ minLength: 1 }), "hint": fc.string({ minLength: 1 }), "name": fc.string(), "plugin": fc.string({ minLength: 1 }), "source": fc.string() }, { requiredKeys: ["name", "source"] }) as unknown as fc.Arbitrary<T.CommandInfo>;
+}
+
+export function arbCommandListQuery(): fc.Arbitrary<T.CommandListQuery> {
+  return fc.record({ "session": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.CommandListQuery>;
+}
+
+export function arbCommandRunRequest(): fc.Arbitrary<T.CommandRunRequest> {
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "model": arbModelRef(), "name": fc.string({ minLength: 1 }) }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.CommandRunRequest>;
+}
+
 export function arbCompactAccepted(): fc.Arbitrary<T.CompactAccepted> {
   return fc.record({ "inbox_id": fc.string() }) as unknown as fc.Arbitrary<T.CompactAccepted>;
 }
@@ -60,8 +72,12 @@ export function arbCompactionData(): fc.Arbitrary<T.CompactionData> {
   return fc.record({ "error": fc.jsonValue(), "inbox_id": fc.string({ minLength: 1 }), "message_id": fc.string({ minLength: 1 }), "reason": fc.string(), "session_id": fc.string() }, { requiredKeys: ["reason", "session_id"] }) as unknown as fc.Arbitrary<T.CompactionData>;
 }
 
+export function arbComposerStatusResult(): fc.Arbitrary<T.ComposerStatusResult> {
+  return fc.record({ "items": fc.oneof(fc.constant(null), fc.array(arbStatusItem(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.ComposerStatusResult>;
+}
+
 export function arbConfig(): fc.Arbitrary<T.Config> {
-  return fc.record({ "$schema": fc.string({ minLength: 1 }), "agents": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigAgent(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "bskg": arbConfigBSKG(), "codemode": arbConfigCodemode(), "commands": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigCommand(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "compaction": arbConfigCompaction(), "default_agent": fc.string({ minLength: 1 }), "endpoints": arbConfigEndpoints(), "formatters": fc.oneof(fc.boolean(), fc.dictionary(fc.string({ maxLength: 8 }), fc.record({ "command": fc.array(fc.string({ minLength: 1 }), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "disabled": fc.boolean(), "environment": fc.dictionary(fc.string({ maxLength: 8 }), fc.string(), { maxKeys: 4 }), "extensions": fc.array(fc.string({ minLength: 1 }), { maxLength: Math.max(0, 0) + 4 }) }, { requiredKeys: [] }), { maxKeys: 4 })), "instructions": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "mcp": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigMCPServer(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "paths": arbConfigPaths(), "permissions": fc.dictionary(fc.string({ maxLength: 8 }), fc.oneof(fc.constantFrom("allow", "ask", "deny"), fc.dictionary(fc.string({ maxLength: 8 }), fc.constantFrom("allow", "ask", "deny"), { maxKeys: 4 })), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "plugins": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigPlugin(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "providers": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigProvider(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "runtime": arbConfigRuntime(), "scanner": arbConfigScanner(), "server": arbConfigServer(), "shell": fc.string({ minLength: 1 }), "skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "small_model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "snapshot": arbConfigSnapshotSettings(), "tool_output": arbConfigToolOutput(), "update": fc.constantFrom("disable", "notify", "auto"), "username": fc.string({ minLength: 1 }), "websearch": fc.oneof(fc.constantFrom(false), fc.record({ "provider": fc.constantFrom("exa", "tavily") })) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.Config>;
+  return fc.record({ "$schema": fc.string({ minLength: 1 }), "agents": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigAgent(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "bskg": arbConfigBSKG(), "codemode": arbConfigCodemode(), "commands": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigCommand(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "compaction": arbConfigCompaction(), "default_agent": fc.string({ minLength: 1 }), "disabled_skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "endpoints": arbConfigEndpoints(), "formatters": fc.oneof(fc.boolean(), fc.dictionary(fc.string({ maxLength: 8 }), fc.record({ "command": fc.array(fc.string({ minLength: 1 }), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "disabled": fc.boolean(), "environment": fc.dictionary(fc.string({ maxLength: 8 }), fc.string(), { maxKeys: 4 }), "extensions": fc.array(fc.string({ minLength: 1 }), { maxLength: Math.max(0, 0) + 4 }) }, { requiredKeys: [] }), { maxKeys: 4 })), "instructions": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "mcp": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigMCPServer(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "paths": arbConfigPaths(), "permissions": fc.dictionary(fc.string({ maxLength: 8 }), fc.oneof(fc.constantFrom("allow", "ask", "deny"), fc.dictionary(fc.string({ maxLength: 8 }), fc.constantFrom("allow", "ask", "deny"), { maxKeys: 4 })), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "plugins": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigPlugin(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "providers": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigProvider(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "runtime": arbConfigRuntime(), "scanner": arbConfigScanner(), "server": arbConfigServer(), "shell": fc.string({ minLength: 1 }), "skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "small_model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "snapshot": arbConfigSnapshotSettings(), "tool_output": arbConfigToolOutput(), "update": fc.constantFrom("disable", "notify", "auto"), "username": fc.string({ minLength: 1 }), "websearch": fc.oneof(fc.constantFrom(false), fc.record({ "provider": fc.constantFrom("exa", "tavily") })) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.Config>;
 }
 
 export function arbConfigAgent(): fc.Arbitrary<T.ConfigAgent> {
@@ -152,6 +168,10 @@ export function arbConfigUpdatedPayload(): fc.Arbitrary<T.ConfigUpdatedPayload> 
   return fc.record({ "sources": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.ConfigUpdatedPayload>;
 }
 
+export function arbContextUsagePart(): fc.Arbitrary<T.ContextUsagePart> {
+  return fc.record({ "kind": fc.string(), "tokens": fc.integer() }) as unknown as fc.Arbitrary<T.ContextUsagePart>;
+}
+
 export function arbCredentialRequest(): fc.Arbitrary<T.CredentialRequest> {
   return fc.record({ "access": fc.string({ minLength: 1 }), "expires": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })), "key": fc.string({ minLength: 1 }), "refresh": fc.string({ minLength: 1 }), "type": fc.constantFrom("key", "oauth") }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.CredentialRequest>;
 }
@@ -166,6 +186,10 @@ export function arbDataListArtifact(): fc.Arbitrary<T.DataListArtifact> {
 
 export function arbDataListBackgroundChild(): fc.Arbitrary<T.DataListBackgroundChild> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbBackgroundChild(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListBackgroundChild>;
+}
+
+export function arbDataListCommandInfo(): fc.Arbitrary<T.DataListCommandInfo> {
+  return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbCommandInfo(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListCommandInfo>;
 }
 
 export function arbDataListFeedback(): fc.Arbitrary<T.DataListFeedback> {
@@ -210,6 +234,10 @@ export function arbDataListSchedule(): fc.Arbitrary<T.DataListSchedule> {
 
 export function arbDataListSessionInfo(): fc.Arbitrary<T.DataListSessionInfo> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbSessionInfo(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListSessionInfo>;
+}
+
+export function arbDataListSkillIndexEntry(): fc.Arbitrary<T.DataListSkillIndexEntry> {
+  return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbSkillIndexEntry(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListSkillIndexEntry>;
 }
 
 export function arbDataListStatus(): fc.Arbitrary<T.DataListStatus> {
@@ -452,6 +480,18 @@ export function arbFileChange(): fc.Arbitrary<T.FileChange> {
   return fc.record({ "additions": fc.integer(), "binary": fc.constant(true), "deletions": fc.integer(), "patch": fc.string({ minLength: 1 }), "path": fc.string(), "status": fc.string() }, { requiredKeys: ["additions", "deletions", "path", "status"] }) as unknown as fc.Arbitrary<T.FileChange>;
 }
 
+export function arbFileRef(): fc.Arbitrary<T.FileRef> {
+  return fc.record({ "kind": fc.string(), "name": fc.string({ minLength: 1 }), "path": fc.string({ minLength: 1 }), "server": fc.string({ minLength: 1 }), "upload_id": fc.string({ minLength: 1 }), "uri": fc.string({ minLength: 1 }) }, { requiredKeys: ["kind"] }) as unknown as fc.Arbitrary<T.FileRef>;
+}
+
+export function arbFsFindQuery(): fc.Arbitrary<T.FsFindQuery> {
+  return fc.record({ "limit": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })), "query": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.FsFindQuery>;
+}
+
+export function arbFsFindResult(): fc.Arbitrary<T.FsFindResult> {
+  return fc.record({ "paths": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.FsFindResult>;
+}
+
 export function arbGraphAttributes(): fc.Arbitrary<T.GraphAttributes> {
   return fc.dictionary(fc.string({ maxLength: 8 }), fc.jsonValue(), { maxKeys: 4 }) as unknown as fc.Arbitrary<T.GraphAttributes>;
 }
@@ -581,7 +621,7 @@ export function arbHttpapiInfo(): fc.Arbitrary<T.HttpapiInfo> {
 }
 
 export function arbInboxItem(): fc.Arbitrary<T.InboxItem> {
-  return fc.record({ "agent": fc.string({ minLength: 1 }), "delivery": fc.string(), "id": fc.string(), "kind": fc.string(), "message_id": fc.string({ minLength: 1 }), "seq": fc.integer(), "session_id": fc.string(), "status": fc.string(), "synthetic": fc.constant(true), "text": fc.string({ minLength: 1 }), "time_created": fc.integer(), "time_updated": fc.integer() }, { requiredKeys: ["delivery", "id", "kind", "seq", "session_id", "status", "time_created", "time_updated"] }) as unknown as fc.Arbitrary<T.InboxItem>;
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "delivery": fc.string(), "id": fc.string(), "kind": fc.string(), "message_id": fc.string({ minLength: 1 }), "refs": fc.jsonValue(), "seq": fc.integer(), "session_id": fc.string(), "status": fc.string(), "synthetic": fc.constant(true), "text": fc.string({ minLength: 1 }), "time_created": fc.integer(), "time_updated": fc.integer() }, { requiredKeys: ["delivery", "id", "kind", "seq", "session_id", "status", "time_created", "time_updated"] }) as unknown as fc.Arbitrary<T.InboxItem>;
 }
 
 export function arbInboxItemData(): fc.Arbitrary<T.InboxItemData> {
@@ -589,7 +629,7 @@ export function arbInboxItemData(): fc.Arbitrary<T.InboxItemData> {
 }
 
 export function arbInboxUpdateRequest(): fc.Arbitrary<T.InboxUpdateRequest> {
-  return fc.record({ "delivery": fc.constantFrom("steer", "queue") }) as unknown as fc.Arbitrary<T.InboxUpdateRequest>;
+  return fc.record({ "delivery": fc.constantFrom("steer", "queue"), "move": fc.constantFrom("up", "down"), "text": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.InboxUpdateRequest>;
 }
 
 export function arbInvalidRequestErrorEncoded(): fc.Arbitrary<T.InvalidRequestErrorEncoded> {
@@ -608,12 +648,36 @@ export function arbLinks(): fc.Arbitrary<T.Links> {
   return fc.record({ "account": fc.string({ minLength: 1 }), "console": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.Links>;
 }
 
+export function arbMcpAuthCallbackQuery(): fc.Arbitrary<T.McpAuthCallbackQuery> {
+  return fc.record({ "code": fc.string(), "state": fc.string() }) as unknown as fc.Arbitrary<T.McpAuthCallbackQuery>;
+}
+
+export function arbMcpAuthStart(): fc.Arbitrary<T.McpAuthStart> {
+  return fc.record({ "url": fc.string() }) as unknown as fc.Arbitrary<T.McpAuthStart>;
+}
+
+export function arbMcpCreateRequest(): fc.Arbitrary<T.McpCreateRequest> {
+  return fc.record({ "name": fc.string(), "server": arbMcpServerBody() }) as unknown as fc.Arbitrary<T.McpCreateRequest>;
+}
+
+export function arbMcpResource(): fc.Arbitrary<T.McpResource> {
+  return fc.record({ "description": fc.string({ minLength: 1 }), "mimeType": fc.string({ minLength: 1 }), "name": fc.string(), "server": fc.string(), "uri": fc.string() }, { requiredKeys: ["name", "server", "uri"] }) as unknown as fc.Arbitrary<T.McpResource>;
+}
+
+export function arbMcpResourceList(): fc.Arbitrary<T.McpResourceList> {
+  return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbMcpResource(), { maxLength: Math.max(0, 0) + 4 })), "errors": fc.dictionary(fc.string({ maxLength: 8 }), fc.string(), { maxKeys: 4 }) }) as unknown as fc.Arbitrary<T.McpResourceList>;
+}
+
+export function arbMcpServerBody(): fc.Arbitrary<T.McpServerBody> {
+  return fc.record({ "command": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "cwd": fc.string({ minLength: 1 }), "enabled": fc.boolean(), "env": fc.dictionary(fc.string({ maxLength: 8 }), fc.string(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "headers": fc.dictionary(fc.string({ maxLength: 8 }), fc.string(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "timeout": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })), "type": fc.string(), "url": fc.string({ minLength: 1 }) }, { requiredKeys: ["type"] }) as unknown as fc.Arbitrary<T.McpServerBody>;
+}
+
 export function arbMcpStatus(): fc.Arbitrary<T.McpStatus> {
-  return fc.record({ "error": fc.string({ minLength: 1 }), "name": fc.string(), "status": fc.string() }, { requiredKeys: ["name", "status"] }) as unknown as fc.Arbitrary<T.McpStatus>;
+  return fc.record({ "auth": fc.string(), "error": fc.string({ minLength: 1 }), "name": fc.string(), "status": fc.string(), "tools": fc.integer() }, { requiredKeys: ["auth", "name", "status", "tools"] }) as unknown as fc.Arbitrary<T.McpStatus>;
 }
 
 export function arbMessage(): fc.Arbitrary<T.Message> {
-  return fc.record({ "agent": fc.string({ minLength: 1 }), "changed_files": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "error": fc.jsonValue(), "finish_reason": fc.string({ minLength: 1 }), "id": fc.string(), "model_id": fc.string({ minLength: 1 }), "outcome": fc.string({ minLength: 1 }), "provider_id": fc.string({ minLength: 1 }), "role": fc.string(), "seq": fc.integer(), "session_id": fc.string(), "snapshot_end": fc.string({ minLength: 1 }), "snapshot_start": fc.string({ minLength: 1 }), "synthetic": fc.constant(true), "time_completed": fc.integer(), "time_created": fc.integer(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer(), "turn_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["id", "role", "seq", "session_id", "time_created"] }) as unknown as fc.Arbitrary<T.Message>;
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "changed_files": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "error": fc.jsonValue(), "finish_reason": fc.string({ minLength: 1 }), "id": fc.string(), "model_id": fc.string({ minLength: 1 }), "outcome": fc.string({ minLength: 1 }), "provider_id": fc.string({ minLength: 1 }), "role": fc.string(), "seq": fc.integer(), "session_id": fc.string(), "snapshot_end": fc.string({ minLength: 1 }), "snapshot_start": fc.string({ minLength: 1 }), "synthetic": fc.constant(true), "time_completed": fc.integer(), "time_created": fc.integer(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer(), "tokens_reasoning": fc.integer(), "turn_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["id", "role", "seq", "session_id", "time_created"] }) as unknown as fc.Arbitrary<T.Message>;
 }
 
 export function arbMessageListQuery(): fc.Arbitrary<T.MessageListQuery> {
@@ -640,12 +704,24 @@ export function arbModelEntry(): fc.Arbitrary<T.ModelEntry> {
   return fc.record({ "attachments": fc.boolean(), "context_limit": fc.integer(), "input_price": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "model_id": fc.string(), "name": fc.string(), "output_limit": fc.integer(), "output_price": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "provider_id": fc.string(), "reasoning": fc.boolean(), "tool_call": fc.boolean() }) as unknown as fc.Arbitrary<T.ModelEntry>;
 }
 
+export function arbModelImage(): fc.Arbitrary<T.ModelImage> {
+  return fc.record({ "bytes": fc.integer(), "media_type": fc.string() }) as unknown as fc.Arbitrary<T.ModelImage>;
+}
+
 export function arbModelListQuery(): fc.Arbitrary<T.ModelListQuery> {
   return fc.record({ "provider": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.ModelListQuery>;
 }
 
+export function arbModelMessage(): fc.Arbitrary<T.ModelMessage> {
+  return fc.record({ "images": fc.array(arbModelImage(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "is_error": fc.constant(true), "role": fc.string(), "text": fc.string(), "tool_call_id": fc.string({ minLength: 1 }), "tool_calls": fc.array(arbModelToolCall(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }) }, { requiredKeys: ["role", "text"] }) as unknown as fc.Arbitrary<T.ModelMessage>;
+}
+
 export function arbModelRef(): fc.Arbitrary<T.ModelRef> {
   return fc.record({ "model_id": fc.string(), "provider_id": fc.string() }) as unknown as fc.Arbitrary<T.ModelRef>;
+}
+
+export function arbModelToolCall(): fc.Arbitrary<T.ModelToolCall> {
+  return fc.record({ "arguments": fc.string(), "id": fc.string(), "name": fc.string() }) as unknown as fc.Arbitrary<T.ModelToolCall>;
 }
 
 export function arbOption(): fc.Arbitrary<T.Option> {
@@ -689,7 +765,7 @@ export function arbPromptAccepted(): fc.Arbitrary<T.PromptAccepted> {
 }
 
 export function arbPromptRequest(): fc.Arbitrary<T.PromptRequest> {
-  return fc.record({ "agent": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "model": arbModelRef(), "text": fc.string({ minLength: 1 }) }, { requiredKeys: ["text"] }) as unknown as fc.Arbitrary<T.PromptRequest>;
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "agents": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "delivery": fc.constantFrom("steer", "queue"), "files": fc.array(arbFileRef(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "model": arbModelRef(), "skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "text": fc.string({ minLength: 1 }) }, { requiredKeys: ["text"] }) as unknown as fc.Arbitrary<T.PromptRequest>;
 }
 
 export function arbProviderEntry(): fc.Arbitrary<T.ProviderEntry> {
@@ -792,6 +868,10 @@ export function arbSessionCompactRequest(): fc.Arbitrary<T.SessionCompactRequest
   return fc.record({ "delivery": fc.constantFrom("steer", "queue") }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.SessionCompactRequest>;
 }
 
+export function arbSessionContext(): fc.Arbitrary<T.SessionContext> {
+  return fc.record({ "limit": fc.integer(), "measured": fc.boolean(), "model": fc.string({ minLength: 1 }), "parts": fc.oneof(fc.constant(null), fc.array(arbContextUsagePart(), { maxLength: Math.max(0, 0) + 4 })), "used": fc.integer() }, { requiredKeys: ["limit", "measured", "parts", "used"] }) as unknown as fc.Arbitrary<T.SessionContext>;
+}
+
 export function arbSessionCreateRequest(): fc.Arbitrary<T.SessionCreateRequest> {
   return fc.record({ "agent": fc.string({ minLength: 1 }), "model": arbModelRef(), "project_id": fc.string({ minLength: 1 }), "title": fc.string({ minLength: 1, maxLength: 256 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.SessionCreateRequest>;
 }
@@ -824,6 +904,10 @@ export function arbSessionErrorData(): fc.Arbitrary<T.SessionErrorData> {
   return fc.record({ "error": fc.jsonValue(), "model_id": fc.string(), "provider_id": fc.string(), "session_id": fc.string() }) as unknown as fc.Arbitrary<T.SessionErrorData>;
 }
 
+export function arbSessionExport(): fc.Arbitrary<T.SessionExport> {
+  return fc.record({ "messages": fc.oneof(fc.constant(null), fc.array(arbMessageWithParts(), { maxLength: Math.max(0, 0) + 4 })), "session": arbSessionInfo(), "stats": arbSessionStatsResponse(), "version": fc.integer() }) as unknown as fc.Arbitrary<T.SessionExport>;
+}
+
 export function arbSessionFile(): fc.Arbitrary<T.SessionFile> {
   return fc.record({ "binary": fc.boolean(), "content": fc.string(), "size": fc.integer(), "truncated": fc.boolean() }) as unknown as fc.Arbitrary<T.SessionFile>;
 }
@@ -841,11 +925,15 @@ export function arbSessionIdleData(): fc.Arbitrary<T.SessionIdleData> {
 }
 
 export function arbSessionInfo(): fc.Arbitrary<T.SessionInfo> {
-  return fc.record({ "agent": fc.string(), "busy": fc.boolean(), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "directory": fc.string({ minLength: 1 }), "forked_from": fc.string({ minLength: 1 }), "id": fc.string(), "model": arbModelRef(), "parent_id": fc.string({ minLength: 1 }), "project_id": fc.string(), "revert": arbRevert(), "time_created": fc.integer(), "time_updated": fc.integer(), "title": fc.string(), "title_auto": fc.boolean(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer() }, { requiredKeys: ["agent", "busy", "cost", "id", "project_id", "time_created", "time_updated", "title", "title_auto", "tokens_cache_read", "tokens_cache_write", "tokens_input", "tokens_output"] }) as unknown as fc.Arbitrary<T.SessionInfo>;
+  return fc.record({ "agent": fc.string(), "busy": fc.boolean(), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "directory": fc.string({ minLength: 1 }), "directory_missing": fc.constant(true), "forked_from": fc.string({ minLength: 1 }), "id": fc.string(), "model": arbModelRef(), "parent_id": fc.string({ minLength: 1 }), "project_id": fc.string(), "revert": arbRevert(), "time_created": fc.integer(), "time_updated": fc.integer(), "title": fc.string(), "title_auto": fc.boolean(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer() }, { requiredKeys: ["agent", "busy", "cost", "id", "project_id", "time_created", "time_updated", "title", "title_auto", "tokens_cache_read", "tokens_cache_write", "tokens_input", "tokens_output"] }) as unknown as fc.Arbitrary<T.SessionInfo>;
 }
 
 export function arbSessionListQuery(): fc.Arbitrary<T.SessionListQuery> {
   return fc.record({ "project": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.SessionListQuery>;
+}
+
+export function arbSessionModelMessages(): fc.Arbitrary<T.SessionModelMessages> {
+  return fc.record({ "messages": fc.oneof(fc.constant(null), fc.array(arbModelMessage(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.SessionModelMessages>;
 }
 
 export function arbSessionResumeRequest(): fc.Arbitrary<T.SessionResumeRequest> {
@@ -860,8 +948,24 @@ export function arbSessionRevertRequest(): fc.Arbitrary<T.SessionRevertRequest> 
   return fc.record({ "files": fc.boolean(), "message_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["message_id"] }) as unknown as fc.Arbitrary<T.SessionRevertRequest>;
 }
 
+export function arbSessionShellRequest(): fc.Arbitrary<T.SessionShellRequest> {
+  return fc.record({ "command": fc.string() }) as unknown as fc.Arbitrary<T.SessionShellRequest>;
+}
+
+export function arbSessionShellResponse(): fc.Arbitrary<T.SessionShellResponse> {
+  return fc.record({ "assistant_message_id": fc.string(), "part_id": fc.string(), "user_message_id": fc.string() }) as unknown as fc.Arbitrary<T.SessionShellResponse>;
+}
+
+export function arbSessionStatsResponse(): fc.Arbitrary<T.SessionStatsResponse> {
+  return fc.record({ "assistant_messages": fc.integer(), "cache_read": fc.integer(), "cache_write": fc.integer(), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "created": fc.integer(), "input": fc.integer(), "last_activity": fc.integer(), "limit": fc.integer(), "model": fc.string({ minLength: 1 }), "output": fc.integer(), "provider": fc.string({ minLength: 1 }), "reasoning": fc.integer(), "user_messages": fc.integer() }, { requiredKeys: ["assistant_messages", "cache_read", "cache_write", "cost", "created", "input", "last_activity", "limit", "output", "reasoning", "user_messages"] }) as unknown as fc.Arbitrary<T.SessionStatsResponse>;
+}
+
 export function arbSessionSummary(): fc.Arbitrary<T.SessionSummary> {
   return fc.record({ "model": fc.string(), "summary": fc.string() }) as unknown as fc.Arbitrary<T.SessionSummary>;
+}
+
+export function arbSessionSystem(): fc.Arbitrary<T.SessionSystem> {
+  return fc.record({ "blocks": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.SessionSystem>;
 }
 
 export function arbSessionUpdateRequest(): fc.Arbitrary<T.SessionUpdateRequest> {
@@ -872,16 +976,40 @@ export function arbSessionUpdatedData(): fc.Arbitrary<T.SessionUpdatedData> {
   return fc.record({ "session": fc.record({ "agent": fc.string(), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "directory": fc.string({ minLength: 1 }), "forked_from": fc.string({ minLength: 1 }), "id": fc.string(), "model": arbModelRef(), "parent_id": fc.string({ minLength: 1 }), "project_id": fc.string(), "revert": arbRevert(), "time_created": fc.integer(), "time_updated": fc.integer(), "title": fc.string(), "title_auto": fc.boolean(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer() }, { requiredKeys: ["agent", "cost", "id", "project_id", "time_created", "time_updated", "title", "title_auto", "tokens_cache_read", "tokens_cache_write", "tokens_input", "tokens_output"] }) }) as unknown as fc.Arbitrary<T.SessionUpdatedData>;
 }
 
+export function arbSkillActivateRequest(): fc.Arbitrary<T.SkillActivateRequest> {
+  return fc.record({ "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "name": fc.string({ minLength: 1 }) }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.SkillActivateRequest>;
+}
+
+export function arbSkillIndexEntry(): fc.Arbitrary<T.SkillIndexEntry> {
+  return fc.record({ "description": fc.string(), "installed": fc.boolean(), "name": fc.string(), "version": fc.string() }) as unknown as fc.Arbitrary<T.SkillIndexEntry>;
+}
+
+export function arbSkillIndexQuery(): fc.Arbitrary<T.SkillIndexQuery> {
+  return fc.record({ "url": fc.string() }) as unknown as fc.Arbitrary<T.SkillIndexQuery>;
+}
+
 export function arbSkillInfo(): fc.Arbitrary<T.SkillInfo> {
-  return fc.record({ "content": fc.string(), "description": fc.string(), "name": fc.string(), "path": fc.string() }) as unknown as fc.Arbitrary<T.SkillInfo>;
+  return fc.record({ "content": fc.string(), "description": fc.string(), "enabled": fc.boolean(), "name": fc.string(), "path": fc.string(), "plugin": fc.string({ minLength: 1 }), "source": fc.string() }, { requiredKeys: ["content", "description", "enabled", "name", "path", "source"] }) as unknown as fc.Arbitrary<T.SkillInfo>;
+}
+
+export function arbSkillInstallRequest(): fc.Arbitrary<T.SkillInstallRequest> {
+  return fc.record({ "name": fc.string(), "url": fc.string() }) as unknown as fc.Arbitrary<T.SkillInstallRequest>;
 }
 
 export function arbSkillResult(): fc.Arbitrary<T.SkillResult> {
   return fc.record({ "skills": fc.oneof(fc.constant(null), fc.array(arbSkillInfo(), { maxLength: Math.max(0, 0) + 4 })), "warnings": fc.oneof(fc.constant(null), fc.array(arbWarning(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.SkillResult>;
 }
 
+export function arbSkillUpdateRequest(): fc.Arbitrary<T.SkillUpdateRequest> {
+  return fc.record({ "enabled": fc.boolean() }) as unknown as fc.Arbitrary<T.SkillUpdateRequest>;
+}
+
 export function arbSkippedFile(): fc.Arbitrary<T.SkippedFile> {
   return fc.record({ "Cause": fc.string(), "Path": fc.string() }) as unknown as fc.Arbitrary<T.SkippedFile>;
+}
+
+export function arbStatusItem(): fc.Arbitrary<T.StatusItem> {
+  return fc.record({ "id": fc.string(), "plugin": fc.string(), "severity": fc.string(), "text": fc.string() }) as unknown as fc.Arbitrary<T.StatusItem>;
 }
 
 export function arbStepEndedData(): fc.Arbitrary<T.StepEndedData> {
@@ -920,6 +1048,14 @@ export function arbUnauthorizedErrorEncoded(): fc.Arbitrary<T.UnauthorizedErrorE
   return fc.record({ "_tag": fc.constantFrom("UnauthorizedError"), "message": fc.string() }) as unknown as fc.Arbitrary<T.UnauthorizedErrorEncoded>;
 }
 
+export function arbUploadRequest(): fc.Arbitrary<T.UploadRequest> {
+  return fc.record({ "data": fc.string(), "mime": fc.string(), "name": fc.string() }) as unknown as fc.Arbitrary<T.UploadRequest>;
+}
+
+export function arbUploadResponse(): fc.Arbitrary<T.UploadResponse> {
+  return fc.record({ "id": fc.string(), "kind": fc.string(), "mime": fc.string(), "name": fc.string(), "size": fc.integer() }) as unknown as fc.Arbitrary<T.UploadResponse>;
+}
+
 export function arbWarning(): fc.Arbitrary<T.Warning> {
   return fc.record({ "message": fc.string(), "path": fc.string() }) as unknown as fc.Arbitrary<T.Warning>;
 }
@@ -954,8 +1090,12 @@ export const arbitraries = {
   "BuildReport": arbBuildReport,
   "CodeBuildRequest": arbCodeBuildRequest,
   "CodegraphBuildData": arbCodegraphBuildData,
+  "CommandInfo": arbCommandInfo,
+  "CommandListQuery": arbCommandListQuery,
+  "CommandRunRequest": arbCommandRunRequest,
   "CompactAccepted": arbCompactAccepted,
   "CompactionData": arbCompactionData,
+  "ComposerStatusResult": arbComposerStatusResult,
   "Config": arbConfig,
   "ConfigAgent": arbConfigAgent,
   "ConfigBSKG": arbConfigBSKG,
@@ -979,10 +1119,12 @@ export const arbitraries = {
   "ConfigSnapshotSettings": arbConfigSnapshotSettings,
   "ConfigToolOutput": arbConfigToolOutput,
   "ConfigUpdatedPayload": arbConfigUpdatedPayload,
+  "ContextUsagePart": arbContextUsagePart,
   "CredentialRequest": arbCredentialRequest,
   "DataListAgentEntry": arbDataListAgentEntry,
   "DataListArtifact": arbDataListArtifact,
   "DataListBackgroundChild": arbDataListBackgroundChild,
+  "DataListCommandInfo": arbDataListCommandInfo,
   "DataListFeedback": arbDataListFeedback,
   "DataListInboxItem": arbDataListInboxItem,
   "DataListMcpStatus": arbDataListMcpStatus,
@@ -994,6 +1136,7 @@ export const arbitraries = {
   "DataListRequest": arbDataListRequest,
   "DataListSchedule": arbDataListSchedule,
   "DataListSessionInfo": arbDataListSessionInfo,
+  "DataListSkillIndexEntry": arbDataListSkillIndexEntry,
   "DataListStatus": arbDataListStatus,
   "DataListWorktree": arbDataListWorktree,
   "DefaultModel": arbDefaultModel,
@@ -1054,6 +1197,9 @@ export const arbitraries = {
   "FeedbackRequest": arbFeedbackRequest,
   "FieldError": arbFieldError,
   "FileChange": arbFileChange,
+  "FileRef": arbFileRef,
+  "FsFindQuery": arbFsFindQuery,
+  "FsFindResult": arbFsFindResult,
   "Graph.Attributes": arbGraphAttributes,
   "Graph.Change": arbGraphChange,
   "Graph.ChangeKind": arbGraphChangeKind,
@@ -1093,6 +1239,12 @@ export const arbitraries = {
   "Item": arbItem,
   "JobUpdatedData": arbJobUpdatedData,
   "Links": arbLinks,
+  "McpAuthCallbackQuery": arbMcpAuthCallbackQuery,
+  "McpAuthStart": arbMcpAuthStart,
+  "McpCreateRequest": arbMcpCreateRequest,
+  "McpResource": arbMcpResource,
+  "McpResourceList": arbMcpResourceList,
+  "McpServerBody": arbMcpServerBody,
   "McpStatus": arbMcpStatus,
   "Message": arbMessage,
   "MessageListQuery": arbMessageListQuery,
@@ -1101,8 +1253,11 @@ export const arbitraries = {
   "MessageUpdatedData": arbMessageUpdatedData,
   "MessageWithParts": arbMessageWithParts,
   "ModelEntry": arbModelEntry,
+  "ModelImage": arbModelImage,
   "ModelListQuery": arbModelListQuery,
+  "ModelMessage": arbModelMessage,
   "ModelRef": arbModelRef,
+  "ModelToolCall": arbModelToolCall,
   "Option": arbOption,
   "Part": arbPart,
   "PartDeltaData": arbPartDeltaData,
@@ -1139,6 +1294,7 @@ export const arbitraries = {
   "ServiceUnavailableErrorEncoded": arbServiceUnavailableErrorEncoded,
   "SessionArtifactFile": arbSessionArtifactFile,
   "SessionCompactRequest": arbSessionCompactRequest,
+  "SessionContext": arbSessionContext,
   "SessionCreateRequest": arbSessionCreateRequest,
   "SessionCreatedData": arbSessionCreatedData,
   "SessionDeletedData": arbSessionDeletedData,
@@ -1147,21 +1303,33 @@ export const arbitraries = {
   "SessionDiffQuery": arbSessionDiffQuery,
   "SessionDirectoryRequest": arbSessionDirectoryRequest,
   "SessionErrorData": arbSessionErrorData,
+  "SessionExport": arbSessionExport,
   "SessionFile": arbSessionFile,
   "SessionFileQuery": arbSessionFileQuery,
   "SessionForkRequest": arbSessionForkRequest,
   "SessionIdleData": arbSessionIdleData,
   "SessionInfo": arbSessionInfo,
   "SessionListQuery": arbSessionListQuery,
+  "SessionModelMessages": arbSessionModelMessages,
   "SessionResumeRequest": arbSessionResumeRequest,
   "SessionRetryData": arbSessionRetryData,
   "SessionRevertRequest": arbSessionRevertRequest,
+  "SessionShellRequest": arbSessionShellRequest,
+  "SessionShellResponse": arbSessionShellResponse,
+  "SessionStatsResponse": arbSessionStatsResponse,
   "SessionSummary": arbSessionSummary,
+  "SessionSystem": arbSessionSystem,
   "SessionUpdateRequest": arbSessionUpdateRequest,
   "SessionUpdatedData": arbSessionUpdatedData,
+  "SkillActivateRequest": arbSkillActivateRequest,
+  "SkillIndexEntry": arbSkillIndexEntry,
+  "SkillIndexQuery": arbSkillIndexQuery,
   "SkillInfo": arbSkillInfo,
+  "SkillInstallRequest": arbSkillInstallRequest,
   "SkillResult": arbSkillResult,
+  "SkillUpdateRequest": arbSkillUpdateRequest,
   "SkippedFile": arbSkippedFile,
+  "StatusItem": arbStatusItem,
   "StepEndedData": arbStepEndedData,
   "StepStartedData": arbStepStartedData,
   "SubagentBackgroundData": arbSubagentBackgroundData,
@@ -1171,6 +1339,8 @@ export const arbitraries = {
   "ToolOutputDeltaData": arbToolOutputDeltaData,
   "TurnStartedData": arbTurnStartedData,
   "UnauthorizedErrorEncoded": arbUnauthorizedErrorEncoded,
+  "UploadRequest": arbUploadRequest,
+  "UploadResponse": arbUploadResponse,
   "Warning": arbWarning,
   "Worktree": arbWorktree,
   "WorktreeCreateRequest": arbWorktreeCreateRequest,

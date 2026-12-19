@@ -81,6 +81,7 @@ func TestMigrateUpgradesExistingDatabase(t *testing.T) {
 		`ALTER TABLE session DROP COLUMN directory`,
 		`DROP TABLE schedule`, `DROP TABLE artifact`, `DROP TABLE background_child`,
 		`DROP TABLE message_feedback`,
+		`ALTER TABLE message DROP COLUMN tokens_reasoning`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_old','prj_1','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,parent_id,title,agent,time_created,time_updated) VALUES ('ses_kid','prj_1','ses_old','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_named','prj_1','Named','a',1,1)`,
@@ -123,6 +124,13 @@ func TestMigrateUpgradesExistingDatabase(t *testing.T) {
 	}
 	if _, err := db.Exec(`INSERT INTO message_feedback (message_id, session_id, value, time_updated) VALUES ('msg_1','ses_1','meh',1)`); err == nil {
 		t.Error("feedback value check not enforced")
+	}
+	// 0016 adds the reasoning token count and the inbox refs.
+	for _, c := range [][2]string{{"message", "tokens_reasoning"}, {"session_inbox", "refs"}} {
+		var n int
+		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil || n != 1 {
+			t.Errorf("column %s.%s missing: %d %v", c[0], c[1], n, err)
+		}
 	}
 	// 0008 marks only top-level sessions with the default title automatic.
 	for id, want := range map[string]int{"ses_old": 1, "ses_kid": 0, "ses_named": 0, "ses_1": 0} {

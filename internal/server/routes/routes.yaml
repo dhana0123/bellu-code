@@ -1119,6 +1119,12 @@ routes:
     public: false
     stream: false
   - method: "GET"
+    pattern: "/api/mcp/auth/callback"
+    group: mcp
+    owner: go
+    public: true
+    stream: false
+  - method: "GET"
     pattern: "/api/mcp/resource"
     group: mcp
     owner: go

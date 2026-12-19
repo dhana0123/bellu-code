@@ -13,6 +13,7 @@ package modelpick
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -209,6 +210,20 @@ func (r *Resolver) Limits(pid, mid string) (contextLimit, outputLimit int) {
 		return m.Limit.Context, m.Limit.Output
 	}
 	return 0, 0
+}
+
+// AcceptsImages reports whether the catalog lists image input for a model.
+// A model without an input list counts as accepting images when its
+// attachment flag is set.
+func (r *Resolver) AcceptsImages(pid, mid string) bool {
+	m, ok := lookup(r.models(r.cfg()), pid, mid)
+	if !ok {
+		return false
+	}
+	if len(m.Capabilities.Input) == 0 {
+		return m.Capabilities.Attachment
+	}
+	return slices.Contains(m.Capabilities.Input, "image")
 }
 
 // Prices returns the catalog prices of a model; false when the catalog does

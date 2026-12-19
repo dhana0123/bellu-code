@@ -32,14 +32,14 @@ func TestProperty24SkillLoadingSkipsOnlyBadFiles(t *testing.T) {
 			case 0, 1, 2: // valid
 				content = "---\nname: " + name + "\ndescription: " + desc + "\n---\n" + body
 				valid[name] = desc
-			case 3: // no name
+			case 3: // no name: the folder name is used
 				content = "---\ndescription: " + desc + "\n---\n" + body
+				valid[filepath.Base(dir)] = desc
+			case 4: // unterminated front matter
+				content = "---\nname: " + name + "\n" + body
 				invalid[file] = true
-			case 4: // no description
-				content = "---\nname: " + name + "\n---\n" + body
-				invalid[file] = true
-			default: // no front matter
-				content = body + "\nname: " + name
+			default: // malformed YAML
+				content = "---\nname: [" + name + "\n---\n" + body
 				invalid[file] = true
 			}
 			if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
@@ -47,7 +47,7 @@ func TestProperty24SkillLoadingSkipsOnlyBadFiles(t *testing.T) {
 			}
 		}
 
-		res := Discover([]string{root})
+		res := Discover([]Folder{{Path: root, Source: SourceGlobal}})
 
 		got := map[string]string{}
 		for _, s := range res.Skills {

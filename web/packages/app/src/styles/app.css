@@ -103,3 +103,12 @@
 /* Shiki dual-theme output: tokens carry --shiki-light / --shiki-dark variables. */
 .shiki, .shiki span { color: var(--shiki-light); background-color: transparent; }
 .dark .shiki, .dark .shiki span { color: var(--shiki-dark); }
+
+/* Context usage categories: one strong colour each, shared by the legend squares and the bar. */
+@utility usage-system { background-color: var(--ansi-bright-black); fill: var(--ansi-bright-black); }
+@utility usage-tools { background-color: var(--ansi-magenta); fill: var(--ansi-magenta); }
+@utility usage-rules { background-color: var(--ansi-green); fill: var(--ansi-green); }
+@utility usage-skills { background-color: var(--ansi-yellow); fill: var(--ansi-yellow); }
+@utility usage-mcp { background-color: var(--ansi-bright-magenta); fill: var(--ansi-bright-magenta); }
+@utility usage-subagents { background-color: var(--ansi-blue); fill: var(--ansi-blue); }
+@utility usage-conversation { background-color: var(--ansi-cyan); fill: var(--ansi-cyan); }

@@ -12,6 +12,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dhana0123/bellu-code/internal/core/skill"
+	"pgregory.net/rapid"
 )
 
 func TestFileToolsRejectInvalidArguments(t *testing.T) {
@@ -406,4 +409,45 @@ func TestBuiltinsMatchNames(t *testing.T) {
 			t.Errorf("%s accepts empty input", tl.Name())
 		}
 	}
+}
+
+// Feature: skills-mcp-context-composer-parity, Property 6: A disabled skill is invisible to the skill tool
+// **Validates: Requirements 3.4, 7.3**
+func TestProperty6DisabledSkillInvisibleToSkillTool(t *testing.T) {
+	rapid.Check(t, func(rt *rapid.T) {
+		names := rapid.SliceOfNDistinct(rapid.StringMatching(`[a-z][a-z0-9-]{0,6}`), 0, 8, func(s string) string { return s }).Draw(rt, "names")
+		var res skill.Result
+		for _, n := range names {
+			res.Skills = append(res.Skills, skill.Info{Name: n, Path: "/s/" + n + "/SKILL.md", Content: "body " + n})
+		}
+		var disabled []string
+		off := map[string]bool{}
+		for _, n := range names {
+			if rapid.Bool().Draw(rt, "off-"+n) {
+				disabled = append(disabled, n)
+				off[n] = true
+			}
+		}
+		src := NewEnabledSkills(func() skill.Result { return res }, func() []string { return disabled })
+		sk := NewSkill(src)
+		for _, n := range names {
+			r := ftRun(t, sk, map[string]any{"name": n})
+			if off[n] {
+				if !r.IsError || !strings.HasPrefix(r.Text, "Unable to load skill "+n) {
+					rt.Fatalf("disabled %q loaded: %+v", n, r)
+				}
+			} else if r.IsError {
+				rt.Fatalf("enabled %q failed: %+v", n, r)
+			}
+		}
+		got := skill.Enabled(res, disabled)
+		if len(got)+len(disabled) != len(names) {
+			rt.Fatalf("offered %d, want %d", len(got), len(names)-len(disabled))
+		}
+		for _, k := range got {
+			if off[k.Name] {
+				rt.Fatalf("disabled %q offered", k.Name)
+			}
+		}
+	})
 }

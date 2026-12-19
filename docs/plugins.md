@@ -41,6 +41,8 @@ The answer lists the plugin's tools, the hook points it wants, and optionally a 
 }}
 ```
 
+A plugin can also list `"skills": ["skills"]`: skill folders (each holding `<name>/SKILL.md`) relative to the plugin's working folder. They appear in `skill.list` with source `plugin` and in the `skill` tool while the plugin runs, and go away when it stops or its config entry is removed. Skill folders that resolve outside the working folder (absolute paths, `..`, symbolic links) are skipped with a warning naming the plugin. Project and configured skills override plugin skills of the same name.
+
 The model sees the tool as `lint_run` (`<plugin>_<tool>`, with characters other than letters, digits, `_` and `-` replaced by `_`). An unknown hook point or a repeated tool name fails the start.
 
 ### Config layer: agents, providers, models, MCP servers, skills
@@ -112,6 +114,14 @@ Sent for each hook point the plugin asked for. Answer within 5 seconds. Every re
 | `shell.before` | `session_id`, `tool`, `call_id`, `command`, `dir`, `env` | `dir` replaces the working folder (it must exist); `env` sets variables, and a `null` value removes one. Needs `shell_env: true` in the plugin's config |
 
 At `tool.before`, an error result or a timeout rejects the call; a plugin that is not running (starting, restarting or failed) is skipped. At the other points errors are logged and the runtime goes on unchanged. When several plugins use the same point they run in name order, each seeing the changes of the ones before.
+
+### `composer/status`
+A plugin that sets `"composer_status": true` in its `initialize` answer is asked for small status items to show in the Composer footer. The server sends the session id and the session folder:
+```json
+{"jsonrpc":"2.0","id":9,"method":"composer/status","params":{"session_id":"ses_…","dir":"/home/me/app"}}
+{"jsonrpc":"2.0","id":9,"result":{"items":[{"id":"lint","text":"3 warnings","severity":"warning"}]}}
+```
+`severity` is `info`, `warning` or `error` (anything else counts as `info`). Answer within 1 second: a plugin that is late or answers an error is left out of that reply and the failure is logged. The server keeps at most 3 items per plugin and cuts each `text` to 40 characters. Clients read the items with `GET /api/session/{id}/composer-status`.
 
 ### `permission/ask` (plugin to server)
 

@@ -21,8 +21,10 @@ type Completion struct {
 	// the response (see MessageCost). Nil records nothing.
 	TokensCacheRead  *int64
 	TokensCacheWrite *int64
-	Cost             *float64
-	FinishReason     string
+	// TokensReasoning is the reasoning part of TokensOutput; nil records NULL.
+	TokensReasoning *int64
+	Cost            *float64
+	FinishReason    string
 	// Snapshots of the step; empty when snapshots are off.
 	SnapshotStart string
 	SnapshotEnd   string
@@ -70,9 +72,9 @@ func (s *Store) CompleteMessage(ctx context.Context, messageID string, c Complet
 			changed = string(b)
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE message SET outcome = ?, error = ?, tokens_input = ?, tokens_output = ?,
-  tokens_cache_read = ?, tokens_cache_write = ?, cost = ?,
+  tokens_cache_read = ?, tokens_cache_write = ?, cost = ?, tokens_reasoning = ?,
   finish_reason = ?, time_completed = ?, snapshot_start = ?, snapshot_end = ?, changed_files = ? WHERE id = ?`,
-			c.Outcome, errArg, c.TokensInput, c.TokensOutput, c.TokensCacheRead, c.TokensCacheWrite, c.Cost,
+			c.Outcome, errArg, c.TokensInput, c.TokensOutput, c.TokensCacheRead, c.TokensCacheWrite, c.Cost, c.TokensReasoning,
 			nullStr(c.FinishReason), now, nullStr(c.SnapshotStart), nullStr(c.SnapshotEnd), changed, messageID); err != nil {
 			return err
 		}

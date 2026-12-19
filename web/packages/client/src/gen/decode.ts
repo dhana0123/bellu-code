@@ -466,6 +466,76 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "CommandInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "description": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "hint": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "plugin": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "source"
+    ],
+    "type": "object"
+  },
+  "CommandListQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "session": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "CommandRunRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "agent": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "arguments": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "delivery": {
+        "enum": [
+          "steer",
+          "queue"
+        ],
+        "minLength": 1,
+        "type": "string"
+      },
+      "model": {
+        "$ref": "ModelRef"
+      },
+      "name": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
   "CompactAccepted": {
     "additionalProperties": false,
     "properties": {
@@ -503,6 +573,24 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "ComposerStatusResult": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "StatusItem"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "type": "object"
+  },
   "Config": {
     "additionalProperties": false,
     "properties": {
@@ -536,6 +624,13 @@ const schemas: { [name: string]: Schema } = {
       "default_agent": {
         "minLength": 1,
         "type": "string"
+      },
+      "disabled_skills": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
       },
       "endpoints": {
         "$ref": "ConfigEndpoints"
@@ -1395,6 +1490,22 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "ContextUsagePart": {
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "type": "string"
+      },
+      "tokens": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "kind",
+      "tokens"
+    ],
+    "type": "object"
+  },
   "CredentialRequest": {
     "additionalProperties": false,
     "properties": {
@@ -1476,6 +1587,24 @@ const schemas: { [name: string]: Schema } = {
       "data": {
         "items": {
           "$ref": "BackgroundChild"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListCommandInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "CommandInfo"
         },
         "type": [
           "null",
@@ -1674,6 +1803,24 @@ const schemas: { [name: string]: Schema } = {
       "data": {
         "items": {
           "$ref": "SessionInfo"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
+  "DataListSkillIndexEntry": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "SkillIndexEntry"
         },
         "type": [
           "null",
@@ -3068,6 +3215,79 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "FileRef": {
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "type": "string"
+      },
+      "name": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "server": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "upload_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "uri": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind"
+    ],
+    "type": "object"
+  },
+  "FsFindQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "limit": {
+        "anyOf": [
+          {
+            "maximum": -1,
+            "type": "integer"
+          },
+          {
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "type": "integer"
+      },
+      "query": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "FsFindResult": {
+    "additionalProperties": false,
+    "properties": {
+      "paths": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "paths"
+    ],
+    "type": "object"
+  },
   "Graph.Attributes": {
     "type": "object"
   },
@@ -3942,6 +4162,7 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "refs": {},
       "seq": {
         "type": "integer"
       },
@@ -3998,12 +4219,22 @@ const schemas: { [name: string]: Schema } = {
           "steer",
           "queue"
         ],
+        "minLength": 1,
+        "type": "string"
+      },
+      "move": {
+        "enum": [
+          "up",
+          "down"
+        ],
+        "minLength": 1,
+        "type": "string"
+      },
+      "text": {
+        "minLength": 1,
         "type": "string"
       }
     },
-    "required": [
-      "delivery"
-    ],
     "type": "object"
   },
   "InvalidRequestErrorEncoded": {
@@ -4109,9 +4340,166 @@ const schemas: { [name: string]: Schema } = {
     },
     "type": "object"
   },
+  "McpAuthCallbackQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "state",
+      "code"
+    ],
+    "type": "object"
+  },
+  "McpAuthStart": {
+    "additionalProperties": false,
+    "properties": {
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "url"
+    ],
+    "type": "object"
+  },
+  "McpCreateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "server": {
+        "$ref": "McpServerBody"
+      }
+    },
+    "required": [
+      "name",
+      "server"
+    ],
+    "type": "object"
+  },
+  "McpResource": {
+    "additionalProperties": false,
+    "properties": {
+      "description": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "mimeType": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "server": {
+        "type": "string"
+      },
+      "uri": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "server",
+      "uri",
+      "name"
+    ],
+    "type": "object"
+  },
+  "McpResourceList": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "McpResource"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "errors": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "data",
+      "errors"
+    ],
+    "type": "object"
+  },
+  "McpServerBody": {
+    "additionalProperties": false,
+    "properties": {
+      "command": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "cwd": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "env": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "minProperties": 1,
+        "type": "object"
+      },
+      "headers": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "minProperties": 1,
+        "type": "object"
+      },
+      "timeout": {
+        "anyOf": [
+          {
+            "maximum": -1,
+            "type": "integer"
+          },
+          {
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "type": "integer"
+      },
+      "type": {
+        "type": "string"
+      },
+      "url": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "type"
+    ],
+    "type": "object"
+  },
   "McpStatus": {
     "additionalProperties": false,
     "properties": {
+      "auth": {
+        "type": "string"
+      },
       "error": {
         "minLength": 1,
         "type": "string"
@@ -4121,11 +4509,16 @@ const schemas: { [name: string]: Schema } = {
       },
       "status": {
         "type": "string"
+      },
+      "tools": {
+        "type": "integer"
       }
     },
     "required": [
       "name",
-      "status"
+      "status",
+      "tools",
+      "auth"
     ],
     "type": "object"
   },
@@ -4203,6 +4596,9 @@ const schemas: { [name: string]: Schema } = {
         "type": "integer"
       },
       "tokens_output": {
+        "type": "integer"
+      },
+      "tokens_reasoning": {
         "type": "integer"
       },
       "turn_id": {
@@ -4339,6 +4735,22 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "ModelImage": {
+    "additionalProperties": false,
+    "properties": {
+      "bytes": {
+        "type": "integer"
+      },
+      "media_type": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "media_type",
+      "bytes"
+    ],
+    "type": "object"
+  },
   "ModelListQuery": {
     "additionalProperties": false,
     "properties": {
@@ -4347,6 +4759,44 @@ const schemas: { [name: string]: Schema } = {
         "type": "string"
       }
     },
+    "type": "object"
+  },
+  "ModelMessage": {
+    "additionalProperties": false,
+    "properties": {
+      "images": {
+        "items": {
+          "$ref": "ModelImage"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "is_error": {
+        "const": true,
+        "type": "boolean"
+      },
+      "role": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      },
+      "tool_call_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "tool_calls": {
+        "items": {
+          "$ref": "ModelToolCall"
+        },
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "role",
+      "text"
+    ],
     "type": "object"
   },
   "ModelRef": {
@@ -4362,6 +4812,26 @@ const schemas: { [name: string]: Schema } = {
     "required": [
       "provider_id",
       "model_id"
+    ],
+    "type": "object"
+  },
+  "ModelToolCall": {
+    "additionalProperties": false,
+    "properties": {
+      "arguments": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "arguments"
     ],
     "type": "object"
   },
@@ -4651,6 +5121,13 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "agents": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
       "delivery": {
         "enum": [
           "steer",
@@ -4659,8 +5136,22 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "files": {
+        "items": {
+          "$ref": "FileRef"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
       "model": {
         "$ref": "ModelRef"
+      },
+      "skills": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
       },
       "text": {
         "minLength": 1,
@@ -5241,6 +5732,40 @@ const schemas: { [name: string]: Schema } = {
     },
     "type": "object"
   },
+  "SessionContext": {
+    "additionalProperties": false,
+    "properties": {
+      "limit": {
+        "type": "integer"
+      },
+      "measured": {
+        "type": "boolean"
+      },
+      "model": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "parts": {
+        "items": {
+          "$ref": "ContextUsagePart"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "used": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "limit",
+      "used",
+      "measured",
+      "parts"
+    ],
+    "type": "object"
+  },
   "SessionCreateRequest": {
     "additionalProperties": false,
     "properties": {
@@ -5454,6 +5979,36 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SessionExport": {
+    "additionalProperties": false,
+    "properties": {
+      "messages": {
+        "items": {
+          "$ref": "MessageWithParts"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "session": {
+        "$ref": "SessionInfo"
+      },
+      "stats": {
+        "$ref": "SessionStatsResponse"
+      },
+      "version": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "version",
+      "session",
+      "messages",
+      "stats"
+    ],
+    "type": "object"
+  },
   "SessionFile": {
     "additionalProperties": false,
     "properties": {
@@ -5536,6 +6091,10 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "directory_missing": {
+        "const": true,
+        "type": "boolean"
+      },
       "forked_from": {
         "minLength": 1,
         "type": "string"
@@ -5608,6 +6167,24 @@ const schemas: { [name: string]: Schema } = {
     },
     "type": "object"
   },
+  "SessionModelMessages": {
+    "additionalProperties": false,
+    "properties": {
+      "messages": {
+        "items": {
+          "$ref": "ModelMessage"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "messages"
+    ],
+    "type": "object"
+  },
   "SessionResumeRequest": {
     "additionalProperties": false,
     "properties": {
@@ -5664,6 +6241,98 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SessionShellRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "command": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "command"
+    ],
+    "type": "object"
+  },
+  "SessionShellResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "assistant_message_id": {
+        "type": "string"
+      },
+      "part_id": {
+        "type": "string"
+      },
+      "user_message_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "user_message_id",
+      "assistant_message_id",
+      "part_id"
+    ],
+    "type": "object"
+  },
+  "SessionStatsResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "assistant_messages": {
+        "type": "integer"
+      },
+      "cache_read": {
+        "type": "integer"
+      },
+      "cache_write": {
+        "type": "integer"
+      },
+      "cost": {
+        "type": "number"
+      },
+      "created": {
+        "type": "integer"
+      },
+      "input": {
+        "type": "integer"
+      },
+      "last_activity": {
+        "type": "integer"
+      },
+      "limit": {
+        "type": "integer"
+      },
+      "model": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "output": {
+        "type": "integer"
+      },
+      "provider": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "reasoning": {
+        "type": "integer"
+      },
+      "user_messages": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "limit",
+      "input",
+      "output",
+      "reasoning",
+      "cache_read",
+      "cache_write",
+      "user_messages",
+      "assistant_messages",
+      "cost",
+      "created",
+      "last_activity"
+    ],
+    "type": "object"
+  },
   "SessionSummary": {
     "additionalProperties": false,
     "properties": {
@@ -5677,6 +6346,24 @@ const schemas: { [name: string]: Schema } = {
     "required": [
       "summary",
       "model"
+    ],
+    "type": "object"
+  },
+  "SessionSystem": {
+    "additionalProperties": false,
+    "properties": {
+      "blocks": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "blocks"
     ],
     "type": "object"
   },
@@ -5777,6 +6464,67 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SkillActivateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "arguments": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "delivery": {
+        "enum": [
+          "steer",
+          "queue"
+        ],
+        "minLength": 1,
+        "type": "string"
+      },
+      "name": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
+  "SkillIndexEntry": {
+    "additionalProperties": false,
+    "properties": {
+      "description": {
+        "type": "string"
+      },
+      "installed": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "description",
+      "version",
+      "installed"
+    ],
+    "type": "object"
+  },
+  "SkillIndexQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "url"
+    ],
+    "type": "object"
+  },
   "SkillInfo": {
     "additionalProperties": false,
     "properties": {
@@ -5786,10 +6534,20 @@ const schemas: { [name: string]: Schema } = {
       "description": {
         "type": "string"
       },
+      "enabled": {
+        "type": "boolean"
+      },
       "name": {
         "type": "string"
       },
       "path": {
+        "type": "string"
+      },
+      "plugin": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "source": {
         "type": "string"
       }
     },
@@ -5797,7 +6555,25 @@ const schemas: { [name: string]: Schema } = {
       "name",
       "description",
       "path",
-      "content"
+      "content",
+      "source",
+      "enabled"
+    ],
+    "type": "object"
+  },
+  "SkillInstallRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "url",
+      "name"
     ],
     "type": "object"
   },
@@ -5829,6 +6605,18 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SkillUpdateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "enabled"
+    ],
+    "type": "object"
+  },
   "SkippedFile": {
     "additionalProperties": false,
     "properties": {
@@ -5842,6 +6630,30 @@ const schemas: { [name: string]: Schema } = {
     "required": [
       "Path",
       "Cause"
+    ],
+    "type": "object"
+  },
+  "StatusItem": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "plugin": {
+        "type": "string"
+      },
+      "severity": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "plugin",
+      "id",
+      "text",
+      "severity"
     ],
     "type": "object"
   },
@@ -6087,6 +6899,54 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "UploadRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "type": "string"
+      },
+      "mime": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "mime",
+      "data"
+    ],
+    "type": "object"
+  },
+  "UploadResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "mime": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "size": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "size",
+      "kind",
+      "mime",
+      "name"
+    ],
+    "type": "object"
+  },
   "Warning": {
     "additionalProperties": false,
     "properties": {
@@ -6221,12 +7081,28 @@ export function decodeCodegraphBuildData(x: unknown): Result<T.CodegraphBuildDat
   return run<T.CodegraphBuildData>({ $ref: "CodegraphBuildData" }, x);
 }
 
+export function decodeCommandInfo(x: unknown): Result<T.CommandInfo> {
+  return run<T.CommandInfo>({ $ref: "CommandInfo" }, x);
+}
+
+export function decodeCommandListQuery(x: unknown): Result<T.CommandListQuery> {
+  return run<T.CommandListQuery>({ $ref: "CommandListQuery" }, x);
+}
+
+export function decodeCommandRunRequest(x: unknown): Result<T.CommandRunRequest> {
+  return run<T.CommandRunRequest>({ $ref: "CommandRunRequest" }, x);
+}
+
 export function decodeCompactAccepted(x: unknown): Result<T.CompactAccepted> {
   return run<T.CompactAccepted>({ $ref: "CompactAccepted" }, x);
 }
 
 export function decodeCompactionData(x: unknown): Result<T.CompactionData> {
   return run<T.CompactionData>({ $ref: "CompactionData" }, x);
+}
+
+export function decodeComposerStatusResult(x: unknown): Result<T.ComposerStatusResult> {
+  return run<T.ComposerStatusResult>({ $ref: "ComposerStatusResult" }, x);
 }
 
 export function decodeConfig(x: unknown): Result<T.Config> {
@@ -6321,6 +7197,10 @@ export function decodeConfigUpdatedPayload(x: unknown): Result<T.ConfigUpdatedPa
   return run<T.ConfigUpdatedPayload>({ $ref: "ConfigUpdatedPayload" }, x);
 }
 
+export function decodeContextUsagePart(x: unknown): Result<T.ContextUsagePart> {
+  return run<T.ContextUsagePart>({ $ref: "ContextUsagePart" }, x);
+}
+
 export function decodeCredentialRequest(x: unknown): Result<T.CredentialRequest> {
   return run<T.CredentialRequest>({ $ref: "CredentialRequest" }, x);
 }
@@ -6335,6 +7215,10 @@ export function decodeDataListArtifact(x: unknown): Result<T.DataListArtifact> {
 
 export function decodeDataListBackgroundChild(x: unknown): Result<T.DataListBackgroundChild> {
   return run<T.DataListBackgroundChild>({ $ref: "DataListBackgroundChild" }, x);
+}
+
+export function decodeDataListCommandInfo(x: unknown): Result<T.DataListCommandInfo> {
+  return run<T.DataListCommandInfo>({ $ref: "DataListCommandInfo" }, x);
 }
 
 export function decodeDataListFeedback(x: unknown): Result<T.DataListFeedback> {
@@ -6379,6 +7263,10 @@ export function decodeDataListSchedule(x: unknown): Result<T.DataListSchedule> {
 
 export function decodeDataListSessionInfo(x: unknown): Result<T.DataListSessionInfo> {
   return run<T.DataListSessionInfo>({ $ref: "DataListSessionInfo" }, x);
+}
+
+export function decodeDataListSkillIndexEntry(x: unknown): Result<T.DataListSkillIndexEntry> {
+  return run<T.DataListSkillIndexEntry>({ $ref: "DataListSkillIndexEntry" }, x);
 }
 
 export function decodeDataListStatus(x: unknown): Result<T.DataListStatus> {
@@ -6621,6 +7509,18 @@ export function decodeFileChange(x: unknown): Result<T.FileChange> {
   return run<T.FileChange>({ $ref: "FileChange" }, x);
 }
 
+export function decodeFileRef(x: unknown): Result<T.FileRef> {
+  return run<T.FileRef>({ $ref: "FileRef" }, x);
+}
+
+export function decodeFsFindQuery(x: unknown): Result<T.FsFindQuery> {
+  return run<T.FsFindQuery>({ $ref: "FsFindQuery" }, x);
+}
+
+export function decodeFsFindResult(x: unknown): Result<T.FsFindResult> {
+  return run<T.FsFindResult>({ $ref: "FsFindResult" }, x);
+}
+
 export function decodeGraphAttributes(x: unknown): Result<T.GraphAttributes> {
   return run<T.GraphAttributes>({ $ref: "Graph.Attributes" }, x);
 }
@@ -6777,6 +7677,30 @@ export function decodeLinks(x: unknown): Result<T.Links> {
   return run<T.Links>({ $ref: "Links" }, x);
 }
 
+export function decodeMcpAuthCallbackQuery(x: unknown): Result<T.McpAuthCallbackQuery> {
+  return run<T.McpAuthCallbackQuery>({ $ref: "McpAuthCallbackQuery" }, x);
+}
+
+export function decodeMcpAuthStart(x: unknown): Result<T.McpAuthStart> {
+  return run<T.McpAuthStart>({ $ref: "McpAuthStart" }, x);
+}
+
+export function decodeMcpCreateRequest(x: unknown): Result<T.McpCreateRequest> {
+  return run<T.McpCreateRequest>({ $ref: "McpCreateRequest" }, x);
+}
+
+export function decodeMcpResource(x: unknown): Result<T.McpResource> {
+  return run<T.McpResource>({ $ref: "McpResource" }, x);
+}
+
+export function decodeMcpResourceList(x: unknown): Result<T.McpResourceList> {
+  return run<T.McpResourceList>({ $ref: "McpResourceList" }, x);
+}
+
+export function decodeMcpServerBody(x: unknown): Result<T.McpServerBody> {
+  return run<T.McpServerBody>({ $ref: "McpServerBody" }, x);
+}
+
 export function decodeMcpStatus(x: unknown): Result<T.McpStatus> {
   return run<T.McpStatus>({ $ref: "McpStatus" }, x);
 }
@@ -6809,12 +7733,24 @@ export function decodeModelEntry(x: unknown): Result<T.ModelEntry> {
   return run<T.ModelEntry>({ $ref: "ModelEntry" }, x);
 }
 
+export function decodeModelImage(x: unknown): Result<T.ModelImage> {
+  return run<T.ModelImage>({ $ref: "ModelImage" }, x);
+}
+
 export function decodeModelListQuery(x: unknown): Result<T.ModelListQuery> {
   return run<T.ModelListQuery>({ $ref: "ModelListQuery" }, x);
 }
 
+export function decodeModelMessage(x: unknown): Result<T.ModelMessage> {
+  return run<T.ModelMessage>({ $ref: "ModelMessage" }, x);
+}
+
 export function decodeModelRef(x: unknown): Result<T.ModelRef> {
   return run<T.ModelRef>({ $ref: "ModelRef" }, x);
+}
+
+export function decodeModelToolCall(x: unknown): Result<T.ModelToolCall> {
+  return run<T.ModelToolCall>({ $ref: "ModelToolCall" }, x);
 }
 
 export function decodeOption(x: unknown): Result<T.Option> {
@@ -6961,6 +7897,10 @@ export function decodeSessionCompactRequest(x: unknown): Result<T.SessionCompact
   return run<T.SessionCompactRequest>({ $ref: "SessionCompactRequest" }, x);
 }
 
+export function decodeSessionContext(x: unknown): Result<T.SessionContext> {
+  return run<T.SessionContext>({ $ref: "SessionContext" }, x);
+}
+
 export function decodeSessionCreateRequest(x: unknown): Result<T.SessionCreateRequest> {
   return run<T.SessionCreateRequest>({ $ref: "SessionCreateRequest" }, x);
 }
@@ -6993,6 +7933,10 @@ export function decodeSessionErrorData(x: unknown): Result<T.SessionErrorData> {
   return run<T.SessionErrorData>({ $ref: "SessionErrorData" }, x);
 }
 
+export function decodeSessionExport(x: unknown): Result<T.SessionExport> {
+  return run<T.SessionExport>({ $ref: "SessionExport" }, x);
+}
+
 export function decodeSessionFile(x: unknown): Result<T.SessionFile> {
   return run<T.SessionFile>({ $ref: "SessionFile" }, x);
 }
@@ -7017,6 +7961,10 @@ export function decodeSessionListQuery(x: unknown): Result<T.SessionListQuery> {
   return run<T.SessionListQuery>({ $ref: "SessionListQuery" }, x);
 }
 
+export function decodeSessionModelMessages(x: unknown): Result<T.SessionModelMessages> {
+  return run<T.SessionModelMessages>({ $ref: "SessionModelMessages" }, x);
+}
+
 export function decodeSessionResumeRequest(x: unknown): Result<T.SessionResumeRequest> {
   return run<T.SessionResumeRequest>({ $ref: "SessionResumeRequest" }, x);
 }
@@ -7029,8 +7977,24 @@ export function decodeSessionRevertRequest(x: unknown): Result<T.SessionRevertRe
   return run<T.SessionRevertRequest>({ $ref: "SessionRevertRequest" }, x);
 }
 
+export function decodeSessionShellRequest(x: unknown): Result<T.SessionShellRequest> {
+  return run<T.SessionShellRequest>({ $ref: "SessionShellRequest" }, x);
+}
+
+export function decodeSessionShellResponse(x: unknown): Result<T.SessionShellResponse> {
+  return run<T.SessionShellResponse>({ $ref: "SessionShellResponse" }, x);
+}
+
+export function decodeSessionStatsResponse(x: unknown): Result<T.SessionStatsResponse> {
+  return run<T.SessionStatsResponse>({ $ref: "SessionStatsResponse" }, x);
+}
+
 export function decodeSessionSummary(x: unknown): Result<T.SessionSummary> {
   return run<T.SessionSummary>({ $ref: "SessionSummary" }, x);
+}
+
+export function decodeSessionSystem(x: unknown): Result<T.SessionSystem> {
+  return run<T.SessionSystem>({ $ref: "SessionSystem" }, x);
 }
 
 export function decodeSessionUpdateRequest(x: unknown): Result<T.SessionUpdateRequest> {
@@ -7041,16 +8005,40 @@ export function decodeSessionUpdatedData(x: unknown): Result<T.SessionUpdatedDat
   return run<T.SessionUpdatedData>({ $ref: "SessionUpdatedData" }, x);
 }
 
+export function decodeSkillActivateRequest(x: unknown): Result<T.SkillActivateRequest> {
+  return run<T.SkillActivateRequest>({ $ref: "SkillActivateRequest" }, x);
+}
+
+export function decodeSkillIndexEntry(x: unknown): Result<T.SkillIndexEntry> {
+  return run<T.SkillIndexEntry>({ $ref: "SkillIndexEntry" }, x);
+}
+
+export function decodeSkillIndexQuery(x: unknown): Result<T.SkillIndexQuery> {
+  return run<T.SkillIndexQuery>({ $ref: "SkillIndexQuery" }, x);
+}
+
 export function decodeSkillInfo(x: unknown): Result<T.SkillInfo> {
   return run<T.SkillInfo>({ $ref: "SkillInfo" }, x);
+}
+
+export function decodeSkillInstallRequest(x: unknown): Result<T.SkillInstallRequest> {
+  return run<T.SkillInstallRequest>({ $ref: "SkillInstallRequest" }, x);
 }
 
 export function decodeSkillResult(x: unknown): Result<T.SkillResult> {
   return run<T.SkillResult>({ $ref: "SkillResult" }, x);
 }
 
+export function decodeSkillUpdateRequest(x: unknown): Result<T.SkillUpdateRequest> {
+  return run<T.SkillUpdateRequest>({ $ref: "SkillUpdateRequest" }, x);
+}
+
 export function decodeSkippedFile(x: unknown): Result<T.SkippedFile> {
   return run<T.SkippedFile>({ $ref: "SkippedFile" }, x);
+}
+
+export function decodeStatusItem(x: unknown): Result<T.StatusItem> {
+  return run<T.StatusItem>({ $ref: "StatusItem" }, x);
 }
 
 export function decodeStepEndedData(x: unknown): Result<T.StepEndedData> {
@@ -7087,6 +8075,14 @@ export function decodeTurnStartedData(x: unknown): Result<T.TurnStartedData> {
 
 export function decodeUnauthorizedErrorEncoded(x: unknown): Result<T.UnauthorizedErrorEncoded> {
   return run<T.UnauthorizedErrorEncoded>({ $ref: "UnauthorizedErrorEncoded" }, x);
+}
+
+export function decodeUploadRequest(x: unknown): Result<T.UploadRequest> {
+  return run<T.UploadRequest>({ $ref: "UploadRequest" }, x);
+}
+
+export function decodeUploadResponse(x: unknown): Result<T.UploadResponse> {
+  return run<T.UploadResponse>({ $ref: "UploadResponse" }, x);
 }
 
 export function decodeWarning(x: unknown): Result<T.Warning> {

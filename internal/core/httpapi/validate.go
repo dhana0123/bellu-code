@@ -28,6 +28,7 @@ type validator struct {
 	body      *jsonschema.Schema
 	query     *jsonschema.Schema
 	queryType *gschema.Schema // for coercing query strings
+	maxBody   int64           // body limit of the op; 0 means MaxBodyBytes
 }
 
 func newValidator(op contract.Op) (*validator, error) {
@@ -46,7 +47,7 @@ func newValidator(op contract.Op) (*validator, error) {
 	if op.Refine != nil {
 		op.Refine(reqS, qS)
 	}
-	v := &validator{queryType: qS}
+	v := &validator{queryType: qS, maxBody: op.MaxBody}
 	if v.body, err = compile(op.ID+"/request", reqS); err != nil {
 		return nil, err
 	}
@@ -97,7 +98,15 @@ func (v *validator) check(r *http.Request) (*http.Request, error) {
 		r = r.WithContext(context.WithValue(r.Context(), queryKey, q))
 	}
 	if v.body != nil {
-		raw, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, MaxBodyBytes))
+		limit := int64(MaxBodyBytes)
+		if v.maxBody > 0 {
+			limit = v.maxBody
+		}
+		raw, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, limit))
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) && v.maxBody > 0 {
+			return r, &codedError{code: CodePayloadTooLarge, message: "request body is too large"}
+		}
 		if err != nil {
 			fields = append(fields, FieldError{Path: "body", Reason: "unreadable"})
 		} else if len(bytes.TrimSpace(raw)) == 0 {

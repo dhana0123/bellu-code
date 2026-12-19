@@ -23,6 +23,8 @@ const (
 	CodeUnauthenticatedProvider = "unauthenticated_provider"
 	CodeStorageFailed           = "storage_failed"
 	CodeUnavailable             = "unavailable"
+	CodePayloadTooLarge         = "payload_too_large"
+	CodeBadGateway              = "bad_gateway"
 	// CodeSessionBusyElsewhere: another live process holds the session's
 	// claim, so this process takes no prompt or resume for it.
 	CodeSessionBusyElsewhere = "session_busy_elsewhere"
@@ -92,6 +94,10 @@ func StatusFor(code string) int {
 		return http.StatusConflict
 	case CodeUnavailable:
 		return http.StatusServiceUnavailable
+	case CodePayloadTooLarge:
+		return http.StatusRequestEntityTooLarge
+	case CodeBadGateway:
+		return http.StatusBadGateway
 	default:
 		return http.StatusInternalServerError
 	}

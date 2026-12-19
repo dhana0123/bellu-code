@@ -200,3 +200,116 @@ describe("Composer quotes", () => {
     await waitFor(() => expect(chips(view).length).toBe(0));
   });
 });
+describe("Composer quote comments", () => {
+  function setupC(prompt: ReturnType<typeof vi.fn>) {
+    let add: (t: string) => void = () => {};
+    const [sid, setSid] = createSignal("s1");
+    const client = {
+      subscribe: () => () => {},
+      agent: { list: async () => ({ data: [] }) },
+      model: {
+        list: async () => ({ data: [] }),
+        default: async () => ({ provider_id: "fake", model_id: "m", name: "Fake M", source: "fallback" }),
+      },
+      provider: { list: async () => ({ data: [] }) },
+      session: { prompt, interrupt: vi.fn(async () => ({})) },
+    } as unknown as BelluClient;
+    const view = render(() => (
+      <AppEventsProvider client={client}>
+        <MemoryRouter>
+          <Route path="/" component={() => <Composer sessionId={sid()} busy={false} quoteRef={(a) => (add = a)} />} />
+        </MemoryRouter>
+      </AppEventsProvider>
+    ));
+    return { view, add: (t: string) => add(t), setSid };
+  }
+  const comment = (v: { getByLabelText: (s: string) => HTMLElement }) => v.getByLabelText("Quote comment") as HTMLInputElement;
+  it("caps the comment at 500 characters and shows the count", async () => {
+    const { view, add } = setupC(vi.fn(async () => ({})));
+    add("q");
+    await waitFor(() => expect(comment(view)).toBeTruthy());
+    fireEvent.input(comment(view), { target: { value: "x".repeat(600) } });
+    await waitFor(() => expect(comment(view).value.length).toBe(500));
+    expect(view.container.querySelector("[data-quote-comment-count]")?.textContent).toBe("500/500");
+  });
+  it("previews a long comment cut at 80 characters", async () => {
+    const { view, add } = setupC(vi.fn(async () => ({})));
+    add("q");
+    await waitFor(() => expect(comment(view)).toBeTruthy());
+    fireEvent.input(comment(view), { target: { value: "y".repeat(200) } });
+    await waitFor(() => expect(view.container.querySelector("[data-quote-comment-preview]")?.textContent).toBe(`${"y".repeat(79)}…`));
+  });
+  it("sends the quote and comment, then clears both", async () => {
+    const prompt = vi.fn(async () => ({}));
+    const { view, add } = setupC(prompt);
+    add("hi");
+    await waitFor(() => expect(comment(view)).toBeTruthy());
+    fireEvent.input(comment(view), { target: { value: "why?" } });
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "answer" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "> hi\n\nwhy?\n\nanswer" }));
+    await waitFor(() => expect(view.container.querySelector("[data-quote-chip]")).toBeNull());
+    add("again");
+    await waitFor(() => expect(comment(view).value).toBe(""));
+  });
+  it("clears the comment when the session changes", async () => {
+    const { view, add, setSid } = setupC(vi.fn(async () => ({})));
+    add("x");
+    await waitFor(() => expect(comment(view)).toBeTruthy());
+    fireEvent.input(comment(view), { target: { value: "note" } });
+    setSid("s2");
+    await waitFor(() => expect(view.container.querySelector("[data-quote-chip]")).toBeNull());
+    add("y");
+    await waitFor(() => expect(comment(view).value).toBe(""));
+  });
+});
+describe("Composer shell lines", () => {
+  const send = (view: ReturnType<typeof setup>["view"], text: string) => {
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: text } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    return box;
+  };
+  const withShell = (shell: ReturnType<typeof vi.fn>) => {
+    const prompt = vi.fn(async () => ({}));
+    const r = setup(prompt);
+    (r.client as unknown as { session: Record<string, unknown> }).session.shell = shell;
+    return { ...r, prompt };
+  };
+  it("runs `!ls` through session.shell, not prompt, and clears the box", async () => {
+    const shell = vi.fn(async () => ({}));
+    const { view, prompt } = withShell(shell);
+    const box = send(view, "!ls");
+    await waitFor(() => expect(shell).toHaveBeenCalledWith("s1", { command: "ls" }));
+    await waitFor(() => expect(box.value).toBe(""));
+    expect(prompt).not.toHaveBeenCalled();
+  });
+  it("shows the shell hint while the text starts with !", () => {
+    const { view } = withShell(vi.fn());
+    const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "!ls" } });
+    expect(view.container.querySelector("[data-shell-hint]")).toBeTruthy();
+    fireEvent.input(box, { target: { value: "ls" } });
+    expect(view.container.querySelector("[data-shell-hint]")).toBeNull();
+  });
+  it("sends nothing and shows a message for an empty `!`", async () => {
+    const shell = vi.fn(async () => ({}));
+    const { view, prompt } = withShell(shell);
+    const box = send(view, "!");
+    await waitFor(() => expect(view.getByRole("alert")).toBeTruthy());
+    expect(shell).not.toHaveBeenCalled();
+    expect(prompt).not.toHaveBeenCalled();
+    expect(box.value).toBe("!");
+  });
+  it.each([
+    [409, "Wait for the current turn"],
+    [403, "denied by rule"],
+  ])("keeps the text and shows the error on %s", async (status, text) => {
+    const err = new RequestError("server", "session.shell", status, { error: { code: "x", message: "denied by rule", retryable: false } } as never);
+    const { view } = withShell(vi.fn(async () => Promise.reject(err)));
+    const box = send(view, "!rm x");
+    await waitFor(() => expect(view.getByRole("alert").textContent).toContain(text));
+    expect(box.value).toBe("!rm x");
+  });
+});

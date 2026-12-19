@@ -86,6 +86,36 @@ export type CodegraphBuildData = {
   status: string;
 };
 
+export type CommandInfo = {
+  description?: string;
+  /** Argument hint shown after the name */
+  hint?: string;
+  /** Command name; an MCP prompt is <server>:<prompt> */
+  name: string;
+  /** Plugin that provides the skill behind the command */
+  plugin?: string;
+  /** builtin, skill, mcp, file or config */
+  source: string;
+};
+
+export type CommandListQuery = {
+  /** Session id whose folder supplies the project commands; defaults to the project folder */
+  session?: string;
+};
+
+export type CommandRunRequest = {
+  /** Agent for the turn; overrides the agent of the command */
+  agent?: string;
+  /** Text that replaces $ARGUMENTS in the template, or is appended */
+  arguments?: string;
+  /** While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes */
+  delivery?: "steer" | "queue";
+  /** Model for the turn; overrides the model of the command */
+  model?: ModelRef;
+  /** Command name from command.list */
+  name: string;
+};
+
 export type CompactAccepted = {
   /** The stored compact Inbox item */
   inbox_id: string;
@@ -100,6 +130,11 @@ export type CompactionData = {
   /** auto (overflow recovery included) or manual */
   reason: string;
   session_id: string;
+};
+
+export type ComposerStatusResult = {
+  /** Footer items of the plugins that answered within a second */
+  items: null | StatusItem[];
 };
 
 export type Config = {
@@ -117,6 +152,8 @@ export type Config = {
   compaction?: ConfigCompaction;
   /** Default primary agent when no session agent is selected */
   default_agent?: string;
+  /** Names of skills that are turned off: listed as not enabled and never offered to the skill tool */
+  disabled_skills?: string[];
   /** Bellu service endpoints; a feature whose endpoint is unset is disabled */
   endpoints?: ConfigEndpoints;
   /** Format files after the agent writes them: unset or false runs none, true enables the built-in formatters whose tools are found, an object enables them plus its named entries (command, extensions, environment, disabled) */
@@ -379,6 +416,12 @@ export type ConfigUpdatedPayload = {
   sources: null | string[];
 };
 
+export type ContextUsagePart = {
+  /** One of system, tools, rules, skills, mcp, subagents, conversation */
+  kind: string;
+  tokens: number;
+};
+
 export type CredentialRequest = {
   access?: string;
   /** Unix milliseconds */
@@ -399,6 +442,10 @@ export type DataListArtifact = {
 
 export type DataListBackgroundChild = {
   data: null | BackgroundChild[];
+};
+
+export type DataListCommandInfo = {
+  data: null | CommandInfo[];
 };
 
 export type DataListFeedback = {
@@ -443,6 +490,10 @@ export type DataListSchedule = {
 
 export type DataListSessionInfo = {
   data: null | SessionInfo[];
+};
+
+export type DataListSkillIndexEntry = {
+  data: null | SkillIndexEntry[];
 };
 
 export type DataListStatus = {
@@ -850,6 +901,33 @@ export type FileChange = {
   status: string;
 };
 
+export type FileRef = {
+  /** path, upload or mcp */
+  kind: string;
+  /** Display name */
+  name?: string;
+  /** Path in the session folder when kind is path */
+  path?: string;
+  /** MCP server when kind is mcp */
+  server?: string;
+  /** Upload id of the session when kind is upload */
+  upload_id?: string;
+  /** MCP resource URI when kind is mcp */
+  uri?: string;
+};
+
+export type FsFindQuery = {
+  /** Most paths to return; at most 50 */
+  limit?: number;
+  /** Characters the path must contain in order, ignoring case */
+  query?: string;
+};
+
+export type FsFindResult = {
+  /** File paths relative to the session folder, best match first */
+  paths: null | string[];
+};
+
 export type GraphAttributes = { [key: string]: unknown };
 
 export type GraphChange = {
@@ -1053,6 +1131,7 @@ export type InboxItem = {
   id: string;
   kind: string;
   message_id?: string;
+  refs?: unknown;
   seq: number;
   session_id: string;
   status: string;
@@ -1068,7 +1147,11 @@ export type InboxItemData = {
 
 export type InboxUpdateRequest = {
   /** steer joins the running turn at its next step; queue starts a turn after it completes */
-  delivery: "steer" | "queue";
+  delivery?: "steer" | "queue";
+  /** up or down: swap the item with its neighbouring pending item */
+  move?: "up" | "down";
+  /** new text of a pending item; must not be empty after trimming */
+  text?: string;
 };
 
 export type InvalidRequestErrorEncoded = {
@@ -1096,10 +1179,65 @@ export type Links = {
   console?: string;
 };
 
+export type McpAuthCallbackQuery = {
+  /** Authorization code from the OAuth server */
+  code: string;
+  /** State value issued by mcp.auth.start */
+  state: string;
+};
+
+export type McpAuthStart = {
+  /** Authorization URL to open in a browser */
+  url: string;
+};
+
+export type McpCreateRequest = {
+  /** Name of the new server */
+  name: string;
+  /** Definition of the server */
+  server: McpServerBody;
+};
+
+export type McpResource = {
+  description?: string;
+  mimeType?: string;
+  name: string;
+  server: string;
+  uri: string;
+};
+
+export type McpResourceList = {
+  data: null | McpResource[];
+  /** Server name to the reason its resources could not be listed */
+  errors: { [key: string]: string };
+};
+
+export type McpServerBody = {
+  /** Command and arguments of a local server */
+  command?: string[];
+  /** Working directory of a local server */
+  cwd?: string;
+  /** Connect the server; true by default */
+  enabled?: boolean;
+  /** Environment of a local server */
+  env?: { [key: string]: string };
+  /** Headers sent to a remote server */
+  headers?: { [key: string]: string };
+  /** Seconds allowed to connect and to run one call */
+  timeout?: number;
+  /** local or remote */
+  type: string;
+  /** Streamable HTTP URL of a remote server */
+  url?: string;
+};
+
 export type McpStatus = {
+  /** none, required or authorized */
+  auth: string;
   error?: string;
   name: string;
   status: string;
+  tools: number;
 };
 
 export type Message = {
@@ -1124,6 +1262,7 @@ export type Message = {
   tokens_cache_write?: number;
   tokens_input?: number;
   tokens_output?: number;
+  tokens_reasoning?: number;
   turn_id?: string;
 };
 
@@ -1163,14 +1302,36 @@ export type ModelEntry = {
   tool_call: boolean;
 };
 
+export type ModelImage = {
+  /** Size of the image data in bytes */
+  bytes: number;
+  media_type: string;
+};
+
 export type ModelListQuery = {
   /** Only models of this provider id */
   provider?: string;
 };
 
+export type ModelMessage = {
+  images?: ModelImage[];
+  is_error?: true;
+  role: string;
+  text: string;
+  tool_call_id?: string;
+  tool_calls?: ModelToolCall[];
+};
+
 export type ModelRef = {
   model_id: string;
   provider_id: string;
+};
+
+export type ModelToolCall = {
+  /** Arguments as JSON text */
+  arguments: string;
+  id: string;
+  name: string;
 };
 
 export type Option = {
@@ -1255,10 +1416,16 @@ export type PromptAccepted = {
 export type PromptRequest = {
   /** Agent for this turn; defaults to the session agent */
   agent?: string;
+  /** Subagents the model is told to consider delegating to; an unknown name answers 400 */
+  agents?: string[];
   /** While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes */
   delivery?: "steer" | "queue";
+  /** Files attached to the message, one attachment part each, in order */
+  files?: FileRef[];
   /** Switches the session to this model; without it the session, agent or default model is used */
   model?: ModelRef;
+  /** Enabled skills whose bodies are added to the message; an unknown name answers 400 */
+  skills?: string[];
   /** The user message */
   text: string;
 };
@@ -1457,6 +1624,19 @@ export type SessionCompactRequest = {
   delivery?: "steer" | "queue";
 };
 
+export type SessionContext = {
+  /** Context window of the model in tokens; 0 when unknown */
+  limit: number;
+  /** True when the estimate starts from the input tokens the provider reported for the last step */
+  measured: boolean;
+  /** provider/model the next turn uses; empty when none can be used */
+  model?: string;
+  /** Estimated tokens per category, in display order; they add up to used */
+  parts: null | ContextUsagePart[];
+  /** Estimated tokens of the next request */
+  used: number;
+};
+
 export type SessionCreateRequest = {
   agent?: string;
   model?: ModelRef;
@@ -1524,6 +1704,15 @@ export type SessionErrorData = {
   session_id: string;
 };
 
+export type SessionExport = {
+  /** All messages with parts, including those a staged revert hides */
+  messages: null | MessageWithParts[];
+  session: SessionInfo;
+  stats: SessionStatsResponse;
+  /** Export format version, 1 */
+  version: number;
+};
+
 export type SessionFile = {
   binary: boolean;
   content: string;
@@ -1552,6 +1741,7 @@ export type SessionInfo = {
   busy: boolean;
   cost: number;
   directory?: string;
+  directory_missing?: true;
   forked_from?: string;
   id: string;
   model?: ModelRef;
@@ -1571,6 +1761,11 @@ export type SessionInfo = {
 export type SessionListQuery = {
   /** Project id; defaults to the project of the working directory */
   project?: string;
+};
+
+export type SessionModelMessages = {
+  /** Messages after the last compaction in provider form, summary first */
+  messages: null | ModelMessage[];
 };
 
 export type SessionResumeRequest = {
@@ -1596,11 +1791,49 @@ export type SessionRevertRequest = {
   message_id: string;
 };
 
+export type SessionShellRequest = {
+  /** The shell command, without the leading ! */
+  command: string;
+};
+
+export type SessionShellResponse = {
+  /** The stored assistant message holding the shell tool part */
+  assistant_message_id: string;
+  /** The tool part with the command and its output */
+  part_id: string;
+  /** The stored user message, with the text !<command> */
+  user_message_id: string;
+};
+
+export type SessionStatsResponse = {
+  assistant_messages: number;
+  cache_read: number;
+  cache_write: number;
+  cost: number;
+  created: number;
+  input: number;
+  last_activity: number;
+  /** Context window of the model in tokens; 0 when unknown */
+  limit: number;
+  /** provider/model the next turn uses; empty when none can be used */
+  model?: string;
+  output: number;
+  /** Provider id of the model */
+  provider?: string;
+  reasoning: number;
+  user_messages: number;
+};
+
 export type SessionSummary = {
   /** provider/model that wrote it */
   model: string;
   /** Two or three sentences on what the session changed, like a pull request description */
   summary: string;
+};
+
+export type SessionSystem = {
+  /** System blocks of the next request, in order */
+  blocks: null | string[];
 };
 
 export type SessionUpdateRequest = {
@@ -1630,11 +1863,47 @@ export type SessionUpdatedData = {
   };
 };
 
+export type SkillActivateRequest = {
+  /** Text added after the skill body */
+  arguments?: string;
+  /** While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes */
+  delivery?: "steer" | "queue";
+  /** Name of an enabled skill */
+  name: string;
+};
+
+export type SkillIndexEntry = {
+  /** What the skill does */
+  description: string;
+  /** True when this name and version is in the skill cache */
+  installed: boolean;
+  /** Skill name */
+  name: string;
+  /** Skill version */
+  version: string;
+};
+
+export type SkillIndexQuery = {
+  /** HTTPS URL of the skill index */
+  url: string;
+};
+
 export type SkillInfo = {
   content: string;
   description: string;
+  enabled: boolean;
   name: string;
   path: string;
+  /** Plugin that declared the skill folder, when source is plugin */
+  plugin?: string;
+  source: string;
+};
+
+export type SkillInstallRequest = {
+  /** Name of the index entry to install */
+  name: string;
+  /** HTTPS URL of the skill index */
+  url: string;
 };
 
 export type SkillResult = {
@@ -1642,9 +1911,24 @@ export type SkillResult = {
   warnings: null | Warning[];
 };
 
+export type SkillUpdateRequest = {
+  enabled: boolean;
+};
+
 export type SkippedFile = {
   Cause: string;
   Path: string;
+};
+
+export type StatusItem = {
+  /** Plugin-chosen identifier of the item */
+  id: string;
+  /** Name of the plugin that reported the item */
+  plugin: string;
+  /** info, warning or error */
+  severity: string;
+  /** Text to show, at most 40 characters */
+  text: string;
 };
 
 export type StepEndedData = {
@@ -1717,6 +2001,20 @@ export type TurnStartedData = {
 export type UnauthorizedErrorEncoded = {
   _tag: "UnauthorizedError";
   message: string;
+};
+
+export type UploadRequest = {
+  data: string;
+  mime: string;
+  name: string;
+};
+
+export type UploadResponse = {
+  id: string;
+  kind: string;
+  mime: string;
+  name: string;
+  size: number;
 };
 
 export type Warning = {

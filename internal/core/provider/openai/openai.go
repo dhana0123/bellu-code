@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -202,10 +203,12 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 				"type": "function_call_output", "call_id": m.ToolCallID, "output": m.Text,
 			})
 		default:
-			input = append(input, map[string]any{
-				"type": "message", "role": "user",
-				"content": []map[string]any{{"type": "input_text", "text": m.Text}},
-			})
+			content := []map[string]any{{"type": "input_text", "text": m.Text}}
+			for _, im := range m.Images {
+				content = append(content, map[string]any{"type": "input_image",
+					"image_url": "data:" + im.MediaType + ";base64," + base64.StdEncoding.EncodeToString(im.Data)})
+			}
+			input = append(input, map[string]any{"type": "message", "role": "user", "content": content})
 		}
 	}
 	body["model"] = req.Model
@@ -259,12 +262,18 @@ type usageWire struct {
 	InputTokensDetails *struct {
 		CachedTokens int `json:"cached_tokens"`
 	} `json:"input_tokens_details"`
+	OutputTokensDetails *struct {
+		ReasoningTokens int `json:"reasoning_tokens"`
+	} `json:"output_tokens_details"`
 }
 
 func (u *usageWire) part() provider.Usage {
 	out := provider.Usage{InputTokens: u.InputTokens, OutputTokens: u.OutputTokens}
 	if d := u.InputTokensDetails; d != nil {
 		out.CacheReadTokens = min(max(d.CachedTokens, 0), max(u.InputTokens, 0))
+	}
+	if d := u.OutputTokensDetails; d != nil {
+		out.ReasoningTokens = min(max(d.ReasoningTokens, 0), max(u.OutputTokens, 0))
 	}
 	return out
 }
@@ -464,7 +473,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 				}
 			}
 			yield(provider.Finish{Reason: mapReason(reason, sawCall), InputTokens: use.InputTokens, OutputTokens: use.OutputTokens,
-				CacheReadTokens: use.CacheReadTokens}, nil)
+				CacheReadTokens: use.CacheReadTokens, ReasoningTokens: use.ReasoningTokens}, nil)
 			return
 		case "response.failed":
 			var e errWire

@@ -1,7 +1,15 @@
-import { cn } from "@bellucode/ui";
+import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@bellucode/ui";
 import { ArrowUp, AudioLines, ChevronUp, Mic, Plus, Square } from "lucide-solid";
-import { createSignal, Show, type JSX } from "solid-js";
-
+import { createEffect, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
+import { AttachmentChip } from "./attachment-chip";
+import { DropZone } from "./drop-zone";
+import { attachmentsReducer, classifyFile, type AttachmentsState } from "./logic/attachments";
+import { createDictation } from "./logic/voice";
+import { insertAtCaret } from "./logic/splice";
+import { sharedHistory } from "./logic/shared-history";
+import { MentionPopup } from "./mention-popup";
+import type { Suggest } from "./suggest";
+import { createSuggestState } from "./use-suggest";
 const ICON_BUTTON =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 " +
   "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -20,7 +28,7 @@ export interface PromptComposerProps {
    * When set, Enter and the send button call it; resolve true to clear the box.
    * `queue` is true for Mod+Enter (Cmd or Ctrl), which asks to queue the prompt behind a running turn.
    */
-  onSubmit?: (text: string, options: { queue: boolean }) => Promise<boolean> | boolean;
+  onSubmit?: (text: string, options: { queue: boolean; files: File[] }) => Promise<boolean> | boolean;
   /** While true a stop button is shown; sending stays available once there is text. */
   busy?: boolean;
   onStop?: () => void;
@@ -32,6 +40,19 @@ export interface PromptComposerProps {
   sendDisabled?: boolean;
   /** Receives a function that replaces the text in the box, e.g. with an undone prompt. */
   draftRef?: (set: (text: string) => void) => void;
+  /** Called whenever the box text changes, including programmatic changes. Never receives interim voice text. */
+  onTextChange?: (text: string) => void;
+  /** One row: attach, text, pickers, voice and send side by side. Used under an existing conversation. */
+  compact?: boolean;
+  /**
+   * Content of the panel the plus button opens, above the box at its width. `close` closes it and
+   * `insert` puts text at the start of the box.
+   */
+  /** Sources for the `@` and `/` popup; without it typing those characters does nothing special. */
+  suggest?: Suggest;
+  /** Receives a function that tells whether the popup is open, so history keys can defer to it. */
+  popupOpenRef?: (isOpen: () => boolean) => void;
+  menu?: (close: () => void, insert: (text: string) => void, attach: (files: File[]) => void) => JSX.Element;
 }
 
 /**
@@ -40,28 +61,122 @@ export interface PromptComposerProps {
  */
 export function PromptComposer(props: PromptComposerProps) {
   const [text, setText] = createSignal("");
+  const [menuOpen, setMenuOpen] = createSignal(false);
+  // Attached files by attachment id; the reducer state holds the list and the inline error.
+  const [attached, setAttached] = createSignal<{ id: string; file: File }[]>([]);
+  const [attState, setAttState] = createSignal<AttachmentsState>({ list: [], error: null });
+  let attSeq = 0;
+  const addFiles = (files: File[]) => {
+    let state = attState();
+    const added: { id: string; file: File }[] = [];
+    for (const file of files) {
+      const id = `att-${++attSeq}`;
+      const next = attachmentsReducer(state, { type: "add", attachment: { id, name: file.name, kind: classifyFile(file), size: file.size } });
+      if (next.list.length > state.list.length) added.push({ id, file });
+      state = next;
+    }
+    setAttState(state);
+    setAttached((cur) => [...cur, ...added]);
+  };
+  const removeFile = (id: string) => {
+    setAttState((s) => attachmentsReducer(s, { type: "remove", id }));
+    setAttached((cur) => cur.filter((a) => a.id !== id));
+  };
+  const attachmentRow = () => (
+    <Show when={attached().length > 0 || attState().error}>
+      <div data-attachments class="flex flex-wrap items-center gap-1 px-2 pt-2">
+        <For each={attached()}>{(a) => <AttachmentChip file={a.file} onRemove={() => removeFile(a.id)} />}</For>
+        <Show when={attState().error}>
+          {(msg) => (
+            <span role="alert" data-attachment-error class="text-[12px] leading-4 text-danger">
+              {msg()}
+            </span>
+          )}
+        </Show>
+      </div>
+    </Show>
+  );
+  let area: HTMLTextAreaElement | undefined;
   props.draftRef?.(setText);
+  createEffect(on(text, (t) => props.onTextChange?.(t), { defer: true }));
+  const sg = createSuggestState({ suggest: () => props.suggest, text, setText, area: () => area });
+  props.popupOpenRef?.(sg.open);
+  const [listening, setListening] = createSignal(false);
+  const [interim, setInterim] = createSignal("");
+  const [dictError, setDictError] = createSignal("");
+  const dictation = createDictation({
+    onFinal: (t) => {
+      const cur = text();
+      const r = insertAtCaret(cur, area?.selectionStart ?? cur.length, area?.selectionEnd ?? cur.length, t, { separate: true });
+      setText(r.text);
+      queueMicrotask(() => area?.setSelectionRange(r.caret, r.caret));
+    },
+    onInterim: setInterim,
+    onError: (e) => setDictError(`Dictation error: ${e}`),
+    onEnd: () => setListening(false),
+  });
+  onCleanup(() => dictation?.stop());
+  const toggleDictation = () => {
+    if (!dictation) return;
+    if (dictation.active()) return dictation.stop();
+    setDictError("");
+    dictation.start();
+    setListening(dictation.active());
+  };
   const rows = () => Math.min(props.maxRows ?? 8, Math.max(1, text().split("\n").length));
   const hasText = () => text().trim().length > 0;
   const submit = async (queue = false) => {
     if (!props.onSubmit || !hasText() || props.sendDisabled) return;
-    if (await props.onSubmit(text().trim(), { queue })) setText("");
+    if (await props.onSubmit(text().trim(), { queue, files: attached().map((a) => a.file) })) {
+      sharedHistory().push(text().trim());
+      setText("");
+      setAttached([]);
+      setAttState({ list: [], error: null });
+    }
   };
 
-  return (
-    <div
-      data-component="prompt-composer"
-      class={cn(
-        "flex flex-col rounded-lg border border-hairline bg-layer-1 transition-colors duration-120 focus-within:border-hairline-strong",
-        props.class,
-      )}
-    >
-      <textarea
-        ref={props.ref}
+  const input = () => (
+    <textarea
+        ref={(el) => {
+          area = el;
+          props.ref?.(el);
+        }}
         rows={rows()}
         value={text()}
-        onInput={(e) => setText(e.currentTarget.value)}
+        onInput={(e) => {
+          sharedHistory().reset();
+          setText(e.currentTarget.value);
+          sg.syncCaret(e.currentTarget);
+        }}
+        onKeyUp={(e) => sg.syncCaret(e.currentTarget)}
+        onClick={(e) => sg.syncCaret(e.currentTarget)}
+        aria-autocomplete={props.suggest ? "list" : undefined}
+        aria-controls={sg.listId()}
+        aria-activedescendant={sg.activeId()}
+        onPaste={(e) => {
+          const files = Array.from(e.clipboardData?.files ?? []);
+          if (files.length === 0) return;
+          e.preventDefault();
+          addFiles(files);
+        }}
         onKeyDown={(e) => {
+          if (sg.onKeyDown(e)) return;
+          if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !sg.open() && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey && !e.isComposing) {
+            const el = e.currentTarget;
+            const up = e.key === "ArrowUp";
+            const collapsed = el.selectionStart === el.selectionEnd;
+            if (collapsed && (up ? el.selectionStart === 0 : el.selectionStart === el.value.length)) {
+              const before = text();
+              const next = sharedHistory().step(up ? "up" : "down", before);
+              if (next !== before || sharedHistory().state().stash !== null) {
+                e.preventDefault();
+                setText(next);
+                const caret = up ? 0 : next.length;
+                queueMicrotask(() => area?.setSelectionRange(caret, caret));
+              }
+              return;
+            }
+          }
           if (e.key === "Enter" && !e.shiftKey && !e.isComposing && props.onSubmit) {
             e.preventDefault();
             void submit(e.metaKey || e.ctrlKey);
@@ -69,14 +184,29 @@ export function PromptComposer(props: PromptComposerProps) {
         }}
         aria-label="Prompt"
         placeholder={props.placeholder ?? "Plan, build, / for skills, @ for context"}
-        class="max-h-[200px] min-h-[44px] w-full resize-none bg-transparent px-3 pt-3 pb-2 text-[13px] leading-5 text-foreground outline-none placeholder:text-muted-foreground"
+        class={cn(
+          "max-h-[200px] w-full resize-none bg-transparent text-[13px] leading-5 text-foreground outline-none placeholder:text-muted-foreground",
+          props.compact ? "min-h-[28px] min-w-0 flex-1 px-1 py-1" : "min-h-[44px] px-3 pt-3 pb-2",
+        )}
       />
-      <div class="flex items-center gap-1 px-2 pb-2">
-        <button type="button" aria-label="Add context" class={cn(ICON_BUTTON, "size-6 rounded-md bg-layer-3")}>
+  );
+  const plusClass = cn(ICON_BUTTON, "size-6 rounded-md bg-layer-3 data-[expanded]:bg-hover data-[expanded]:text-foreground");
+  const attach = () => (
+    <Show
+      when={props.menu}
+      fallback={
+        <button type="button" aria-label="Add context" class={plusClass}>
           <Plus size={14} />
         </button>
-        {props.agentSlot}
-        <span class="flex-1" />
+      }
+    >
+      <PopoverTrigger aria-label="Add context" class={plusClass}>
+        <Plus size={14} class={cn("transition-transform duration-150", menuOpen() && "rotate-45")} />
+      </PopoverTrigger>
+    </Show>
+  );
+  const actions = () => (
+    <>
         <Show
           when={props.modelSlot}
           fallback={
@@ -88,9 +218,23 @@ export function PromptComposer(props: PromptComposerProps) {
         >
           {props.modelSlot}
         </Show>
-        <button type="button" aria-label="Dictate" class={ICON_BUTTON}>
-          <Mic size={15} />
-        </button>
+        <Show when={dictation}>
+          <Show when={dictError()}>
+            <span role="alert" class="max-w-[140px] truncate text-[12px] text-danger">{dictError()}</span>
+          </Show>
+          <Show when={interim()}>
+            <span data-dictation-interim class="max-w-[140px] truncate text-[12px] text-muted-foreground">{interim()}</span>
+          </Show>
+          <button
+            type="button"
+            aria-label="Dictate"
+            aria-pressed={listening()}
+            onClick={toggleDictation}
+            class={cn(ICON_BUTTON, listening() && "bg-hover text-foreground")}
+          >
+            <Mic size={15} />
+          </button>
+        </Show>
         <Show when={props.busy}>
           <button
             type="button"
@@ -118,7 +262,64 @@ export function PromptComposer(props: PromptComposerProps) {
             </Show>
           </button>
         </Show>
-      </div>
+    </>
+  );
+
+  const box = () => (
+    <DropZone onFiles={addFiles}>
+      <Show when={props.compact}>{attachmentRow()}</Show>
+    <div
+      data-component="prompt-composer"
+      data-compact={props.compact ? "" : undefined}
+      class={cn(
+        "rounded-lg border border-hairline bg-layer-1 transition-colors duration-120 focus-within:border-hairline-strong",
+        props.compact ? "flex items-end gap-1 p-1.5 shadow-float" : "flex flex-col",
+        props.class,
+      )}
+    >
+      <Show when={sg.open()}>
+        <MentionPopup {...sg.popup()} />
+      </Show>
+      <Show
+        when={props.compact}
+        fallback={
+          <>
+            {attachmentRow()}
+            {input()}
+            <div class="flex items-center gap-1 px-2 pb-2">
+              {attach()}
+              {props.agentSlot}
+              <span class="flex-1" />
+              {actions()}
+            </div>
+          </>
+        }
+      >
+        <div class="flex shrink-0 items-center gap-0.5 py-0.5">
+          {attach()}
+          {props.agentSlot}
+        </div>
+        {input()}
+        <div class="flex shrink-0 items-center gap-1 py-0.5">{actions()}</div>
+      </Show>
     </div>
+    </DropZone>
+  );
+  return (
+    <Show when={props.menu} fallback={box()}>
+      {(menu) => (
+        <Popover open={menuOpen()} onOpenChange={setMenuOpen} placement="top-start" sameWidth gutter={8}>
+          <PopoverAnchor>{box()}</PopoverAnchor>
+          <PopoverContent class="rounded-lg border border-hairline p-1.5">{menu()(
+              () => setMenuOpen(false),
+              (t) => {
+                setText((cur) => (cur.startsWith(t) ? cur : t + cur));
+                queueMicrotask(() => area?.focus());
+              },
+              addFiles,
+            )}</PopoverContent>
+        </Popover>
+      )}
+    </Show>
   );
 }

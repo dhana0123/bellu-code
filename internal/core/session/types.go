@@ -125,12 +125,15 @@ type Message struct {
 	// TokensCacheRead and TokensCacheWrite are the parts of TokensInput
 	// read from and written to the prompt cache; Cost is the USD cost of the
 	// response (see MessageCost).
-	TokensCacheRead  *int64   `json:"tokens_cache_read,omitempty"`
-	TokensCacheWrite *int64   `json:"tokens_cache_write,omitempty"`
-	Cost             *float64 `json:"cost,omitempty"`
-	FinishReason     string   `json:"finish_reason,omitempty"`
-	TimeCreated      int64    `json:"time_created"`
-	TimeCompleted    *int64   `json:"time_completed,omitempty"`
+	TokensCacheRead  *int64 `json:"tokens_cache_read,omitempty"`
+	TokensCacheWrite *int64 `json:"tokens_cache_write,omitempty"`
+	// TokensReasoning is the count of reasoning tokens, when the provider
+	// reports it.
+	TokensReasoning *int64   `json:"tokens_reasoning,omitempty"`
+	Cost            *float64 `json:"cost,omitempty"`
+	FinishReason    string   `json:"finish_reason,omitempty"`
+	TimeCreated     int64    `json:"time_created"`
+	TimeCompleted   *int64   `json:"time_completed,omitempty"`
 	// SnapshotStart and SnapshotEnd are the work tree snapshots taken at the
 	// start and end of an assistant step; ChangedFiles lists the paths that
 	// differ between them.

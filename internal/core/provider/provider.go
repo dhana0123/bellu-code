@@ -31,6 +31,13 @@ type Message struct {
 	ToolCalls  []ToolCall // assistant messages
 	ToolCallID string     // tool_result messages
 	IsError    bool       // tool_result messages
+	Images     []Image    // user messages only
+}
+
+// Image is an inline image attached to a user message.
+type Image struct {
+	MediaType string
+	Data      []byte
 }
 
 // ToolSpec describes a tool offered to the model.
@@ -103,6 +110,9 @@ type Usage struct {
 	OutputTokens     int
 	CacheReadTokens  int
 	CacheWriteTokens int
+	// ReasoningTokens is the part of OutputTokens spent on reasoning, or 0
+	// when the API does not report it.
+	ReasoningTokens int
 }
 
 // FinishReason says why a response ended.
@@ -126,6 +136,7 @@ type Finish struct {
 	OutputTokens     int
 	CacheReadTokens  int
 	CacheWriteTokens int
+	ReasoningTokens  int
 }
 
 func (TextDelta) isPart()      {}

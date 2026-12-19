@@ -30,19 +30,22 @@ type Op struct {
 	Response map[int]any                             // status -> zero value of the response type (nil value: no body)
 	Errors   []int                                   // statuses that return ErrorBody
 	Stream   *StreamSpec                             // set for SSE routes
+	MaxBody  int64                                   // request body limit in bytes; 0 means the default
 	Public   bool                                    // skips auth (only /api/info-style routes)
 	Refine   func(request, query *jsonschema.Schema) // optional: add ranges and enums the Go types cannot express
 }
 
 // ErrorStatuses are the statuses an Op may list in Errors, one per ErrorBody code.
 var ErrorStatuses = map[int]bool{
-	http.StatusBadRequest:          true, // validation_failed
-	http.StatusUnauthorized:        true, // unauthorized
-	http.StatusForbidden:           true, // forbidden
-	http.StatusNotFound:            true, // not_found
-	http.StatusConflict:            true, // conflict, unauthenticated_provider, session_busy_elsewhere
-	http.StatusInternalServerError: true, // storage_failed
-	http.StatusServiceUnavailable:  true, // unavailable
+	http.StatusBadRequest:            true, // validation_failed
+	http.StatusUnauthorized:          true, // unauthorized
+	http.StatusForbidden:             true, // forbidden
+	http.StatusNotFound:              true, // not_found
+	http.StatusRequestEntityTooLarge: true, // payload_too_large
+	http.StatusConflict:              true, // conflict, unauthenticated_provider, session_busy_elsewhere
+	http.StatusInternalServerError:   true, // storage_failed
+	http.StatusServiceUnavailable:    true, // unavailable
+	http.StatusBadGateway:            true, // bad_gateway
 }
 
 var methods = map[string]bool{

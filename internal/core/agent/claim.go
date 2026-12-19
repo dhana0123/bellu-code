@@ -41,7 +41,7 @@ func (r *Runner) checkClaimLocked(ctx context.Context) error {
 // beginTx is the transaction that starts a turn: it takes the claim (when
 // claims are on), settles stale state and delivers it, when set, as the
 // turn's first user message.
-func (r *Runner) beginTx(ctx context.Context, it *session.InboxItem, msgID, turnID, agentName string) error {
+func (r *Runner) beginTx(ctx context.Context, it *session.InboxItem, msgID, turnID, agentName string, extra []session.Part) error {
 	var ts session.TurnStart
 	if r.d.Instance != "" {
 		ts.Claim = session.Claim{Instance: r.d.Instance}
@@ -49,6 +49,7 @@ func (r *Runner) beginTx(ctx context.Context, it *session.InboxItem, msgID, turn
 	if it != nil {
 		ts.ItemID = it.ID
 		ts.User, ts.Text = r.userMessage(*it, msgID, turnID, agentName)
+		ts.Extra = extra
 	}
 	_, err := r.d.Store.BeginTurn(ctx, r.d.SessionID, ts)
 	return err

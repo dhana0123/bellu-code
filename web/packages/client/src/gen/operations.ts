@@ -97,6 +97,28 @@ export function createOperations(request: Requester) {
           decode: D.decodeBuildReport,
         }),
     },
+    command: {
+      /** GET /api/command */
+      list: (query?: { session?: string }): Promise<T.DataListCommandInfo> =>
+        request<T.DataListCommandInfo>({
+          operation: "command.list",
+          method: "GET",
+          path: "/api/command",
+          query,
+          decode: D.decodeDataListCommandInfo,
+        }),
+    },
+    composer: {
+      /** GET /api/session/{id}/composer-status */
+      status: (id: string): Promise<T.ComposerStatusResult> =>
+        request<T.ComposerStatusResult>({
+          operation: "composer.status",
+          method: "GET",
+          path: "/api/session/{id}/composer-status",
+          params: { "id": id },
+          decode: D.decodeComposerStatusResult,
+        }),
+    },
     config: {
       /** GET /api/config */
       get: (): Promise<T.Config> =>
@@ -263,6 +285,18 @@ export function createOperations(request: Requester) {
           }),
       },
     },
+    fs: {
+      /** GET /api/session/{id}/find */
+      find: (id: string, query?: { limit?: number; query?: string }): Promise<T.FsFindResult> =>
+        request<T.FsFindResult>({
+          operation: "fs.find",
+          method: "GET",
+          path: "/api/session/{id}/find",
+          params: { "id": id },
+          query,
+          decode: D.decodeFsFindResult,
+        }),
+    },
     inbox: {
       /** DELETE /api/session/{id}/inbox/{item_id} */
       cancel: (id: string, item_id: string): Promise<void> =>
@@ -303,6 +337,68 @@ export function createOperations(request: Requester) {
         }),
     },
     mcp: {
+      auth: {
+        /** GET /api/mcp/auth/callback */
+        callback: (query: { code: string; state: string }): Promise<void> =>
+          request<void>({
+            operation: "mcp.auth.callback",
+            method: "GET",
+            path: "/api/mcp/auth/callback",
+            query,
+          }),
+        /** DELETE /api/mcp/{name}/auth */
+        remove: (name: string): Promise<void> =>
+          request<void>({
+            operation: "mcp.auth.remove",
+            method: "DELETE",
+            path: "/api/mcp/{name}/auth",
+            params: { "name": name },
+          }),
+        /** POST /api/mcp/{name}/auth */
+        start: (name: string): Promise<T.McpAuthStart> =>
+          request<T.McpAuthStart>({
+            operation: "mcp.auth.start",
+            method: "POST",
+            path: "/api/mcp/{name}/auth",
+            params: { "name": name },
+            decode: D.decodeMcpAuthStart,
+          }),
+      },
+      /** POST /api/mcp/{name}/connect */
+      connect: (name: string): Promise<T.McpStatus> =>
+        request<T.McpStatus>({
+          operation: "mcp.connect",
+          method: "POST",
+          path: "/api/mcp/{name}/connect",
+          params: { "name": name },
+          decode: D.decodeMcpStatus,
+        }),
+      /** POST /api/mcp */
+      create: (body: T.McpCreateRequest): Promise<T.McpStatus> =>
+        request<T.McpStatus>({
+          operation: "mcp.create",
+          method: "POST",
+          path: "/api/mcp",
+          body,
+          decode: D.decodeMcpStatus,
+        }),
+      /** DELETE /api/mcp/{name} */
+      delete: (name: string): Promise<void> =>
+        request<void>({
+          operation: "mcp.delete",
+          method: "DELETE",
+          path: "/api/mcp/{name}",
+          params: { "name": name },
+        }),
+      /** POST /api/mcp/{name}/disconnect */
+      disconnect: (name: string): Promise<T.McpStatus> =>
+        request<T.McpStatus>({
+          operation: "mcp.disconnect",
+          method: "POST",
+          path: "/api/mcp/{name}/disconnect",
+          params: { "name": name },
+          decode: D.decodeMcpStatus,
+        }),
       /** GET /api/mcp */
       list: (): Promise<T.DataListMcpStatus> =>
         request<T.DataListMcpStatus>({
@@ -311,6 +407,16 @@ export function createOperations(request: Requester) {
           path: "/api/mcp",
           decode: D.decodeDataListMcpStatus,
         }),
+      resource: {
+        /** GET /api/mcp/resource */
+        list: (): Promise<T.McpResourceList> =>
+          request<T.McpResourceList>({
+            operation: "mcp.resource.list",
+            method: "GET",
+            path: "/api/mcp/resource",
+            decode: D.decodeMcpResourceList,
+          }),
+      },
     },
     message: {
       feedback: {
@@ -535,6 +641,16 @@ export function createOperations(request: Requester) {
           params: { "id": id },
           decode: D.decodeDataListBackgroundChild,
         }),
+      /** POST /api/session/{id}/command */
+      command: (id: string, body: T.CommandRunRequest): Promise<T.PromptAccepted> =>
+        request<T.PromptAccepted>({
+          operation: "session.command",
+          method: "POST",
+          path: "/api/session/{id}/command",
+          params: { "id": id },
+          body,
+          decode: D.decodePromptAccepted,
+        }),
       /** POST /api/session/{id}/compact */
       compact: (id: string, body: T.SessionCompactRequest): Promise<T.CompactAccepted> =>
         request<T.CompactAccepted>({
@@ -544,6 +660,15 @@ export function createOperations(request: Requester) {
           params: { "id": id },
           body,
           decode: D.decodeCompactAccepted,
+        }),
+      /** GET /api/session/{id}/context */
+      context: (id: string): Promise<T.SessionContext> =>
+        request<T.SessionContext>({
+          operation: "session.context",
+          method: "GET",
+          path: "/api/session/{id}/context",
+          params: { "id": id },
+          decode: D.decodeSessionContext,
         }),
       /** POST /api/session */
       create: (body: T.SessionCreateRequest): Promise<T.SessionInfo> =>
@@ -581,6 +706,15 @@ export function createOperations(request: Requester) {
           params: { "id": id },
           body,
           decode: D.decodeSessionInfo,
+        }),
+      /** GET /api/session/{id}/export */
+      export: (id: string): Promise<T.SessionExport> =>
+        request<T.SessionExport>({
+          operation: "session.export",
+          method: "GET",
+          path: "/api/session/{id}/export",
+          params: { "id": id },
+          decode: D.decodeSessionExport,
         }),
       /** GET /api/session/{id}/file */
       file: (id: string, query: { path: string }): Promise<T.SessionFile> =>
@@ -628,6 +762,15 @@ export function createOperations(request: Requester) {
           query,
           decode: D.decodeDataListSessionInfo,
         }),
+      /** GET /api/session/{id}/model-messages */
+      model_messages: (id: string): Promise<T.SessionModelMessages> =>
+        request<T.SessionModelMessages>({
+          operation: "session.model_messages",
+          method: "GET",
+          path: "/api/session/{id}/model-messages",
+          params: { "id": id },
+          decode: D.decodeSessionModelMessages,
+        }),
       /** POST /api/session/{id}/prompt */
       prompt: (id: string, body: T.PromptRequest): Promise<T.PromptAccepted> =>
         request<T.PromptAccepted>({
@@ -658,6 +801,35 @@ export function createOperations(request: Requester) {
           body,
           decode: D.decodeSessionInfo,
         }),
+      /** POST /api/session/{id}/shell */
+      shell: (id: string, body: T.SessionShellRequest): Promise<T.SessionShellResponse> =>
+        request<T.SessionShellResponse>({
+          operation: "session.shell",
+          method: "POST",
+          path: "/api/session/{id}/shell",
+          params: { "id": id },
+          body,
+          decode: D.decodeSessionShellResponse,
+        }),
+      /** POST /api/session/{id}/skill */
+      skill: (id: string, body: T.SkillActivateRequest): Promise<T.PromptAccepted> =>
+        request<T.PromptAccepted>({
+          operation: "session.skill",
+          method: "POST",
+          path: "/api/session/{id}/skill",
+          params: { "id": id },
+          body,
+          decode: D.decodePromptAccepted,
+        }),
+      /** GET /api/session/{id}/stats */
+      stats: (id: string): Promise<T.SessionStatsResponse> =>
+        request<T.SessionStatsResponse>({
+          operation: "session.stats",
+          method: "GET",
+          path: "/api/session/{id}/stats",
+          params: { "id": id },
+          decode: D.decodeSessionStatsResponse,
+        }),
       /** POST /api/session/{id}/summary */
       summary: (id: string): Promise<T.SessionSummary> =>
         request<T.SessionSummary>({
@@ -666,6 +838,15 @@ export function createOperations(request: Requester) {
           path: "/api/session/{id}/summary",
           params: { "id": id },
           decode: D.decodeSessionSummary,
+        }),
+      /** GET /api/session/{id}/system */
+      system: (id: string): Promise<T.SessionSystem> =>
+        request<T.SessionSystem>({
+          operation: "session.system",
+          method: "GET",
+          path: "/api/session/{id}/system",
+          params: { "id": id },
+          decode: D.decodeSessionSystem,
         }),
       /** POST /api/session/{id}/unrevert */
       unrevert: (id: string): Promise<T.SessionInfo> =>
@@ -686,8 +867,36 @@ export function createOperations(request: Requester) {
           body,
           decode: D.decodeSessionInfo,
         }),
+      /** POST /api/session/{id}/upload */
+      upload: (id: string, body: T.UploadRequest): Promise<T.UploadResponse> =>
+        request<T.UploadResponse>({
+          operation: "session.upload",
+          method: "POST",
+          path: "/api/session/{id}/upload",
+          params: { "id": id },
+          body,
+          decode: D.decodeUploadResponse,
+        }),
     },
     skill: {
+      /** GET /api/skill/index */
+      index: (query: { url: string }): Promise<T.DataListSkillIndexEntry> =>
+        request<T.DataListSkillIndexEntry>({
+          operation: "skill.index",
+          method: "GET",
+          path: "/api/skill/index",
+          query,
+          decode: D.decodeDataListSkillIndexEntry,
+        }),
+      /** POST /api/skill/install */
+      install: (body: T.SkillInstallRequest): Promise<T.SkillInfo> =>
+        request<T.SkillInfo>({
+          operation: "skill.install",
+          method: "POST",
+          path: "/api/skill/install",
+          body,
+          decode: D.decodeSkillInfo,
+        }),
       /** GET /api/skill */
       list: (): Promise<T.SkillResult> =>
         request<T.SkillResult>({
@@ -695,6 +904,16 @@ export function createOperations(request: Requester) {
           method: "GET",
           path: "/api/skill",
           decode: D.decodeSkillResult,
+        }),
+      /** PATCH /api/skill/{name} */
+      update: (name: string, body: T.SkillUpdateRequest): Promise<T.SkillInfo> =>
+        request<T.SkillInfo>({
+          operation: "skill.update",
+          method: "PATCH",
+          path: "/api/skill/{name}",
+          params: { "name": name },
+          body,
+          decode: D.decodeSkillInfo,
         }),
     },
     worktree: {

@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -211,7 +212,16 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 		case provider.RoleToolResult:
 			msgs = append(msgs, wireMessage{Role: "tool", Content: m.Text, ToolCallID: m.ToolCallID})
 		default:
-			msgs = append(msgs, wireMessage{Role: "user", Content: m.Text})
+			if len(m.Images) == 0 {
+				msgs = append(msgs, wireMessage{Role: "user", Content: m.Text})
+				continue
+			}
+			parts := []map[string]any{{"type": "text", "text": m.Text}}
+			for _, im := range m.Images {
+				parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]any{
+					"url": "data:" + im.MediaType + ";base64," + base64.StdEncoding.EncodeToString(im.Data)}})
+			}
+			msgs = append(msgs, wireMessage{Role: "user", Content: parts})
 		}
 	}
 	var marks provider.CacheMarks
@@ -317,6 +327,9 @@ type usageWire struct {
 		CachedTokens     *int `json:"cached_tokens"`
 		CacheWriteTokens *int `json:"cache_write_tokens"`
 	} `json:"prompt_tokens_details"`
+	CompletionDetails *struct {
+		ReasoningTokens *int `json:"reasoning_tokens"`
+	} `json:"completion_tokens_details"`
 }
 
 func firstSet(vals ...*int) int {
@@ -337,8 +350,12 @@ func (u *usageWire) part() provider.Usage {
 	cw := firstSet(write, u.CacheCreatedTokens)
 	// The cache counts are parts of the input; a server that reports more
 	// keeps the input at least their sum.
+	var rt *int
+	if d := u.CompletionDetails; d != nil {
+		rt = d.ReasoningTokens
+	}
 	return provider.Usage{InputTokens: max(u.PromptTokens, cr+cw), OutputTokens: u.CompletionTokens,
-		CacheReadTokens: cr, CacheWriteTokens: cw}
+		CacheReadTokens: cr, CacheWriteTokens: cw, ReasoningTokens: min(firstSet(rt), max(u.CompletionTokens, 0))}
 }
 
 type pendingCall struct {
@@ -489,7 +506,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		return
 	}
 	yield(provider.Finish{Reason: mapReason(reason, sawToolCalls), InputTokens: use.InputTokens, OutputTokens: use.OutputTokens,
-		CacheReadTokens: use.CacheReadTokens, CacheWriteTokens: use.CacheWriteTokens}, nil)
+		CacheReadTokens: use.CacheReadTokens, CacheWriteTokens: use.CacheWriteTokens, ReasoningTokens: use.ReasoningTokens}, nil)
 }
 
 func mapReason(r string, sawToolCalls bool) provider.FinishReason {

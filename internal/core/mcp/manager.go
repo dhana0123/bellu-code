@@ -5,6 +5,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"reflect"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -35,6 +37,34 @@ type Status struct {
 	Name   string `json:"name"`
 	Status string `json:"status"`
 	Error  string `json:"error,omitempty"`
+	// Tools is the number of tools of a connected server, 0 otherwise.
+	Tools int `json:"tools"`
+	// Auth is AuthNone, AuthRequired or AuthAuthorized.
+	Auth string `json:"auth" jsonschema:"none, required or authorized"`
+}
+
+// Auth states.
+const (
+	AuthNone       = "none"
+	AuthRequired   = "required"
+	AuthAuthorized = "authorized"
+)
+
+// unauthorizedText is the error shown when a server answers HTTP 401. It
+// never includes the response body.
+const unauthorizedText = "authentication required (HTTP 401)"
+
+// errUnauthorized marks a connect that failed with HTTP 401.
+var errUnauthorized = errors.New("unauthorized")
+
+// unauthorizedReporter is implemented by transports that saw an HTTP 401.
+type unauthorizedReporter interface{ Unauthorized() bool }
+
+func withAuth(s Status) Status {
+	if s.Auth == "" {
+		s.Auth = AuthNone
+	}
+	return s
 }
 
 // Publisher receives Event_Stream messages. *event.Bus satisfies it.
@@ -55,6 +85,9 @@ type Options struct {
 	Transport TransportFunc
 	// Dir is the working directory for local servers without a cwd.
 	Dir string
+	// OAuth, when set, supplies bearer tokens to remote servers that have an
+	// OAuth record.
+	OAuth *OAuth
 }
 
 type entry struct {
@@ -64,6 +97,8 @@ type entry struct {
 	session *sdk.ClientSession
 	cancel  context.CancelFunc
 	tools   []tool.Tool
+	// resources is true when the connected server lists at least one resource.
+	resources bool
 }
 
 // Manager owns one connection per enabled server.
@@ -81,7 +116,7 @@ type Manager struct {
 func New(opts Options) *Manager {
 	if opts.Transport == nil {
 		opts.Transport = func(name string, cfg config.MCPServer) (sdk.Transport, error) {
-			return defaultTransport(opts.Dir, cfg)
+			return defaultTransport(opts.Dir, name, opts.OAuth, cfg)
 		}
 	}
 	return &Manager{opts: opts, servers: map[string]*entry{}}
@@ -125,9 +160,9 @@ func (m *Manager) Apply(want map[string]config.MCPServer) {
 		e := &entry{cfg: cfg, gen: m.gen}
 		m.servers[name] = e
 		if cfg.Enabled != nil && !*cfg.Enabled {
-			e.status = Status{Name: name, Status: StateDisabled}
+			e.status = withAuth(Status{Name: name, Status: StateDisabled})
 		} else {
-			e.status = Status{Name: name, Status: StateConnecting}
+			e.status = withAuth(Status{Name: name, Status: StateConnecting})
 			starts = append(starts, e)
 			startNames = append(startNames, name)
 		}
@@ -158,21 +193,81 @@ func (m *Manager) Statuses() []Status {
 	defer m.mu.Unlock()
 	out := make([]Status, 0, len(m.servers))
 	for _, e := range m.servers {
-		out = append(out, e.status)
+		st := withAuth(e.status)
+		st.Tools = 0
+		if st.Status == StateConnected {
+			st.Tools = len(e.tools)
+		}
+		out = append(out, st)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
 
-// Tools returns the tools of connected servers only, sorted by name.
+// Reconnect retries a failed server. It returns an error for an unknown or
+// disabled server and does nothing for one that is connected or connecting.
+func (m *Manager) Reconnect(name string) error {
+	m.mu.Lock()
+	e, ok := m.servers[name]
+	if !ok {
+		m.mu.Unlock()
+		return fmt.Errorf("unknown mcp server %q", name)
+	}
+	if e.status.Status == StateDisabled {
+		m.mu.Unlock()
+		return fmt.Errorf("mcp server %q is disabled", name)
+	}
+	if e.status.Status != StateFailed {
+		m.mu.Unlock()
+		return nil
+	}
+	m.closeLocked(e)
+	m.gen++
+	e.gen = m.gen
+	e.status = withAuth(Status{Name: name, Status: StateConnecting, Auth: e.status.Auth})
+	st := e.status
+	ctx, cancel := context.WithCancel(context.Background())
+	e.cancel = cancel
+	m.wg.Add(1)
+	go func(gen uint64) {
+		defer m.wg.Done()
+		m.connect(ctx, name, e, gen)
+	}(e.gen)
+	m.mu.Unlock()
+	m.publish(st)
+	return nil
+}
+
+// MarkAuthRequired sets the auth state of server name to required (its OAuth
+// record was removed) and publishes the new status. Unknown names are ignored.
+func (m *Manager) MarkAuthRequired(name string) {
+	m.mu.Lock()
+	e, ok := m.servers[name]
+	if !ok {
+		m.mu.Unlock()
+		return
+	}
+	e.status.Auth = AuthRequired
+	st := withAuth(e.status)
+	m.mu.Unlock()
+	m.publish(st)
+}
+
+// Tools returns the tools of connected servers only, sorted by name, plus
+// mcp_resource_read while a connected server lists resources.
 func (m *Manager) Tools() []tool.Tool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var out []tool.Tool
+	anyResources := false
 	for _, e := range m.servers {
 		if e.status.Status == StateConnected {
 			out = append(out, e.tools...)
+			anyResources = anyResources || e.resources
 		}
+	}
+	if anyResources {
+		out = append(out, newResourceReadTool(m))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name() < out[j].Name() })
 	return out
@@ -212,6 +307,7 @@ func timeoutOf(cfg config.MCPServer) time.Duration {
 
 func (m *Manager) connect(ctx context.Context, name string, e *entry, gen uint64) {
 	session, tools, err := m.dial(ctx, name, e.cfg)
+	unauth := errors.Is(err, errUnauthorized)
 
 	m.mu.Lock()
 	if e.gen != gen {
@@ -223,12 +319,21 @@ func (m *Manager) connect(ctx context.Context, name string, e *entry, gen uint64
 	}
 	var st Status
 	if err != nil {
-		st = Status{Name: name, Status: StateFailed, Error: err.Error()}
+		st = Status{Name: name, Status: StateFailed, Error: err.Error(), Auth: AuthNone}
+		if unauth {
+			st.Error = unauthorizedText
+			st.Auth = AuthRequired
+		}
 	} else {
 		e.session = session
 		e.tools = tools
-		st = Status{Name: name, Status: StateConnected}
+		e.resources = listsResources(ctx, session, timeoutOf(e.cfg))
+		st = Status{Name: name, Status: StateConnected, Tools: len(tools), Auth: e.status.Auth}
+		if e.cfg.Type == "remote" && st.Auth == AuthRequired {
+			st.Auth = AuthAuthorized
+		}
 	}
+	st = withAuth(st)
 	e.status = st
 	m.mu.Unlock()
 	m.publish(st)
@@ -251,7 +356,8 @@ func (m *Manager) connect(ctx context.Context, name string, e *entry, gen uint64
 		}
 		e.session = nil
 		e.tools = nil
-		e.status = Status{Name: name, Status: StateFailed, Error: msg}
+		e.resources = false
+		e.status = withAuth(Status{Name: name, Status: StateFailed, Error: msg, Auth: e.status.Auth})
 		st := e.status
 		m.mu.Unlock()
 		m.publish(st)
@@ -271,6 +377,9 @@ func (m *Manager) dial(parent context.Context, name string, cfg config.MCPServer
 	client := sdk.NewClient(&sdk.Implementation{Name: "bellu", Version: "1"}, nil)
 	session, err := connectWith(ctx, client, tr)
 	if err != nil {
+		if unauthorizedSeen(tr) {
+			return nil, nil, errUnauthorized
+		}
 		return nil, nil, timeoutErr(ctx, err, "connect", limit)
 	}
 	var tools []tool.Tool
@@ -279,6 +388,9 @@ func (m *Manager) dial(parent context.Context, name string, cfg config.MCPServer
 		res, err := session.ListTools(ctx, &sdk.ListToolsParams{Cursor: cursor})
 		if err != nil {
 			session.Close()
+			if unauthorizedSeen(tr) {
+				return nil, nil, errUnauthorized
+			}
 			return nil, nil, timeoutErr(ctx, err, "list tools", limit)
 		}
 		for _, t := range res.Tools {
@@ -324,7 +436,7 @@ func timeoutErr(ctx context.Context, err error, what string, limit time.Duration
 	return fmt.Errorf("%s: %w", what, err)
 }
 
-func defaultTransport(dir string, cfg config.MCPServer) (sdk.Transport, error) {
+func defaultTransport(dir, name string, oauth *OAuth, cfg config.MCPServer) (sdk.Transport, error) {
 	switch cfg.Type {
 	case "local":
 		if len(cfg.Command) == 0 {
@@ -341,13 +453,45 @@ func defaultTransport(dir string, cfg config.MCPServer) (sdk.Transport, error) {
 		}
 		return &sdk.CommandTransport{Command: cmd}, nil
 	case "remote":
-		hc := http.DefaultClient
+		var next http.RoundTripper = http.DefaultTransport
 		if len(cfg.Headers) > 0 {
-			hc = &http.Client{Transport: headerTransport{h: cfg.Headers, next: http.DefaultTransport}}
+			next = headerTransport{h: cfg.Headers, next: next}
 		}
-		return &sdk.StreamableClientTransport{Endpoint: cfg.URL, HTTPClient: hc}, nil
+		tr := &trackedTransport{}
+		if oauth != nil {
+			next = bearerTransport{oauth: oauth, name: name, next: next, flag: &tr.unauth}
+		}
+		tr.StreamableClientTransport = sdk.StreamableClientTransport{Endpoint: cfg.URL,
+			HTTPClient: &http.Client{Transport: &statusTracker{next: next, flag: &tr.unauth}}}
+		return tr, nil
 	}
 	return nil, fmt.Errorf("unknown server type %q", cfg.Type)
+}
+
+func unauthorizedSeen(tr sdk.Transport) bool {
+	u, ok := tr.(unauthorizedReporter)
+	return ok && u.Unauthorized()
+}
+
+// trackedTransport is the streamable transport plus a record of HTTP 401.
+type trackedTransport struct {
+	sdk.StreamableClientTransport
+	unauth atomic.Bool
+}
+
+func (t *trackedTransport) Unauthorized() bool { return t.unauth.Load() }
+
+type statusTracker struct {
+	next http.RoundTripper
+	flag *atomic.Bool
+}
+
+func (t *statusTracker) RoundTrip(r *http.Request) (*http.Response, error) {
+	resp, err := t.next.RoundTrip(r)
+	if resp != nil && resp.StatusCode == http.StatusUnauthorized {
+		t.flag.Store(true)
+	}
+	return resp, err
 }
 
 type headerTransport struct {

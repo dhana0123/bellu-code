@@ -296,7 +296,13 @@ export function Timeline(props: {
     setFollowing(true);
     toBottom();
   });
-  const onScroll = () => scroller && setFollowing(shouldFollow(scroller));
+  // True once the reader has scrolled down from the top; shows the top fade.
+  const [scrolled, setScrolled] = createSignal(false);
+  const onScroll = () => {
+    if (!scroller) return;
+    setFollowing(shouldFollow(scroller));
+    setScrolled(scroller.scrollTop > 0);
+  };
   // Render window: only the latest turns are mounted; earlier ones come back in steps of WINDOW_SIZE.
   const turns = createMemo(() => turnsOf(props.messages));
   const [size, setSize] = createSignal(WINDOW_SIZE);
@@ -425,7 +431,7 @@ export function Timeline(props: {
       <Show when={props.onQuote}>
         <QuotePopover root={() => frame} onQuote={(text) => props.onQuote?.(text)} />
       </Show>
-      <div ref={scroller} onScroll={onScroll} onClick={activate} onKeyDown={onLinkKey} data-timeline class="scrollbar-none h-full overflow-y-auto">
+      <div ref={scroller} onScroll={onScroll} onClick={activate} onKeyDown={onLinkKey} data-timeline class="scrollbar-none relative h-full overflow-y-auto">
         <div class="flex flex-col gap-6 py-4">
           <Show when={win().hidden > 0}>
             <button
@@ -484,6 +490,17 @@ export function Timeline(props: {
           <Show when={props.live?.retry}>{(note) => <RetryNoteLine note={note()} />}</Show>
         </div>
       </div>
+      {/* Fades where text passes under the header and the composer, so content does not end in a hard cut. */}
+      <div
+        aria-hidden="true"
+        data-timeline-fade="top"
+        class={cn("pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-background to-transparent transition-opacity duration-150", scrolled() ? "opacity-100" : "opacity-0")}
+      />
+      <div
+        aria-hidden="true"
+        data-timeline-fade="bottom"
+        class={cn("pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent transition-opacity duration-150", following() ? "opacity-0" : "opacity-100")}
+      />
       <Show when={!following() && !props.onFollowingChange}>
         <button
           type="button"

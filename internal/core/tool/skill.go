@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 
+	"github.com/dhana0123/bellu-code/internal/core/skill"
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
@@ -70,4 +72,29 @@ func (s *Skill) Run(_ context.Context, call Call) (Result, error) {
 	}
 	text := fmt.Sprintf("<skill name=%q directory=%q>\n%s\n</skill>", sk.Name, sk.Directory, strings.TrimSpace(sk.Body))
 	return Result{Text: text, Metadata: map[string]any{"name": sk.Name, "directory": sk.Directory}}, nil
+}
+
+// enabledSkills serves the skills of a discovery that are not turned off.
+type enabledSkills struct {
+	list     func() skill.Result
+	disabled func() []string
+}
+
+// NewEnabledSkills returns a SkillSource over list that hides every skill
+// named by disabled; looking one up fails as not found.
+func NewEnabledSkills(list func() skill.Result, disabled func() []string) SkillSource {
+	return enabledSkills{list: list, disabled: disabled}
+}
+
+func (e enabledSkills) Skill(name string) (SkillBody, bool) {
+	var off []string
+	if e.disabled != nil {
+		off = e.disabled()
+	}
+	for _, k := range skill.Enabled(e.list(), off) {
+		if k.Name == name {
+			return SkillBody{Name: k.Name, Directory: filepath.Dir(k.Path), Body: k.Content}, true
+		}
+	}
+	return SkillBody{}, false
 }

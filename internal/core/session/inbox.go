@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/core/event"
 )
@@ -45,18 +46,24 @@ type InboxItem struct {
 	// Synthetic marks an item the runtime wrote (a background subagent's
 	// result); it is delivered as a synthetic user message.
 	Synthetic bool `json:"synthetic,omitempty"`
+	// Refs is the JSON of the prompt's skills, agents and files, applied when
+	// the item is delivered.
+	Refs json.RawMessage `json:"refs,omitempty"`
 }
 
-const inboxCols = `id, session_id, seq, kind, delivery, text, agent, status, message_id, time_created, time_updated, synthetic`
+const inboxCols = `id, session_id, seq, kind, delivery, text, agent, status, message_id, time_created, time_updated, synthetic, refs`
 
 func scanInbox(r scanner) (InboxItem, error) {
 	var (
-		it                InboxItem
-		text, agent, mesg sql.NullString
+		it                      InboxItem
+		text, agent, mesg, refs sql.NullString
 	)
 	err := r.Scan(&it.ID, &it.SessionID, &it.Seq, &it.Kind, &it.Delivery, &text, &agent, &it.Status, &mesg,
-		&it.TimeCreated, &it.TimeUpdated, &it.Synthetic)
+		&it.TimeCreated, &it.TimeUpdated, &it.Synthetic, &refs)
 	it.Text, it.Agent, it.MessageID = text.String, agent.String, mesg.String
+	if refs.Valid && refs.String != "" {
+		it.Refs = json.RawMessage(refs.String)
+	}
 	return it, err
 }
 
@@ -106,6 +113,13 @@ func (s *Store) AddInbox(ctx context.Context, it InboxItem) (InboxItem, error) {
 	}
 	it.Status, it.MessageID = InboxPending, ""
 	it.TimeCreated, it.TimeUpdated = now.UnixMilli(), now.UnixMilli()
+	var refsArg any
+	if len(it.Refs) > 0 {
+		if !json.Valid(it.Refs) {
+			return InboxItem{}, fmt.Errorf("%w: refs is not valid JSON", ErrInvalid)
+		}
+		refsArg = string(it.Refs)
+	}
 	err := s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
 		if err := mustExist(ctx, tx, `SELECT 1 FROM session WHERE id = ?`, it.SessionID); err != nil {
 			return err
@@ -114,9 +128,9 @@ func (s *Store) AddInbox(ctx context.Context, it InboxItem) (InboxItem, error) {
 			it.SessionID).Scan(&it.Seq); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO session_inbox (`+inboxCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+		if _, err := tx.ExecContext(ctx, `INSERT INTO session_inbox (`+inboxCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			it.ID, it.SessionID, it.Seq, it.Kind, it.Delivery, nullStr(it.Text), nullStr(it.Agent), it.Status, nil,
-			it.TimeCreated, it.TimeUpdated, it.Synthetic); err != nil {
+			it.TimeCreated, it.TimeUpdated, it.Synthetic, refsArg); err != nil {
 			return err
 		}
 		*ev = append(*ev, inboxEvent(event.TypeInboxAdded, it))
@@ -209,6 +223,89 @@ func (s *Store) SetDelivery(ctx context.Context, id, delivery string) (InboxItem
 	return out, nil
 }
 
+// UpdateInboxText replaces the text of a pending item and publishes
+// inbox.changed. Text that is empty after trimming fails with ErrInvalid; an
+// item that is no longer pending fails with ErrNotPending.
+func (s *Store) UpdateInboxText(ctx context.Context, id, text string) (InboxItem, error) {
+	if strings.TrimSpace(text) == "" {
+		return InboxItem{}, fmt.Errorf("%w: text is required", ErrInvalid)
+	}
+	var out InboxItem
+	err := s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
+		it, err := pendingItem(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		it.Text, it.TimeUpdated = text, s.ms()
+		if _, err := tx.ExecContext(ctx, `UPDATE session_inbox SET text = ?, time_updated = ? WHERE id = ?`,
+			it.Text, it.TimeUpdated, id); err != nil {
+			return err
+		}
+		out = it
+		*ev = append(*ev, inboxEvent(event.TypeInboxChanged, it))
+		return nil
+	})
+	if err != nil {
+		return InboxItem{}, err
+	}
+	return out, nil
+}
+
+// MoveInbox swaps the sequence number of a pending item with the neighbouring
+// pending item of the session in direction dir ("up" is earlier, "down" is
+// later), in one transaction, and publishes inbox.changed for both. At either
+// end it changes nothing. The item must belong to sessionID (else
+// ErrNotFound) and be pending (else ErrNotPending).
+func (s *Store) MoveInbox(ctx context.Context, sessionID, id, dir string) (InboxItem, error) {
+	if dir != "up" && dir != "down" {
+		return InboxItem{}, fmt.Errorf("%w: unknown move %q", ErrInvalid, dir)
+	}
+	var out InboxItem
+	err := s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
+		it, err := pendingItem(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if it.SessionID != sessionID {
+			return ErrNotFound
+		}
+		out = it
+		cmp, order := "<", "DESC"
+		if dir == "down" {
+			cmp, order = ">", "ASC"
+		}
+		other, err := scanInbox(tx.QueryRowContext(ctx, `SELECT `+inboxCols+` FROM session_inbox
+			WHERE session_id = ? AND status = ? AND seq `+cmp+` ? ORDER BY seq `+order+` LIMIT 1`,
+			sessionID, InboxPending, it.Seq))
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		// (session_id, seq) is unique, so park the item on a free negative seq.
+		now := s.ms()
+		for _, q := range []struct {
+			seq int64
+			id  string
+		}{{-1, it.ID}, {it.Seq, other.ID}, {other.Seq, it.ID}} {
+			if _, err := tx.ExecContext(ctx, `UPDATE session_inbox SET seq = ?, time_updated = ? WHERE id = ?`,
+				q.seq, now, q.id); err != nil {
+				return err
+			}
+		}
+		it.Seq, other.Seq = other.Seq, it.Seq
+		it.TimeUpdated, other.TimeUpdated = now, now
+		out = it
+		*ev = append(*ev, inboxEvent(event.TypeInboxChanged, it), inboxEvent(event.TypeInboxChanged, other))
+		return nil
+	})
+	if err != nil {
+		return InboxItem{}, err
+	}
+	return out, nil
+}
+
 // CancelInbox marks a pending item cancelled so it is never delivered, and
 // publishes inbox.removed.
 func (s *Store) CancelInbox(ctx context.Context, id string) (InboxItem, error) {
@@ -239,12 +336,15 @@ func (s *Store) CancelInbox(ctx context.Context, id string) (InboxItem, error) {
 // (a compaction request has no text). It publishes message.updated,
 // message.part.updated and inbox.delivered; an item that is no longer
 // pending fails with ErrNotPending and stores nothing.
-func (s *Store) DeliverInbox(ctx context.Context, id string, user Message, text Part) error {
+//
+// extra are further parts of the message (attachments), stored after the text
+// part in the given order.
+func (s *Store) DeliverInbox(ctx context.Context, id string, user Message, text Part, extra ...Part) error {
 	if err := checkDeliverInput(user, &text); err != nil {
 		return err
 	}
 	return s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
-		return s.deliverTx(ctx, tx, ev, id, user, text)
+		return s.deliverTx(ctx, tx, ev, id, user, text, extra)
 	})
 }
 
@@ -269,7 +369,7 @@ func checkDeliverInput(user Message, text *Part) error {
 }
 
 // deliverTx is the body of DeliverInbox inside tx.
-func (s *Store) deliverTx(ctx context.Context, tx *sql.Tx, ev *[]pending, id string, user Message, text Part) error {
+func (s *Store) deliverTx(ctx context.Context, tx *sql.Tx, ev *[]pending, id string, user Message, text Part, extra []Part) error {
 	it, err := pendingItem(ctx, tx, id)
 	if err != nil {
 		return err
@@ -304,6 +404,22 @@ func (s *Store) deliverTx(ctx context.Context, tx *sql.Tx, ev *[]pending, id str
 			return err
 		}
 		*ev = append(*ev, pending{event.TypeMessagePartUpdate, map[string]any{"part": text}})
+	}
+	for i, p := range extra {
+		p.MessageID, p.SessionID, p.Ordinal = user.ID, user.SessionID, int64(i+1)
+		if p.Type == "" {
+			p.Type = PartText
+		}
+		if p.TimeCreated == 0 {
+			p.TimeCreated = now
+		}
+		if p.TimeUpdated == 0 {
+			p.TimeUpdated = now
+		}
+		if err := insertPart(ctx, tx, p); err != nil {
+			return err
+		}
+		*ev = append(*ev, pending{event.TypeMessagePartUpdate, map[string]any{"part": p}})
 	}
 	it.Status, it.MessageID, it.TimeUpdated = InboxDelivered, user.ID, now
 	if _, err := tx.ExecContext(ctx, `UPDATE session_inbox SET status = ?, message_id = ?, time_updated = ? WHERE id = ?`,

@@ -2,8 +2,10 @@ package httpapi
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"net/http"
-	"strings"
+	"os"
 
 	"github.com/dhana0123/bellu-code/internal/core/agent"
 	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
@@ -16,6 +18,9 @@ import (
 type SessionInfo struct {
 	session.Session
 	Busy bool `json:"busy"`
+	// DirectoryMissing is true while the folder the session works in does
+	// not exist on disk.
+	DirectoryMissing bool `json:"directory_missing,omitempty"`
 }
 
 // SessionListQuery selects the project of GET /api/session.
@@ -53,6 +58,9 @@ type PromptRequest struct {
 	Agent    string            `json:"agent,omitempty" jsonschema:"Agent for this turn; defaults to the session agent"`
 	Model    *session.ModelRef `json:"model,omitempty" jsonschema:"Switches the session to this model; without it the session, agent or default model is used"`
 	Delivery string            `json:"delivery,omitempty" jsonschema:"While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes"`
+	Skills   []string          `json:"skills,omitempty" jsonschema:"Enabled skills whose bodies are added to the message; an unknown name answers 400"`
+	Agents   []string          `json:"agents,omitempty" jsonschema:"Subagents the model is told to consider delegating to; an unknown name answers 400"`
+	Files    []FileRef         `json:"files,omitempty" jsonschema:"Files attached to the message, one attachment part each, in order"`
 }
 
 // SessionResumeRequest is the body of POST /api/session/{id}/resume.
@@ -109,11 +117,12 @@ func init() {
 				req.Properties["message_id"].MinLength = &one
 			}},
 		contract.Op{ID: "session.prompt", Method: "POST", Path: "/api/session/{id}/prompt", Request: PromptRequest{},
-			Response: map[int]any{202: PromptAccepted{}}, Errors: []int{400, 404, 409},
+			Response: map[int]any{202: PromptAccepted{}}, Errors: []int{400, 403, 404, 409},
 			Refine: func(req, _ *jsonschema.Schema) {
 				one := 1
 				req.Properties["text"].MinLength = &one
 				deliveryEnum(req)
+				fileRefEnum(req)
 			}},
 		contract.Op{ID: "session.resume", Method: "POST", Path: "/api/session/{id}/resume", Request: SessionResumeRequest{},
 			Response: map[int]any{202: PromptAccepted{}}, Errors: []int{400, 404, 409}},
@@ -126,7 +135,20 @@ func init() {
 }
 
 func (c *Core) info(s session.Session) SessionInfo {
-	return SessionInfo{Session: s, Busy: c.busy(s.ID)}
+	dir := s.Directory
+	if dir == "" {
+		dir = c.d.ProjectDir
+	}
+	return SessionInfo{Session: s, Busy: c.busy(s.ID), DirectoryMissing: dirMissing(dir)}
+}
+
+// dirMissing reports whether dir is set and does not exist.
+func dirMissing(dir string) bool {
+	if dir == "" {
+		return false
+	}
+	_, err := os.Stat(dir)
+	return errors.Is(err, fs.ErrNotExist)
 }
 
 func (c *Core) sessionList(w http.ResponseWriter, r *http.Request) error {
@@ -227,6 +249,7 @@ func (c *Core) sessionDelete(w http.ResponseWriter, r *http.Request) error {
 	if err := c.d.Store.DeleteSession(r.Context(), id); err != nil {
 		return err
 	}
+	c.removeUploads(id)
 	return noContent(w)
 }
 
@@ -296,42 +319,11 @@ func (c *Core) sessionPrompt(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	text := strings.TrimSpace(req.Text)
-	if text == "" {
-		return invalid("body.text", "too_short")
-	}
-	cfg := c.cfg()
-	name := req.Agent
-	if name == "" {
-		name = sess.Agent
-	}
-	ag, err := agent.Resolve(cfg, name)
+	acc, err := c.submitPrompt(r.Context(), sess, req)
 	if err != nil {
 		return err
 	}
-	// A model named in the prompt is a model switch: it is checked and stored
-	// on the session. Without one the model is resolved before each step.
-	if req.Model != nil && req.Model.ProviderID != "" && req.Model.ModelID != "" {
-		if err := c.checkProvider(req.Model.ProviderID, req.Model.ModelID); err != nil {
-			return err
-		}
-		if sess.Model == nil || *sess.Model != *req.Model {
-			if sess, err = c.d.Store.SetSessionModel(r.Context(), id, req.Model); err != nil {
-				return err
-			}
-		}
-	}
-	in := agent.PromptInput{
-		Text: text, Agent: ag,
-		Resolve: agent.TurnResolve(c.resolver(), c.d.Store, id, ag.Model),
-	}
-	// Every prompt is stored in the Inbox; while a turn runs it waits there
-	// and no turn id is returned. Submit commits a staged revert first.
-	info, err := c.runner(id).Submit(r.Context(), in, req.Delivery)
-	if err != nil {
-		return err
-	}
-	return ok(w, http.StatusAccepted, PromptAccepted{InboxID: info.InboxID, MessageID: info.MessageID, TurnID: info.TurnID})
+	return ok(w, http.StatusAccepted, acc)
 }
 
 // sessionResume continues an idle session: pending steer items and the

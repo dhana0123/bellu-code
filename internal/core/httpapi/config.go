@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"sync"
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/config"
@@ -97,6 +98,21 @@ func (c *Core) configUpdate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if err := c.patchConfig(patch); err != nil {
+		return err
+	}
+	return ok(w, http.StatusOK, redactConfig(c.cfg()))
+}
+
+// configWrite serializes read-modify-write cycles of the config file.
+var configWrite sync.Mutex
+
+// patchConfig applies the merge patch to the config file and waits for the
+// reload, so config.Watcher drives the subscribers. The edited file must parse;
+// otherwise nothing is written.
+func (c *Core) patchConfig(patch ConfigPatch) error {
+	configWrite.Lock()
+	defer configWrite.Unlock()
 	path := c.configFile()
 	src, err := os.ReadFile(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -110,7 +126,7 @@ func (c *Core) configUpdate(w http.ResponseWriter, r *http.Request) error {
 		return configFaults(err)
 	}
 	if bytes.Equal(out, src) {
-		return ok(w, http.StatusOK, redactConfig(c.cfg()))
+		return nil
 	}
 	var before *config.Resolved
 	if c.d.Config != nil {
@@ -120,7 +136,7 @@ func (c *Core) configUpdate(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	c.awaitReload(before)
-	return ok(w, http.StatusOK, redactConfig(c.cfg()))
+	return nil
 }
 
 // awaitReload waits for the config watcher to load the written file and

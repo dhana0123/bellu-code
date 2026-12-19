@@ -23,7 +23,7 @@ import (
 type ScheduleCreateRequest struct {
 	SessionID string                     `json:"session_id" jsonschema:"Session the prompt is sent to"`
 	Name      string                     `json:"name,omitempty" jsonschema:"Short label"`
-	When      session.ScheduleWhen       `json:"when,omitempty" jsonschema:"When it fires; optional with until"`
+	When      session.ScheduleWhen       `json:"when,omitzero" jsonschema:"When it fires; optional with until"`
 	Ends      *session.ScheduleEnds      `json:"ends,omitempty"`
 	If        *session.ScheduleCondition `json:"if,omitempty" jsonschema:"Checked on every slot; the prompt is sent each time it passes"`
 	Until     *session.ScheduleCondition `json:"until,omitempty" jsonschema:"Polled; the prompt is sent once when it passes. Defaults to every 30 seconds for 24 hours"`
