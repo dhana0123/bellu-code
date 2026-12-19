@@ -26,6 +26,7 @@ type SessionInfo struct {
 // SessionListQuery selects the project of GET /api/session.
 type SessionListQuery struct {
 	Project string `json:"project,omitempty" jsonschema:"Project id; defaults to the project of the working directory"`
+	All     bool   `json:"all,omitempty" jsonschema:"List the sessions of every project; project is then ignored"`
 }
 
 // SessionCreateRequest is the body of POST /api/session.
@@ -135,11 +136,7 @@ func init() {
 }
 
 func (c *Core) info(s session.Session) SessionInfo {
-	dir := s.Directory
-	if dir == "" {
-		dir = c.d.ProjectDir
-	}
-	return SessionInfo{Session: s, Busy: c.busy(s.ID), DirectoryMissing: dirMissing(dir)}
+	return SessionInfo{Session: s, Busy: c.busy(s.ID), DirectoryMissing: dirMissing(c.sessionRoot(s))}
 }
 
 // dirMissing reports whether dir is set and does not exist.
@@ -160,7 +157,12 @@ func (c *Core) sessionList(w http.ResponseWriter, r *http.Request) error {
 	if project == "" {
 		project = c.d.ProjectID
 	}
-	items, err := c.d.Store.ListSessions(r.Context(), project)
+	var items []session.Session
+	if q.All {
+		items, err = c.d.Store.ListAllSessions(r.Context())
+	} else {
+		items, err = c.d.Store.ListSessions(r.Context(), project)
+	}
 	if err != nil {
 		return err
 	}
@@ -192,11 +194,31 @@ func (c *Core) sessionCreate(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
+	// A session of another project works in that project's folder, set in
+	// the same insert as the session.
+	root := ""
+	if project != c.d.ProjectID {
+		p, err := c.d.Store.GetProject(r.Context(), project)
+		if err != nil {
+			return err
+		}
+		if dirMissing(p.Root) {
+			return &codedError{code: CodeConflict, message: "the folder of the project is missing: " + p.Root}
+		}
+		root = p.Root
+	}
 	s, err := c.d.Store.CreateSession(r.Context(), session.CreateSession{
-		ProjectID: project, Title: req.Title, Agent: req.Agent, Model: req.Model,
+		ProjectID: project, Title: req.Title, Agent: req.Agent, Model: req.Model, Directory: root,
 	})
 	if err != nil {
 		return err
+	}
+	touched, err := c.d.Store.TouchProject(r.Context(), project)
+	if err != nil && !errors.Is(err, session.ErrNotFound) {
+		return err
+	}
+	if err == nil {
+		c.publishProject(c.projectInfo(touched))
 	}
 	return ok(w, http.StatusCreated, c.info(s))
 }

@@ -52,10 +52,7 @@ type promptRefs struct {
 // folder when it has none) plus the allowed folders of the config. It is the
 // one place that builds the Paths of the file routes and the File_Refs.
 func (c *Core) resolveSessionRoot(sess session.Session) (*tool.Paths, error) {
-	root := c.d.ProjectDir
-	if sess.Directory != "" {
-		root = sess.Directory
-	}
+	root := c.sessionRoot(sess)
 	var allowed []string
 	if p := c.cfg().Paths; p != nil {
 		allowed = p.Allowed

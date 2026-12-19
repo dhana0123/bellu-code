@@ -1687,6 +1687,24 @@
         ],
         "type": "object"
       },
+      "DataListProjectInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectInfo"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "DataListProviderEntry": {
         "additionalProperties": false,
         "properties": {
@@ -1838,6 +1856,27 @@
         ],
         "type": "object"
       },
+      "DirEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "git": {
+            "description": "True when the folder is a git repository",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "git"
+        ],
+        "type": "object"
+      },
       "ErrorBody": {
         "additionalProperties": false,
         "properties": {
@@ -1904,6 +1943,8 @@
             "permission.rule.removed": "#/components/schemas/EventPermissionRuleRemoved",
             "permission.rule.saved": "#/components/schemas/EventPermissionRuleSaved",
             "plugin.status": "#/components/schemas/EventPluginStatus",
+            "project.deleted": "#/components/schemas/EventProjectDeleted",
+            "project.updated": "#/components/schemas/EventProjectUpdated",
             "question.asked": "#/components/schemas/EventQuestionAsked",
             "question.replied": "#/components/schemas/EventQuestionReplied",
             "reasoning.delta": "#/components/schemas/EventReasoningDelta",
@@ -2002,6 +2043,12 @@
           },
           {
             "$ref": "#/components/schemas/EventPluginStatus"
+          },
+          {
+            "$ref": "#/components/schemas/EventProjectDeleted"
+          },
+          {
+            "$ref": "#/components/schemas/EventProjectUpdated"
           },
           {
             "$ref": "#/components/schemas/EventQuestionAsked"
@@ -2558,6 +2605,48 @@
           },
           "type": {
             "const": "plugin.status"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventProjectDeleted": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ProjectDeletedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "project.deleted"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventProjectUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ProjectUpdatedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "project.updated"
           }
         },
         "required": [
@@ -3249,6 +3338,56 @@
         "required": [
           "kind"
         ],
+        "type": "object"
+      },
+      "FsDirs": {
+        "additionalProperties": false,
+        "properties": {
+          "dirs": {
+            "description": "Sub-folders sorted by name ignoring case",
+            "items": {
+              "$ref": "#/components/schemas/DirEntry"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "parent": {
+            "description": "Its parent; empty at the file system root",
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "The listed folder, absolute",
+            "type": "string"
+          },
+          "truncated": {
+            "description": "True when there were more than 500 folders",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "dirs",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "FsDirsQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "hidden": {
+            "const": true,
+            "description": "Also list folders whose name starts with a dot",
+            "type": "boolean"
+          },
+          "path": {
+            "description": "Folder to list, absolute or starting with ~/; the home folder by default",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "FsFindQuery": {
@@ -5134,6 +5273,133 @@
         ],
         "type": "object"
       },
+      "ProjectCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "create": {
+            "const": true,
+            "description": "Make the last folder of the path first; the parent must exist and the path must not",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Display name; the folder name by default",
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "Absolute folder, or one starting with ~/ for the home folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "ProjectDeletedData": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ProjectInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "description": "Colour token; empty is automatic",
+            "type": "string"
+          },
+          "current": {
+            "description": "True for the project of the folder the server was started in",
+            "type": "boolean"
+          },
+          "git": {
+            "description": "True when the folder is a git repository",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_used": {
+            "description": "Epoch milliseconds of the last session start; 0 when none",
+            "type": "integer"
+          },
+          "missing": {
+            "const": true,
+            "description": "True when the folder no longer exists",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "root": {
+            "description": "Absolute folder of the project",
+            "type": "string"
+          },
+          "time_created": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "root",
+          "name",
+          "color",
+          "time_created",
+          "last_used",
+          "current",
+          "git"
+        ],
+        "type": "object"
+      },
+      "ProjectUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "description": "Colour name, or empty for automatic",
+            "enum": [
+              "",
+              "orange",
+              "yellow",
+              "cyan",
+              "green",
+              "red",
+              "pink",
+              "blue",
+              "purple",
+              "grey"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name, 1 to 128 characters after trimming",
+            "type": "string"
+          },
+          "root": {
+            "description": "New folder; only for a project whose folder is missing",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProjectUpdatedData": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectInfo"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "type": "object"
+      },
       "PromptAccepted": {
         "additionalProperties": false,
         "properties": {
@@ -6260,6 +6526,11 @@
       "SessionListQuery": {
         "additionalProperties": false,
         "properties": {
+          "all": {
+            "const": true,
+            "description": "List the sessions of every project; project is then ignored",
+            "type": "boolean"
+          },
           "project": {
             "description": "Project id; defaults to the project of the working directory",
             "minLength": 1,
@@ -7255,6 +7526,11 @@
             "description": "Branch of the worktree; a new branch starts at the commit the project folder has checked out",
             "type": "string"
           },
+          "project_id": {
+            "description": "Project of the worktree; empty is the current project, or the project of session_id",
+            "minLength": 1,
+            "type": "string"
+          },
           "session_id": {
             "description": "Session to switch to the new worktree",
             "minLength": 1,
@@ -7277,11 +7553,27 @@
             "const": true,
             "description": "Merge its branch into the branch of the project folder; false discards the changes and deletes the branch",
             "type": "boolean"
+          },
+          "project_id": {
+            "description": "Project of the worktree; empty is the current project",
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "directory"
         ],
+        "type": "object"
+      },
+      "WorktreeListQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project whose worktrees are listed; empty is the current project",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "WorktreeRemoveRequest": {
@@ -7295,6 +7587,11 @@
             "const": true,
             "description": "Remove it even with uncommitted changes",
             "type": "boolean"
+          },
+          "project_id": {
+            "description": "Project of the worktree; empty is the current project",
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
@@ -9239,6 +9536,91 @@
         ]
       }
     },
+    "/api/fs/dirs": {
+      "get": {
+        "description": "Lists the sub-folders of one folder for the project picker (folder listing). An authenticated client can list folder names and add folders anywhere the server process can read. Only folder names, paths and a git flag are returned; no file names or file contents are.",
+        "operationId": "fs.dirs",
+        "parameters": [
+          {
+            "description": "Also list folders whose name starts with a dot",
+            "in": "query",
+            "name": "hidden",
+            "required": false,
+            "schema": {
+              "const": true,
+              "description": "Also list folders whose name starts with a dot",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Folder to list, absolute or starting with ~/; the home folder by default",
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "description": "Folder to list, absolute or starting with ~/; the home folder by default",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsDirs"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "fs"
+        ]
+      }
+    },
     "/api/info": {
       "get": {
         "operationId": "info.get",
@@ -10186,6 +10568,278 @@
         ]
       }
     },
+    "/api/project": {
+      "get": {
+        "operationId": "project.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListProjectInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "project"
+        ]
+      },
+      "post": {
+        "description": "Adds a folder as a project, or makes the last folder of the path first with create. An authenticated client can list folder names and add folders anywhere the server process can read. Only folder names, paths and a git flag are returned; no file names or file contents are.",
+        "operationId": "project.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectInfo"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "project"
+        ]
+      }
+    },
+    "/api/project/{id}": {
+      "delete": {
+        "description": "Closes a project. Its sessions are kept and return when the same folder is added again.",
+        "operationId": "project.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "project"
+        ]
+      },
+      "patch": {
+        "description": "Renames a project, sets its colour, or points a missing project at a new folder with root.",
+        "operationId": "project.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "project"
+        ]
+      }
+    },
     "/api/provider": {
       "get": {
         "operationId": "provider.list",
@@ -10694,6 +11348,17 @@
       "get": {
         "operationId": "session.list",
         "parameters": [
+          {
+            "description": "List the sessions of every project; project is then ignored",
+            "in": "query",
+            "name": "all",
+            "required": false,
+            "schema": {
+              "const": true,
+              "description": "List the sessions of every project; project is then ignored",
+              "type": "boolean"
+            }
+          },
           {
             "description": "Project id; defaults to the project of the working directory",
             "in": "query",
@@ -14176,6 +14841,19 @@
     "/api/worktree": {
       "get": {
         "operationId": "worktree.list",
+        "parameters": [
+          {
+            "description": "Project whose worktrees are listed; empty is the current project",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "description": "Project whose worktrees are listed; empty is the current project",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

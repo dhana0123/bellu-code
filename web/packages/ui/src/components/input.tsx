@@ -15,7 +15,8 @@ export function Input(props: InputProps) {
       data-component="input"
       aria-invalid={local.invalid ? "true" : undefined}
       class={cn(
-        "flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground",
+        "flex h-8 w-full rounded-md border border-hairline-strong bg-layer-2/60 px-2.5 py-1 text-[13px] text-foreground",
+        "transition-colors duration-120 hover:bg-layer-2 focus-visible:bg-layer-2",
         "placeholder:text-muted-foreground",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "disabled:pointer-events-none disabled:opacity-50",

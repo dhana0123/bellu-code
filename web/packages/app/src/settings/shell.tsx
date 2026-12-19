@@ -1,6 +1,6 @@
 import { cn } from "@bellucode/ui";
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
-import { ArrowLeft, Blocks, Boxes, Cable, KeyRound, Palette, Puzzle, Search, Settings2, ShieldCheck, Sparkles } from "lucide-solid";
+import { ArrowLeft, Blocks, Boxes, Cable, FolderGit2, KeyRound, Palette, Puzzle, Search, Settings2, ShieldCheck, Sparkles } from "lucide-solid";
 import { createSignal, For, Match, Switch, type Component } from "solid-js";
 import type { SettingsApi } from "./api";
 import { AppearancePage } from "./appearance";
@@ -9,6 +9,7 @@ import { GeneralPage } from "./general";
 import { McpPage } from "./mcp";
 import { ModelsPage } from "./models";
 import { PluginsPage } from "./plugins";
+import { ProjectsPage } from "./projects";
 import { ProvidersPage } from "./providers";
 import { SkillsPage } from "./skills";
 
@@ -18,6 +19,7 @@ export const SETTINGS_PAGES = [
   { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light" },
   { id: "models", label: "Models", icon: Boxes, keywords: "model picker subagent" },
   { id: "providers", label: "Providers", icon: KeyRound, keywords: "api key credentials" },
+  { id: "projects", label: "Projects", icon: FolderGit2, keywords: "folders repositories workspaces" },
   { id: "mcp", label: "MCP", icon: Cable, keywords: "servers tools" },
   { id: "plugins", label: "Plugins", icon: Puzzle, keywords: "extensions hooks" },
   { id: "skills", label: "Skills", icon: Sparkles, keywords: "instructions" },
@@ -112,6 +114,9 @@ export function SettingsShell(props: { api?: SettingsApi; page?: string }) {
           </Match>
           <Match when={page() === "providers"}>
             <ProvidersPage api={props.api} />
+          </Match>
+          <Match when={page() === "projects"}>
+            <ProjectsPage />
           </Match>
           <Match when={page() === "mcp"}>
             <McpPage api={props.api} />

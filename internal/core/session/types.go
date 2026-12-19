@@ -101,6 +101,7 @@ type CreateSession struct {
 	Title     *string // nil: use the default title
 	Agent     string  // empty: DefaultAgent
 	Model     *ModelRef
+	Directory string // empty: no directory; set in the same insert
 }
 
 // DefaultAgent is the agent used when a session is created without one.

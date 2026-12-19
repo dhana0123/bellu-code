@@ -101,7 +101,7 @@ export function ProvidersPage(props: { api?: SettingsApi }) {
   const providers = createLoader(() => api.provider.list());
   return (
     <section data-page="providers" aria-label="Models and providers" class="flex flex-col gap-4">
-      <h2 class="text-lg font-semibold text-foreground">Models and providers</h2>
+      <h2 class="text-[15px] font-semibold text-foreground">Models and providers</h2>
       <ScreenError error={providers.error()} onRetry={providers.reload}>
         <Show when={providers.data.loading && !providers.data()}>
           <Skeleton role="status" aria-label="Loading providers" class="h-24 w-full" />

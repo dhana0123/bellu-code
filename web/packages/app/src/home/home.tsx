@@ -1,8 +1,8 @@
 import type { SessionInfo } from "@bellucode/client";
 import { Alert, AlertDescription, cn, Logo } from "@bellucode/ui";
 import { useNavigate, useSearchParams } from "@solidjs/router";
-import { Bug, ChevronDown, ListChecks, Monitor, ShieldCheck } from "lucide-solid";
-import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { Bug, ListChecks, ShieldCheck } from "lucide-solid";
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
 import { PlusMenu } from "../composer/plus-menu";
 import { PromptComposer } from "../composer/prompt-composer";
@@ -10,8 +10,13 @@ import { uploadAll } from "../composer/upload";
 import { useClient } from "../events/provider";
 import { AddProviderKey } from "../session/composer";
 import { describeError } from "../shell/errors";
-import { StartMenu } from "./start-menu";
+import { addUsed } from "../projects/logic/used-set";
+import { resolveSelection, type Selection } from "../projects/logic/selection";
+import { LocationPicker } from "../projects/picker/location-picker";
+import { startSession } from "../projects/start";
 import { FOCUS_SEARCH_EVENT } from "../shell/nav-sidebar";
+import { readSelection, readUsedProjects, writeHomeProject, writeSelection, writeUsedProjects } from "../shell/logic/storage";
+import { useShellData } from "../shell/shell-data";
 
 /** Newest first by last update time; ties keep a stable order by id. */
 export function sortSessions(list: readonly SessionInfo[]): SessionInfo[] {
@@ -66,29 +71,47 @@ export function Home() {
   const [starting, setStarting] = createSignal(false);
   let prompt: HTMLTextAreaElement | undefined;
   let setDraft: ((text: string) => void) | undefined;
+  const data = useShellData();
+  const currentId = () => data.projects().find((p) => p.current)?.key ?? "";
+  const [stored, setStored] = createSignal<Selection>(readSelection(""));
+  const [used, setUsed] = createSignal<string[]>(readUsedProjects());
+  // The stored project may be closed or missing; until the list is known the stored value stands.
+  const selection = createMemo(() =>
+    data.projects().length > 0 ? resolveSelection(stored(), data.projects(), currentId()) : stored(),
+  );
+  createEffect(() => {
+    const next = selection();
+    if (next !== stored()) choose(next);
+  });
+  const choose = (next: Selection) => {
+    setStored(next);
+    writeSelection(next);
+    writeHomeProject(next.projectId);
+    if (next.projectId) {
+      const ids = addUsed(used(), next.projectId);
+      setUsed(ids);
+      writeUsedProjects(ids);
+    }
+  };
   const start = async (text: string, files: File[] = []): Promise<boolean> => {
     if (starting() || options.noModel()) return false;
     setStarting(true);
     setError(null);
     try {
-      const session = await client.session.create({});
       const ref = modelRef(options.model());
-      try {
-        const refs = files.length ? await uploadAll(client, session.id, files) : [];
-        await client.session.prompt(session.id, {
+      const { session, error: failure } = await startSession(client, selection(), async (id) => {
+        const refs = files.length ? await uploadAll(client, id, files) : [];
+        await client.session.prompt(id, {
           text,
           ...(refs.length ? { files: refs } : {}),
           ...(options.agent() ? { agent: options.agent() } : {}),
           ...(ref ? { model: ref } : {}),
         });
-      } catch (e) {
-        // The session exists; open it so the prompt can be sent again there.
-        setError(describeError(e));
-        navigate(`/session/${session.id}`);
-        return false;
-      }
+      });
+      if (failure !== undefined) setError(describeError(failure));
+      // The session exists; open it so a failed step can be retried there.
       navigate(`/session/${session.id}`);
-      return true;
+      return failure === undefined;
     } catch (e) {
       setError(describeError(e));
       return false;
@@ -109,7 +132,11 @@ export function Home() {
     });
   });
   onMount(() => {
-    const focus = () => prompt?.focus();
+    // "New session" in the sidebar writes the selection, then asks Home to focus the prompt.
+    const focus = () => {
+      setStored(readSelection(currentId()));
+      prompt?.focus();
+    };
     window.addEventListener(FOCUS_SEARCH_EVENT, focus);
     onCleanup(() => window.removeEventListener(FOCUS_SEARCH_EVENT, focus));
   });
@@ -125,10 +152,13 @@ export function Home() {
 
         {/* Start options */}
         <div class="flex items-center gap-1">
-          <StartMenu />
-          <button type="button" class={CHIP}>
-            <Monitor size={12} /> This computer <ChevronDown size={12} />
-          </button>
+          <LocationPicker
+            selection={selection()}
+            projects={data.projects()}
+            used={used()}
+            store={data.projectStore}
+            onSelect={choose}
+          />
         </div>
 
         <Show when={error()}>

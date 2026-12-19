@@ -1,14 +1,15 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_VIEW, parseView, projectGroups, toggleIn } from "./project-view";
+import { DEFAULT_VIEW, parseView, projectGroups, sortRecent, toggleIn } from "./project-view";
+import type { ProjectEntry } from "./projects";
 
-const p = (key: string, name = key) => ({ key, name, hue: "blue", lastActivity: 0 }) as never;
+const p = (key: string, name = key, lastActivity = 0) => ({ key, name, hue: "blue", lastActivity }) as never;
 const s = (id: string, project_id: string) => ({ id, project_id, title: id, time_updated: 0 }) as never;
-const projects = [p("b", "Beta"), p("a", "Alpha")];
+const projects = [p("b", "Beta", 9), p("a", "Alpha", 5)];
 const sessions = [s("1", "a"), s("2", "a"), s("3", "b")];
 
 describe("project view", () => {
-  it("keeps the given order or sorts by name", () => {
+  it("orders by recent activity or by name", () => {
     expect(projectGroups(projects, sessions, DEFAULT_VIEW, null).map((g) => g.project.key)).toEqual(["b", "a"]);
     expect(projectGroups(projects, sessions, { ...DEFAULT_VIEW, order: "name" }, null).map((g) => g.project.key)).toEqual(["a", "b"]);
   });
@@ -36,6 +37,31 @@ describe("project view", () => {
         expect(out.includes(key)).toBe(on);
         expect(new Set(out).size).toBe(out.length);
       }),
+    );
+  });
+});
+
+// Feature: multi-project-workspaces, Property 21: Sidebar recent order
+// **Validates: Requirements 15.3**
+describe("sortRecent", () => {
+  it("orders by activity descending, then key, and is idempotent", () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.record({ key: fc.string({ minLength: 1, maxLength: 3 }), lastActivity: fc.nat(5) }), {
+          selector: (p) => p.key,
+          maxLength: 8,
+        }),
+        (list) => {
+          const entries = list.map((x) => ({ ...x, name: x.key, hue: "blue" }) as never as ProjectEntry);
+          const once = sortRecent(entries);
+          for (let i = 1; i < once.length; i++) {
+            const [a, b] = [once[i - 1], once[i]];
+            expect(a.lastActivity > b.lastActivity || (a.lastActivity === b.lastActivity && a.key < b.key)).toBe(true);
+          }
+          expect(sortRecent(once)).toEqual(once);
+        },
+      ),
+      { numRuns: 100 },
     );
   });
 });

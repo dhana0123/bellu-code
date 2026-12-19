@@ -141,20 +141,15 @@ func serve(args []string, stdout io.Writer) error {
 	}
 	// The project row of the working directory; its id comes from the root, so
 	// restarts find the same row.
-	sum := sha256.Sum256([]byte(projectDir))
-	projectID := "prj_" + hex.EncodeToString(sum[:8])
-	if _, err := db.ExecContext(context.Background(),
-		`INSERT OR IGNORE INTO project (id, root, name, time_created) VALUES (?, ?, ?, ?)`,
-		projectID, projectDir, filepath.Base(projectDir), time.Now().UnixMilli()); err != nil {
+	bus := event.New()
+	store := session.NewStore(db, bus)
+	// AddProject reopens the project when it was closed.
+	proj, _, err := store.AddProject(context.Background(), projectDir, filepath.Base(projectDir))
+	if err != nil {
 		_ = db.Close()
 		return fmt.Errorf("create project: %w", err)
 	}
-	if err := db.QueryRowContext(context.Background(), `SELECT id FROM project WHERE root = ?`, projectDir).Scan(&projectID); err != nil {
-		_ = db.Close()
-		return fmt.Errorf("read project: %w", err)
-	}
-	bus := event.New()
-	store := session.NewStore(db, bus)
+	projectID := proj.ID
 	creds := credential.Open(dataDir)
 	liveConfig := func() coreconfig.Config { return snap.Current().Config }
 	// A provider key may also come from its environment variables.
@@ -368,7 +363,7 @@ func serve(args []string, stdout io.Writer) error {
 			Titles: &agent.Titler{Store: store, Provider: router, Small: models.SmallModel, Logf: logger.Printf}},
 		ProjectID: projectID, ProjectDir: projectDir, Home: home,
 		Reload: watcher.Reload, Skills: skills, Version: version,
-		Models: models, Snapshots: snaps, Worktrees: worktrees,
+		Models: models, Snapshots: snaps, Worktrees: worktrees, WorktreeBase: filepath.Join(dataDir, "worktree"),
 		SnapshotsFor: folderSnapshots(dataDir, projectID, cur.SnapshotsEnabled(), logger),
 		Subagents:    subs,
 		ScheduleWake: schedules.Wake, Artifacts: artifacts, Plugins: plugins,

@@ -1743,6 +1743,24 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "DataListProjectInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "ProjectInfo"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
   "DataListProviderEntry": {
     "additionalProperties": false,
     "properties": {
@@ -1893,6 +1911,26 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "DirEntry": {
+    "additionalProperties": false,
+    "properties": {
+      "git": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "path",
+      "git"
+    ],
+    "type": "object"
+  },
   "ErrorBody": {
     "additionalProperties": false,
     "properties": {
@@ -1958,6 +1996,8 @@ const schemas: { [name: string]: Schema } = {
         "permission.rule.removed": "EventPermissionRuleRemoved",
         "permission.rule.saved": "EventPermissionRuleSaved",
         "plugin.status": "EventPluginStatus",
+        "project.deleted": "EventProjectDeleted",
+        "project.updated": "EventProjectUpdated",
         "question.asked": "EventQuestionAsked",
         "question.replied": "EventQuestionReplied",
         "reasoning.delta": "EventReasoningDelta",
@@ -2056,6 +2096,12 @@ const schemas: { [name: string]: Schema } = {
       },
       {
         "$ref": "EventPluginStatus"
+      },
+      {
+        "$ref": "EventProjectDeleted"
+      },
+      {
+        "$ref": "EventProjectUpdated"
       },
       {
         "$ref": "EventQuestionAsked"
@@ -2589,6 +2635,46 @@ const schemas: { [name: string]: Schema } = {
       },
       "type": {
         "const": "plugin.status"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventProjectDeleted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ProjectDeletedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "project.deleted"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventProjectUpdated": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ProjectUpdatedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "project.updated"
       }
     },
     "required": [
@@ -3245,6 +3331,50 @@ const schemas: { [name: string]: Schema } = {
     "required": [
       "kind"
     ],
+    "type": "object"
+  },
+  "FsDirs": {
+    "additionalProperties": false,
+    "properties": {
+      "dirs": {
+        "items": {
+          "$ref": "DirEntry"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "parent": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      },
+      "truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "path",
+      "dirs",
+      "truncated"
+    ],
+    "type": "object"
+  },
+  "FsDirsQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "hidden": {
+        "const": true,
+        "type": "boolean"
+      },
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
     "type": "object"
   },
   "FsFindQuery": {
@@ -5096,6 +5226,121 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "ProjectCreateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "create": {
+        "const": true,
+        "type": "boolean"
+      },
+      "name": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "ProjectDeletedData": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "ProjectInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "color": {
+        "type": "string"
+      },
+      "current": {
+        "type": "boolean"
+      },
+      "git": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "last_used": {
+        "type": "integer"
+      },
+      "missing": {
+        "const": true,
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "root": {
+        "type": "string"
+      },
+      "time_created": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "root",
+      "name",
+      "color",
+      "time_created",
+      "last_used",
+      "current",
+      "git"
+    ],
+    "type": "object"
+  },
+  "ProjectUpdateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "color": {
+        "enum": [
+          "",
+          "orange",
+          "yellow",
+          "cyan",
+          "green",
+          "red",
+          "pink",
+          "blue",
+          "purple",
+          "grey"
+        ],
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "root": {
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "ProjectUpdatedData": {
+    "additionalProperties": false,
+    "properties": {
+      "project": {
+        "$ref": "ProjectInfo"
+      }
+    },
+    "required": [
+      "project"
+    ],
+    "type": "object"
+  },
   "PromptAccepted": {
     "additionalProperties": false,
     "properties": {
@@ -6160,6 +6405,10 @@ const schemas: { [name: string]: Schema } = {
   "SessionListQuery": {
     "additionalProperties": false,
     "properties": {
+      "all": {
+        "const": true,
+        "type": "boolean"
+      },
       "project": {
         "minLength": 1,
         "type": "string"
@@ -7105,6 +7354,10 @@ const schemas: { [name: string]: Schema } = {
       "branch": {
         "type": "string"
       },
+      "project_id": {
+        "minLength": 1,
+        "type": "string"
+      },
       "session_id": {
         "minLength": 1,
         "type": "string"
@@ -7124,11 +7377,25 @@ const schemas: { [name: string]: Schema } = {
       "merge": {
         "const": true,
         "type": "boolean"
+      },
+      "project_id": {
+        "minLength": 1,
+        "type": "string"
       }
     },
     "required": [
       "directory"
     ],
+    "type": "object"
+  },
+  "WorktreeListQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "project": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
     "type": "object"
   },
   "WorktreeRemoveRequest": {
@@ -7140,6 +7407,10 @@ const schemas: { [name: string]: Schema } = {
       "force": {
         "const": true,
         "type": "boolean"
+      },
+      "project_id": {
+        "minLength": 1,
+        "type": "string"
       }
     },
     "required": [
@@ -7365,6 +7636,10 @@ export function decodeDataListPermissionRule(x: unknown): Result<T.DataListPermi
   return run<T.DataListPermissionRule>({ $ref: "DataListPermissionRule" }, x);
 }
 
+export function decodeDataListProjectInfo(x: unknown): Result<T.DataListProjectInfo> {
+  return run<T.DataListProjectInfo>({ $ref: "DataListProjectInfo" }, x);
+}
+
 export function decodeDataListProviderEntry(x: unknown): Result<T.DataListProviderEntry> {
   return run<T.DataListProviderEntry>({ $ref: "DataListProviderEntry" }, x);
 }
@@ -7395,6 +7670,10 @@ export function decodeDataListWorktree(x: unknown): Result<T.DataListWorktree> {
 
 export function decodeDefaultModel(x: unknown): Result<T.DefaultModel> {
   return run<T.DefaultModel>({ $ref: "DefaultModel" }, x);
+}
+
+export function decodeDirEntry(x: unknown): Result<T.DirEntry> {
+  return run<T.DirEntry>({ $ref: "DirEntry" }, x);
 }
 
 export function decodeErrorBody(x: unknown): Result<T.ErrorBody> {
@@ -7499,6 +7778,14 @@ export function decodeEventPermissionRuleSaved(x: unknown): Result<T.EventPermis
 
 export function decodeEventPluginStatus(x: unknown): Result<T.EventPluginStatus> {
   return run<T.EventPluginStatus>({ $ref: "EventPluginStatus" }, x);
+}
+
+export function decodeEventProjectDeleted(x: unknown): Result<T.EventProjectDeleted> {
+  return run<T.EventProjectDeleted>({ $ref: "EventProjectDeleted" }, x);
+}
+
+export function decodeEventProjectUpdated(x: unknown): Result<T.EventProjectUpdated> {
+  return run<T.EventProjectUpdated>({ $ref: "EventProjectUpdated" }, x);
 }
 
 export function decodeEventQuery(x: unknown): Result<T.EventQuery> {
@@ -7627,6 +7914,14 @@ export function decodeFileChange(x: unknown): Result<T.FileChange> {
 
 export function decodeFileRef(x: unknown): Result<T.FileRef> {
   return run<T.FileRef>({ $ref: "FileRef" }, x);
+}
+
+export function decodeFsDirs(x: unknown): Result<T.FsDirs> {
+  return run<T.FsDirs>({ $ref: "FsDirs" }, x);
+}
+
+export function decodeFsDirsQuery(x: unknown): Result<T.FsDirsQuery> {
+  return run<T.FsDirsQuery>({ $ref: "FsDirsQuery" }, x);
 }
 
 export function decodeFsFindQuery(x: unknown): Result<T.FsFindQuery> {
@@ -7903,6 +8198,26 @@ export function decodePermissionRule(x: unknown): Result<T.PermissionRule> {
 
 export function decodePluginStatus(x: unknown): Result<T.PluginStatus> {
   return run<T.PluginStatus>({ $ref: "PluginStatus" }, x);
+}
+
+export function decodeProjectCreateRequest(x: unknown): Result<T.ProjectCreateRequest> {
+  return run<T.ProjectCreateRequest>({ $ref: "ProjectCreateRequest" }, x);
+}
+
+export function decodeProjectDeletedData(x: unknown): Result<T.ProjectDeletedData> {
+  return run<T.ProjectDeletedData>({ $ref: "ProjectDeletedData" }, x);
+}
+
+export function decodeProjectInfo(x: unknown): Result<T.ProjectInfo> {
+  return run<T.ProjectInfo>({ $ref: "ProjectInfo" }, x);
+}
+
+export function decodeProjectUpdateRequest(x: unknown): Result<T.ProjectUpdateRequest> {
+  return run<T.ProjectUpdateRequest>({ $ref: "ProjectUpdateRequest" }, x);
+}
+
+export function decodeProjectUpdatedData(x: unknown): Result<T.ProjectUpdatedData> {
+  return run<T.ProjectUpdatedData>({ $ref: "ProjectUpdatedData" }, x);
 }
 
 export function decodePromptAccepted(x: unknown): Result<T.PromptAccepted> {
@@ -8239,6 +8554,10 @@ export function decodeWorktreeCreateRequest(x: unknown): Result<T.WorktreeCreate
 
 export function decodeWorktreeFinishRequest(x: unknown): Result<T.WorktreeFinishRequest> {
   return run<T.WorktreeFinishRequest>({ $ref: "WorktreeFinishRequest" }, x);
+}
+
+export function decodeWorktreeListQuery(x: unknown): Result<T.WorktreeListQuery> {
+  return run<T.WorktreeListQuery>({ $ref: "WorktreeListQuery" }, x);
 }
 
 export function decodeWorktreeRemoveRequest(x: unknown): Result<T.WorktreeRemoveRequest> {

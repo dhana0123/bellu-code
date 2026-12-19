@@ -28,7 +28,7 @@ export function BomPage(props: { store?: BomStore }) {
 
   return (
     <section data-screen="BOM" aria-label="BOM" class="flex h-full min-h-0 flex-col gap-4 p-6">
-      <h1 class="text-2xl font-semibold text-foreground">BOM</h1>
+      <h1 class="text-[15px] font-semibold text-foreground">BOM</h1>
       <TabsRoot value={tab()} onChange={switchTab} aria-label="BOM documents" class="min-h-0 flex-1">
         <TabsList aria-label="BOM documents" class="self-start">
           <For each={BOM_TABS}>{(id) => <TabsTrigger value={id}>{TAB_LABELS[id]}</TabsTrigger>}</For>

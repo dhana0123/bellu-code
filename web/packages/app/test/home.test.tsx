@@ -1,6 +1,6 @@
 import { Route, Router } from "@solidjs/router";
 import { cleanup, render, screen, waitFor, fireEvent } from "@solidjs/testing-library";
-import { RequestError, type SessionInfo } from "@bellucode/client";
+import { RequestError, type ProjectInfo, type SessionInfo } from "@bellucode/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppEventsProvider, type BelluClient } from "../src/events/provider";
 import { Home, formatRelative, sortSessions } from "../src/home/home";
@@ -13,10 +13,14 @@ const info = (id: string, updated: number): SessionInfo => ({
   title: `T-${id}`, tokens_input: 0, tokens_output: 0, tokens_cache_read: 0, tokens_cache_write: 0, title_auto: false,
 });
 
+const project = (id: string, name: string): ProjectInfo => ({
+  id, name, root: `/work/${id}`, color: "", current: false, git: false, last_used: 0, time_created: 1,
+});
 afterEach(cleanup);
-function fake(session: Record<string, unknown>): BelluClient {
+function fake(session: Record<string, unknown>, projects: ProjectInfo[] = []): BelluClient {
   return {
     session,
+    project: { list: async () => ({ data: projects }) },
     subscribe: () => () => {},
     model: { default: async () => ({ provider_id: "a", model_id: "m", name: "M", source: "fallback" }), list: async () => ({ data: [] }) },
     provider: { list: async () => ({ data: [] }) },
@@ -51,11 +55,11 @@ describe("formatRelative", () => {
   });
 });
 describe("Home", () => {
-  it("shows the brand, the start options and the composer", async () => {
+  it("shows the brand, the location chip and the composer", async () => {
     window.history.pushState({}, "", "/");
     mount(fake({ list: async () => ({ data: [] }) }));
     expect(screen.getByText("bellu code")).toBeTruthy();
-    expect(screen.getByText("Start from scratch")).toBeTruthy();
+    expect(screen.getByLabelText("Run session in")).toBeTruthy();
     expect(screen.getByLabelText("Prompt")).toBeTruthy();
     expect(screen.getByText("Start with a plan")).toBeTruthy();
   });
@@ -66,12 +70,13 @@ describe("Home", () => {
     window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
     expect(document.activeElement).toBe(box);
   });
-  it("lists recent projects in the start menu", async () => {
+  it("lists projects in the location picker", async () => {
     window.history.pushState({}, "", "/");
-    mount(fake({ list: async () => ({ data: [info("a", 1)] }) }));
-    fireEvent.click(screen.getByText("Start from scratch"));
-    await waitFor(() => expect(screen.getByText("Recents")).toBeTruthy());
-    expect(screen.getByText("Current project")).toBeTruthy();
+    mount(fake({ list: async () => ({ data: [info("a", 1)] }) }, [project("p", "Alpha")]));
+    fireEvent.click(screen.getByLabelText("Run session in"));
+    await waitFor(() => expect(screen.getByText("This computer")).toBeTruthy());
+    fireEvent.click(await screen.findByText("Other projects"));
+    expect(await screen.findByText("Alpha")).toBeTruthy();
   });
 });
 

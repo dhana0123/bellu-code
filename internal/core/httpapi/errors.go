@@ -123,7 +123,7 @@ func Classify(err error) (status int, body ErrorBody) {
 		d.Code = CodeValidationFailed
 	case errors.Is(err, session.ErrClaimed):
 		d.Code = CodeSessionBusyElsewhere
-	case errors.Is(err, agent.ErrBusy), errors.Is(err, permission.ErrConflict), errors.Is(err, session.ErrNotPending):
+	case errors.Is(err, agent.ErrBusy), errors.Is(err, permission.ErrConflict), errors.Is(err, session.ErrConflict), errors.Is(err, session.ErrNotPending):
 		d.Code = CodeConflict
 	case errors.As(err, &perr) && perr.Kind == provider.KindAuth:
 		d.Code = CodeUnauthenticatedProvider

@@ -35,7 +35,7 @@ export function ApprovalsPage(props: { api?: SettingsApi }) {
   return (
     <section data-page="approvals" aria-label="Saved approvals" class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <h2 class="text-lg font-semibold text-foreground">Saved approvals</h2>
+        <h2 class="text-[15px] font-semibold text-foreground">Saved approvals</h2>
         <p class="text-[13px] leading-5 text-muted-foreground">
           Calls that match a saved approval run without asking. They are saved per project when you choose "Allow always".
         </p>

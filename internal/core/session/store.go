@@ -81,7 +81,7 @@ func wrapStorage(err error) error {
 		return nil
 	}
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalidTitle) || errors.Is(err, ErrInvalid) ||
-		errors.Is(err, ErrStorage) || errors.Is(err, ErrNotPending) || errors.Is(err, ErrClaimed) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		errors.Is(err, ErrStorage) || errors.Is(err, ErrConflict) || errors.Is(err, ErrNotPending) || errors.Is(err, ErrClaimed) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
 	return fmt.Errorf("%w: %v", ErrStorage, err)
@@ -189,9 +189,9 @@ func (s *Store) CreateSession(ctx context.Context, in CreateSession) (Session, e
 		// Only a top-level session with the default title gets a generated one.
 		auto := in.Title == nil && in.ParentID == ""
 		if _, err := tx.ExecContext(ctx, `INSERT INTO session
-			(id, project_id, parent_id, title, agent, provider_id, model_id, time_created, time_updated, title_auto)
-			VALUES (?,?,?,?,?,?,?,?,?,?)`,
-			id, in.ProjectID, nullStr(in.ParentID), title, agent, prov, model, ms, ms, auto); err != nil {
+			(id, project_id, parent_id, title, agent, provider_id, model_id, time_created, time_updated, title_auto, directory)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+			id, in.ProjectID, nullStr(in.ParentID), title, agent, prov, model, ms, ms, auto, nullStr(in.Directory)); err != nil {
 			return err
 		}
 		var err error

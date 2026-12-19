@@ -1,6 +1,8 @@
-import { Badge, Icon, cn, type IconName } from "@bellucode/ui";
+import { Icon, cn, type IconName } from "@bellucode/ui";
+import { Check } from "lucide-solid";
 import { For, Show } from "solid-js";
 import {
+  ENGINES,
   SLOW,
   engineState,
   estimateMs,
@@ -51,7 +53,7 @@ const STATE_LABEL: Record<Exclude<EngineState, "idle">, string> = {
 
 export interface EngineListProps {
   root: ScanRoot;
-  /** Engines the server can run, in picker order. */
+  /** Engines the server can run, in picker order. Every engine type is listed; the others show as not installed. */
   engines: readonly Engine[];
   selected: readonly Engine[];
   /** Engines of the scan that runs now, when it was started here. */
@@ -60,53 +62,82 @@ export interface EngineListProps {
   onToggle: (engine: Engine, on: boolean) => void;
 }
 
-/** One toggle card per engine: icon, name with the slow badge, description, estimate or live state. */
+const STATE_TONE: Record<Exclude<EngineState, "idle">, string> = {
+  waiting: "bg-fg-faint",
+  running: "bg-info animate-pulse",
+  ran: "bg-success",
+  skipped: "bg-fg-faint",
+  failed: "bg-danger",
+};
+
+/** One row per engine in a single list: icon tile, name with the slow tag, description, then estimate or live state and the check. */
 export function EngineList(props: EngineListProps) {
   const busy = () => props.root.status === "queued" || props.root.status === "running";
-  const isOn = (engine: Engine) => props.selected.includes(engine);
+  const can = (engine: Engine) => props.engines.includes(engine);
+  const isOn = (engine: Engine) => can(engine) && props.selected.includes(engine);
   const state = (engine: Engine) =>
     engineState(engine, props.root, props.progress, (props.running ?? props.selected).includes(engine));
   return (
-    <ul aria-label="Scan engines" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      <For each={props.engines}>
+    <ul aria-label="Scan engines" class="flex flex-col overflow-hidden rounded-lg border border-hairline bg-layer-1">
+      <For each={ENGINES}>
         {(engine) => (
-          <li>
+          <li class="border-b border-hairline last:border-b-0">
             <button
               type="button"
               data-engine={engine}
-              data-state={state(engine)}
+              data-state={can(engine) ? state(engine) : "unavailable"}
               aria-pressed={isOn(engine)}
-              disabled={busy()}
+              aria-label={`Include ${NAME[engine]}`}
+              disabled={busy() || !can(engine)}
               onClick={() => props.onToggle(engine, !isOn(engine))}
               class={cn(
-                "flex h-full w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
-                isOn(engine) ? "border-primary bg-accent text-accent-foreground" : "border-border bg-surface text-surface-foreground",
+                "flex min-h-14 w-full items-center gap-3 px-3 py-2 text-start transition-colors duration-120",
+                "hover:bg-hover/50 focus-visible:bg-hover focus-visible:outline-none disabled:cursor-default disabled:hover:bg-transparent",
+                !can(engine) && "opacity-55",
               )}
             >
-              <span aria-hidden="true" class="mt-0.5 text-muted-foreground">
-                <Icon name={ENGINE_ICON[engine]} size={20} />
+              <span
+                aria-hidden="true"
+                class={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-md border border-hairline bg-layer-2",
+                  isOn(engine) ? "text-primary" : "text-icon-muted",
+                )}
+              >
+                <Icon name={ENGINE_ICON[engine]} size={15} />
               </span>
-              <span class="flex min-w-0 flex-1 flex-col gap-1">
-                <span class="flex items-center gap-2 text-sm font-medium">
-                  {NAME[engine]}
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <span class="truncate">{NAME[engine]}</span>
                   <Show when={SLOW.has(engine)}>
-                    <Badge variant="outline">slow</Badge>
+                    <span class="shrink-0 rounded-md border border-hairline px-1.5 text-[11px] leading-4 font-normal text-muted-foreground">slow</span>
                   </Show>
                 </span>
-                <span class="text-xs text-muted-foreground">{DESCRIPTION[engine]}</span>
-                <span class="text-xs text-muted-foreground">
-                  {(() => {
-                    const current = state(engine);
-                    return current === "idle" ? (
-                      <span>~{formatDuration(estimateMs(engine, props.root))}</span>
-                    ) : (
-                      <span data-state={current} role="status">
-                        {STATE_LABEL[current]}
-                      </span>
-                    );
-                  })()}
-                </span>
+                <span class="truncate text-[12px] text-muted-foreground">{DESCRIPTION[engine]}</span>
+              </span>
+              <span class="shrink-0 text-[12px] tabular-nums text-muted-foreground">
+                {(() => {
+                  if (!can(engine)) return <span data-state="unavailable">Not installed</span>;
+                  const current = state(engine);
+                  return current === "idle" ? (
+                    <span>~{formatDuration(estimateMs(engine, props.root))}</span>
+                  ) : (
+                    <span data-state={current} role="status" class="flex items-center gap-1.5">
+                      <span aria-hidden="true" class={cn("size-1.5 rounded-full", STATE_TONE[current])} />
+                      {STATE_LABEL[current]}
+                    </span>
+                  );
+                })()}
+              </span>
+              <span
+                aria-hidden="true"
+                class={cn(
+                  "flex size-4 shrink-0 items-center justify-center rounded border transition-colors duration-120",
+                  isOn(engine) ? "border-primary bg-primary text-primary-foreground" : "border-hairline-strong",
+                )}
+              >
+                <Show when={isOn(engine)}>
+                  <Check size={11} />
+                </Show>
               </span>
             </button>
           </li>

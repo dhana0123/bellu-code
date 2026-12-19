@@ -83,12 +83,7 @@ func composeSkillMessage(body, args string) string {
 }
 
 // sessionFolder is the folder of a session, or the project folder.
-func (c *Core) sessionFolder(sess session.Session) string {
-	if sess.Directory != "" {
-		return sess.Directory
-	}
-	return c.d.ProjectDir
-}
+func (c *Core) sessionFolder(sess session.Session) string { return c.sessionRoot(sess) }
 
 // commandEntries merges every command source, lowest precedence first:
 // built-in, skills, MCP prompts, global then project command files, config.

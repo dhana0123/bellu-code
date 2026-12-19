@@ -43,6 +43,6 @@ describe("Kbd and ProjectTile", () => {
     expect(t.className).toContain("bg-tile-blue")
     expect(t.className).toContain("ring-tile-blue-edge")
     expect(t.className).toContain("size-5")
-    expect(t.querySelectorAll("svg path").length).toBe(3)
+    expect(t.querySelectorAll("svg polygon").length).toBe(3)
   })
 })

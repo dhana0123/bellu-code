@@ -1,14 +1,26 @@
 import type { SessionInfo } from "@bellucode/client";
-import { createContext, createMemo, createSignal, onCleanup, onMount, useContext, type Accessor, type ParentProps } from "solid-js";
+import { createContext, createMemo, createSignal, onCleanup, onMount, untrack, useContext, type Accessor, type ParentProps } from "solid-js";
 import { useClient, useEvents } from "../events/provider";
+import { mergeProjects } from "../projects/logic/merge";
+import { initMarkers, markSeen, unreadCount } from "../projects/logic/seen";
+import { createProjectsStore, type ProjectsStore } from "../projects/store";
 import { createSessionsStore } from "../state/sessions";
-import { deriveProjects, type ProjectEntry } from "./logic/projects";
+import type { ProjectEntry } from "./logic/projects";
+import { readSeen, writeSeen } from "./logic/storage";
 
 export interface ShellData {
   /** Newest first, ties by id. */
   sessions: Accessor<readonly SessionInfo[]>;
   projects: Accessor<readonly ProjectEntry[]>;
   projectIndex: Accessor<ReadonlyMap<string, ProjectEntry>>;
+  /** The project list store: add, update and close projects through it. */
+  projectStore: ProjectsStore;
+  /** Sessions of the project updated since the user last looked at it. */
+  unread: (projectId: string) => number;
+  /** When the project was last seen (ms); sessions updated after it are unread. Infinity when there is no marker. */
+  seenAt: (projectId: string) => number;
+  /** Marks the project as seen now; also used by "Clear notifications". */
+  markSeen: (projectId: string) => void;
   loaded: Accessor<boolean>;
   error: Accessor<unknown>;
   reload: () => Promise<void>;
@@ -30,17 +42,22 @@ export function ShellDataProvider(props: ParentProps) {
   const sessions = createMemo(() =>
     Object.values(store.state.sessions).sort((a, b) => b.time_updated - a.time_updated || a.id.localeCompare(b.id)),
   );
-  // The oldest project is the one sessions fall into without an explicit project.
-  const defaultKey = createMemo(() => {
-    const list = sessions();
-    return list.length ? list[list.length - 1].project_id : undefined;
-  });
-  const projects = createMemo(() => deriveProjects(sessions(), new Map(), defaultKey()));
+  const projectStore = createProjectsStore(client);
+  const projects = createMemo(() => mergeProjects(projectStore.list(), sessions()));
   const projectIndex = createMemo(() => new Map(projects().map((p) => [p.key, p] as const)));
+
+  const [seen, setSeen] = createSignal(readSeen());
+  const updateSeen = (next: ReturnType<typeof readSeen>) => {
+    setSeen(next);
+    writeSeen(next);
+  };
+  const unread = (projectId: string) => unreadCount(sessions(), seen(), projectId);
+  const seenAt = (projectId: string) => seen()[projectId] ?? Number.POSITIVE_INFINITY;
+  const markProjectSeen = (projectId: string) => untrack(() => updateSeen(markSeen(seen(), projectId, Date.now())));
 
   const reload = async () => {
     try {
-      const result = await client.session.list();
+      const result = await client.session.list({ all: true });
       store.loadSessions(result.data ?? []);
       setError(null);
     } catch (e) {
@@ -54,6 +71,7 @@ export function ShellDataProvider(props: ParentProps) {
     const off = events.listen((event) => {
       if (event.type === "server.resync") void reload();
       else store.dispatch(event);
+      projectStore.handle(event);
     });
     const tick = setInterval(() => setNow(Date.now()), 30_000);
     onCleanup(() => {
@@ -61,10 +79,14 @@ export function ShellDataProvider(props: ParentProps) {
       clearInterval(tick);
     });
     void reload();
+    // Projects seen for the first time start with nothing unread.
+    void projectStore.reload().then(() => {
+      if (!projectStore.error()) updateSeen(initMarkers(seen(), projectStore.list().map((p) => p.id), Date.now()));
+    });
   });
 
   return (
-    <ShellDataContext.Provider value={{ sessions, projects, projectIndex, loaded, error, reload, now }}>
+    <ShellDataContext.Provider value={{ sessions, projects, projectIndex, projectStore, unread, seenAt, markSeen: markProjectSeen, loaded, error, reload, now }}>
       {props.children}
     </ShellDataContext.Provider>
   );

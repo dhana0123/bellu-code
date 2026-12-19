@@ -51,7 +51,7 @@ export function ProjectsRail(props: ProjectsRailProps) {
     >
       <div class="flex h-7 min-w-0 shrink-0 items-center justify-between ps-1.5 pe-3 lg:h-9">
         <h2 class="text-[13px] leading-4 font-medium text-muted-foreground">Projects</h2>
-        <IconButton label="Add project" class="size-9" onClick={() => navigate("/new-session")}>
+        <IconButton label="Add project" class="size-9" onClick={() => navigate("/")}>
           <FolderPlus size={18} />
         </IconButton>
       </div>
@@ -88,7 +88,7 @@ export function ProjectsRail(props: ProjectsRailProps) {
                     "group-hover/project:pointer-events-auto group-hover/project:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
                   )}
                 >
-                  <IconButton label={`New session in ${project.name}`} class="size-6" onClick={() => navigate("/new-session")}>
+                  <IconButton label={`New session in ${project.name}`} class="size-6" onClick={() => navigate("/")}>
                     <SquarePen size={14} />
                   </IconButton>
                 </div>

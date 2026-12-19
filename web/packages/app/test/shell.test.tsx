@@ -10,7 +10,8 @@ function fakeClient() {
   const close = vi.fn();
   const subscribe = vi.fn(() => close);
   const session = { list: vi.fn(async () => ({ data: [{ id: "s1", project_id: "prj_1", title: "First chat", time_updated: 1 }] })) };
-  return { client: { subscribe, session } as unknown as BelluClient, subscribe, close };
+  const project = { list: vi.fn(async () => ({ data: [{ id: "prj_1", name: "Alpha", root: "/work/alpha", color: "", current: true, git: false, last_used: 0, time_created: 1 }] })) };
+  return { client: { subscribe, session, project } as unknown as BelluClient, subscribe, close };
 }
 
 describe("shell", () => {
@@ -25,7 +26,7 @@ describe("shell", () => {
         </AppEventsProvider>
       </ThemeProvider>
     ));
-    // Primary links keep their data-nav anchors; Home is reached through New session's page.
+    // Primary links keep their data-nav anchors; New session opens Home, whose composer starts a session.
     for (const item of NAV_ITEMS) expect(document.querySelector(`[data-nav="${item.path}"]`)).toBeTruthy();
     expect(screen.getByText("New session")).toBeTruthy();
     // The Security group expands to its child links.
@@ -37,6 +38,7 @@ describe("shell", () => {
     expect(screen.getByLabelText("Settings")).toBeTruthy();
     expect(document.querySelector('[data-nav="/settings/general"]')).toBeTruthy();
     expect(await screen.findByText("First chat")).toBeTruthy();
+    expect(screen.getByText("Alpha")).toBeTruthy();
     expect(screen.getByText("Bellu Code").textContent).toBe("Bellu Code");
     expect(screen.getByText("home screen")).toBeTruthy();
     expect(subscribe).toHaveBeenCalledTimes(1);

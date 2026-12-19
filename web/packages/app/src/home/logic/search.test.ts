@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { deriveProjects } from "../../shell/logic/projects";
+import type { ProjectInfo } from "@bellucode/client";
+import { mergeProjects } from "../../projects/logic/merge";
 import { moveActive, searchSessions } from "./search";
 
 const s = (id: string, title: string, project_id: string, time_updated: number) => ({ id, title, project_id, time_updated });
 const sessions = [s("a", "Fix Auth bug", "p1", 1), s("b", "Docs", "p2", 5), s("c", "auth tokens", "p2", 3)];
-const projects = new Map(deriveProjects(sessions, new Map([["p1", "Alpha"], ["p2", "Beta Auth"]])).map((p) => [p.key, p]));
+const info = (id: string, name: string): ProjectInfo => ({ id, name, root: `/work/${id}`, color: "", current: false, git: false, last_used: 0, time_created: 0 });
+const projects = new Map(mergeProjects([info("p1", "Alpha"), info("p2", "Beta Auth")], sessions).map((p) => [p.key, p]));
 
 describe("searchSessions", () => {
   it("lists all in scope newest first for empty or blank query", () => {

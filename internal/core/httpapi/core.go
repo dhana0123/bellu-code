@@ -90,6 +90,10 @@ type Deps struct {
 	// Worktrees manages the git worktrees of the project; nil turns the
 	// worktree routes off (404).
 	Worktrees *worktree.Manager
+	// WorktreeBase holds the worktree folders of the other projects, one
+	// folder per project id: <data>/worktree. Empty limits the worktree
+	// routes to the current project.
+	WorktreeBase string
 	// Subagents runs the background subagents; nil lists none.
 	Subagents Subagents
 	// ScheduleWake tells the schedule runner that schedules changed; nil
@@ -142,6 +146,11 @@ func (c *Core) Handlers() map[string]Handler {
 		"session.upload":          c.sessionUpload,
 		"fs.find":                 c.fsFind,
 		"session.tree":            c.sessionTree,
+		"project.list":            c.projectList,
+		"project.create":          c.projectCreate,
+		"project.update":          c.projectUpdate,
+		"project.delete":          c.projectDelete,
+		"fs.dirs":                 c.fsDirs,
 		"skill.create":            c.skillCreate,
 		"skill.file.get":          c.skillFileGet,
 		"skill.file.update":       c.skillFileUpdate,
@@ -423,8 +432,10 @@ func (c *Core) Environment() agent.Environment {
 // it was switched to one, else the project folder.
 func (c *Core) environmentOf(id string) agent.Environment {
 	if c.d.Store != nil {
-		if s, err := c.d.Store.GetSession(context.Background(), id); err == nil && s.Directory != "" {
-			return agent.DetectEnvironment(s.Directory, c.d.ProjectDir)
+		if s, err := c.d.Store.GetSession(context.Background(), id); err == nil {
+			if root := c.sessionRoot(s); root != c.d.ProjectDir {
+				return agent.DetectEnvironment(root, c.d.ProjectDir)
+			}
 		}
 	}
 	return c.Environment()

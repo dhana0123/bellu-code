@@ -476,6 +476,10 @@ export type DataListPermissionRule = {
   data: null | PermissionRule[];
 };
 
+export type DataListProjectInfo = {
+  data: null | ProjectInfo[];
+};
+
 export type DataListProviderEntry = {
   data: null | ProviderEntry[];
 };
@@ -512,6 +516,13 @@ export type DefaultModel = {
   source: string;
 };
 
+export type DirEntry = {
+  /** True when the folder is a git repository */
+  git: boolean;
+  name: string;
+  path: string;
+};
+
 export type ErrorBody = {
   error: ErrorDetail;
 };
@@ -524,7 +535,7 @@ export type ErrorDetail = {
 };
 
 /** One Event_Stream message. On the wire the SSE event name is type and the data line is data. */
-export type Event = EventArtifactDeleted | EventArtifactUpdated | EventBskgStatus | EventCodegraphBuild | EventCompactionEnded | EventCompactionFailed | EventCompactionStarted | EventConfigInvalid | EventConfigUpdated | EventInboxAdded | EventInboxChanged | EventInboxDelivered | EventInboxRemoved | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageRemoved | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventPermissionRuleRemoved | EventPermissionRuleSaved | EventPluginStatus | EventQuestionAsked | EventQuestionReplied | EventReasoningDelta | EventScanProgress | EventScheduleDeleted | EventScheduleUpdated | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionDiff | EventSessionError | EventSessionIdle | EventSessionRetry | EventSessionUpdated | EventStepEnded | EventStepStarted | EventSubagentBackgroundEnded | EventSubagentBackgroundStarted | EventTextDelta | EventToolInputDelta | EventToolInputEnded | EventToolInputStarted | EventToolOutputDelta | EventTurnStarted;
+export type Event = EventArtifactDeleted | EventArtifactUpdated | EventBskgStatus | EventCodegraphBuild | EventCompactionEnded | EventCompactionFailed | EventCompactionStarted | EventConfigInvalid | EventConfigUpdated | EventInboxAdded | EventInboxChanged | EventInboxDelivered | EventInboxRemoved | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageRemoved | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventPermissionRuleRemoved | EventPermissionRuleSaved | EventPluginStatus | EventProjectDeleted | EventProjectUpdated | EventQuestionAsked | EventQuestionReplied | EventReasoningDelta | EventScanProgress | EventScheduleDeleted | EventScheduleUpdated | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionDiff | EventSessionError | EventSessionIdle | EventSessionRetry | EventSessionUpdated | EventStepEnded | EventStepStarted | EventSubagentBackgroundEnded | EventSubagentBackgroundStarted | EventTextDelta | EventToolInputDelta | EventToolInputEnded | EventToolInputStarted | EventToolOutputDelta | EventTurnStarted;
 
 export type EventArtifactDeleted = {
   data: ArtifactDeletedData;
@@ -685,6 +696,20 @@ export type EventPluginStatus = {
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
   id?: number;
   type: "plugin.status";
+};
+
+export type EventProjectDeleted = {
+  data: ProjectDeletedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "project.deleted";
+};
+
+export type EventProjectUpdated = {
+  data: ProjectUpdatedData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "project.updated";
 };
 
 export type EventQuery = {
@@ -914,6 +939,24 @@ export type FileRef = {
   upload_id?: string;
   /** MCP resource URI when kind is mcp */
   uri?: string;
+};
+
+export type FsDirs = {
+  /** Sub-folders sorted by name ignoring case */
+  dirs: null | DirEntry[];
+  /** Its parent; empty at the file system root */
+  parent?: string;
+  /** The listed folder, absolute */
+  path: string;
+  /** True when there were more than 500 folders */
+  truncated: boolean;
+};
+
+export type FsDirsQuery = {
+  /** Also list folders whose name starts with a dot */
+  hidden?: true;
+  /** Folder to list, absolute or starting with ~/; the home folder by default */
+  path?: string;
 };
 
 export type FsFindQuery = {
@@ -1404,6 +1447,50 @@ export type PluginStatus = {
   tools: null | string[];
 };
 
+export type ProjectCreateRequest = {
+  /** Make the last folder of the path first; the parent must exist and the path must not */
+  create?: true;
+  /** Display name; the folder name by default */
+  name?: string;
+  /** Absolute folder, or one starting with ~/ for the home folder */
+  path: string;
+};
+
+export type ProjectDeletedData = {
+  id: string;
+};
+
+export type ProjectInfo = {
+  /** Colour token; empty is automatic */
+  color: string;
+  /** True for the project of the folder the server was started in */
+  current: boolean;
+  /** True when the folder is a git repository */
+  git: boolean;
+  id: string;
+  /** Epoch milliseconds of the last session start; 0 when none */
+  last_used: number;
+  /** True when the folder no longer exists */
+  missing?: true;
+  name: string;
+  /** Absolute folder of the project */
+  root: string;
+  time_created: number;
+};
+
+export type ProjectUpdateRequest = {
+  /** Colour name, or empty for automatic */
+  color?: "" | "orange" | "yellow" | "cyan" | "green" | "red" | "pink" | "blue" | "purple" | "grey";
+  /** Display name, 1 to 128 characters after trimming */
+  name?: string;
+  /** New folder; only for a project whose folder is missing */
+  root?: string;
+};
+
+export type ProjectUpdatedData = {
+  project: ProjectInfo;
+};
+
 export type PromptAccepted = {
   /** The stored Inbox item; always set for a prompt, empty for a resume that delivered no item */
   inbox_id?: string;
@@ -1759,6 +1846,8 @@ export type SessionInfo = {
 };
 
 export type SessionListQuery = {
+  /** List the sessions of every project; project is then ignored */
+  all?: true;
   /** Project id; defaults to the project of the working directory */
   project?: string;
 };
@@ -2076,6 +2165,8 @@ export type Worktree = {
 export type WorktreeCreateRequest = {
   /** Branch of the worktree; a new branch starts at the commit the project folder has checked out */
   branch: string;
+  /** Project of the worktree; empty is the current project, or the project of session_id */
+  project_id?: string;
   /** Session to switch to the new worktree */
   session_id?: string;
 };
@@ -2085,6 +2176,13 @@ export type WorktreeFinishRequest = {
   directory: string;
   /** Merge its branch into the branch of the project folder; false discards the changes and deletes the branch */
   merge?: true;
+  /** Project of the worktree; empty is the current project */
+  project_id?: string;
+};
+
+export type WorktreeListQuery = {
+  /** Project whose worktrees are listed; empty is the current project */
+  project?: string;
 };
 
 export type WorktreeRemoveRequest = {
@@ -2092,4 +2190,6 @@ export type WorktreeRemoveRequest = {
   directory: string;
   /** Remove it even with uncommitted changes */
   force?: true;
+  /** Project of the worktree; empty is the current project */
+  project_id?: string;
 };

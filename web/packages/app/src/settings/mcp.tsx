@@ -92,7 +92,7 @@ export function McpPage(props: { api?: SettingsApi; onSelect?: (server: McpStatu
 
   return (
     <section data-page="mcp" aria-label="MCP servers" class="flex flex-col gap-4">
-      <h2 class="text-lg font-semibold text-foreground">MCP servers</h2>
+      <h2 class="text-[15px] font-semibold text-foreground">MCP servers</h2>
       <form data-slot="mcp-add-form" aria-label="Add MCP server" class="flex flex-col gap-3 rounded-lg border border-border p-4" onSubmit={submit} noValidate>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1 text-sm text-foreground">

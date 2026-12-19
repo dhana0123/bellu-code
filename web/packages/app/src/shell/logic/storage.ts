@@ -1,6 +1,13 @@
+import { parseSelection, serializeSelection, type Selection } from "../../projects/logic/selection";
+import { parseSeen, serializeSeen, type Seen } from "../../projects/logic/seen";
+import { parseUsed, serializeUsed } from "../../projects/logic/used-set";
 export const COLLAPSED_KEY = "bellu.nav.collapsed";
 export const SECURITY_OPEN_KEY = "bellu.nav.security-open";
+export const PROJECTS_USED_KEY = "bellu.projects.used";
+export const PROJECTS_SELECTION_KEY = "bellu.projects.selection";
+export const PROJECTS_SEEN_KEY = "bellu.projects.seen";
 export const HOME_PROJECT_KEY = "bellu.home.project";
+
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 
@@ -37,3 +44,14 @@ export const writeSecurityOpen = (v: boolean, store?: Store): void => set(SECURI
 /** Selected project key; empty means all projects. */
 export const readHomeProject = (store?: Store): string => get(HOME_PROJECT_KEY, store) ?? "";
 export const writeHomeProject = (key: string, store?: Store): void => set(HOME_PROJECT_KEY, key, store);
+
+/** Project ids this browser has used, oldest first. */
+export const readUsedProjects = (store?: Store): string[] => parseUsed(get(PROJECTS_USED_KEY, store));
+export const writeUsedProjects = (ids: readonly string[], store?: Store): void =>
+  set(PROJECTS_USED_KEY, serializeUsed(ids), store);
+export const readSelection = (fallbackProjectId = "", store?: Store): Selection =>
+  parseSelection(get(PROJECTS_SELECTION_KEY, store), fallbackProjectId);
+export const writeSelection = (sel: Selection, store?: Store): void =>
+  set(PROJECTS_SELECTION_KEY, serializeSelection(sel), store);
+export const readSeen = (store?: Store): Seen => parseSeen(get(PROJECTS_SEEN_KEY, store));
+export const writeSeen = (seen: Seen, store?: Store): void => set(PROJECTS_SEEN_KEY, serializeSeen(seen), store);

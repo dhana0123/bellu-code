@@ -9,7 +9,7 @@ export function PluginsPage(props: { api?: SettingsApi }) {
   const plugins = createLoader(() => api.plugin.list());
   return (
     <section data-page="plugins" aria-label="Plugins" class="flex flex-col gap-4">
-      <h2 class="text-lg font-semibold text-foreground">Plugins</h2>
+      <h2 class="text-[15px] font-semibold text-foreground">Plugins</h2>
       <p class="text-sm text-muted-foreground">
         Plugins are local programs listed under <code class="font-mono">plugins</code> in the config. They can add tools, agents, model
         providers and MCP servers, and take part in prompts, tool calls, model requests and approvals. Your own config always wins over theirs.

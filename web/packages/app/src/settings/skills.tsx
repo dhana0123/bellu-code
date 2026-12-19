@@ -68,7 +68,7 @@ export function SkillsPage(props: { api?: SettingsApi; indexUrl?: string }) {
 
   return (
     <section data-page="skills" aria-label="Skills" class="flex flex-col gap-4">
-      <h2 class="text-lg font-semibold text-foreground">Skills</h2>
+      <h2 class="text-[15px] font-semibold text-foreground">Skills</h2>
       <Show when={alert()}>
         <Alert variant="destructive" data-slot="skills-alert">
           {alert()}

@@ -166,7 +166,16 @@ export function SessionScreen() {
   };
   const dock = useDock();
   const data = useShellData();
-  const projectName = () => data.projectIndex().get(session()?.project_id ?? "")?.name ?? "This computer";
+  // Looking at a session counts as seeing its project, including updates that arrive while it is open.
+  createEffect(() => {
+    const s = session();
+    if (s) {
+      void s.time_updated;
+      data.markSeen(s.project_id);
+    }
+  });
+  const projectName = () =>
+    data.projectIndex().get(session()?.project_id ?? "")?.name ?? session()?.directory?.split("/").filter(Boolean).at(-1) ?? "This computer";
   const [following, setFollowing] = createSignal(true);
   let jump: (() => void) | undefined;
   let reveal: ((id: string) => boolean) | undefined;
@@ -182,7 +191,14 @@ export function SessionScreen() {
   return (
     <section ref={screenEl} data-screen="Session" class="relative flex h-full min-h-0">
       <HeaderContent>
-        <SessionTitleChip title={session()?.title?.trim() || "Untitled"} location={projectName()} />
+        <SessionTitleChip
+          title={session()?.title?.trim() || "Untitled"}
+          location={projectName()}
+          project={(() => {
+            const p = data.projectIndex().get(session()?.project_id ?? "");
+            return p ? { name: p.name, hue: p.hue } : undefined;
+          })()}
+        />
       </HeaderContent>
 
       <div class="flex min-h-0 min-w-0 flex-1 flex-col px-6">

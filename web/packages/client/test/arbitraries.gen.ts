@@ -220,6 +220,10 @@ export function arbDataListPermissionRule(): fc.Arbitrary<T.DataListPermissionRu
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbPermissionRule(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListPermissionRule>;
 }
 
+export function arbDataListProjectInfo(): fc.Arbitrary<T.DataListProjectInfo> {
+  return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbProjectInfo(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListProjectInfo>;
+}
+
 export function arbDataListProviderEntry(): fc.Arbitrary<T.DataListProviderEntry> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbProviderEntry(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListProviderEntry>;
 }
@@ -252,6 +256,10 @@ export function arbDefaultModel(): fc.Arbitrary<T.DefaultModel> {
   return fc.record({ "model_id": fc.string(), "name": fc.string(), "provider_id": fc.string(), "source": fc.string() }) as unknown as fc.Arbitrary<T.DefaultModel>;
 }
 
+export function arbDirEntry(): fc.Arbitrary<T.DirEntry> {
+  return fc.record({ "git": fc.boolean(), "name": fc.string(), "path": fc.string() }) as unknown as fc.Arbitrary<T.DirEntry>;
+}
+
 export function arbErrorBody(): fc.Arbitrary<T.ErrorBody> {
   return fc.record({ "error": arbErrorDetail() }) as unknown as fc.Arbitrary<T.ErrorBody>;
 }
@@ -261,7 +269,7 @@ export function arbErrorDetail(): fc.Arbitrary<T.ErrorDetail> {
 }
 
 export function arbEvent(): fc.Arbitrary<T.Event> {
-  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventToolOutputDelta(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
+  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventProjectDeleted(), arbEventProjectUpdated(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventToolOutputDelta(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
 }
 
 export function arbEventArtifactDeleted(): fc.Arbitrary<T.EventArtifactDeleted> {
@@ -354,6 +362,14 @@ export function arbEventPermissionRuleSaved(): fc.Arbitrary<T.EventPermissionRul
 
 export function arbEventPluginStatus(): fc.Arbitrary<T.EventPluginStatus> {
   return fc.record({ "data": arbPluginStatus(), "id": fc.integer({ min: 1 }), "type": fc.constant("plugin.status") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventPluginStatus>;
+}
+
+export function arbEventProjectDeleted(): fc.Arbitrary<T.EventProjectDeleted> {
+  return fc.record({ "data": arbProjectDeletedData(), "id": fc.integer({ min: 1 }), "type": fc.constant("project.deleted") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventProjectDeleted>;
+}
+
+export function arbEventProjectUpdated(): fc.Arbitrary<T.EventProjectUpdated> {
+  return fc.record({ "data": arbProjectUpdatedData(), "id": fc.integer({ min: 1 }), "type": fc.constant("project.updated") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventProjectUpdated>;
 }
 
 export function arbEventQuery(): fc.Arbitrary<T.EventQuery> {
@@ -482,6 +498,14 @@ export function arbFileChange(): fc.Arbitrary<T.FileChange> {
 
 export function arbFileRef(): fc.Arbitrary<T.FileRef> {
   return fc.record({ "kind": fc.string(), "name": fc.string({ minLength: 1 }), "path": fc.string({ minLength: 1 }), "server": fc.string({ minLength: 1 }), "upload_id": fc.string({ minLength: 1 }), "uri": fc.string({ minLength: 1 }) }, { requiredKeys: ["kind"] }) as unknown as fc.Arbitrary<T.FileRef>;
+}
+
+export function arbFsDirs(): fc.Arbitrary<T.FsDirs> {
+  return fc.record({ "dirs": fc.oneof(fc.constant(null), fc.array(arbDirEntry(), { maxLength: Math.max(0, 0) + 4 })), "parent": fc.string({ minLength: 1 }), "path": fc.string(), "truncated": fc.boolean() }, { requiredKeys: ["dirs", "path", "truncated"] }) as unknown as fc.Arbitrary<T.FsDirs>;
+}
+
+export function arbFsDirsQuery(): fc.Arbitrary<T.FsDirsQuery> {
+  return fc.record({ "hidden": fc.constant(true), "path": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.FsDirsQuery>;
 }
 
 export function arbFsFindQuery(): fc.Arbitrary<T.FsFindQuery> {
@@ -760,6 +784,26 @@ export function arbPluginStatus(): fc.Arbitrary<T.PluginStatus> {
   return fc.record({ "config": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })), "error": fc.string({ minLength: 1 }), "hooks": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })), "name": fc.string(), "providers": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })), "restarts": fc.integer(), "status": fc.string(), "tools": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })) }, { requiredKeys: ["config", "hooks", "name", "providers", "restarts", "status", "tools"] }) as unknown as fc.Arbitrary<T.PluginStatus>;
 }
 
+export function arbProjectCreateRequest(): fc.Arbitrary<T.ProjectCreateRequest> {
+  return fc.record({ "create": fc.constant(true), "name": fc.string({ minLength: 1 }), "path": fc.string() }, { requiredKeys: ["path"] }) as unknown as fc.Arbitrary<T.ProjectCreateRequest>;
+}
+
+export function arbProjectDeletedData(): fc.Arbitrary<T.ProjectDeletedData> {
+  return fc.record({ "id": fc.string() }) as unknown as fc.Arbitrary<T.ProjectDeletedData>;
+}
+
+export function arbProjectInfo(): fc.Arbitrary<T.ProjectInfo> {
+  return fc.record({ "color": fc.string(), "current": fc.boolean(), "git": fc.boolean(), "id": fc.string(), "last_used": fc.integer(), "missing": fc.constant(true), "name": fc.string(), "root": fc.string(), "time_created": fc.integer() }, { requiredKeys: ["color", "current", "git", "id", "last_used", "name", "root", "time_created"] }) as unknown as fc.Arbitrary<T.ProjectInfo>;
+}
+
+export function arbProjectUpdateRequest(): fc.Arbitrary<T.ProjectUpdateRequest> {
+  return fc.record({ "color": fc.constantFrom("", "orange", "yellow", "cyan", "green", "red", "pink", "blue", "purple", "grey"), "name": fc.string(), "root": fc.string() }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.ProjectUpdateRequest>;
+}
+
+export function arbProjectUpdatedData(): fc.Arbitrary<T.ProjectUpdatedData> {
+  return fc.record({ "project": arbProjectInfo() }) as unknown as fc.Arbitrary<T.ProjectUpdatedData>;
+}
+
 export function arbPromptAccepted(): fc.Arbitrary<T.PromptAccepted> {
   return fc.record({ "inbox_id": fc.string({ minLength: 1 }), "message_id": fc.string({ minLength: 1 }), "turn_id": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.PromptAccepted>;
 }
@@ -929,7 +973,7 @@ export function arbSessionInfo(): fc.Arbitrary<T.SessionInfo> {
 }
 
 export function arbSessionListQuery(): fc.Arbitrary<T.SessionListQuery> {
-  return fc.record({ "project": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.SessionListQuery>;
+  return fc.record({ "all": fc.constant(true), "project": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.SessionListQuery>;
 }
 
 export function arbSessionModelMessages(): fc.Arbitrary<T.SessionModelMessages> {
@@ -1089,15 +1133,19 @@ export function arbWorktree(): fc.Arbitrary<T.Worktree> {
 }
 
 export function arbWorktreeCreateRequest(): fc.Arbitrary<T.WorktreeCreateRequest> {
-  return fc.record({ "branch": fc.string(), "session_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["branch"] }) as unknown as fc.Arbitrary<T.WorktreeCreateRequest>;
+  return fc.record({ "branch": fc.string(), "project_id": fc.string({ minLength: 1 }), "session_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["branch"] }) as unknown as fc.Arbitrary<T.WorktreeCreateRequest>;
 }
 
 export function arbWorktreeFinishRequest(): fc.Arbitrary<T.WorktreeFinishRequest> {
-  return fc.record({ "directory": fc.string(), "merge": fc.constant(true) }, { requiredKeys: ["directory"] }) as unknown as fc.Arbitrary<T.WorktreeFinishRequest>;
+  return fc.record({ "directory": fc.string(), "merge": fc.constant(true), "project_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["directory"] }) as unknown as fc.Arbitrary<T.WorktreeFinishRequest>;
+}
+
+export function arbWorktreeListQuery(): fc.Arbitrary<T.WorktreeListQuery> {
+  return fc.record({ "project": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.WorktreeListQuery>;
 }
 
 export function arbWorktreeRemoveRequest(): fc.Arbitrary<T.WorktreeRemoveRequest> {
-  return fc.record({ "directory": fc.string(), "force": fc.constant(true) }, { requiredKeys: ["directory"] }) as unknown as fc.Arbitrary<T.WorktreeRemoveRequest>;
+  return fc.record({ "directory": fc.string(), "force": fc.constant(true), "project_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["directory"] }) as unknown as fc.Arbitrary<T.WorktreeRemoveRequest>;
 }
 
 /** One arbitrary per schema, keyed by schema name. */
@@ -1156,6 +1204,7 @@ export const arbitraries = {
   "DataListModelEntry": arbDataListModelEntry,
   "DataListPermissionRequest": arbDataListPermissionRequest,
   "DataListPermissionRule": arbDataListPermissionRule,
+  "DataListProjectInfo": arbDataListProjectInfo,
   "DataListProviderEntry": arbDataListProviderEntry,
   "DataListRequest": arbDataListRequest,
   "DataListSchedule": arbDataListSchedule,
@@ -1164,6 +1213,7 @@ export const arbitraries = {
   "DataListStatus": arbDataListStatus,
   "DataListWorktree": arbDataListWorktree,
   "DefaultModel": arbDefaultModel,
+  "DirEntry": arbDirEntry,
   "ErrorBody": arbErrorBody,
   "ErrorDetail": arbErrorDetail,
   "Event": arbEvent,
@@ -1190,6 +1240,8 @@ export const arbitraries = {
   "EventPermissionRuleRemoved": arbEventPermissionRuleRemoved,
   "EventPermissionRuleSaved": arbEventPermissionRuleSaved,
   "EventPluginStatus": arbEventPluginStatus,
+  "EventProjectDeleted": arbEventProjectDeleted,
+  "EventProjectUpdated": arbEventProjectUpdated,
   "EventQuery": arbEventQuery,
   "EventQuestionAsked": arbEventQuestionAsked,
   "EventQuestionReplied": arbEventQuestionReplied,
@@ -1222,6 +1274,8 @@ export const arbitraries = {
   "FieldError": arbFieldError,
   "FileChange": arbFileChange,
   "FileRef": arbFileRef,
+  "FsDirs": arbFsDirs,
+  "FsDirsQuery": arbFsDirsQuery,
   "FsFindQuery": arbFsFindQuery,
   "FsFindResult": arbFsFindResult,
   "Graph.Attributes": arbGraphAttributes,
@@ -1291,6 +1345,11 @@ export const arbitraries = {
   "PermissionRequest": arbPermissionRequest,
   "PermissionRule": arbPermissionRule,
   "PluginStatus": arbPluginStatus,
+  "ProjectCreateRequest": arbProjectCreateRequest,
+  "ProjectDeletedData": arbProjectDeletedData,
+  "ProjectInfo": arbProjectInfo,
+  "ProjectUpdateRequest": arbProjectUpdateRequest,
+  "ProjectUpdatedData": arbProjectUpdatedData,
   "PromptAccepted": arbPromptAccepted,
   "PromptRequest": arbPromptRequest,
   "ProviderEntry": arbProviderEntry,
@@ -1375,5 +1434,6 @@ export const arbitraries = {
   "Worktree": arbWorktree,
   "WorktreeCreateRequest": arbWorktreeCreateRequest,
   "WorktreeFinishRequest": arbWorktreeFinishRequest,
+  "WorktreeListQuery": arbWorktreeListQuery,
   "WorktreeRemoveRequest": arbWorktreeRemoveRequest,
 };

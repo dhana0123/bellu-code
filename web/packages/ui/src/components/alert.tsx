@@ -24,7 +24,7 @@ export function Alert(props: AlertProps) {
       {...rest}
       data-component="alert"
       data-variant={local.variant ?? "default"}
-      class={cn("relative w-full rounded-lg border p-4 text-sm", alertVariants[local.variant ?? "default"], local.class)}
+      class={cn("relative w-full rounded-lg border px-3 py-2.5 text-[13px]", alertVariants[local.variant ?? "default"], local.class)}
     />
   )
 }
@@ -36,5 +36,5 @@ export function AlertTitle(props: JSX.HTMLAttributes<HTMLHeadingElement> & { cla
 
 export function AlertDescription(props: JSX.HTMLAttributes<HTMLParagraphElement> & { class?: string }) {
   const [local, rest] = splitProps(props, ["class"])
-  return <p {...rest} data-component="alert-description" class={cn("text-sm opacity-90", local.class)} />
+  return <p {...rest} data-component="alert-description" class={cn("text-[13px] opacity-90", local.class)} />
 }

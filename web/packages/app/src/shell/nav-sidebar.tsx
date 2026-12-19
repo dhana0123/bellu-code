@@ -6,9 +6,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  FolderOpen,
   FolderPlus,
-  House,
   ListFilter,
   Package,
   PanelLeft,
@@ -21,11 +19,18 @@ import {
   SquarePen,
 } from "lucide-solid";
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { CloseProjectDialog } from "../projects/close-dialog";
+import { EditProjectDialog } from "../projects/edit-dialog";
+import { localSelection } from "../projects/logic/selection";
+import { MissingNotice } from "../projects/missing-notice";
+import { ProjectMenu } from "../projects/project-menu";
 import { compactAge } from "./logic/age";
 import { projectGroups, readView, toggleIn, writeView, type ProjectView } from "./logic/project-view";
 import { securityOpen } from "./logic/security-group";
-import { readSecurityOpen, writeSecurityOpen } from "./logic/storage";
+import { readSecurityOpen, writeHomeProject, writeSecurityOpen, writeSelection } from "./logic/storage";
 import { SECURITY_NAV_ITEMS, sessionPath } from "./nav";
+import type { ProjectEntry } from "./logic/projects";
+import { ProjectIcon } from "../projects/project-icon";
 import { useShellData, type ShellData } from "./shell-data";
 
 /** Event that asks the Home screen to focus its prompt. */
@@ -108,8 +113,8 @@ export function NavSidebar(props: { onCollapse: () => void }) {
 
       {/* Primary links */}
       <nav aria-label="Main" class="mt-2 flex shrink-0 flex-col gap-0.5">
-        <div data-nav="/" class="hidden" />
-        <NavLink href="/new-session" label="New session" icon={<SquarePen size={15} />} current={location.pathname === "/" || at("/new-session")} />
+        {/* Home is the new-session screen: its composer starts a session on send. */}
+        <NavLink href="/" label="New session" icon={<SquarePen size={15} />} current={location.pathname === "/"} />
         <button
           type="button"
           aria-expanded={open()}
@@ -139,9 +144,18 @@ export function NavSidebar(props: { onCollapse: () => void }) {
 
       {/* Repositories */}
       <div class="mt-6 flex h-7 shrink-0 items-center gap-0.5 ps-2">
-        <h2 class="min-w-0 flex-1 truncate text-[13px] leading-4 text-muted-foreground">Repositories</h2>
+        <h2 class="min-w-0 flex-1 truncate text-[13px] leading-4 text-muted-foreground">
+          <a
+            href="/projects"
+            data-nav="/projects"
+            title="See all projects and sessions"
+            class={cn("rounded-md transition-colors duration-120 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", location.pathname === "/projects" && "text-foreground")}
+          >
+            Projects
+          </a>
+        </h2>
         <ProjectsMenu data={data} view={view()} onChange={setView} />
-        <IconButton label="Add repository" onClick={() => navigate("/new-session")}>
+        <IconButton label="Add repository" onClick={() => focusHomeSearch(navigate, location.pathname)}>
           <FolderPlus size={14} />
         </IconButton>
       </div>
@@ -225,7 +239,15 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
   const data = useShellData();
   const location = useLocation();
   const groups = createMemo(() => projectGroups(data.projects(), data.sessions(), props.view, currentSession(location.pathname)));
+  const navigate = useNavigate();
+  const [editing, setEditing] = createSignal<ProjectEntry>();
+  const [closing, setClosing] = createSignal<ProjectEntry>();
   const toggle = (key: string, collapse: boolean) => props.onChange({ ...props.view, collapsed: toggleIn(props.view.collapsed, key, collapse) });
+  const newSession = (project: ProjectEntry) => {
+    writeSelection(localSelection(project.key));
+    writeHomeProject(project.key);
+    focusHomeSearch(navigate, location.pathname);
+  };
 
   return (
     <div data-repositories class="mt-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scrollbar-none pb-2">
@@ -233,41 +255,55 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
         when={groups().length > 0}
         fallback={
           <Show when={data.loaded()}>
-            <p class="px-2 text-[13px] leading-4 text-fg-faint">{data.projects().length > 0 ? "All projects are hidden" : "No sessions yet"}</p>
+            <p class="px-2 text-[13px] leading-4 text-fg-faint">{data.projects().length > 0 ? "All projects are hidden" : "No projects yet"}</p>
           </Show>
         }
       >
         <For each={groups()}>
           {(group) => {
-            const home = () => group.project.key === data.projects().at(-1)?.key;
             return (
               <section data-project={group.project.key} class="flex flex-col gap-0.5" aria-label={group.project.name}>
-                <button
-                  type="button"
-                  data-project-toggle
-                  aria-expanded={!group.collapsed}
-                  title={group.collapsed ? `Show sessions of ${group.project.name}` : `Hide sessions of ${group.project.name}`}
-                  onClick={() => toggle(group.project.key, !group.collapsed)}
-                  class={ROW}
-                >
-                  <span class="relative flex size-4 shrink-0 items-center justify-center text-icon-muted">
-                    <span class="flex items-center justify-center group-hover:invisible group-focus-visible:invisible">
-                      {home() ? <House size={15} /> : <FolderOpen size={15} />}
+                <div class="group/heading flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    data-project-toggle
+                    aria-expanded={!group.collapsed}
+                    title={group.collapsed ? `Show sessions of ${group.project.name}` : `Hide sessions of ${group.project.name}`}
+                    onClick={() => toggle(group.project.key, !group.collapsed)}
+                    class={cn(ROW, "flex-1")}
+                  >
+                    <span class="relative flex size-4 shrink-0 items-center justify-center text-icon-muted">
+                      <span class="flex items-center justify-center group-hover:invisible group-focus-visible:invisible">
+                        <ProjectIcon name={group.project.name} hue={group.project.hue} />
+                      </span>
+                      <ChevronRight
+                        size={14}
+                        aria-hidden="true"
+                        class={cn(
+                          "invisible absolute transition-transform duration-150 group-hover:visible group-focus-visible:visible",
+                          !group.collapsed && "rotate-90",
+                        )}
+                      />
                     </span>
-                    <ChevronRight
-                      size={14}
-                      aria-hidden="true"
-                      class={cn(
-                        "invisible absolute transition-transform duration-150 group-hover:visible group-focus-visible:visible",
-                        !group.collapsed && "rotate-90",
-                      )}
-                    />
-                  </span>
-                  <span class="min-w-0 flex-1 truncate">{group.project.name}</span>
-                  <Show when={group.collapsed && group.total > 0}>
-                    <span data-slot="count" class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint">{group.total}</span>
-                  </Show>
-                </button>
+                    <span class="min-w-0 flex-1 truncate">{group.project.name}</span>
+                    <Show when={data.unread(group.project.key) > 0}>
+                      <span data-slot="unread" role="img" aria-label="Unread sessions" class="size-1.5 shrink-0 rounded-full bg-info" />
+                    </Show>
+                    <Show when={group.collapsed && group.total > 0}>
+                      <span data-slot="count" class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint">{group.total}</span>
+                    </Show>
+                  </button>
+                  <ProjectMenu
+                    project={group.project}
+                    onNewSession={() => newSession(group.project)}
+                    onEdit={() => setEditing(group.project)}
+                    onClearNotifications={() => data.markSeen(group.project.key)}
+                    onClose={() => setClosing(group.project)}
+                  />
+                </div>
+                <Show when={group.project.missing}>
+                  <MissingNotice project={group.project} store={data.projectStore} class="mx-2 w-auto" />
+                </Show>
                 <For each={group.sessions}>
                   {(s) => {
                     const current = () => location.pathname === sessionPath(s.id);
@@ -292,6 +328,8 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
           }}
         </For>
       </Show>
+      <EditProjectDialog project={editing()} store={data.projectStore} onClose={() => setEditing(undefined)} />
+      <CloseProjectDialog project={closing()} onClose={() => setClosing(undefined)} />
     </div>
   );
 }

@@ -286,6 +286,15 @@ export function createOperations(request: Requester) {
       },
     },
     fs: {
+      /** GET /api/fs/dirs */
+      dirs: (query?: { hidden?: true; path?: string }): Promise<T.FsDirs> =>
+        request<T.FsDirs>({
+          operation: "fs.dirs",
+          method: "GET",
+          path: "/api/fs/dirs",
+          query,
+          decode: D.decodeFsDirs,
+        }),
       /** GET /api/session/{id}/find */
       find: (id: string, query?: { limit?: number; query?: string }): Promise<T.FsFindResult> =>
         request<T.FsFindResult>({
@@ -537,6 +546,43 @@ export function createOperations(request: Requester) {
           decode: D.decodeDataListStatus,
         }),
     },
+    project: {
+      /** POST /api/project */
+      create: (body: T.ProjectCreateRequest): Promise<T.ProjectInfo> =>
+        request<T.ProjectInfo>({
+          operation: "project.create",
+          method: "POST",
+          path: "/api/project",
+          body,
+          decode: D.decodeProjectInfo,
+        }),
+      /** DELETE /api/project/{id} */
+      delete: (id: string): Promise<void> =>
+        request<void>({
+          operation: "project.delete",
+          method: "DELETE",
+          path: "/api/project/{id}",
+          params: { "id": id },
+        }),
+      /** GET /api/project */
+      list: (): Promise<T.DataListProjectInfo> =>
+        request<T.DataListProjectInfo>({
+          operation: "project.list",
+          method: "GET",
+          path: "/api/project",
+          decode: D.decodeDataListProjectInfo,
+        }),
+      /** PATCH /api/project/{id} */
+      update: (id: string, body: T.ProjectUpdateRequest): Promise<T.ProjectInfo> =>
+        request<T.ProjectInfo>({
+          operation: "project.update",
+          method: "PATCH",
+          path: "/api/project/{id}",
+          params: { "id": id },
+          body,
+          decode: D.decodeProjectInfo,
+        }),
+    },
     provider: {
       /** GET /api/provider */
       list: (): Promise<T.DataListProviderEntry> =>
@@ -754,7 +800,7 @@ export function createOperations(request: Requester) {
           params: { "id": id },
         }),
       /** GET /api/session */
-      list: (query?: { project?: string }): Promise<T.DataListSessionInfo> =>
+      list: (query?: { all?: true; project?: string }): Promise<T.DataListSessionInfo> =>
         request<T.DataListSessionInfo>({
           operation: "session.list",
           method: "GET",
@@ -975,11 +1021,12 @@ export function createOperations(request: Requester) {
           body,
         }),
       /** GET /api/worktree */
-      list: (): Promise<T.DataListWorktree> =>
+      list: (query?: { project?: string }): Promise<T.DataListWorktree> =>
         request<T.DataListWorktree>({
           operation: "worktree.list",
           method: "GET",
           path: "/api/worktree",
+          query,
           decode: D.decodeDataListWorktree,
         }),
       /** POST /api/worktree/remove */

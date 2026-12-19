@@ -10,17 +10,17 @@ function part(name: string, base: string) {
   }
 }
 
-export const Card = part("card", "rounded-lg border border-border bg-surface text-surface-foreground shadow-sm")
-export const CardHeader = part("card-header", "flex flex-col gap-1.5 p-6")
-export const CardContent = part("card-content", "p-6 pt-0")
-export const CardFooter = part("card-footer", "flex items-center p-6 pt-0")
+export const Card = part("card", "rounded-lg border border-hairline bg-layer-1 text-foreground")
+export const CardHeader = part("card-header", "flex flex-col gap-1 p-4")
+export const CardContent = part("card-content", "p-4 pt-0")
+export const CardFooter = part("card-footer", "flex items-center p-4 pt-0")
 
 export function CardTitle(props: JSX.HTMLAttributes<HTMLHeadingElement> & { class?: string }) {
   const [local, rest] = splitProps(props, ["class"])
-  return <h3 {...rest} data-component="card-title" class={cn("text-lg font-semibold leading-none", local.class)} />
+  return <h3 {...rest} data-component="card-title" class={cn("text-[14px] font-semibold leading-5", local.class)} />
 }
 
 export function CardDescription(props: JSX.HTMLAttributes<HTMLParagraphElement> & { class?: string }) {
   const [local, rest] = splitProps(props, ["class"])
-  return <p {...rest} data-component="card-description" class={cn("text-sm text-muted-foreground", local.class)} />
+  return <p {...rest} data-component="card-description" class={cn("text-[13px] text-muted-foreground", local.class)} />
 }

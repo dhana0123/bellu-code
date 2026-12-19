@@ -82,6 +82,8 @@ func TestMigrateUpgradesExistingDatabase(t *testing.T) {
 		`DROP TABLE schedule`, `DROP TABLE artifact`, `DROP TABLE background_child`,
 		`DROP TABLE message_feedback`,
 		`ALTER TABLE message DROP COLUMN tokens_reasoning`,
+		`DROP INDEX project_open_recent`, `ALTER TABLE project DROP COLUMN color`,
+		`ALTER TABLE project DROP COLUMN last_used`, `ALTER TABLE project DROP COLUMN time_closed`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_old','prj_1','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,parent_id,title,agent,time_created,time_updated) VALUES ('ses_kid','prj_1','ses_old','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_named','prj_1','Named','a',1,1)`,

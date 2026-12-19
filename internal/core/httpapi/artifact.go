@@ -120,11 +120,7 @@ func (c *Core) copyIn(ctx context.Context, sessionID string, binary, copy map[st
 	if err != nil {
 		return nil, err
 	}
-	root := c.d.ProjectDir
-	if sess.Directory != "" {
-		root = sess.Directory
-	}
-	paths, err := tool.NewPaths(root, nil)
+	paths, err := tool.NewPaths(c.sessionRoot(sess), nil)
 	if err != nil {
 		return nil, err
 	}

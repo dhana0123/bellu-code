@@ -46,6 +46,11 @@ export function toggleIn(list: readonly string[], key: string, on: boolean): str
   return on ? [...rest, key] : rest;
 }
 
+/** Most recently active first (`lastActivity` descending), ties by key. */
+export function sortRecent(projects: readonly ProjectEntry[]): ProjectEntry[] {
+  return [...projects].sort((a, b) => b.lastActivity - a.lastActivity || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
 export interface ProjectGroup {
   project: ProjectEntry;
   collapsed: boolean;
@@ -56,7 +61,7 @@ export interface ProjectGroup {
 }
 
 /**
- * The sidebar's project groups: hidden projects are left out, unless the current session belongs to one
+ * The sidebar's project groups, in the chosen order: hidden projects are left out, unless the current session belongs to one
  * (the selection must stay reachable). A collapsed project keeps showing the current session.
  */
 export function projectGroups(
@@ -73,7 +78,7 @@ export function projectGroups(
   }
   const hidden = new Set(view.hidden);
   const collapsed = new Set(view.collapsed);
-  const ordered = view.order === "name" ? [...projects].sort((a, b) => a.name.localeCompare(b.name)) : [...projects];
+  const ordered = view.order === "name" ? [...projects].sort((a, b) => a.name.localeCompare(b.name)) : sortRecent(projects);
   const out: ProjectGroup[] = [];
   for (const project of ordered) {
     const all = byProject.get(project.key) ?? [];

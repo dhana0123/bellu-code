@@ -14,7 +14,6 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: "/", label: "Home", icon: "workspace", end: true },
-  { path: "/new-session", label: "New session", icon: "new-session" },
 ];
 
 // Same labels and order as the Reference_Repo security navigation (built pages only).

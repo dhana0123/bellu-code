@@ -46,7 +46,7 @@ export function FindingsPage(props: { fetcher?: PageFetcher }) {
 
   return (
     <section data-screen="Findings" data-component="findings" class="flex flex-col gap-4">
-      <h1 class="m-0 text-2xl font-semibold">Findings</h1>
+      <h1 class="m-0 text-[15px] font-semibold">Findings</h1>
       <Summary
         severity={filters().severity}
         counts={counts()}

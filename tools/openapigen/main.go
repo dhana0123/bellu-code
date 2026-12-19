@@ -560,6 +560,9 @@ var pathParam = regexp.MustCompile(`\{([^}/]+)\}`)
 
 func (b *builder) operation(op contract.Op) (map[string]any, error) {
 	o := map[string]any{"operationId": op.ID}
+	if op.Description != "" {
+		o["description"] = op.Description
+	}
 	if i := strings.IndexByte(op.ID, '.'); i > 0 {
 		o["tags"] = []any{op.ID[:i]}
 	}

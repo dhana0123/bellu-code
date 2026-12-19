@@ -22,17 +22,18 @@ type StreamSpec struct {
 
 // Op declares one HTTP operation.
 type Op struct {
-	ID       string                                  // "session.create"
-	Method   string                                  // "POST"
-	Path     string                                  // "/api/session"
-	Request  any                                     // zero value of the request body type, or nil
-	Query    any                                     // query parameter struct, or nil
-	Response map[int]any                             // status -> zero value of the response type (nil value: no body)
-	Errors   []int                                   // statuses that return ErrorBody
-	Stream   *StreamSpec                             // set for SSE routes
-	MaxBody  int64                                   // request body limit in bytes; 0 means the default
-	Public   bool                                    // skips auth (only /api/info-style routes)
-	Refine   func(request, query *jsonschema.Schema) // optional: add ranges and enums the Go types cannot express
+	ID          string                                  // "session.create"
+	Method      string                                  // "POST"
+	Path        string                                  // "/api/session"
+	Request     any                                     // zero value of the request body type, or nil
+	Query       any                                     // query parameter struct, or nil
+	Response    map[int]any                             // status -> zero value of the response type (nil value: no body)
+	Errors      []int                                   // statuses that return ErrorBody
+	Stream      *StreamSpec                             // set for SSE routes
+	MaxBody     int64                                   // request body limit in bytes; 0 means the default
+	Public      bool                                    // skips auth (only /api/info-style routes)
+	Refine      func(request, query *jsonschema.Schema) // optional: add ranges and enums the Go types cannot express
+	Description string                                  // optional: OpenAPI operation description
 }
 
 // ErrorStatuses are the statuses an Op may list in Errors, one per ErrorBody code.

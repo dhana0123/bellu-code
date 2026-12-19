@@ -63,6 +63,12 @@ type (
 	SessionUpdatedData struct {
 		Session session.Session `json:"session"`
 	}
+	ProjectUpdatedData struct {
+		Project ProjectInfo `json:"project"`
+	}
+	ProjectDeletedData struct {
+		ID string `json:"id"`
+	}
 	SessionDeletedData struct {
 		SessionID string `json:"session_id"`
 	}
@@ -247,6 +253,8 @@ func EventPayloads() map[string]any {
 		event.TypeSessionCreated:        SessionCreatedData{},
 		event.TypeSessionUpdated:        SessionUpdatedData{},
 		event.TypeSessionDeleted:        SessionDeletedData{},
+		event.TypeProjectUpdated:        ProjectUpdatedData{},
+		event.TypeProjectDeleted:        ProjectDeletedData{},
 		event.TypeSessionIdle:           SessionIdleData{},
 		event.TypeTurnStarted:           TurnStartedData{},
 		event.TypeSubagentStarted:       SubagentBackgroundData{},
