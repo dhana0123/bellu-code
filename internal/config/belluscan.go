@@ -6,48 +6,30 @@ import (
 	"strings"
 )
 
-// BelluScanKinds are the bellud kinds a bellu-scan adapter can serve, in the
-// order they are registered. Each has the key scanners.belluscan.<kind>.
+// BelluScanKinds are the scan kinds bellu-scan serves, in the order they are
+// registered. All are on by default when a bellu-scan binary resolves. Each has the key scanners.belluscan.<kind>.
 var BelluScanKinds = []string{"secret", "code", "sbom", "misconfiguration", "vulnerability", "ai_inventory", "data_classification", "posture"}
-
-// BelluScanRetiredKinds are the Kinds bellu-scan serves by default. Task 19.1
-// retired code and ai_inventory; task 21.34 retired secret (secretscan),
-// misconfiguration (misconfig) and posture, whose engines (secrets, iac) reach
-// parity in the Benchmark_Suite. sbom is on by default too: project scans run
-// only bellu-scan, so without it no SBOM is ever stored and the BOM page stays
-// empty. Their keys default to on when a bellu-scan binary resolves
-// (Requirement 38.3); scanners.belluscan.sbom=false brings back syft. Every
-// other Kind keeps its Legacy_Adapter and stays off unless switched on
-// (Requirement 38.1).
-var BelluScanRetiredKinds = []string{"secret", "code", "sbom", "misconfiguration", "ai_inventory", "posture"}
 
 // BelluScan holds the scanners.belluscan.* keys.
 type BelluScan struct {
 	Path string          // scanners.belluscan.path: bellu-scan binary; empty means the bundled copy
-	On   map[string]bool // scanners.belluscan.<kind>, only keys that were set
+	On   map[string]bool // scanners.belluscan.<kind>, only keys that were set; false turns a kind off
 }
 
-// Kinds returns the Kinds to register in BelluScanKinds order: every Kind set
-// to true, plus each retired Kind that is not set at all when binaryOK (a
-// bellu-scan binary resolves). A retired Kind set to false stays off.
+// Kinds returns the Kinds to register, in BelluScanKinds order. When binaryOK
+// (a bellu-scan binary resolves) that is every Kind not set to false; without a
+// binary it is none, even for a Kind set to true.
 func (c BelluScan) Kinds(binaryOK bool) []string {
+	if !binaryOK {
+		return nil
+	}
 	var out []string
 	for _, k := range BelluScanKinds {
-		v, set := c.On[k]
-		if set && v || !set && binaryOK && isRetired(k) {
+		if v, set := c.On[k]; !set || v {
 			out = append(out, k)
 		}
 	}
 	return out
-}
-
-func isRetired(kind string) bool {
-	for _, k := range BelluScanRetiredKinds {
-		if k == kind {
-			return true
-		}
-	}
-	return false
 }
 
 // LoadBelluScan reads the scanners.belluscan.* keys through env

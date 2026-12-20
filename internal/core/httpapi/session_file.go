@@ -2,10 +2,12 @@ package httpapi
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
 )
@@ -36,8 +38,10 @@ func init() {
 }
 
 // sessionFile reads a file of the session's folder (or an allowed folder) for
-// the file viewer. Paths outside those folders, including through symbolic
-// links or "..", answer 403.
+// the file viewer. A path outside those folders, including through symbolic
+// links or "..", answers 403 unless the session's own read, write or edit
+// tool completed a call on that file (the user allowed it then), so a file
+// the agent changed outside the folder can still be shown.
 func (c *Core) sessionFile(w http.ResponseWriter, r *http.Request) error {
 	q, err := DecodeQuery[SessionFileQuery](r)
 	if err != nil {
@@ -62,7 +66,13 @@ func (c *Core) sessionFile(w http.ResponseWriter, r *http.Request) error {
 		return &codedError{code: CodeForbidden, message: "path is not accessible"}
 	}
 	if outside {
-		return &codedError{code: CodeForbidden, message: "path is outside the session folder"}
+		touched, err := c.sessionTouched(r, sess.ID, paths.Root(), abs)
+		if err != nil {
+			return err
+		}
+		if !touched {
+			return &codedError{code: CodeForbidden, message: "path is outside the session folder"}
+		}
 	}
 	st, err := os.Stat(abs)
 	if err != nil || !st.Mode().IsRegular() {
@@ -96,4 +106,53 @@ func classifySessionFile(buf []byte, size int64, limit, sniff int) SessionFile {
 	}
 	out.Content = string(buf)
 	return out
+}
+
+// fileTools are the tools whose completed calls let the viewer open a path
+// outside the session folder.
+var fileTools = map[string]bool{"read": true, "write": true, "edit": true}
+
+// sessionTouched reports whether a read, write or edit call of the session
+// completed on abs. Relative call paths are taken from root; both sides are
+// compared with symbolic links resolved.
+func (c *Core) sessionTouched(r *http.Request, sessionID, root, abs string) (bool, error) {
+	msgs, err := c.d.Store.Messages(r.Context(), sessionID)
+	if err != nil {
+		return false, err
+	}
+	want := realPath(abs)
+	for _, m := range msgs {
+		for _, part := range m.Parts {
+			if part.Type != "tool" {
+				continue
+			}
+			var d struct {
+				Tool   string `json:"tool"`
+				Status string `json:"status"`
+				Input  struct {
+					Path string `json:"path"`
+				} `json:"input"`
+			}
+			if json.Unmarshal(part.Data, &d) != nil || !fileTools[d.Tool] || d.Status != "completed" || d.Input.Path == "" {
+				continue
+			}
+			p := d.Input.Path
+			if !filepath.IsAbs(p) {
+				p = filepath.Join(root, p)
+			}
+			if realPath(p) == want {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
+// realPath is p cleaned, with symbolic links resolved when it exists.
+func realPath(p string) string {
+	p = filepath.Clean(p)
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+	return p
 }

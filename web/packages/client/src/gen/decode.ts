@@ -3282,6 +3282,10 @@ const schemas: { [name: string]: Schema } = {
       "deletions": {
         "type": "integer"
       },
+      "outside": {
+        "const": true,
+        "type": "boolean"
+      },
       "patch": {
         "minLength": 1,
         "type": "string"
@@ -5089,6 +5093,7 @@ const schemas: { [name: string]: Schema } = {
         "enum": [
           "allow-once",
           "allow-always",
+          "allow-project",
           "reject"
         ],
         "type": "string"
@@ -5600,6 +5605,31 @@ const schemas: { [name: string]: Schema } = {
       "status",
       "additions",
       "deletions"
+    ],
+    "type": "object"
+  },
+  "RuleCreateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "pattern": {
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "project_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "tool": {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_id",
+      "tool",
+      "pattern"
     ],
     "type": "object"
   },
@@ -8258,6 +8288,10 @@ export function decodeRevert(x: unknown): Result<T.Revert> {
 
 export function decodeRevertFile(x: unknown): Result<T.RevertFile> {
   return run<T.RevertFile>({ $ref: "RevertFile" }, x);
+}
+
+export function decodeRuleCreateRequest(x: unknown): Result<T.RuleCreateRequest> {
+  return run<T.RuleCreateRequest>({ $ref: "RuleCreateRequest" }, x);
 }
 
 export function decodeRuleListQuery(x: unknown): Result<T.RuleListQuery> {

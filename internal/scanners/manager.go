@@ -46,7 +46,7 @@ type Config struct {
 type Manager struct {
 	cfg      Config
 	amu      sync.RWMutex // guards adapters; Register may run after Start
-	adapters map[Kind]Adapter
+	adapters map[Kind][]Adapter
 	ws       string
 
 	mu      sync.Mutex // serialises claim and cancel
@@ -81,31 +81,62 @@ func New(cfg Config) (*Manager, error) {
 	}
 	m := &Manager{
 		cfg:      cfg,
-		adapters: map[Kind]Adapter{},
+		adapters: map[Kind][]Adapter{},
 		ws:       cfg.Store.WorkspaceID(),
 		running:  map[string]*runState{},
 		wake:     make(chan struct{}, cfg.Settings.Parallel),
 	}
-	for _, a := range cfg.Adapters {
-		m.adapters[a.Kind()] = a
-	}
+	m.Register(cfg.Adapters...)
 	return m, nil
 }
 
-func (m *Manager) adapter(k Kind) (Adapter, bool) {
+// adapterFor returns the adapter of kind k that applies to target type typ.
+func (m *Manager) adapterFor(k Kind, typ TargetType) (Adapter, bool) {
 	m.amu.RLock()
 	defer m.amu.RUnlock()
-	a, ok := m.adapters[k]
-	return a, ok
+	for _, a := range m.adapters[k] {
+		if a.Applies(typ) {
+			return a, true
+		}
+	}
+	return nil, false
 }
 
-// Register adds adapters, replacing any of the same kind. It is safe to call
-// while the Manager runs.
+var allTargetTypes = []TargetType{TargetRepository, TargetImage, TargetHost, TargetCloudAccount, TargetCluster}
+
+// sharesTarget reports whether a and b apply to at least one common target type.
+func sharesTarget(a, b Adapter) bool {
+	for _, t := range allTargetTypes {
+		if a.Applies(t) && b.Applies(t) {
+			return true
+		}
+	}
+	return false
+}
+
+// Register adds adapters. An adapter replaces an earlier one of the same kind
+// that applies to a common target type; adapters of one kind for different
+// target types coexist. It is safe to call while the Manager runs.
 func (m *Manager) Register(as ...Adapter) {
 	m.amu.Lock()
 	defer m.amu.Unlock()
 	for _, a := range as {
-		m.adapters[a.Kind()] = a
+		k := a.Kind()
+		list := m.adapters[k]
+		replaced := false
+		out := make([]Adapter, 0, len(list)+1)
+		for _, x := range list {
+			if !sharesTarget(x, a) {
+				out = append(out, x)
+			} else if !replaced {
+				out = append(out, a)
+				replaced = true
+			}
+		}
+		if !replaced {
+			out = append(out, a)
+		}
+		m.adapters[k] = out
 	}
 }
 
@@ -159,8 +190,7 @@ func (m *Manager) EnqueueForced(ctx context.Context, k Kind, t Target) (Job, err
 }
 
 func (m *Manager) enqueue(ctx context.Context, k Kind, t Target, force bool) (Job, error) {
-	a, ok := m.adapter(k)
-	if !ok || !a.Applies(t.Type) {
+	if _, ok := m.adapterFor(k, t.Type); !ok {
 		return Job{}, fmt.Errorf("%w: kind %q on target type %q", ErrKindNotApplicable, k, t.Type)
 	}
 	if _, ok, err := m.cfg.Resolve(ctx, t.Type, t.ID); err != nil {
@@ -202,7 +232,7 @@ func (m *Manager) Schedule(ctx context.Context, s Schedule) error {
 	if s.Interval < MinScheduleInterval || s.Interval > MaxScheduleInterval {
 		return fmt.Errorf("%w: %s", ErrInvalidInterval, s.Interval)
 	}
-	if a, ok := m.adapter(s.Kind); !ok || !a.Applies(s.Target.Type) {
+	if _, ok := m.adapterFor(s.Kind, s.Target.Type); !ok {
 		return fmt.Errorf("%w: kind %q on target type %q", ErrKindNotApplicable, s.Kind, s.Target.Type)
 	}
 	if _, ok, err := m.cfg.Resolve(ctx, s.Target.Type, s.Target.ID); err != nil {
@@ -372,7 +402,7 @@ func (m *Manager) run(base context.Context, j Job, rs *runState, jobCtx context.
 	sink := m.cfg.SinkFor(j)
 	stats := &JobStats{}
 	jobCtx = WithJobStats(jobCtx, stats)
-	a, _ := m.adapter(j.Kind)
+	a, _ := m.adapterFor(j.Kind, j.Target.Type)
 	versions := map[string]string{}
 	var status Status
 	var reason string

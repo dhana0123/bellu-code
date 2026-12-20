@@ -32,6 +32,10 @@ type FileChange struct {
 	Deletions int    `json:"deletions"`
 	Patch     string `json:"patch,omitempty"` // unified diff, 3 lines of context; omitted for binary
 	Binary    bool   `json:"binary,omitempty"`
+	// Outside marks a file outside the session folder. Snapshots do not cover
+	// it, so Path is absolute and the patch is built from the edit or write
+	// calls that changed it.
+	Outside bool `json:"outside,omitempty"`
 }
 
 // Mode says whether snapshots are recorded.

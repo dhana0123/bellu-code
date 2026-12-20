@@ -113,6 +113,50 @@ jobs:
         working-directory: web
         run: pnpm run test
 
+  desktop:
+    name: desktop ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-14, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install
+        working-directory: desktop
+        run: pnpm install --frozen-lockfile --ignore-workspace
+      - name: Typecheck
+        working-directory: desktop
+        run: pnpm run typecheck
+      - name: Unit tests
+        working-directory: desktop
+        run: pnpm run test
+      # The end-to-end test builds the web app, the bellu binary and the Electron code, then drives the app.
+      - name: Build
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: pnpm run build
+      - name: End-to-end
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: xvfb-run -a pnpm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure() && runner.os == 'Linux'
+        with:
+          name: desktop-e2e
+          path: desktop/test-results
   notices:
     name: notices
     runs-on: ubuntu-24.04

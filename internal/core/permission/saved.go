@@ -17,6 +17,12 @@ const (
 // ErrConflict means an edit would duplicate another saved rule of the project.
 var ErrConflict = errors.New("a saved approval with this tool and pattern already exists")
 
+// AnyTool is the tool of a saved approval that covers every tool. Saved with
+// the pattern "*" it approves every call in the project ("Allow all in
+// project"); a path outside the project still asks, as it needs an exact
+// saved path.
+const AnyTool = "*"
+
 // Rule is one saved approval of a project, written by an allow-always reply.
 type Rule struct {
 	ID          string `json:"id"`
@@ -204,7 +210,7 @@ func savedAllows(rules []Rule, c Check) bool {
 	for _, r := range res {
 		ok := false
 		for _, rule := range rules {
-			if rule.Tool != c.Tool && (rule.Tool == "" || rule.Tool != legacyNames[c.Tool]) {
+			if rule.Tool != AnyTool && rule.Tool != c.Tool && (rule.Tool == "" || rule.Tool != legacyNames[c.Tool]) {
 				continue
 			}
 			if c.Outside && !c.Command {

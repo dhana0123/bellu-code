@@ -94,3 +94,41 @@ func TestPermissionRuleEditConflict(t *testing.T) {
 		t.Fatalf("duplicate edit: %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestPermissionAllowProject(t *testing.T) {
+	e := newEnv(t)
+	s := decode[SessionInfo](t, e.do("POST", "/api/session", `{}`))
+	ch, req := askPending(t, e, s.ID, "shell", "go build ./...")
+	other, _ := askPending(t, e, s.ID, "edit", "b.go")
+	if rec := e.do("POST", "/api/session/"+s.ID+"/permission/"+req.ID+"/reply", `{"reply":"allow-project"}`); rec.Code != 204 {
+		t.Fatalf("allow-project: %d %s", rec.Code, rec.Body)
+	}
+	for _, c := range []chan permission.Verdict{ch, other} {
+		if v := <-c; v.Decision != permission.Allowed {
+			t.Fatalf("verdict = %+v", v)
+		}
+	}
+	rules := decode[DataList[permission.Rule]](t, e.do("GET", "/api/permission/rule?project=prj_1", ""))
+	if len(rules.Data) != 1 || rules.Data[0].Tool != "*" || rules.Data[0].Pattern != "*" {
+		t.Fatalf("rules = %+v", rules.Data)
+	}
+}
+
+func TestPermissionRuleCreate(t *testing.T) {
+	e := newEnv(t)
+	s := decode[SessionInfo](t, e.do("POST", "/api/session", `{}`))
+	ch, _ := askPending(t, e, s.ID, "write", "a.go")
+	rec := e.do("POST", "/api/permission/rule", `{"project_id":"prj_1","tool":"*","pattern":"*"}`)
+	if rec.Code != 201 {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body)
+	}
+	if v := <-ch; v.Decision != permission.Allowed {
+		t.Fatalf("pending request not released: %+v", v)
+	}
+	if rec := e.do("POST", "/api/permission/rule", `{"project_id":"prj_1","tool":"shell","pattern":"rm *"}`); rec.Code != 400 {
+		t.Fatalf("a narrower rule must come from Allow always: %d %s", rec.Code, rec.Body)
+	}
+	if rec := e.do("POST", "/api/permission/rule", `{"project_id":"","tool":"*","pattern":"*"}`); rec.Code != 400 {
+		t.Fatalf("empty project: %d %s", rec.Code, rec.Body)
+	}
+}

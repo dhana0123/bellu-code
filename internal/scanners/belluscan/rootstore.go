@@ -132,7 +132,9 @@ type ScanRootStore struct {
 }
 
 // OpenScanRootStore loads the roots and registers envRoots. Relative env paths
-// are made absolute.
+// are made absolute. A stored env root that envRoots no longer lists becomes a
+// user root, so it can be removed; one that is too broad to scan (TooBroad)
+// also has its Auto_Scan_Toggle switched off.
 func OpenScanRootStore(ctx context.Context, db *sqlite.Store, envRoots []string) (*ScanRootStore, error) {
 	s := &ScanRootStore{db: db, now: time.Now, roots: map[string]Root{}, subs: map[int]func(Event){}, prog: map[string]*ScanProgress{}}
 	if err := s.load(ctx); err != nil {
@@ -155,6 +157,25 @@ func OpenScanRootStore(ctx context.Context, db *sqlite.Store, envRoots []string)
 		}
 		if _, err := s.add(ctx, p, SourceEnv); err != nil {
 			return nil, err
+		}
+	}
+	listed := map[string]bool{}
+	for _, r := range envRoots {
+		if p, err := cleanRoot(r); err == nil {
+			listed[p] = true
+		}
+	}
+	for p, r := range s.roots {
+		if r.Source != SourceEnv || listed[p] {
+			continue
+		}
+		if err := s.setSource(ctx, p, SourceUser); err != nil {
+			return nil, err
+		}
+		if TooBroad(p) && r.AutoScan {
+			if err := s.SetAutoScan(ctx, p, false); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return s, nil

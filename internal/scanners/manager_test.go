@@ -213,11 +213,11 @@ func TestTimeoutKeepsFindingsAndRecordsDuration(t *testing.T) {
 	e := setup(t, 1, 30*time.Second, nil)
 	e.m.cfg.Settings.JobTimeout = 150 * time.Millisecond // below the config floor, test only
 	e.m.cfg.Adapters = nil
-	e.m.adapters[KindSecret] = testAdapter{func(ctx context.Context, _ Target, out Sink) error {
+	e.m.adapters[KindSecret] = []Adapter{testAdapter{func(ctx context.Context, _ Target, out Sink) error {
 		_ = out.Findings([]findings.Finding{{}, {}})
 		<-ctx.Done()
 		return ctx.Err()
-	}}
+	}}}
 	e.start(t)
 	j, _ := e.m.Enqueue(context.Background(), KindSecret, Target{Type: TargetRepository, ID: "repo1"})
 	got := e.wait(t, j.ID, StatusFailed)

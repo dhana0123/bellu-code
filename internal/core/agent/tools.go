@@ -119,6 +119,28 @@ func (b *Toolbox) wrapped() []tool.Tool {
 	return b.Wrapped()
 }
 
+// ToolNamer is implemented by executors that can list their tool names
+// without building descriptions or schemas.
+type ToolNamer interface {
+	// Names lists the names of the tools Specs would return, in the same order.
+	Names() []string
+}
+
+// Names lists the offered tools' names. Unlike Specs it never calls a tool's
+// Description, so code that a description calls (the subagent list) can ask
+// which tools are on offer without recursing into Specs.
+func (b *Toolbox) Names() []string {
+	ts := b.tools()
+	out := make([]string, 0, len(ts))
+	for _, t := range ts {
+		if o, ok := t.(tool.Offerer); ok && !o.Offered() {
+			continue
+		}
+		out = append(out, t.Name())
+	}
+	return out
+}
+
 // Specs lists the tools with their input schemas. A tool that reports it is
 // not offered now (codemode without wrapped tools) is left out.
 func (b *Toolbox) Specs() []provider.ToolSpec {

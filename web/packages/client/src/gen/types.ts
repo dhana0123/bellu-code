@@ -921,6 +921,7 @@ export type FileChange = {
   additions: number;
   binary?: true;
   deletions: number;
+  outside?: true;
   patch?: string;
   path: string;
   status: string;
@@ -1415,7 +1416,7 @@ export type PermissionReplied = {
 export type PermissionReply = {
   /** Feedback for the model; only with reject, at most 4000 characters */
   message?: string;
-  reply: "allow-once" | "allow-always" | "reject";
+  reply: "allow-once" | "allow-always" | "allow-project" | "reject";
 };
 
 export type PermissionRequest = {
@@ -1567,6 +1568,15 @@ export type RevertFile = {
   deletions: number;
   path: string;
   status: string;
+};
+
+export type RuleCreateRequest = {
+  /** Glob over the call target; * matches every target */
+  pattern: string;
+  /** Project the approval belongs to */
+  project_id: string;
+  /** Tool name, or * for every tool */
+  tool: string;
 };
 
 export type RuleListQuery = {

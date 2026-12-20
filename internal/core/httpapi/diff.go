@@ -80,6 +80,7 @@ func (c *Core) sessionDiff(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	if from == "" || to == "" || len(paths) == 0 {
+		out.Files = append(out.Files, c.outsideChanges(sess, msgs, turn)...)
 		return ok(w, http.StatusOK, out)
 	}
 	list := make([]string, 0, len(paths))
@@ -91,6 +92,6 @@ func (c *Core) sessionDiff(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	out.Files = files
+	out.Files = append(files, c.outsideChanges(sess, msgs, turn)...)
 	return ok(w, http.StatusOK, out)
 }

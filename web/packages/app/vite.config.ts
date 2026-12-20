@@ -16,7 +16,7 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: proxyTarget
-      ? { "/api": { target: proxyTarget, changeOrigin: true } }
+      ? { "/api": { target: proxyTarget, changeOrigin: true, ws: true } }
       : undefined,
   },
   build: { target: "esnext", sourcemap: true, assetsDir: "_assets" },

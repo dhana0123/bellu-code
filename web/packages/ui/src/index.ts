@@ -10,6 +10,7 @@ export {
   type Preference,
 } from "./theme"
 export { Icon, type IconProps, type IconName } from "./icon"
+export { providerLogos } from "./icons/provider-logos"
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from "./components/button"
 export { Tabs, type TabsProps, type TabItem } from "./tabs"
 export { Menu, type MenuProps, type MenuItem } from "./menu"
@@ -47,6 +48,15 @@ export {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "./components/dropdown-menu"
+export {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuGroup,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+} from "./components/context-menu"
+export { HoverCard, HoverCardTrigger, HoverCardContent } from "./components/hover-card"
 export { Logo, type LogoProps } from "./components/logo"
 export { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "./components/table"
 export { ScrollArea, type ScrollAreaProps } from "./components/scroll-area"

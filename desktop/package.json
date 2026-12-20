@@ -1,0 +1,51 @@
+{
+  "name": "@bellucode/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bellu Code desktop app: an Electron shell around the bellu server and web app",
+  "author": {
+    "name": "Bellu Technologies Pvt Ltd",
+    "email": "hello@bellu.ai"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/dhana0123/bellu-code",
+  "desktopName": "bellu-code.desktop",
+  "main": "./out/main/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "node scripts/build.mts",
+    "build:app": "electron-vite build",
+    "pack": "node scripts/build.mts --package",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "electron-log": "^5.4.0",
+    "electron-updater": "^6.8.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60.0",
+    "@types/node": "^22.15.0",
+    "@types/pngjs": "^6.0.5",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "fast-check": "^4.1.1",
+    "pixelmatch": "^7.2.0",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import type { RunProgress } from "./store";
+import type { RunProgress } from "./engine-logic";
 /** A scan.progress line decoded to what the screen shows. */
 export type ProgressUpdate =
   | { type: "percent"; percent: number }

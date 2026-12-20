@@ -27,7 +27,10 @@ export function WorktreePanel(props: { session: SessionInfo | undefined; busy: b
 
   const load = async () => {
     try {
-      const res = await client.worktree.list();
+      // The session's own project: a session of another project than the server's would otherwise list (and
+      // finish) the wrong project's worktrees.
+      const project = props.session?.project_id;
+      const res = await client.worktree.list(project ? { project } : undefined);
       setList(res.data ?? []);
       setAvailable(true);
     } catch {
@@ -35,10 +38,11 @@ export function WorktreePanel(props: { session: SessionInfo | undefined; busy: b
       setAvailable(false);
     }
   };
-  createEffect(on(() => props.session?.directory, () => void load()));
-
+  createEffect(on([() => props.session?.directory, () => props.session?.project_id], () => void load()));
   const current = () => worktreeOf(list(), props.session?.directory);
-  const inWorktree = () => !!props.session?.directory;
+  // Only a folder that is one of the project's worktrees gets the worktree strip. A session may work in another
+  // folder (such as the project folder itself), which has nothing to merge or discard.
+  const inWorktree = () => !!current();
 
   const act = async (action: () => Promise<unknown>) => {
     if (working()) return;
@@ -62,14 +66,19 @@ export function WorktreePanel(props: { session: SessionInfo | undefined; busy: b
     const id = props.session?.id;
     if (!id) return;
     void act(async () => {
-      await client.worktree.create({ branch: name, session_id: id });
+      const project = props.session?.project_id;
+      await client.worktree.create(project ? { branch: name, session_id: id, project_id: project } : { branch: name, session_id: id });
       setCreating(false);
     });
   };
   const back = () => props.session && void act(() => client.session.directory(props.session!.id, { directory: "" }));
   const finish = (merge: boolean) => {
     const dir = props.session?.directory;
-    if (dir) void act(() => client.worktree.finish(merge ? { directory: dir, merge: true } : { directory: dir }));
+    const project = props.session?.project_id;
+    if (dir)
+      void act(() =>
+        client.worktree.finish({ directory: dir, ...(merge ? { merge: true } : {}), ...(project ? { project_id: project } : {}) }),
+      );
   };
 
   return (

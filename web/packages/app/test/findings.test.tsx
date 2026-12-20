@@ -1,7 +1,7 @@
 import { MemoryRouter, Route } from "@solidjs/router";
-import { render, screen, waitFor } from "@solidjs/testing-library";
+import { cleanup, render, screen, waitFor, fireEvent, within } from "@solidjs/testing-library";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   ecosystemCounts,
   EMPTY_FILTERS,
@@ -9,14 +9,15 @@ import {
   filtersFromQuery,
   filtersToQuery,
   listQuery,
-  listedRows,
   queryObject,
   SEVERITIES,
   STATUSES,
   type Filters,
   type Finding,
 } from "../src/findings/store";
+import { listedRows } from "../src/findings/listed";
 import { FindingsPage } from "../src/findings/page";
+afterEach(cleanup);
 
 const finding = (over: Partial<Finding> = {}): Finding => ({
   id: "f1",
@@ -45,6 +46,11 @@ describe("findings store", () => {
       purl: fc.string(),
       ecosystem: fc.string(),
       asset: fc.string(),
+      type: fc.string(),
+      category: fc.string(),
+      source: fc.string(),
+      file: fc.string(),
+      sort: fc.constantFrom<Filters["sort"]>("", "severity", "-risk_score", "first_seen", "-last_seen"),
     });
     fc.assert(fc.property(arbFilters, (f) => {
         expect(filtersFromQuery(filtersToQuery(f))).toEqual(f);
@@ -52,9 +58,9 @@ describe("findings store", () => {
   });
 
   it("sends only server-side filters, repeating nothing for defaults", () => {
-    expect(listQuery(EMPTY_FILTERS)).toBe("limit=500");
+    expect(listQuery(EMPTY_FILTERS)).toBe("sort=-last_seen&limit=500");
     const q = listQuery({ ...EMPTY_FILTERS, severity: "high", asset: "a" }, "c1");
-    expect(queryObject(q)).toEqual({ severity: ["high"], asset: ["a"], limit: ["500"], cursor: ["c1"] });
+    expect(queryObject(q)).toEqual({ severity: ["high"], asset: ["a"], sort: ["-last_seen"], limit: ["500"], cursor: ["c1"] });
   });
 
   it("filters loaded rows by ecosystem, purl and search", () => {
@@ -88,23 +94,39 @@ describe("FindingsPage", () => {
       </MemoryRouter>
     ));
     await waitFor(() => expect(screen.getByText("Prototype pollution")).toBeTruthy());
-    expect(queries[0]).toBe("limit=500");
+    expect(queries[0]).toBe("sort=-last_seen&limit=500");
     expect(screen.getByText("Other")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /npm \(2\)/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect(await screen.findByRole("button", { name: /npm \(2\)/ })).toBeTruthy();
   });
 
-  it("renders a table with severity badge variants, location and status", async () => {
-    const fetcher = async () => ({ items: [finding({ severity: "critical", evidence: [{ kind: "file", ref: "src/a.ts", line: 3 }] })], truncated: false });
+  it("groups rows by status with severity, short id, tag, location and age", async () => {
+    const fetcher = async () => ({
+      items: [
+        finding({ severity: "critical", category: "injection", evidence: [{ kind: "file", ref: "src/a.ts", line: 3 }] }),
+        finding({ id: "fnd_9a8b7c6d", title: "Fixed one", status: "resolved" }),
+      ],
+      truncated: false,
+    });
     render(() => (
       <MemoryRouter>
         <Route path="/" component={() => <FindingsPage fetcher={fetcher} />} />
       </MemoryRouter>
     ));
     await waitFor(() => expect(screen.getByText("Prototype pollution")).toBeTruthy());
-    expect(document.querySelector('[data-badge="severity"][data-severity="critical"]')?.getAttribute("data-variant")).toBe("sev-critical");
-    expect(screen.getByText("src/a.ts:3")).toBeTruthy();
-    expect(screen.getAllByText("Open").length).toBeGreaterThan(0);
-    expect(document.querySelector("table")).not.toBeNull();
+    const groups = [...document.querySelectorAll("[data-slot=findings-list] section[data-group]")].map((el) => el.getAttribute("data-group"));
+    expect(groups).toEqual(["open", "resolved"]);
+    const open = screen.getByRole("region", { name: "Open" });
+    expect(within(open).getByRole("img", { name: "Critical" })).toBeTruthy();
+    expect(within(open).getByText("src/a.ts:3")).toBeTruthy();
+    expect(within(open).getByText("injection")).toBeTruthy();
+    expect(screen.getByText("F-9A8B7C")).toBeTruthy();
+    const header = within(open).getByRole("button", { name: /Open/ });
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(header);
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Prototype pollution")).toBeNull();
+    expect(screen.getByText("Fixed one")).toBeTruthy();
   });
   it("shows skeleton rows while loading and an empty state after", async () => {
     let done!: (v: { items: Finding[]; truncated: boolean }) => void;

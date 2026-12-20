@@ -37,8 +37,8 @@ func TestScanRootStoreSeedsAndResolves(t *testing.T) {
 	}
 }
 
-// With no binary and no flag bellu-scan stays off; a kept Kind needs its flag
-// (Requirement 38.1), and then the project service and its adapters exist.
+// With no binary bellu-scan stays off; with one, the project service and its
+// adapters exist.
 func TestAttachBelluScanOffAndOn(t *testing.T) {
 	dir := t.TempDir()
 	get, lookup := envOf("security_findings")
@@ -71,11 +71,9 @@ func TestAttachBelluScanOffAndOn(t *testing.T) {
 	}
 }
 
-// The retired Kinds (secret, code, sbom, misconfiguration, ai_inventory,
-// posture) register by default once a bellu-scan binary resolves, and the code
-// status then comes from bellu-scan (Req 38.3). vulnerability keeps its
-// Legacy_Adapter and stays off.
-func TestAttachBelluScanRetiredKindsDefaultOn(t *testing.T) {
+// Every Kind registers by default once a bellu-scan binary resolves, and the
+// code status then comes from bellu-scan.
+func TestAttachBelluScanKindsDefaultOn(t *testing.T) {
 	get, lookup := envOf("security_findings")
 	w := openFindings(nopLog{}, get, lookup, t.TempDir(), nil)
 	if w == nil {
@@ -96,13 +94,10 @@ func TestAttachBelluScanRetiredKindsDefaultOn(t *testing.T) {
 	for _, a := range w.scannerList() {
 		kinds[a.Kind()] = a.Info().Name == belluscan.Name
 	}
-	for _, k := range []scanners.Kind{scanners.KindSecret, scanners.KindCode, scanners.KindSBOM, scanners.KindMisconfiguration, scanners.KindAIInventory, scanners.KindPosture} {
+	for _, k := range []scanners.Kind{scanners.KindSecret, scanners.KindCode, scanners.KindSBOM, scanners.KindMisconfiguration, scanners.KindVulnerability, scanners.KindAIInventory, scanners.KindPosture} {
 		if !kinds[k] {
 			t.Fatalf("%s must be served by bellu-scan: %v", k, kinds)
 		}
-	}
-	if kinds[scanners.KindVulnerability] {
-		t.Fatalf("vulnerability keeps its Legacy_Adapter and must stay off by default: %v", kinds)
 	}
 	st, ok := w.codeStatus(context.Background())
 	if !ok || !st.BinaryFound || st.Version != "1.2.3" || !st.DeprecatedBinaryFound || st.DeprecatedVersion != "1.2.3" {

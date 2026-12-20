@@ -1,4 +1,5 @@
 import type { BelluClient } from "../events/provider";
+import type { OpenScan } from "../scanners/open-scan";
 import { worktreeBranch } from "./logic/branch";
 import type { Selection } from "./logic/selection";
 
@@ -7,6 +8,12 @@ export interface StartResult {
   session: { id: string };
   /** Set when a step after the session was created failed; the prompt was not sent. */
   error?: unknown;
+}
+
+/** Asks for a scan of the selected project once a session exists; skipped when the project is unknown. */
+export interface StartScan {
+  openScan: OpenScan;
+  project(id: string): { root: string; missing?: boolean } | undefined;
 }
 
 /**
@@ -19,9 +26,12 @@ export async function startSession(
   client: BelluClient,
   selection: Selection,
   send: (sessionId: string) => Promise<void>,
+  scan?: StartScan,
 ): Promise<StartResult> {
   const projectId = selection.projectId;
   const session = await client.session.create(projectId ? { project_id: projectId } : {});
+  const project = scan?.project(projectId);
+  if (scan && project) void scan.openScan.openProject(project.root, { missing: project.missing }).catch(() => undefined);
   try {
     const target = selection.target;
     if (target.kind === "new-worktree") {

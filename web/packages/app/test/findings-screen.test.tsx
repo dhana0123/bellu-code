@@ -1,4 +1,4 @@
-import { MemoryRouter, Route } from "@solidjs/router";
+import { createMemoryHistory, MemoryRouter, Route } from "@solidjs/router";
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import {
   EMPTY_FILTERS,
   filtersFromQuery,
   filtersToQuery,
+  type Filters,
   SEVERITIES,
   STATUSES,
   type Finding,
@@ -57,6 +58,11 @@ describe("filter query parsing", () => {
       purl: undefined,
       ecosystem: undefined,
       asset: undefined,
+      type: undefined,
+      category: undefined,
+      source: undefined,
+      file: undefined,
+      sort: undefined,
     });
   });
   it("round-trips any filter set, including purls with reserved characters", () => {
@@ -69,6 +75,11 @@ describe("filter query parsing", () => {
           purl: fc.stringMatching(/^pkg:[a-z]+\/[@%/a-z0-9.?&=#-]*$/),
           ecosystem: fc.string(),
           asset: fc.string(),
+          type: fc.string(),
+          category: fc.string(),
+          source: fc.string(),
+          file: fc.string(),
+          sort: fc.constantFrom<Filters["sort"]>("", "severity", "-risk_score", "first_seen", "-last_seen"),
         }),
         (f) => {
           const qs = new URLSearchParams(Object.entries(filtersToQuery(f)).flatMap(([k, v]) => (v === undefined ? [] : [[k, v]])));
@@ -90,7 +101,7 @@ describe("FindingsPage dock", () => {
     expect(document.querySelector('[data-finding="f1"]')?.getAttribute("data-selected")).toBeNull();
   });
 
-  it("shows description, monospace evidence and a copy-fix-prompt button, and switches to the file tab", async () => {
+  it("shows description, monospace evidence and the Fix, Ignore and Close actions, and switches to the file tab", async () => {
     const withFile = finding({
       id: "f3",
       title: "SQL injection",
@@ -101,7 +112,9 @@ describe("FindingsPage dock", () => {
     await waitFor(() => expect(screen.getByText("SQL injection")).toBeTruthy());
     fireEvent.click(screen.getByText("SQL injection"));
     await waitFor(() => expect(screen.getByText("User input reaches a query.")).toBeTruthy());
-    expect(screen.getByRole("button", { name: "Copy fix prompt" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fix" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ignore" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
     expect(document.querySelector("pre")?.textContent).toBe("query(input)");
     fireEvent.click(screen.getByRole("tab", { name: "File" }));
     await waitFor(() => expect(document.querySelector('[data-slot="file-excerpt"]')).not.toBeNull());
@@ -151,5 +164,44 @@ describe("load errors", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     await waitFor(() => expect(screen.getByText("page two failed")).toBeTruthy());
     expect(document.querySelectorAll('[data-finding="f1"]')).toHaveLength(1);
+  });
+});
+
+const filteredHistory = () => {
+  const history = createMemoryHistory();
+  history.set({ value: "/?severity=high" });
+  return history;
+};
+describe("list states", () => {
+  it("sends type, category, source and sort to the server", async () => {
+    const calls: string[] = [];
+    const store = createFindingsStore(async (q) => {
+      calls.push(q);
+      return { items: [], truncated: false };
+    });
+    await store.load({ ...EMPTY_FILTERS, type: "secret", category: "secrets", source: "scan", sort: "-risk_score" });
+    const params = new URLSearchParams(calls[0]);
+    expect([params.get("type"), params.get("category"), params.get("source"), params.get("sort")]).toEqual([
+      "secret",
+      "secrets",
+      "scan",
+      "-risk_score",
+    ]);
+  });
+  it("tells an empty workspace from an empty filtered result", async () => {
+    mount(async () => ({ items: [], truncated: false }));
+    await waitFor(() => expect(screen.getByText("No findings yet. Run a scan to find issues.")).toBeTruthy());
+    cleanup();
+    render(() => (
+      <MemoryRouter history={filteredHistory()}>
+        <Route path="/" component={() => <FindingsPage fetcher={async () => ({ items: [], truncated: false })} />} />
+      </MemoryRouter>
+    ));
+    await waitFor(() => expect(screen.getByText("No findings match the filters.")).toBeTruthy());
+  });
+  it("shows Load more and the truncated note", async () => {
+    mount(async () => ({ items: [finding()], nextCursor: "c1", truncated: true }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy());
+    expect(screen.getByText("The server stopped early, so the list is incomplete.")).toBeTruthy();
   });
 });

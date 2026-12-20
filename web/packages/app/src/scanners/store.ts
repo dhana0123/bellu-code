@@ -1,117 +1,24 @@
-import type { Event, ScannerEntry, ScanRoot, ScansApi } from "@bellucode/client";
-import { createMemo, createSignal } from "solid-js";
+import type { Event, ScansApi } from "@bellucode/client";
+import { createMemo, createSignal, getOwner, onCleanup } from "solid-js";
+import type { ProjectEntry } from "../shell/logic/projects";
+import { createCveState } from "./cve";
+import { classifyTrigger } from "./outcome";
 import { applyProgressLine, emptyRun } from "./progress";
-
-/** bellu-scan engines in the order the picker lists them. Code analysis is the slowest and comes last. */
-export const ENGINES = ["secrets", "iac", "crypto", "vuln", "sbom", "ai", "code"] as const;
-export type Engine = (typeof ENGINES)[number];
-
-export const isEngine = (name: string): name is Engine => (ENGINES as readonly string[]).includes(name);
-
-/** Engines that start unchecked and carry the "slow" badge. */
-export const SLOW: ReadonlySet<Engine> = new Set<Engine>(["code"]);
-
-/** Rough durations in ms. The API reports no per-engine time, so the picker labels them approximate. */
-const DEFAULT_MS: Record<Engine, number> = {
-  secrets: 5_000,
-  iac: 3_000,
-  crypto: 2_000,
-  vuln: 40_000,
-  sbom: 20_000,
-  ai: 5_000,
-  code: 120_000,
-};
-const CODE_COLD_MS = 24 * 60_000;
-
-export type { ScannerEntry, ScanRoot };
-
-/** Scan kinds the server serves with bellu-scan, and the engines that feed each of them. */
-const KIND_ENGINES: Record<string, readonly Engine[]> = {
-  sbom: ["sbom"],
-  vulnerability: ["vuln"],
-  misconfiguration: ["iac", "ai"],
-  secret: ["secrets"],
-  posture: ["iac"],
-  data_classification: ["secrets"],
-  ai_inventory: ["ai"],
-  code: ["code", "crypto", "ai"],
-};
-
-/**
- * Engines that can run for a project: those of the kinds bellu-scan serves, else those of the project's latest scan,
- * else every engine. Always in picker order.
- */
-export function availableEngines(scanners: readonly ScannerEntry[], root: ScanRoot | undefined): readonly Engine[] {
-  const fromScanners = scanners
-    .filter((item) => item.name === "bellu-scan")
-    .flatMap((item) => KIND_ENGINES[item.kind] ?? []);
-  const fromRoot = (root?.engines ?? []).map((item) => item.name).filter(isEngine);
-  const names = new Set<string>(fromScanners.length > 0 ? fromScanners : fromRoot.length > 0 ? fromRoot : ENGINES);
-  return ENGINES.filter((engine) => names.has(engine));
-}
-
-/** Checked engines: the stored choice limited to what can run, else everything except the slow engines. */
-export function selectedEngines(stored: readonly string[] | undefined, available: readonly Engine[]): readonly Engine[] {
-  if (stored === undefined) return available.filter((engine) => !SLOW.has(engine));
-  return available.filter((engine) => stored.includes(engine));
-}
-
-/** Checks or unchecks one engine, keeping picker order. */
-export function toggleEngine(selected: readonly Engine[], engine: Engine, on: boolean): readonly Engine[] {
-  const next = new Set(selected);
-  if (on) next.add(engine);
-  else next.delete(engine);
-  return ENGINES.filter((item) => next.has(item));
-}
-
-/** Code analysis stays cold until the project's latest scan ran it. */
-export const isCold = (root: ScanRoot | undefined) =>
-  !(root?.engines ?? []).some((item) => item.name === "code" && item.status === "ran");
-
-export const estimateMs = (engine: Engine, root: ScanRoot | undefined) =>
-  engine === "code" && isCold(root) ? CODE_COLD_MS : DEFAULT_MS[engine];
-
-export const totalMs = (engines: readonly Engine[], root: ScanRoot | undefined) =>
-  engines.reduce((sum, engine) => sum + estimateMs(engine, root), 0);
-
-/** Whole seconds below a minute, whole minutes from there. */
-export function formatDuration(ms: number): string {
-  if (ms < 60_000) return `${Math.max(1, Math.round(ms / 1000))} s`;
-  return `${Math.round(ms / 60_000)} min`;
-}
-
-export type EngineState = "idle" | "waiting" | "running" | "ran" | "skipped" | "failed";
-
-/** What a running scan has reported so far for one project; the progress stream fills it in. */
-export interface RunProgress {
-  /** Engines whose start was reported. */
-  started: readonly string[];
-  /** End status by engine. */
-  ended: Readonly<Record<string, EngineState>>;
-  /** Whole percent of the run, once reported. */
-  percent?: number;
-}
-
-/**
- * The row indicator of one engine. While no scan of the project runs, every engine is idle. During a run an engine
- * shows its end status once reported, running once started, waiting while it is planned but the run has not named
- * its engines yet, and idle when it is not part of the run.
- */
-export function engineState(
-  engine: Engine,
-  root: ScanRoot | undefined,
-  progress: RunProgress | undefined,
-  planned: boolean,
-): EngineState {
-  if (!root || (root.status !== "queued" && root.status !== "running")) return "idle";
-  const ended = progress?.ended[engine];
-  if (ended) return ended;
-  const started = progress?.started ?? [];
-  if (started.includes(engine)) return "running";
-  if (started.length > 0) return "idle";
-  return planned ? "waiting" : "idle";
-}
-
+import { joinRows, rowSummary } from "./rows";
+import { applyRunMessage, needsListPoll, type RunState } from "./run-state";
+import { startProgressStream } from "./stream";
+import { POLL_MS } from "./stream-machine";
+import {
+  toggleEngine,
+  availableEngines,
+  selectedEngines,
+  type BelluScanStatus,
+  type Engine,
+  type RunProgress,
+  type ScannerEntry,
+  type ScanRoot,
+} from "./engine-logic";
+export * from "./engine-logic";
 /** The Bellu_Client calls this screen makes. */
 export type ScannersApi = ScansApi;
 
@@ -148,10 +55,32 @@ function defaultStorage(): ChoiceStorage | undefined {
   }
 }
 
-/** State of the Scanners screen: scanner list, projects, and the per-project engine choice. */
-export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | undefined = defaultStorage()) {
+export interface ScannersStoreOptions {
+  /** The shell's project list (`useShellData().projects`). Defaults to no projects. */
+  projects?: () => readonly ProjectEntry[];
+}
+
+const isBusy = (status: string | undefined) => status === "queued" || status === "running";
+
+const MESSAGES = {
+  skipped: "Nothing changed since the last scan.",
+  unavailable: "bellu-scan is unavailable.",
+  queue_full: "The scan queue is full. Try again shortly.",
+  failed: "Could not start the scan.",
+} as const;
+
+/**
+ * State of the Scanners screen: scanner list, projects joined with scan roots, per-row trigger state, live progress
+ * streams, list polling, the CVE status and the per-project engine choice.
+ */
+export function createScannersStore(
+  api: ScannersApi,
+  storage: ChoiceStorage | undefined = defaultStorage(),
+  options: ScannersStoreOptions = {},
+) {
   const [scanners, setScanners] = createSignal<readonly ScannerEntry[]>([]);
-  const [roots, setRoots] = createSignal<readonly ScanRoot[]>([]);
+  const [belluScan, setBelluScan] = createSignal<BelluScanStatus>();
+  const [roots, setRootsSignal] = createSignal<readonly ScanRoot[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal<unknown>();
   const [picked, setPicked] = createSignal<string>();
@@ -160,7 +89,75 @@ export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | u
   const [starting, setStarting] = createSignal(false);
   const [startError, setStartError] = createSignal<unknown>();
   const [notice, setNotice] = createSignal<string>();
+  const [rowMessages, setRowMessages] = createSignal<Readonly<Record<string, string>>>({});
+  const [streamRuns, setStreamRuns] = createSignal<Readonly<Record<string, RunState>>>({});
+  const [startingRows, setStartingRows] = createSignal<Readonly<Record<string, true>>>({});
+  const [unavailable, setUnavailable] = createSignal(false);
+  const cve = createCveState(api);
   let attempt = 0;
+  let refreshSeq = 0;
+  let disposed = false;
+  let pollTimer: ReturnType<typeof setInterval> | undefined;
+  const streams = new Map<string, { scanId: string; stop: () => void }>();
+  const toggleSeq = new Map<string, number>();
+
+  /** One stream per busy root with a scan id; a stream ends when its root stops being busy or the scan id changes. */
+  function syncStreams(items: readonly ScanRoot[]) {
+    const wanted = new Map<string, string>();
+    if (!disposed) for (const item of items) if (isBusy(item.status) && item.scanId) wanted.set(item.path, item.scanId);
+    for (const [path, open] of [...streams]) {
+      if (wanted.get(path) === open.scanId) continue;
+      open.stop();
+      streams.delete(path);
+    }
+    for (const [path, scanId] of wanted) {
+      if (streams.has(path)) continue;
+      setStreamRuns((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== path)));
+      const stop = startProgressStream({
+        api,
+        scanId,
+        onMessage: (message) =>
+          setStreamRuns((all) => ({ ...all, [path]: applyRunMessage(all[path], message) })),
+        reloadRoots: refreshRoots,
+        isBusy: () => isBusy(roots().find((item) => item.path === path)?.status),
+      });
+      streams.set(path, { scanId, stop });
+    }
+  }
+
+  /** Polls the list every 5 s while a busy root has no scan id to stream from. */
+  function syncPoll(items: readonly ScanRoot[]) {
+    const need = !disposed && needsListPoll(items);
+    if (need && pollTimer === undefined) {
+      pollTimer = setInterval(() => void refreshRoots(), POLL_MS);
+    } else if (!need && pollTimer !== undefined) {
+      clearInterval(pollTimer);
+      pollTimer = undefined;
+    }
+  }
+
+  /** Replaces the roots, then clears the message of a row whose status changed and updates streams and polling. */
+  function setRoots(next: readonly ScanRoot[] | ((prev: readonly ScanRoot[]) => readonly ScanRoot[])) {
+    const prev = roots();
+    const items = typeof next === "function" ? next(prev) : next;
+    setRootsSignal(items);
+    const before = new Map(prev.map((item) => [item.path, item.status]));
+    const changed = items.filter((item) => before.has(item.path) && before.get(item.path) !== item.status);
+    if (changed.length > 0 && changed.some((item) => rowMessages()[item.path] !== undefined)) {
+      const gone = new Set(changed.map((item) => item.path));
+      setRowMessages((all) => Object.fromEntries(Object.entries(all).filter(([key]) => !gone.has(key))));
+    }
+    syncStreams(items);
+    syncPoll(items);
+  }
+
+  /** Stops every stream and timer. Runs on owner cleanup. */
+  function dispose() {
+    disposed = true;
+    syncStreams([]);
+    syncPoll([]);
+  }
+  if (getOwner()) onCleanup(dispose);
 
   /** The picked project, else the first one. */
   const project = createMemo(() => roots().find((root) => root.path === picked()) ?? roots()[0]);
@@ -168,7 +165,7 @@ export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | u
     const root = project();
     return root ? runs()[root.path] : undefined;
   });
-  const available = createMemo(() => availableEngines(scanners(), project()));
+  const available = createMemo(() => availableEngines(scanners(), project(), belluScan()));
   const selected = createMemo(() => {
     const root = project();
     return selectedEngines(root ? choice()[root.path] : undefined, available());
@@ -180,7 +177,10 @@ export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | u
     // Both requests run; the first failure is shown while whatever loaded stays on screen.
     const [s, r] = await Promise.allSettled([api.scanners(), api.roots()]);
     if (mine !== attempt) return;
-    if (s.status === "fulfilled") setScanners(s.value.items ?? []);
+    if (s.status === "fulfilled") {
+      setScanners(s.value.items ?? []);
+      setBelluScan(s.value.belluScan);
+    }
     if (r.status === "fulfilled") setRoots(r.value.items ?? []);
     const failure = s.status === "rejected" ? s.reason : r.status === "rejected" ? r.reason : undefined;
     setError(failure);
@@ -189,9 +189,10 @@ export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | u
 
   /** Re-reads the project list without the loading state, so a running screen does not flash. */
   async function refreshRoots() {
+    const mine = ++refreshSeq;
     try {
       const page = await api.roots();
-      setRoots(page.items ?? []);
+      if (mine === refreshSeq && !disposed) setRoots(page.items ?? []);
     } catch {
       // The next event or manual retry refreshes again; what is on screen stays.
     }
@@ -243,12 +244,47 @@ export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | u
       });
     }
   }
-  /** The optimistic toggle: the choice changes at once and is saved. A failed save keeps the on-screen choice. */
-  function toggle(engine: Engine, on: boolean) {
-    const root = project();
-    if (!root || root.status === "queued" || root.status === "running") return;
-    const next = toggleEngine(selected(), engine, on);
-    const merged = { ...choice(), [root.path]: [...next] };
+  const setRowMessage = (path: string, message: string | undefined) =>
+    setRowMessages((all) => {
+      const rest = Object.fromEntries(Object.entries(all).filter(([key]) => key !== path));
+      return message ? { ...rest, [path]: message } : rest;
+    });
+  /**
+   * Sets the auto-scan flag of one project. The new value shows at once; the server's stored root then replaces the
+   * row, and a failure restores the value held before and leaves a message on that row. Only the latest toggle of a
+   * path settles the row, so overlapping toggles cannot overwrite each other.
+   */
+  async function setAutoScan(path: string, value: boolean) {
+    const set = api.setAutoScan;
+    const current = roots().find((item) => item.path === path);
+    if (!set || !current) return;
+    const previous = current.autoScan;
+    const mine = (toggleSeq.get(path) ?? 0) + 1;
+    toggleSeq.set(path, mine);
+    setRowMessage(path, undefined);
+    const patch = (autoScan: boolean | undefined) =>
+      setRoots((items) => items.map((item) => (item.path === path ? { ...item, autoScan } : item)));
+    patch(value);
+    try {
+      const stored = await set.call(api, path, value);
+      if (toggleSeq.get(path) !== mine) return;
+      setRoots((items) => items.map((item) => (item.path === path ? stored : item)));
+    } catch (failure) {
+      if (toggleSeq.get(path) !== mine) return;
+      patch(previous);
+      setRowMessage(path, failure instanceof Error && failure.message ? failure.message : "Could not change auto-scan.");
+    }
+  }
+  /** Engines that can run for one project path. */
+  const availableFor = (path: string) => availableEngines(scanners(), roots().find((item) => item.path === path), belluScan());
+  /** Checked engines of one project path. */
+  const selectedFor = (path: string) => selectedEngines(choice()[path], availableFor(path));
+  /** The optimistic toggle for one project path: the choice changes at once and is saved. A busy project is left alone. */
+  function toggleFor(path: string, engine: Engine, on: boolean) {
+    const root = roots().find((item) => item.path === path);
+    if (root && isBusy(root.status)) return;
+    const next = toggleEngine(selectedFor(path), engine, on);
+    const merged = { ...choice(), [path]: [...next] };
     setChoice(merged);
     try {
       storage?.setItem(STORAGE_KEY, JSON.stringify(merged));
@@ -256,9 +292,71 @@ export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | u
       // Storage may be full or blocked; the choice still holds for this session.
     }
   }
+  /** The optimistic toggle of the picked project. */
+  function toggle(engine: Engine, on: boolean) {
+    const root = project();
+    if (root) toggleFor(root.path, engine, on);
+  }
+  /**
+   * Starts a scan of one row's project with its checked engines. At most one request per row is in flight; the
+   * outcome becomes the row message and a started scan shows the row queued at once.
+   */
+  async function startRow(path: string, force = false) {
+    if (disposed || startingRows()[path] || !api.startProject) return;
+    const root = roots().find((item) => item.path === path);
+    const engines = selectedEngines(choice()[path], availableEngines(scanners(), root, belluScan()));
+    if (engines.length === 0) return;
+    setStartingRows((all) => ({ ...all, [path]: true }));
+    setRowMessage(path, undefined);
+    try {
+      let outcome;
+      try {
+        outcome = classifyTrigger(await api.startProject({ directory: path, force, engines: [...engines] }));
+      } catch (failure) {
+        outcome = classifyTrigger(failure);
+      }
+      switch (outcome.type) {
+        case "started": {
+          const scanId = outcome.scanId;
+          setRoots((items) =>
+            items.some((item) => item.path === path)
+              ? items.map((item) => (item.path === path ? { ...item, status: "queued", scanId } : item))
+              : [...items, { path, status: "queued", engines: [], scanId } as ScanRoot],
+          );
+          void refreshRoots();
+          break;
+        }
+        case "invalid":
+          setRowMessage(path, outcome.message || MESSAGES.failed);
+          break;
+        case "unavailable":
+          setUnavailable(true);
+          setRowMessage(path, MESSAGES.unavailable);
+          break;
+        default:
+          setRowMessage(path, MESSAGES[outcome.type]);
+      }
+    } finally {
+      setStartingRows((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== path)) as Record<string, true>);
+    }
+  }
+
+  const rows = createMemo(() => joinRows(options.projects?.() ?? [], roots()));
 
   return {
+    rows,
+    rowSummary,
+    isStarting: (path: string) => startingRows()[path] === true,
+    startRow,
+    /** True once the server reported bellu-scan unavailable; every Scan button is disabled. */
+    unavailable,
+    streamRuns,
+    cve: cve.state,
+    loadCve: cve.load,
+    dispose,
     scanners,
+    /** The bellu-scan status of the last scanner list; undefined when the server does not report it. */
+    belluScan,
     roots,
     loading,
     error,
@@ -266,7 +364,12 @@ export function createScannersStore(api: ScannersApi, storage: ChoiceStorage | u
     pick: (path: string) => setPicked(path),
     available,
     selected,
+    availableFor,
+    selectedFor,
+    toggleFor,
     toggle,
+    setAutoScan,
+    rowMessages,
     progress,
     starting,
     startError,

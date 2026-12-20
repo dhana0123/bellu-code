@@ -30,16 +30,37 @@ export function createClient(config: RuntimeConfig) {
     ) => subscribe({ ...handlers, baseUrl: config.baseUrl, spec: ops.event.subscribe(query) }),
   };
 }
-export { createScansApi } from "./scans";
+export { createScansApi, parseScanStream } from "./scans";
 export type {
   CveMode,
   CveStatus,
+  OpenStreamOptions,
   ScanEngineResult,
   ScannerEntry,
   ScannerPage,
   ScanRoot,
   ScanRootPage,
   ScansApi,
+  ScansStreamConfig,
+  ScanStatus,
+  ScanStreamEvent,
+  ScanStreamMessage,
   StartProjectBody,
   StartProjectResult,
 } from "./scans";
+export { createFindingsApi } from "./findings";
+export type {
+  AiAssessment,
+  Finding,
+  FindingDetail,
+  FindingEvent,
+  FindingEvidence,
+  FindingsApi,
+  FindingsListQuery,
+  FindingsPage,
+  SetStatusBody,
+  SourceOptions,
+  SourceWindow,
+} from "./findings";
+
+export { openTerminal, terminalResize, terminalUrl } from "./terminal";

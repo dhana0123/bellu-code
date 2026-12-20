@@ -11,7 +11,7 @@ import {
   type EngineState,
   type RunProgress,
   type ScanRoot,
-} from "./store";
+} from "./engine-logic";
 
 const ENGINE_ICON: Record<Engine, IconName> = {
   secrets: "lock",
@@ -43,6 +43,8 @@ const DESCRIPTION: Record<Engine, string> = {
   code: "Data-flow analysis (SAST) of the source code. Runs last.",
 };
 
+/** Display names of the engines. */
+export { NAME as ENGINE_NAME };
 const STATE_LABEL: Record<Exclude<EngineState, "idle">, string> = {
   waiting: "Waiting",
   running: "Running",

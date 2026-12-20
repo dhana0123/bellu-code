@@ -19,12 +19,13 @@ import (
 )
 
 const (
-	// pkgConnection and pkgCollectorPrefix equal the legacy Syft adapter's
-	// values, so package entities keep their identity when the legacy adapter
-	// is retired (Req 38.4) and the two never write twin entities.
+	// pkgConnection and pkgCollectorPrefix are stored identifiers of package
+	// entities. They keep the historical "syft" value so rows written by
+	// earlier versions keep their identity; changing them would orphan data.
 	pkgConnection      = "syft"
 	pkgCollectorPrefix = "syft:"
-	// aiConnection equals the legacy aiinv adapter's value for the same reason.
+	// aiConnection is a stored identifier and keeps its historical value for
+	// the same reason.
 	aiConnection = "aiinv"
 	aiCollector  = "aiinv:"
 	// linkCollector prefixes the finding link batches of Kind code.

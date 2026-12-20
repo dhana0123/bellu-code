@@ -41,7 +41,8 @@ var deniedRoots = []string{"/etc", "/proc", "/sys", "/dev", "/boot"}
 
 // ValidateDirectory checks dir and returns the path to use as the Scan_Root:
 // absolute, an existing directory, symlinks resolved, and not a filesystem
-// root or one of /etc, /proc, /sys, /dev, /boot or a path inside them. The
+// root, the home directory or a folder above it, or one of /etc, /proc, /sys,
+// /dev, /boot or a path inside them. The
 // denied paths are checked before and after the symlinks are resolved, so a
 // link into /etc is refused too.
 func ValidateDirectory(dir string) (string, error) {
@@ -72,10 +73,39 @@ func ValidateDirectory(dir string) (string, error) {
 	return resolved, nil
 }
 
+// homeDir is the user's home directory, or "" when it is unknown. A variable
+// so tests can point it elsewhere.
+var homeDir = func() string {
+	h, err := os.UserHomeDir()
+	if err != nil || h == "" {
+		return ""
+	}
+	return filepath.Clean(h)
+}
+
+// TooBroad reports whether p is the home directory or a folder above it.
+// Such a folder holds every project, package cache and tool's data at once,
+// and scanning it can exhaust the server's memory, so it is never a Scan_Root.
+func TooBroad(p string) bool {
+	home := homeDir()
+	if home == "" {
+		return false
+	}
+	p = filepath.Clean(p)
+	if p == home {
+		return true
+	}
+	rel, err := filepath.Rel(p, home)
+	return err == nil && rel != "." && !strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel)
+}
+
 // denied says why a cleaned absolute path is refused, or "" when it is fine.
 func denied(p string) string {
 	if p == filepath.VolumeName(p)+string(filepath.Separator) {
 		return "must not be a filesystem root"
+	}
+	if TooBroad(p) {
+		return "is the home directory or contains it; scan a project folder inside it instead"
 	}
 	slash := filepath.ToSlash(strings.TrimPrefix(p, filepath.VolumeName(p)))
 	for _, d := range deniedRoots {

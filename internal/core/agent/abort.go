@@ -37,6 +37,19 @@ type graceTools struct {
 
 func (g graceTools) Specs() []provider.ToolSpec { return g.inner.Specs() }
 
+// Names forwards to the inner executor's names when it has them.
+func (g graceTools) Names() []string {
+	if n, ok := g.inner.(ToolNamer); ok {
+		return n.Names()
+	}
+	specs := g.inner.Specs()
+	out := make([]string, len(specs))
+	for i, s := range specs {
+		out[i] = s.Name
+	}
+	return out
+}
+
 func (g graceTools) Run(ctx context.Context, call provider.ToolCall, progress func(map[string]any)) (ToolOutput, error) {
 	type result struct {
 		out ToolOutput

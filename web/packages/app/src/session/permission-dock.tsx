@@ -1,11 +1,11 @@
 import type { PermissionRequest } from "@bellucode/client";
-import { Alert, Button } from "@bellucode/ui";
-import { ShieldAlert } from "lucide-solid";
+import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@bellucode/ui";
+import { ChevronDown, ShieldAlert, ShieldCheck } from "lucide-solid";
 import { createSignal, Show } from "solid-js";
 import { useClient } from "../events/provider";
 import { describeError } from "../shell/errors";
 
-export type PermissionChoice = "allow-once" | "allow-always" | "reject";
+export type PermissionChoice = "allow-once" | "allow-always" | "allow-project" | "reject";
 
 /** Pending requests of one session, in arrival order. */
 export function requestsForSession(all: Readonly<Record<string, PermissionRequest>>, sessionId: string): PermissionRequest[] {
@@ -13,7 +13,8 @@ export function requestsForSession(all: Readonly<Record<string, PermissionReques
 }
 
 /**
- * Dock above the composer. Shows the oldest pending request with allow-once, allow-always and reject.
+ * Dock above the composer. Shows the oldest pending request with allow-once, allow-always and reject. The arrow next
+ * to Allow always offers allow-project, which approves every later call in the session's project too.
  * The request leaves the dock when the permission.replied event arrives, not when the reply is sent.
  */
 export function PermissionDock(props: { sessionId: string; requests: readonly PermissionRequest[] }) {
@@ -79,7 +80,38 @@ export function PermissionDock(props: { sessionId: string; requests: readonly Pe
               <Button variant="ghost" size="sm" disabled={responding()} onClick={() => setNoting(true)}>Reject with note…</Button>
             </Show>
             <Button variant="outline" size="sm" disabled={responding()} onClick={() => void reply(request(), "reject")}>Reject</Button>
-            <Button variant="secondary" size="sm" disabled={responding()} onClick={() => void reply(request(), "allow-always")}>Allow always</Button>
+            <div data-permission-always class="flex">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={responding()}
+                class="rounded-e-none"
+                onClick={() => void reply(request(), "allow-always")}
+              >
+                Allow always
+              </Button>
+              <DropdownMenu placement="top-end">
+                <DropdownMenuTrigger
+                  as={Button}
+                  variant="secondary"
+                  size="sm"
+                  aria-label="More ways to allow"
+                  disabled={responding()}
+                  class="rounded-s-none border-s border-hairline px-1.5"
+                >
+                  <ChevronDown size={13} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent class="w-64">
+                  <DropdownMenuItem data-permission-allow-project class="gap-2" onSelect={() => void reply(request(), "allow-project")}>
+                    <ShieldCheck size={14} class="shrink-0 text-icon-muted" />
+                    <span class="flex min-w-0 flex-col">
+                      <span>Allow everything in this project</span>
+                      <span class="text-[11px] leading-4 text-muted-foreground">Turn off in Settings → Projects</span>
+                    </span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             <Button size="sm" disabled={responding()} onClick={() => void reply(request(), "allow-once")}>Allow once</Button>
           </div>
         </Alert>

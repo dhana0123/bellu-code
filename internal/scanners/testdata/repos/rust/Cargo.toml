@@ -1,8 +1,0 @@
-[package]
-name = "fixture-rust"
-version = "1.0.0"
-edition = "2021"
-
-[dependencies]
-smallvec = "=0.6.9"
-time = "=0.1.43"

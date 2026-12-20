@@ -4,6 +4,7 @@ import { createSignal, For, onMount, Show } from "solid-js";
 import { useClient } from "../events/provider";
 import { describeError } from "../shell/errors";
 import { breadcrumbs } from "./logic/path";
+import { desktop } from "../desktop";
 
 export const DIRS_LIMIT = 500;
 
@@ -40,6 +41,12 @@ export function FolderBrowser(props: { start?: string; onChange?: (path: string 
   };
 
   onMount(() => void go(props.start));
+  // In the desktop app the native folder dialog is offered as well; the chosen folder is listed as usual.
+  const native = desktop();
+  const browse = async () => {
+    const path = await native?.openDirectory().catch(() => null);
+    if (path) void go(path);
+  };
 
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -73,6 +80,11 @@ export function FolderBrowser(props: { start?: string; onChange?: (path: string 
         <Button type="submit" size="sm" data-slot="go">
           Go
         </Button>
+        <Show when={native}>
+          <Button type="button" variant="outline" size="sm" data-slot="browse" onClick={() => void browse()}>
+            Browse…
+          </Button>
+        </Show>
       </form>
       <Show when={listing()}>
         {(l) => (

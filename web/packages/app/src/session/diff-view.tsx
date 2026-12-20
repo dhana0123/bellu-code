@@ -7,10 +7,14 @@ import { MAX_COMMENT_LENGTH, clampCommentText, type ReviewComment } from "./logi
 const LINE: Record<string, string> = {
   add: "bg-success/10 text-foreground",
   del: "bg-danger/10 text-foreground",
-  hunk: "text-info",
+  hunk: "bg-layer-2/60 text-[11px] text-fg-faint",
   meta: "text-fg-faint",
   ctx: "text-muted-foreground",
 };
+
+/** File header lines of a patch (`diff --git`, `index`, `---`, `+++`); the file row already names the file. */
+export const isFileHeader = (l: DiffLine) =>
+  l.kind === "meta" && (l.text.startsWith("--- ") || l.text.startsWith("+++ ") || l.text.startsWith("diff ") || l.text.startsWith("index "));
 const PREFIX: Record<string, string> = { add: "+", del: "-", ctx: " " };
 
 type Side = "old" | "new";
@@ -63,7 +67,7 @@ export function DiffView(props: {
   const remove = (c: ReviewComment) => props.onComment?.(all().filter((x) => x !== c));
   return (
     <pre data-diff-view data-change-patch class="overflow-x-auto bg-layer-1 py-1 font-mono text-[12px] leading-5">
-      <For each={props.lines}>
+      <For each={props.lines.filter((l) => !isFileHeader(l))}>
         {(l) => {
           const t = target(l);
           const existing = () => (t ? mine(t) : []);

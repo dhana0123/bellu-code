@@ -1,6 +1,6 @@
 import type { FileChange, SessionDiff } from "@bellucode/client";
-import { Button, Switch, cn } from "@bellucode/ui";
-import { ChevronRight, FileText, Loader2, RotateCw, Send } from "lucide-solid";
+import { Switch, cn } from "@bellucode/ui";
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, FileText, Loader2, RotateCw, Send } from "lucide-solid";
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { useClient, useEvents } from "../events/provider";
 import { describeError } from "../shell/errors";
@@ -9,24 +9,66 @@ import { diffTotals, patchToViewLines, statusMark } from "./logic/diff";
 import { formatReviewPrompt, reconcileOutdated, type ReviewComment } from "./logic/review";
 import { reviewStoreFor } from "./review-store";
 
+const STATUS_TONE: Record<string, string> = { added: "text-success", deleted: "text-danger", modified: "text-warning" };
+/** Small toolbar control, the same size and colours as the dock's other header buttons. */
+const TOOL =
+  "inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 " +
+  "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50";
+
+/**
+ * The new file list with each unchanged file replaced by its previous object, so a reload (on every session.updated
+ * and session.diff event) does not re-create its row: an open row and a comment being written stay put.
+ */
+export function keepUnchanged(prev: readonly FileChange[], next: readonly FileChange[]): FileChange[] {
+  const byPath = new Map(prev.map((f) => [f.path, f]));
+  return next.map((f) => {
+    const old = byPath.get(f.path);
+    return old &&
+      old.status === f.status &&
+      old.additions === f.additions &&
+      old.deletions === f.deletions &&
+      old.patch === f.patch &&
+      old.binary === f.binary &&
+      old.outside === f.outside
+      ? old
+      : f;
+  });
+}
+
 function FileRow(props: {
   file: FileChange;
   reviewMode: boolean;
   comments: ReviewComment[];
   onComment: (next: ReviewComment[]) => void;
+  /** Open state lives in the panel, keyed by path, so it survives a changed row being re-created. */
+  open: boolean;
+  onToggle: () => void;
 }) {
-  const [open, setOpen] = createSignal(false);
+  const open = () => props.open;
   return (
     <li data-change={props.file.path} class="border-b border-hairline last:border-b-0">
       <button
         type="button"
         aria-expanded={open()}
-        onClick={() => setOpen(!open())}
+        onClick={() => props.onToggle()}
         class="flex h-8 w-full min-w-0 items-center gap-2 px-3 text-start text-[13px] leading-4 transition-colors duration-120 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
       >
         <ChevronRight size={13} class={cn("shrink-0 text-icon-muted transition-transform duration-150", open() && "rotate-90")} />
-        <span data-change-status class="w-3 shrink-0 font-mono text-[11px] text-fg-faint">{statusMark(props.file.status)}</span>
-        <span class="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground">{props.file.path}</span>
+        <span data-change-status class={cn("w-3 shrink-0 font-mono text-[11px]", STATUS_TONE[props.file.status] ?? "text-fg-faint")}>
+          {statusMark(props.file.status)}
+        </span>
+        <span class="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground" title={props.file.path}>
+          {props.file.path}
+        </span>
+        <Show when={props.file.outside}>
+          <span
+            data-change-outside
+            title="Outside the session folder: shown from the agent's edits, not a snapshot"
+            class="shrink-0 rounded-md border border-hairline px-1.5 text-[11px] leading-4 text-muted-foreground"
+          >
+            outside folder
+          </span>
+        </Show>
         <span class="shrink-0 font-mono text-[11px] text-success">+{props.file.additions}</span>
         <span class="shrink-0 font-mono text-[11px] text-danger">−{props.file.deletions}</span>
       </button>
@@ -61,7 +103,7 @@ export function ChangesPanel(props: { sessionId: string; busy?: () => boolean })
   const load = async () => {
     try {
       const next = await client.session.diff(props.sessionId, { patch: true });
-      setDiff(next);
+      setDiff({ ...next, files: keepUnchanged(diff()?.files ?? [], next.files ?? []) });
       // Comments whose line is gone from the refreshed diff are marked outdated, never dropped.
       const current = review.comments();
       const reconciled = reconcileOutdated(current, next);
@@ -79,6 +121,18 @@ export function ChangesPanel(props: { sessionId: string; busy?: () => boolean })
     });
     onCleanup(off);
   });
+  // Files start open; the panel remembers the ones the user closed, by path.
+  const [closedPaths, setClosedPaths] = createSignal<ReadonlySet<string>>(new Set());
+  const isOpen = (path: string) => !closedPaths().has(path);
+  const toggleOpen = (path: string) =>
+    setClosedPaths((cur) => {
+      const next = new Set(cur);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  const anyOpen = () => (diff()?.files ?? []).some((f) => isOpen(f.path));
+  const toggleAll = () => setClosedPaths(anyOpen() ? new Set<string>((diff()?.files ?? []).map((f) => f.path)) : new Set<string>());
   const totals = () => diffTotals(diff()?.files ?? []);
   const [summary, setSummary] = createSignal<string | null>(null);
   const [summarizing, setSummarizing] = createSignal(false);
@@ -115,40 +169,34 @@ export function ChangesPanel(props: { sessionId: string; busy?: () => boolean })
   };
   return (
     <section data-component="changes-panel" aria-label="Changes" class="flex min-h-0 flex-1 flex-col">
-      <div class="flex h-9 shrink-0 items-center gap-2 border-b border-hairline px-3 text-[12px] leading-4 text-muted-foreground">
-        <span class="min-w-0 flex-1 truncate">
+      <div class="flex h-9 shrink-0 items-center gap-1 border-b border-hairline px-3 text-[12px] leading-4 text-muted-foreground">
+        <span class="min-w-0 flex-1 truncate tabular-nums">
           {totals().files} {totals().files === 1 ? "file" : "files"} changed
           <span class="ms-2 text-success">+{totals().additions}</span>
           <span class="ms-1 text-danger">−{totals().deletions}</span>
         </span>
-        <label class="inline-flex shrink-0 items-center gap-1.5">
+        <label class={cn(TOOL, "cursor-pointer gap-1.5")}>
           <Switch aria-label="Review mode" checked={review.reviewMode()} onChange={review.setReviewMode} />
-          <span>Review mode</span>
+          <span>Review</span>
         </label>
         <Show when={review.comments().length > 0}>
-          <span data-comment-count class="shrink-0 text-[11px] text-fg-faint">
+          <span data-comment-count class="shrink-0 px-1 text-[11px] text-fg-faint">
             {review.comments().length} {review.comments().length === 1 ? "comment" : "comments"}
           </span>
         </Show>
-        <Button
+        <button
           type="button"
-          size="sm"
           data-send-comments
           disabled={review.comments().length === 0 || sending()}
           onClick={() => void sendComments()}
+          class={cn(TOOL, review.comments().length > 0 && "bg-hover text-foreground")}
         >
           <Show when={sending()} fallback={<Send size={12} />}>
             <Loader2 size={12} class="animate-spin" />
           </Show>
           Send comments ({review.comments().length})
-        </Button>
-        <button
-          type="button"
-          data-summarize
-          disabled={summarizing()}
-          onClick={() => void summarize()}
-          class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground disabled:opacity-50"
-        >
+        </button>
+        <button type="button" data-summarize disabled={summarizing()} onClick={() => void summarize()} class={TOOL}>
           <Show when={summarizing()} fallback={<FileText size={12} />}>
             <Loader2 size={12} class="animate-spin" />
           </Show>
@@ -156,10 +204,18 @@ export function ChangesPanel(props: { sessionId: string; busy?: () => boolean })
         </button>
         <button
           type="button"
-          aria-label="Refresh changes"
-          onClick={() => void load()}
-          class="inline-flex size-6 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 hover:bg-hover hover:text-foreground"
+          data-toggle-all
+          aria-label={anyOpen() ? "Collapse all files" : "Expand all files"}
+          title={anyOpen() ? "Collapse all" : "Expand all"}
+          disabled={(diff()?.files ?? []).length === 0}
+          onClick={toggleAll}
+          class={cn(TOOL, "w-6 justify-center px-0")}
         >
+          <Show when={anyOpen()} fallback={<ChevronsUpDown size={12} />}>
+            <ChevronsDownUp size={12} />
+          </Show>
+        </button>
+        <button type="button" aria-label="Refresh changes" onClick={() => void load()} class={cn(TOOL, "w-6 justify-center px-0")}>
           <RotateCw size={12} />
         </button>
       </div>
@@ -182,7 +238,14 @@ export function ChangesPanel(props: { sessionId: string; busy?: () => boolean })
       </Show>
       <ul class="min-h-0 flex-1 overflow-y-auto">
         <For each={diff()?.files ?? []}>{(f) => (
-            <FileRow file={f} reviewMode={review.reviewMode()} comments={review.comments()} onComment={review.setComments} />
+            <FileRow
+              file={f}
+              reviewMode={review.reviewMode()}
+              comments={review.comments()}
+              onComment={review.setComments}
+              open={isOpen(f.path)}
+              onToggle={() => toggleOpen(f.path)}
+            />
           )}</For>
       </ul>
     </section>

@@ -3283,6 +3283,10 @@
           "deletions": {
             "type": "integer"
           },
+          "outside": {
+            "const": true,
+            "type": "boolean"
+          },
           "patch": {
             "minLength": 1,
             "type": "string"
@@ -5135,6 +5139,7 @@
             "enum": [
               "allow-once",
               "allow-always",
+              "allow-project",
               "reject"
             ],
             "type": "string"
@@ -5672,6 +5677,34 @@
           "status",
           "additions",
           "deletions"
+        ],
+        "type": "object"
+      },
+      "RuleCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "pattern": {
+            "description": "Glob over the call target; * matches every target",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Project the approval belongs to",
+            "minLength": 1,
+            "type": "string"
+          },
+          "tool": {
+            "description": "Tool name, or * for every tool",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "tool",
+          "pattern"
         ],
         "type": "object"
       },
@@ -10350,6 +10383,64 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "permission"
+        ]
+      },
+      "post": {
+        "operationId": "permission.rule.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionRule"
+                }
+              }
+            },
+            "description": "Created"
           },
           "400": {
             "content": {

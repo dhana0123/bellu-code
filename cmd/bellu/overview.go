@@ -83,12 +83,20 @@ func securityHandler(getenv func(string) string, fnd *findingsWiring, ov *overvi
 	}
 	var scanDeps apiscans.Deps
 	if fnd != nil {
-		scanDeps = apiscans.Deps{Orch: fnd.mgr, Adapters: fnd.scannerList, CodeStatus: fnd.codeStatus, Projects: fnd.projectSubmitter(), Roots: fnd.rootService(), Progress: fnd.progressService(),
+		scanDeps = apiscans.Deps{Orch: fnd.mgr, Adapters: fnd.scannerList, BinaryStatus: func() apiscans.BinaryStatus {
+			st := fnd.binaryStatus()
+			return apiscans.BinaryStatus{Available: st.Available, Searched: st.Searched, Setting: st.Setting}
+		}, CodeStatus: fnd.codeStatus, Projects: fnd.projectSubmitter(), Roots: fnd.rootService(), Progress: fnd.progressService(),
 			CodeOn: config.FeatureEnabled(getenv, scannersFlag, release) && config.FeatureEnabled(getenv, findingsFlag, release)}
 	}
 	mux := http.NewServeMux()
 	apiscans.Mount(mux, scanDeps, config.FeatureEnabled(getenv, scannersFlag, release))
 	apifindings.Mount(mux, store, config.FeatureEnabled(getenv, findingsFlag, release))
+	var srcRoots apifindings.RootLister
+	if rs := fnd.rootService(); rs != nil {
+		srcRoots = rs
+	}
+	apifindings.MountSource(mux, store, srcRoots, config.FeatureEnabled(getenv, findingsFlag, release))
 	apiov.Mount(mux, src, config.FeatureEnabled(getenv, overviewFlag, release))
 	var sboms *sbomstore.Store // shares the findings workspace database
 	if fnd != nil {

@@ -110,7 +110,7 @@ func openPosture(logger interface{ Println(...any) }, getenv func(string) string
 		stores[s] = true
 	}
 	ad = ad.WithSampling(dataclass.Sampling{Limit: dcfg.SampleLimit, Stores: stores})
-	fnd.registerAdapter(ad)
+	fnd.registerInternal(ad)
 
 	fnd.setPostureHooks(w.onBatch, w.onScan)
 	w.run(func() { w.reev.Watch(ctx) })

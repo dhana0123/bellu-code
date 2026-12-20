@@ -507,6 +507,15 @@ export function createOperations(request: Requester) {
           body,
         }),
       rule: {
+        /** POST /api/permission/rule */
+        create: (body: T.RuleCreateRequest): Promise<T.PermissionRule> =>
+          request<T.PermissionRule>({
+            operation: "permission.rule.create",
+            method: "POST",
+            path: "/api/permission/rule",
+            body,
+            decode: D.decodePermissionRule,
+          }),
         /** DELETE /api/permission/rule/{rule_id} */
         delete: (rule_id: string): Promise<void> =>
           request<void>({

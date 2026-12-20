@@ -50,7 +50,7 @@ describe("WorktreePanel", () => {
       { worktree: { list: async () => ({ data: [{ directory: "/wt/fix", branch: "fix" }] }), finish }, session: { directory } },
       session("/wt/fix"),
     );
-    await waitFor(() => expect(screen.getByText("fix")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector("[data-worktree-branch]")?.textContent).toBe("fix"));
     fireEvent.click(screen.getByText("Merge"));
     await waitFor(() => expect(finish).toHaveBeenCalledWith({ directory: "/wt/fix", merge: true }));
     await waitFor(() => expect((screen.getByText("Discard") as HTMLButtonElement).disabled).toBe(false));
@@ -64,6 +64,24 @@ describe("WorktreePanel", () => {
     await waitFor(() => expect((screen.getByText("Back to project") as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByText("Back to project"));
     await waitFor(() => expect(directory).toHaveBeenCalledWith("s1", { directory: "" }));
+  });
+
+  it("works on the session's own project", async () => {
+    const list = vi.fn(async () => ({ data: [{ directory: "/wt/fix", branch: "fix" }] }));
+    const finish = vi.fn(async () => undefined);
+    const s = { ...session("/wt/fix"), project_id: "prj_other" } as SessionInfo;
+    mount({ worktree: { list, finish } }, s);
+    await waitFor(() => expect(list).toHaveBeenCalledWith({ project: "prj_other" }));
+    await waitFor(() => expect(document.querySelector("[data-worktree-strip]")).not.toBeNull());
+    fireEvent.click(screen.getByText("Discard"));
+    fireEvent.click(screen.getAllByText("Discard").at(-1)!);
+    await waitFor(() => expect(finish).toHaveBeenCalledWith({ directory: "/wt/fix", project_id: "prj_other" }));
+  });
+
+  it("does not offer merge or discard for a folder that is not a worktree", async () => {
+    mount({ worktree: { list: async () => ({ data: [{ directory: "/wt/fix", branch: "fix" }] }) } }, session("/home/u/project"));
+    expect(await screen.findByText("New worktree")).toBeTruthy();
+    expect(document.querySelector("[data-worktree-strip]")).toBeNull();
   });
 
   it("is hidden when the project has no worktrees", async () => {

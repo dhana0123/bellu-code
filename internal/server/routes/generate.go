@@ -52,6 +52,11 @@ func GenerateRoutes(infos []OperationInfo) []Route {
 		Route{Method: "GET", Pattern: "/api/experimental/graph/debug/*", Group: "experimental", Owner: OwnerGo},
 		Route{Method: "GET", Pattern: "/api/experimental/graph/metrics", Group: "experimental", Owner: OwnerGo},
 		Route{Method: "POST", Pattern: "/api/experimental/graph/batches", Group: "experimental", Owner: OwnerGo},
+		// Scan routes mounted by internal/api/scans and internal/api/findings that
+		// are not in the TS Api document.
+		Route{Method: "GET", Pattern: "/api/experimental/scans/{id}/events", Group: "experimental", Owner: OwnerGo, Stream: true},
+		Route{Method: "PUT", Pattern: "/api/experimental/scans/projects/{id}/auto-scan", Group: "experimental", Owner: OwnerGo},
+		Route{Method: "GET", Pattern: "/api/experimental/findings/{id}/source", Group: "experimental", Owner: OwnerGo},
 		// The OAuth redirect of a remote MCP server; the browser carries no API token.
 		Route{Method: "GET", Pattern: "/api/mcp/auth/callback", Group: "mcp", Owner: OwnerGo, Public: true},
 		Route{Method: "*", Pattern: "/api", Group: "api", Owner: OwnerGo},

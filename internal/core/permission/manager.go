@@ -23,14 +23,17 @@ const (
 const (
 	ReplyAllowOnce   = "allow-once"
 	ReplyAllowAlways = "allow-always"
-	ReplyReject      = "reject"
+	// ReplyAllowProject approves the request and saves an approval of every
+	// tool for the request's project, so later calls there run without asking.
+	ReplyAllowProject = "allow-project"
+	ReplyReject       = "reject"
 )
 
 // Errors returned by Reply. The HTTP layer maps ErrNotFound to 404 and
 // ErrBadValue to 400.
 var (
 	ErrNotFound = errors.New("permission request not found")
-	ErrBadValue = errors.New("permission reply must be allow-once, allow-always or reject")
+	ErrBadValue = errors.New("permission reply must be allow-once, allow-always, allow-project or reject")
 )
 
 // Decision is the outcome of Check.
@@ -282,7 +285,7 @@ type answer struct {
 // counts as allow-once and the error is returned after answering.
 func (m *Manager) ReplyWith(id string, in ReplyInput) error {
 	switch in.Value {
-	case ReplyAllowOnce, ReplyAllowAlways, ReplyReject:
+	case ReplyAllowOnce, ReplyAllowAlways, ReplyAllowProject, ReplyReject:
 	default:
 		return ErrBadValue
 	}
@@ -310,11 +313,15 @@ func (m *Manager) ReplyWith(id string, in ReplyInput) error {
 				answers = append(answers, answer{o, ReplyReject, v})
 			}
 		}
-	case ReplyAllowAlways:
-		reply := ReplyAllowAlways
-		if pats := p.req.Save; len(pats) > 0 {
+	case ReplyAllowAlways, ReplyAllowProject:
+		reply := in.Value
+		tool, pats := p.req.Tool, p.req.Save
+		if in.Value == ReplyAllowProject {
+			tool, pats = AnyTool, []string{"*"}
+		}
+		if len(pats) > 0 {
 			project := p.check.ProjectID
-			rs, err := m.rules.AddRules(context.Background(), project, p.req.Tool, pats)
+			rs, err := m.rules.AddRules(context.Background(), project, tool, pats)
 			if err != nil {
 				saveErr, reply = err, ReplyAllowOnce
 			} else {
@@ -329,18 +336,8 @@ func (m *Manager) ReplyWith(id string, in ReplyInput) error {
 			}
 		}
 		answers = append(answers, answer{p, reply, Verdict{Decision: Allowed}})
-		if saveErr == nil && len(p.req.Save) > 0 {
-			rules := m.cache[p.check.ProjectID]
-			for _, oid := range append([]string(nil), m.order...) {
-				o := m.pending[oid]
-				if o == nil || o.check.ProjectID != p.check.ProjectID {
-					continue
-				}
-				if Evaluate(m.global, o.check.Agent, o.check.Tool, o.check.Target) != config.ActionDeny && savedAllows(rules, o.check) {
-					m.take(oid)
-					answers = append(answers, answer{o, ReplyAllowAlways, Verdict{Decision: Allowed}})
-				}
-			}
+		if saveErr == nil && len(pats) > 0 {
+			answers = append(answers, m.releaseAllowed(p.check.ProjectID, reply)...)
 		}
 	default:
 		answers = append(answers, answer{p, in.Value, Verdict{Decision: Allowed}})
@@ -356,6 +353,59 @@ func (m *Manager) ReplyWith(id string, in ReplyInput) error {
 		m.publish(EventReplied, Replied{ID: a.p.req.ID, SessionID: a.p.req.SessionID, Reply: a.reply})
 	}
 	return saveErr
+}
+
+// releaseAllowed takes every pending request of the project that the saved
+// rules now allow and returns their answers. The caller holds m.mu.
+func (m *Manager) releaseAllowed(project, reply string) []answer {
+	var out []answer
+	rules := m.projectRules(project)
+	for _, oid := range append([]string(nil), m.order...) {
+		o := m.pending[oid]
+		if o == nil || o.check.ProjectID != project {
+			continue
+		}
+		if Evaluate(m.global, o.check.Agent, o.check.Tool, o.check.Target) != config.ActionDeny && savedAllows(rules, o.check) {
+			m.take(oid)
+			out = append(out, answer{o, reply, Verdict{Decision: Allowed}})
+		}
+	}
+	return out
+}
+
+// AllowProject saves an approval of every tool for the project, as an
+// allow-project reply does, and approves the project's pending requests it
+// now allows. Calling it again keeps the existing rule.
+func (m *Manager) AllowProject(projectID string) (Rule, error) {
+	if projectID == "" {
+		return Rule{}, ErrBadValue
+	}
+	m.mu.Lock()
+	rs, err := m.rules.AddRules(context.Background(), projectID, AnyTool, []string{"*"})
+	if err != nil || len(rs) == 0 {
+		m.mu.Unlock()
+		if err == nil {
+			err = errors.New("permission: the project approval was not saved")
+		}
+		return Rule{}, err
+	}
+	cur := m.projectRules(projectID)
+	isNew := !hasRule(cur, rs[0].ID)
+	if isNew {
+		m.cache[projectID] = append(cur, rs[0])
+	}
+	answers := m.releaseAllowed(projectID, ReplyAllowProject)
+	m.mu.Unlock()
+	for _, a := range answers {
+		a.p.done <- a.v
+	}
+	if isNew {
+		m.publish(EventRuleSaved, rs[0])
+	}
+	for _, a := range answers {
+		m.publish(EventReplied, Replied{ID: a.p.req.ID, SessionID: a.p.req.SessionID, Reply: a.reply})
+	}
+	return rs[0], nil
 }
 
 func hasRule(rs []Rule, id string) bool {

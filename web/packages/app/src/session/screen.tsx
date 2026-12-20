@@ -201,9 +201,13 @@ export function SessionScreen() {
         />
       </HeaderContent>
 
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col px-6">
-        <ScreenError error={error()} onRetry={() => void load(params.id)} />
-        <div class="mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col">
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div class="mx-auto w-full max-w-[640px] px-6 empty:hidden">
+          <ScreenError error={error()} onRetry={() => void load(params.id)} />
+        </div>
+        {/* The timeline spans the pane, so its scrollbar sits at the pane edge; the messages stay centred. */}
+        <div class="flex min-h-0 w-full flex-1 flex-col">
+          <div class="relative flex min-h-0 flex-1 flex-col">
           <Show
             when={messages().length > 0}
             fallback={
@@ -213,6 +217,7 @@ export function SessionScreen() {
             }
           >
             <Timeline
+              contentClass="mx-auto w-full max-w-[688px] px-6 lg:pe-12"
               messages={messages()}
               parts={store.state.parts}
               onFollowingChange={setFollowing}
@@ -228,7 +233,15 @@ export function SessionScreen() {
               live={live()}
             />
           </Show>
-          <div class="flex flex-col gap-2 pt-2 pb-3">
+          {/* Prompt strips float over the timeline's right side, so its scrollbar sits after them at the pane edge. */}
+          <Navigator
+            messages={messages()}
+            parts={store.state.parts}
+            reveal={(id) => reveal?.(id) ?? false}
+            class="pointer-events-none absolute inset-y-0 right-3 z-10 [&_button]:pointer-events-auto"
+          />
+          </div>
+          <div class="mx-auto flex w-full max-w-[688px] flex-col gap-2 px-6 pt-2 pb-3">
             <Show when={canResume() || !following()}>
               <div class="flex items-center gap-1.5">
                 <Show when={canResume()}>
@@ -323,7 +336,6 @@ export function SessionScreen() {
         reveal={(id) => reveal?.(id) ?? false}
         onOpenChange={setSearching}
       />
-      <Navigator messages={messages()} parts={store.state.parts} reveal={(id) => reveal?.(id) ?? false} />
     </section>
   );
 }

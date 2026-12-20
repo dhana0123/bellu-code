@@ -1,15 +1,17 @@
 import { cn, NavPanel, Toaster } from "@bellucode/ui";
 import { ArrowUpRight, Ellipsis, PanelLeft, PanelRight } from "lucide-solid";
 import { useLocation, useNavigate } from "@solidjs/router";
-import { createEffect, createSignal, on, onCleanup, onMount, Show, type ParentProps } from "solid-js";
+import { createComputed, createEffect, createSignal, on, onCleanup, onMount, Show, type ParentProps } from "solid-js";
 import { matchShortcut } from "./logic/shortcuts";
 import { navMotion, type NavMotion } from "./logic/nav-motion";
 import { readCollapsed, writeCollapsed } from "./logic/storage";
 import { focusHomeSearch, NavSidebar } from "./nav-sidebar";
 import { SettingsNav } from "../settings/shell";
+import { rememberReturn } from "../settings/return-to";
 import { HeaderSlotProvider, useHeaderSlot } from "./header-slot";
-import { DockProvider, RightDock, useDock } from "./right-dock";
+import { DockProvider, RightDock, sessionIdOf, useDock } from "./right-dock";
 import { createDockWidth, DockResizeHandle } from "./dock-resize";
+import { createShellOpenScan } from "../scanners/shell-open-scan";
 import { ShellDataProvider } from "./shell-data";
 
 const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -19,6 +21,8 @@ export function isSidebarShortcut(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "me
   return matchShortcut(e, globalThis.navigator?.platform ?? "") === "sidebar";
 }
 
+/** Routes whose top bar has no IDE, More or dock button; their content opens the dock itself. */
+const BARE_HEADER = ["/security/findings"];
 const HEADER_ICON =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 " +
   "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -29,12 +33,16 @@ function ShellBody(props: ParentProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const dockWidth = createDockWidth();
-  // A preview belongs to the page that opened it (e.g. a skill on Customize): leaving the page closes it.
+  // Pages whose top bar shows no IDE, More or dock button.
+  const bare = () => BARE_HEADER.some((prefix) => location.pathname.startsWith(prefix));
+  // A preview or page panel belongs to the page that opened it (e.g. a skill on Customize): leaving the page closes it.
   createEffect(
     on(
       () => location.pathname,
       () => {
-        if (dock?.tool() === "preview") {
+        dock?.clearPanels();
+        dock?.closeTool("preview");
+        if (dock?.tool() === "preview" || dock?.tool() === "panel") {
           dock.setTool(null);
           dock.setOpen(false);
         }
@@ -98,7 +106,11 @@ function ShellBody(props: ParentProps) {
       </div>
       <main ref={dockWidth.bind} class="relative flex min-h-0 min-w-0 flex-1">
         <div class={cn("flex min-h-0 min-w-0 flex-1 flex-col", dock?.expanded() && "hidden")}>
-          <header class="flex h-11 shrink-0 items-center gap-1 px-3">
+          <header
+            data-titlebar="main"
+            data-sidebar-closed={motion().phase === "closed" ? "" : undefined}
+            class="flex h-11 shrink-0 items-center gap-1 px-3"
+          >
             <Show when={motion().phase === "closed"}>
               <button
                 ref={toggleButton}
@@ -112,16 +124,18 @@ function ShellBody(props: ParentProps) {
             </Show>
             <div class="flex min-w-0 items-center">{slot?.content()}</div>
             <span class="flex-1" />
-            <button type="button" class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground">
-              IDE <ArrowUpRight size={12} />
-            </button>
-            <button type="button" aria-label="More" class={HEADER_ICON}>
-              <Ellipsis size={16} />
-            </button>
-            <Show when={!dock?.open()}>
-              <button type="button" aria-label="Open tools" aria-expanded={false} class={HEADER_ICON} onClick={() => dock?.setOpen(true)}>
-                <PanelRight size={16} />
+            <Show when={!bare()}>
+              <button type="button" class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground">
+                IDE <ArrowUpRight size={12} />
               </button>
+              <button type="button" aria-label="More" class={HEADER_ICON}>
+                <Ellipsis size={16} />
+              </button>
+              <Show when={!dock?.open()}>
+                <button type="button" aria-label="Open tools" aria-expanded={false} class={HEADER_ICON} onClick={() => dock?.setOpen(true)}>
+                  <PanelRight size={16} />
+                </button>
+              </Show>
             </Show>
           </header>
           <div class="min-h-0 flex-1 overflow-y-auto">{props.children}</div>
@@ -138,12 +152,20 @@ function ShellBody(props: ParentProps) {
   );
 }
 
+/** One open-scan hook for the whole shell, so each folder is asked at most once per session. */
+const openScan = createShellOpenScan();
+
 /** Root layout: the collapsing navigation column and the routed screen in an inset panel. */
 export function Shell(props: ParentProps) {
+  const location = useLocation();
+  // Settings' Back button returns to the last screen outside Settings.
+  createComputed(() => rememberReturn(location));
+  // Every session has its own dock; screens outside a session share one.
+  const dockScope = () => sessionIdOf(location.pathname) ?? "page";
   return (
-    <ShellDataProvider>
+    <ShellDataProvider openScan={openScan}>
       <HeaderSlotProvider>
-        <DockProvider>
+        <DockProvider scope={dockScope}>
           <ShellBody>{props.children}</ShellBody>
         </DockProvider>
       </HeaderSlotProvider>

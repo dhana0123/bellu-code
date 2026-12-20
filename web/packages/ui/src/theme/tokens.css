@@ -37,6 +37,12 @@
   --bellu-sev-low-fg: #0a2a5c;
   --bellu-sev-info: #e6e8e4;
   --bellu-sev-info-fg: #2e302c;
+  /* Severity signal bars, from the website palette: red, orange, yellow, green. */
+  --bellu-signal-critical: #ff4a23;
+  --bellu-signal-high: #f2754a;
+  --bellu-signal-medium: #f29a2e;
+  --bellu-signal-low: #2fb563;
+  --bellu-signal-info: #c7d0c1;
 
   --bellu-canvas: #fafafa;
   --bellu-layer-1: #fafafa;
@@ -134,6 +140,11 @@
   --bellu-sev-low-fg: #c6dcff;
   --bellu-sev-info: #26282a;
   --bellu-sev-info-fg: #d6d9d3;
+  --bellu-signal-critical: #ff4a23;
+  --bellu-signal-high: #f2754a;
+  --bellu-signal-medium: #ffd08a;
+  --bellu-signal-low: #4ade80;
+  --bellu-signal-info: #4a4d48;
 
   --bellu-canvas: #080808;
   --bellu-layer-1: #242424;
@@ -241,6 +252,11 @@
   --color-tile-purple-edge: var(--bellu-tile-purple-edge);
   --color-tile-grey: var(--bellu-tile-grey);
   --color-tile-grey-edge: var(--bellu-tile-grey-edge);
+  --color-signal-critical: var(--bellu-signal-critical);
+  --color-signal-high: var(--bellu-signal-high);
+  --color-signal-medium: var(--bellu-signal-medium);
+  --color-signal-low: var(--bellu-signal-low);
+  --color-signal-info: var(--bellu-signal-info);
 
   --color-background: var(--bellu-bg);
   --color-foreground: var(--bellu-fg);

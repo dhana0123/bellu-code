@@ -5,6 +5,7 @@ import { AddDialog } from "../projects/add-dialog";
 import { CloseProjectDialog } from "../projects/close-dialog";
 import { EditProjectForm } from "../projects/edit-dialog";
 import { MissingNotice } from "../projects/missing-notice";
+import { AutoApproveRow } from "../permissions/auto-approve-row";
 import type { ProjectEntry } from "../shell/logic/projects";
 import { useShellData } from "../shell/shell-data";
 import { SettingsGroup, SettingsPage } from "./ui";
@@ -116,6 +117,7 @@ export function ProjectsPage() {
                       onDone={() => undefined}
                       onCancel={() => setSelectedKey(undefined)}
                     />
+                    <AutoApproveRow projectId={key} />
                     <div class="flex flex-col items-start gap-1.5 border-t border-hairline pt-3">
                       <Button
                         type="button"

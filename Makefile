@@ -11,6 +11,16 @@ EMBED_DIST := internal/webui/dist
 build:
 	$(GO) build -trimpath -o dist/bellu ./cmd/bellu
 
+# Dev build: no embedded app and no embedded bellu-scan. Links a locally built
+# bellu-scan next to dist/bellu when one exists.
+build-dev:
+	$(GO) build -trimpath -o dist/bellu ./cmd/bellu
+	@scan="$(CURDIR)/bellu-scan/target/release/bellu-scan"; \
+	if [ -e "$$scan" ]; then \
+		ln -sf "$$scan" dist/bellu-scan && echo "linked dist/bellu-scan -> $$scan"; \
+	else \
+		echo "bellu-scan not found at $$scan; build it with: cargo build --release -p bellu-scan-cli --bin bellu-scan"; \
+	fi
 web:
 	cd web && $(PNPM) install --frozen-lockfile
 	cd web && $(PNPM) run clientgen

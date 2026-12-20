@@ -37,9 +37,17 @@ describe("ChangesPanel", () => {
     await waitFor(() => expect(screen.getByText("src/a.go")).toBeTruthy());
     expect(diff).toHaveBeenCalledWith("s", { patch: true });
     expect(screen.getByText(/2 files changed/)).toBeTruthy();
-    fireEvent.click(screen.getByText("src/a.go"));
+    // Files start open.
     expect(screen.getByText("+new")).toBeTruthy();
-    fireEvent.click(screen.getByText("img.png"));
+    expect(screen.getByText("Binary file")).toBeTruthy();
+    // A row's header closes and reopens it.
+    fireEvent.click(screen.getByText("src/a.go"));
+    expect(screen.queryByText("+new")).toBeNull();
+    // Collapse all closes every file; Expand all opens them again.
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all files" }));
+    expect(screen.queryByText("Binary file")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand all files" }));
+    expect(screen.getByText("+new")).toBeTruthy();
     expect(screen.getByText("Binary file")).toBeTruthy();
   });
 

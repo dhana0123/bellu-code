@@ -23,6 +23,17 @@ describe("scanner engines", () => {
     expect(selectedEngines(undefined, all)).toHaveLength(all.length - 1);
   });
 
+  it("offers no engine when the server reports bellu-scan unavailable", () => {
+    const status = { available: false, searched: ["/a"], setting: "scanner.bellu_scan_path" };
+    expect(availableEngines([], undefined, status)).toEqual([]);
+    expect(availableEngines([], { path: "/p", status: "completed", engines: [{ name: "vuln", status: "ran" }] } as ScanRoot, status)).toEqual([]);
+  });
+  it("takes engines only from bellu-scan entries when the status is reported", () => {
+    const status = { available: true, searched: [], setting: "scanner.bellu_scan_path" };
+    const entry = { name: "bellu-scan", kind: "secret", version: "1", license: "MIT" };
+    expect(availableEngines([entry], undefined, status)).toEqual(["secrets"]);
+    expect(availableEngines([], undefined, status)).toEqual([]);
+  });
   it("keeps picker order when toggling", () => {
     expect(toggleEngine(["vuln"], "secrets", true)).toEqual(["secrets", "vuln"]);
     expect(toggleEngine(["secrets", "vuln"], "secrets", false)).toEqual(["vuln"]);

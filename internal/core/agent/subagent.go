@@ -92,12 +92,23 @@ func (s *SubagentHost) Subagents() []tool.SubagentInfo {
 	return out
 }
 
-// usable reports whether the agent's required tool is on offer.
+// usable reports whether the agent's required tool is on offer. It reads tool
+// names only: Specs builds every description, including the subagent tool's,
+// whose description lists these agents and so calls usable again; reading
+// Specs here recursed until the stack overflowed.
 func (s *SubagentHost) usable(a Agent) bool {
 	if a.Requires == "" {
 		return true
 	}
 	if s.Tools == nil {
+		return false
+	}
+	if n, ok := s.Tools.(ToolNamer); ok {
+		for _, name := range n.Names() {
+			if name == a.Requires {
+				return true
+			}
+		}
 		return false
 	}
 	for _, spec := range s.Tools.Specs() {

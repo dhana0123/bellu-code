@@ -18,6 +18,7 @@ export function ContextTab(props: { sessionId: string }) {
   const [version, setVersion] = createSignal(0);
   const load = () => {
     const id = props.sessionId;
+    setError(null);
     Promise.resolve()
       .then(() => client.session.stats(id))
       .then((s) => id === props.sessionId && (setStats(s), setError(null)), (e) => setError(describeError(e)));
@@ -60,8 +61,24 @@ export function ContextTab(props: { sessionId: string }) {
           Export
         </button>
       </div>
-      <Show when={error()}>{(e) => <p role="alert" class="text-[12px] text-danger">{e()}</p>}</Show>
-      <Show when={stats()} fallback={<p class="text-muted-foreground">Loading…</p>}>{(s) => <ContextStats stats={s()} />}</Show>
+      <Show when={error()}>
+        {(e) => (
+          <div role="alert" data-slot="context-error" class="flex items-center gap-2 text-[12px]">
+            <span class="min-w-0 flex-1 text-danger">{e()}</span>
+            <button
+              type="button"
+              onClick={load}
+              class="inline-flex h-6 shrink-0 items-center rounded-md px-2 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+      </Show>
+      {/* "Loading…" only while a request is pending; a failed load shows its error and Retry instead. */}
+      <Show when={stats()} fallback={<Show when={!error()}><p class="text-muted-foreground">Loading…</p></Show>}>
+        {(s) => <ContextStats stats={s()} />}
+      </Show>
       <Show when={ctx()}>
         {(c) => (
           <div class="flex flex-col gap-2.5">

@@ -14,6 +14,8 @@ export interface NavigatorProps {
   hidden?: ReadonlySet<string>;
   /** Grows the render window so the message's turn is mounted; false when the message is unknown. */
   reveal: (messageId: string) => boolean;
+  /** Extra classes, e.g. to float the column over the timeline. */
+  class?: string;
 }
 
 /** Fixed column of prompt marks beside the timeline (Req 14). */
@@ -92,7 +94,12 @@ export function Navigator(props: NavigatorProps) {
 
   return (
     <Show when={marks().length >= 2} fallback={<nav ref={nav} aria-label="Prompts" class="hidden" hidden />}>
-      <nav ref={nav} aria-label="Prompts" data-navigator class="hidden w-6 shrink-0 flex-col items-center justify-center gap-1.5 py-6 lg:flex">
+      <nav
+        ref={nav}
+        aria-label="Prompts"
+        data-navigator
+        class={cn("hidden w-6 shrink-0 flex-col items-center justify-center gap-1.5 py-6 lg:flex", props.class)}
+      >
         <For each={shown()}>{(m) => <Mark mark={m} current={active() === m.messageId} onGo={go} />}</For>
       </nav>
     </Show>

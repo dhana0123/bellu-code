@@ -15,12 +15,11 @@ func TestBelluScanKindsDefaults(t *testing.T) {
 		binaryOK bool
 		want     []string
 	}{
-		{"retired kinds on with a binary", nil, true, []string{"secret", "code", "sbom", "misconfiguration", "ai_inventory", "posture"}},
+		{"every kind on with a binary", nil, true, []string{"secret", "code", "sbom", "misconfiguration", "vulnerability", "ai_inventory", "data_classification", "posture"}},
 		{"nothing without a binary", nil, false, nil},
-		{"retired kind can be switched off", map[string]string{"BELLU_SCANNERS_BELLUSCAN_CODE": "false", "BELLU_SCANNERS_BELLUSCAN_SECRET": "false"}, true, []string{"sbom", "misconfiguration", "ai_inventory", "posture"}},
-		{"sbom can be switched back to syft", map[string]string{"BELLU_SCANNERS_BELLUSCAN_SBOM": "false"}, true, []string{"secret", "code", "misconfiguration", "ai_inventory", "posture"}},
-		{"kept kind needs its flag", map[string]string{"BELLU_SCANNERS_BELLUSCAN_VULNERABILITY": "true"}, true, []string{"secret", "code", "sbom", "misconfiguration", "vulnerability", "ai_inventory", "posture"}},
-		{"explicit on works without a binary check", map[string]string{"BELLU_SCANNERS_BELLUSCAN_SBOM": "true"}, false, []string{"sbom"}},
+		{"a kind can be switched off", map[string]string{"BELLU_SCANNERS_BELLUSCAN_CODE": "false", "BELLU_SCANNERS_BELLUSCAN_SECRET": "false"}, true, []string{"sbom", "misconfiguration", "vulnerability", "ai_inventory", "data_classification", "posture"}},
+		{"explicit true is still a default", map[string]string{"BELLU_SCANNERS_BELLUSCAN_VULNERABILITY": "true"}, true, []string{"secret", "code", "sbom", "misconfiguration", "vulnerability", "ai_inventory", "data_classification", "posture"}},
+		{"explicit on registers nothing without a binary", map[string]string{"BELLU_SCANNERS_BELLUSCAN_SBOM": "true"}, false, nil},
 	}
 	for _, c := range cases {
 		bc, err := LoadBelluScan(env(c.env))

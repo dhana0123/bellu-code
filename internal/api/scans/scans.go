@@ -30,6 +30,9 @@ const (
 type Deps struct {
 	Orch     scanners.Orchestrator
 	Adapters func() []scanners.Adapter
+	// BinaryStatus reports whether the bellu-scan executable resolved. Nil
+	// leaves belluScan out of the scanner list.
+	BinaryStatus func() BinaryStatus
 	// CodeOn reports whether the code scan kind is available, which needs both
 	// the security_scanners and the findings flags (Requirement 12.13).
 	CodeOn bool
@@ -69,9 +72,15 @@ func New(d Deps, enabled bool) http.Handler {
 	return mux
 }
 
+// Registrar is the part of *http.ServeMux that Mount uses. A test can pass a
+// recorder to list the registered patterns.
+type Registrar interface {
+	HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request))
+}
+
 // Mount registers the scan routes on mux. When the security_scanners flag is
 // off (enabled false) or there is no orchestrator, the routes answer 404.
-func Mount(mux *http.ServeMux, d Deps, enabled bool) {
+func Mount(mux Registrar, d Deps, enabled bool) {
 	pats := []string{
 		"POST " + Prefix, "GET " + Prefix, "GET " + Prefix + "/scanners",
 		"GET " + Prefix + "/{id}", "POST " + Prefix + "/{id}/cancel", "PUT " + Prefix + "/schedules/{id}",
@@ -124,6 +133,14 @@ type wireJob struct {
 	FoxguardVersion string   `json:"foxguardVersion,omitempty"`
 }
 
+// BinaryStatus says whether bellu-scan resolved and, when it did not, where it
+// was looked for and which setting points at it.
+type BinaryStatus struct {
+	Available bool     `json:"available"`
+	Searched  []string `json:"searched"`
+	Setting   string   `json:"setting"`
+}
+
 // scannerPage is the scanner list; Unavailable names scan kinds that cannot run.
 type scannerPage struct {
 	Items       []wireScanner `json:"items"`
@@ -131,6 +148,7 @@ type scannerPage struct {
 	Truncated   bool          `json:"truncated"`
 	Unavailable []string      `json:"unavailableKinds,omitempty"`
 	CodeScanner *CodeStatus   `json:"codeScanner,omitempty"`
+	BelluScan   *BinaryStatus `json:"belluScan,omitempty"`
 }
 type wireScanner struct {
 	Name      string            `json:"name"`
@@ -314,6 +332,13 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) scanners(w http.ResponseWriter, r *http.Request) {
 	out := scannerPage{Items: []wireScanner{}}
+	if h.d.BinaryStatus != nil {
+		st := h.d.BinaryStatus()
+		if st.Searched == nil {
+			st.Searched = []string{}
+		}
+		out.BelluScan = &st
+	}
 	var as []scanners.Adapter
 	if h.d.Adapters != nil {
 		as = h.d.Adapters()

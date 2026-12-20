@@ -493,7 +493,7 @@ export function arbFieldError(): fc.Arbitrary<T.FieldError> {
 }
 
 export function arbFileChange(): fc.Arbitrary<T.FileChange> {
-  return fc.record({ "additions": fc.integer(), "binary": fc.constant(true), "deletions": fc.integer(), "patch": fc.string({ minLength: 1 }), "path": fc.string(), "status": fc.string() }, { requiredKeys: ["additions", "deletions", "path", "status"] }) as unknown as fc.Arbitrary<T.FileChange>;
+  return fc.record({ "additions": fc.integer(), "binary": fc.constant(true), "deletions": fc.integer(), "outside": fc.constant(true), "patch": fc.string({ minLength: 1 }), "path": fc.string(), "status": fc.string() }, { requiredKeys: ["additions", "deletions", "path", "status"] }) as unknown as fc.Arbitrary<T.FileChange>;
 }
 
 export function arbFileRef(): fc.Arbitrary<T.FileRef> {
@@ -769,7 +769,7 @@ export function arbPermissionReplied(): fc.Arbitrary<T.PermissionReplied> {
 }
 
 export function arbPermissionReply(): fc.Arbitrary<T.PermissionReply> {
-  return fc.record({ "message": fc.string({ minLength: 1, maxLength: 4000 }), "reply": fc.constantFrom("allow-once", "allow-always", "reject") }, { requiredKeys: ["reply"] }) as unknown as fc.Arbitrary<T.PermissionReply>;
+  return fc.record({ "message": fc.string({ minLength: 1, maxLength: 4000 }), "reply": fc.constantFrom("allow-once", "allow-always", "allow-project", "reject") }, { requiredKeys: ["reply"] }) as unknown as fc.Arbitrary<T.PermissionReply>;
 }
 
 export function arbPermissionRequest(): fc.Arbitrary<T.PermissionRequest> {
@@ -842,6 +842,10 @@ export function arbRevert(): fc.Arbitrary<T.Revert> {
 
 export function arbRevertFile(): fc.Arbitrary<T.RevertFile> {
   return fc.record({ "additions": fc.integer(), "deletions": fc.integer(), "path": fc.string(), "status": fc.string() }) as unknown as fc.Arbitrary<T.RevertFile>;
+}
+
+export function arbRuleCreateRequest(): fc.Arbitrary<T.RuleCreateRequest> {
+  return fc.record({ "pattern": fc.string({ minLength: 1, maxLength: 4096 }), "project_id": fc.string({ minLength: 1 }), "tool": fc.string({ minLength: 1, maxLength: 128 }) }) as unknown as fc.Arbitrary<T.RuleCreateRequest>;
 }
 
 export function arbRuleListQuery(): fc.Arbitrary<T.RuleListQuery> {
@@ -1360,6 +1364,7 @@ export const arbitraries = {
   "Replied": arbReplied,
   "Revert": arbRevert,
   "RevertFile": arbRevertFile,
+  "RuleCreateRequest": arbRuleCreateRequest,
   "RuleListQuery": arbRuleListQuery,
   "RuleUpdateRequest": arbRuleUpdateRequest,
   "ScanProgressData": arbScanProgressData,

@@ -128,9 +128,15 @@ async function mapErrorResponse(operation: string, res: Response): Promise<Reque
     });
   }
   // Some routes answer with a flat `{ message, code }` body instead of the ErrorBody envelope.
-  const flat = parsed.ok && typeof parsed.value === "object" && parsed.value !== null ? (parsed.value as { message?: unknown; code?: unknown }) : undefined;
+  const flat =
+    parsed.ok && typeof parsed.value === "object" && parsed.value !== null
+      ? (parsed.value as { message?: unknown; code?: unknown; field?: unknown })
+      : undefined;
   if (flat && typeof flat.message === "string" && flat.message !== "") {
-    return new RequestError(kind, operation, res.status, synthesize(typeof flat.code === "string" ? flat.code : kind, flat.message, res.status === 503));
+    const body = synthesize(typeof flat.code === "string" ? flat.code : kind, flat.message, res.status === 503);
+    // A 400 can name the offending request field; keep it so forms can show the message next to it.
+    if (typeof flat.field === "string" && flat.field !== "") body.error.fields = [{ path: flat.field, reason: flat.message }];
+    return new RequestError(kind, operation, res.status, body);
   }
   const text = res.statusText || `HTTP ${res.status}`;
   return new RequestError(kind, operation, res.status, synthesize(kind, text, res.status === 503));

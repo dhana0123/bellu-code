@@ -95,7 +95,7 @@ export function NavSidebar(props: { onCollapse: () => void }) {
   return (
     <div class="flex h-full min-h-0 flex-col">
       {/* Tool row */}
-      <div class="flex h-9 shrink-0 items-center gap-0.5">
+      <div data-titlebar="sidebar" class="flex h-9 shrink-0 items-center gap-0.5">
         <IconButton label="Collapse sidebar" onClick={() => props.onCollapse()}>
           <PanelLeft size={16} />
         </IconButton>

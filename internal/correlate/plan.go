@@ -134,8 +134,8 @@ func (a *vulnAcc) entity() batch.Entity {
 }
 
 // VulnEntity returns the `vulnerability` entity for v with the identity and
-// attributes Plan writes, so that another planner (for example the vulnmatch
-// scanner) merges with the correlator's entity instead of duplicating it.
+// attributes Plan writes, so that another planner (for example a scanner
+// adapter) merges with the correlator's entity instead of duplicating it.
 // fixed lists the fixed versions of the matched package entries. Blank and
 // repeated values are dropped and the rest are sorted.
 func VulnEntity(v model.Vuln, fixed []string) batch.Entity {

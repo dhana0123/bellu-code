@@ -308,9 +308,10 @@ export function PromptComposer(props: PromptComposerProps) {
   return (
     <Show when={props.menu} fallback={box()}>
       {(menu) => (
-        <Popover open={menuOpen()} onOpenChange={setMenuOpen} placement="top-start" sameWidth gutter={8}>
+        <Popover open={menuOpen()} onOpenChange={setMenuOpen} placement="top-start" gutter={8}>
           <PopoverAnchor>{box()}</PopoverAnchor>
-          <PopoverContent class="rounded-lg border border-hairline p-1.5">{menu()(
+          {/* A menu width, like the composer's other dropdowns, not the width of the whole prompt box. */}
+          <PopoverContent class="w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-hairline p-1.5">{menu()(
               () => setMenuOpen(false),
               (t) => {
                 setText((cur) => (cur.startsWith(t) ? cur : t + cur));

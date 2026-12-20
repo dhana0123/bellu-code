@@ -83,19 +83,13 @@ func TestEventsFlagOffIs404(t *testing.T) {
 	}
 }
 
-// Requirement 7.9: the route is declared as a Go-owned, authenticated stream.
-// The scans event stream is served by the core Event_Stream (GET /api/event),
-// so the route table declares no dedicated per-scan events route. The scan
-// events path resolves to the authenticated /api/* fallback, and the core
-// stream is a declared, authenticated, streaming route.
+// Requirement 7.9: the per-scan events route is declared as a Go-owned,
+// authenticated stream, and so is the core Event_Stream (GET /api/event).
 func TestEventsRouteDeclared(t *testing.T) {
 	tbl := routes.MustLoadEmbedded()
 	rt, ok := tbl.Lookup("GET", scans.Prefix+"/ps_1/events")
-	if ok && rt.Pattern == scans.Prefix+"/{id}/events" {
-		t.Fatalf("scans events must not have its own route, got %+v", rt)
-	}
-	if !ok || rt.Pattern != "/api/*" || rt.Public || rt.Stream {
-		t.Fatalf("scans events should fall back to the authenticated /api/* route, got %+v (found=%v)", rt, ok)
+	if !ok || rt.Pattern != scans.Prefix+"/{id}/events" || rt.Owner != routes.OwnerGo || rt.Public || !rt.Stream {
+		t.Fatalf("scans events should be a declared, authenticated, streaming route, got %+v (found=%v)", rt, ok)
 	}
 	ev, ok := tbl.Lookup("GET", "/api/event")
 	if !ok {

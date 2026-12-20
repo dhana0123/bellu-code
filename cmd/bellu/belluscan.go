@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -19,6 +20,32 @@ import (
 	"github.com/dhana0123/bellu-code/internal/scanners/sbomstore"
 )
 
+// belluScanSettingKey is the setting that points at the bellu-scan executable.
+const belluScanSettingKey = "scanner.bellu_scan_path"
+
+// binaryStatus reports whether the bellu-scan executable resolved and, when it
+// did not, where it was looked for.
+type binaryStatus struct {
+	Available bool
+	Searched  []string
+	Setting   string
+}
+
+// belluScanSearched lists the executables resolveBelluScan tries, in order: the
+// configured path alone, else a bellu-scan next to exe, then
+// <dataDir>/bin/bellu-scan. The copy bundled into the build is not a path and
+// is not listed.
+func belluScanSearched(configured, exe, dataDir string) []string {
+	if configured != "" {
+		return []string{configured}
+	}
+	var cands []string
+	if exe != "" {
+		cands = append(cands, filepath.Join(filepath.Dir(exe), "bellu-scan"))
+	}
+	return append(cands, filepath.Join(dataDir, "bin", "bellu-scan"))
+}
+
 // resolveBelluScan resolves the bellu-scan executable: the configured path
 // (scanner.bellu_scan_path), else a bellu-scan next to exe (the server
 // executable), else <dataDir>/bin/bellu-scan, else the copy bundled into the
@@ -28,11 +55,7 @@ func resolveBelluScan(configured, exe, dataDir string) (string, error) {
 	if configured != "" {
 		return sandbox.Resolve(configured, "", dataDir)
 	}
-	cands := []string{filepath.Join(dataDir, "bin", "bellu-scan")}
-	if exe != "" {
-		cands = append([]string{filepath.Join(filepath.Dir(exe), "bellu-scan")}, cands...)
-	}
-	for _, cand := range cands {
+	for _, cand := range belluScanSearched(configured, exe, dataDir) {
 		if fi, err := os.Stat(cand); err == nil && fi.Mode().IsRegular() && fi.Mode().Perm()&0o111 != 0 {
 			return cand, nil
 		}
@@ -69,7 +92,7 @@ func (w *findingsWiring) publishScanProgress(bus *event.Bus) {
 
 // scanLookup overlays the Bellu_Config scanner settings (scanner.bellu_scan_path
 // and scanner.job_timeout) on the environment lookup the copied scanner config
-// reads, so the core config wins over the legacy scanners.* keys.
+// reads, so the core config wins over the scanners.* keys.
 func scanLookup(lookup func(string) (string, bool), sc *coreconfig.Scanner) func(string) (string, bool) {
 	if sc == nil {
 		return lookup
@@ -105,25 +128,28 @@ func scannerUnavailable(next http.Handler, w *findingsWiring, enabled bool) http
 	})
 }
 
-// attachBelluScan registers the bellu-scan adapters and starts the project
-// scan service behind POST /api/experimental/scans/projects. The retired Kinds
-// (config.BelluScanRetiredKinds) are on by default when a bellu-scan binary
-// resolves (Req 38.3); the others register only when scanners.belluscan.<kind>
-// is true (Req 38.1) and replace their Legacy_Adapter. Git roots get a git
-// history secrets scan, as the retired secretscan adapter did. When no
-// executable resolves or the configuration fails to load, a warning is logged,
-// nothing starts and project scans answer 503 scanner_unavailable
-// (scannerUnavailable). Safe to call once, after the
-// legacy adapters are registered.
+// attachBelluScan appends the bellu-scan adapters and starts the project scan
+// service behind POST /api/experimental/scans/projects. Every Kind is on when a
+// bellu-scan binary resolves, except those set to false in
+// scanners.belluscan.<kind>. Git roots get a git history secrets scan. When no
+// executable resolves, one warning names the searched paths and
+// scanner.bellu_scan_path, nothing starts, binaryStatus reports unavailable and
+// project scans answer 503 scanner_unavailable (scannerUnavailable). When the
+// configuration or a component fails to load, a warning is logged and the
+// status reports unavailable. Call once, from attachScanners.
 func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lookup func(string) (string, bool)) {
+	exe, _ := os.Executable()
 	bc, err := config.LoadBelluScan(lookup)
 	if err != nil {
+		w.setBinary(false, belluScanSearched("", exe, w.dataDir))
 		logger.Println("warning: bellu-scan unavailable:", err)
 		return
 	}
+	searched := belluScanSearched(bc.Path, exe, w.dataDir)
 	_, binErr := belluScanBinary(bc.Path, w.dataDir)()
+	w.setBinary(binErr == nil, searched)
 	if binErr != nil {
-		logger.Println("warning: bellu-scan unavailable:", binErr)
+		logger.Println("warning: bellu-scan not found: searched", strings.Join(searched, ", ")+"; set "+belluScanSettingKey+" to its path:", binErr)
 	}
 	var kinds []scanners.Kind
 	for _, k := range bc.Kinds(binErr == nil) {
@@ -134,6 +160,7 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 	}
 	settings, err := config.LoadScanners(lookup)
 	if err != nil {
+		w.setBinary(false, searched)
 		logger.Println("warning: bellu-scan unavailable:", err)
 		return
 	}
@@ -172,12 +199,14 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 	}
 	co, err := belluscan.New(opts)
 	if err != nil {
+		w.setBinary(false, searched)
 		logger.Println("warning: bellu-scan unavailable:", err)
 		return
 	}
 	as, err := belluscan.NewAdapters(co, belluscan.AdapterOptions{SBOMStore: sbomstore.New(w.db)})
 	if err != nil {
 		_ = co.Close()
+		w.setBinary(false, searched)
 		logger.Println("warning: bellu-scan unavailable:", err)
 		return
 	}
@@ -194,28 +223,40 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 	})
 	if err != nil {
 		_ = co.Close()
+		w.setBinary(false, searched)
 		logger.Println("warning: bellu-scan unavailable:", err)
 		return
 	}
 	projects.Store(pr)
 	w.mu.Lock()
 	w.coord, w.projects = co, pr
-	for _, a := range as {
-		w.adapters = replaceKind(w.adapters, a)
-	}
+	w.adapters = append(w.adapters, as...)
 	w.mu.Unlock()
 	w.mgr.Register(as...)
 }
 
-// replaceKind swaps the adapter of a's Kind, or appends a.
-func replaceKind(list []scanners.Adapter, a scanners.Adapter) []scanners.Adapter {
-	for i, x := range list {
-		if x.Kind() == a.Kind() {
-			list[i] = a
-			return list
-		}
+// setBinary records the bellu-scan binary status.
+func (w *findingsWiring) setBinary(available bool, searched []string) {
+	w.mu.Lock()
+	w.belluBinary = binaryStatus{Available: available, Searched: append([]string(nil), searched...), Setting: belluScanSettingKey}
+	w.mu.Unlock()
+}
+
+// binaryStatus returns the bellu-scan binary status. Before attachBelluScan
+// runs (or when security_scanners is off) it reports unavailable with no
+// searched paths.
+func (w *findingsWiring) binaryStatus() binaryStatus {
+	if w == nil {
+		return binaryStatus{Setting: belluScanSettingKey}
 	}
-	return append(list, a)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	st := w.belluBinary
+	st.Searched = append([]string(nil), st.Searched...)
+	if st.Setting == "" {
+		st.Setting = belluScanSettingKey
+	}
+	return st
 }
 
 // projectSubmitter returns the project scan service for the API, or nil (as a

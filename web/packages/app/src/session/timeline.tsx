@@ -257,6 +257,11 @@ export function Timeline(props: {
   onQuote?: (text: string) => void;
   /** Transient state from live events: preparing tool calls, retry and compaction notes. */
   live?: LiveState;
+  /**
+   * Classes of the content column. The scroll area itself fills its container, so a screen can make the timeline
+   * full width (scrollbar at the pane edge) and centre the messages with this.
+   */
+  contentClass?: string;
 }) {
   const known = () => new Set(props.messages.map((m) => m.id));
   // Preparing calls of a message the timeline does not hold yet go at the end.
@@ -431,8 +436,8 @@ export function Timeline(props: {
       <Show when={props.onQuote}>
         <QuotePopover root={() => frame} onQuote={(text) => props.onQuote?.(text)} />
       </Show>
-      <div ref={scroller} onScroll={onScroll} onClick={activate} onKeyDown={onLinkKey} data-timeline class="scrollbar-none relative h-full overflow-y-auto">
-        <div class="flex flex-col gap-6 py-4">
+      <div ref={scroller} onScroll={onScroll} onClick={activate} onKeyDown={onLinkKey} data-timeline class="relative h-full overflow-y-auto">
+        <div class={cn("flex flex-col gap-6 py-4", props.contentClass)}>
           <Show when={win().hidden > 0}>
             <button
               type="button"

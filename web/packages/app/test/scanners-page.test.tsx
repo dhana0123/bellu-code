@@ -1,43 +1,164 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { RequestError } from "@bellucode/client";
+import { MemoryRouter, Route } from "@solidjs/router";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AppEventsProvider, type BelluClient } from "../src/events/provider";
 import { ScannersPage } from "../src/scanners/page";
-import { ENGINES } from "../src/scanners/store";
+import { ShellDataProvider } from "../src/shell/shell-data";
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
 });
 
-function mount() {
+const project = (id: string, name: string, root: string) => ({
+  id,
+  name,
+  root,
+  color: "",
+  current: false,
+  git: true,
+  last_used: 0,
+  time_created: 1,
+});
+const root = (path: string, over: Record<string, unknown> = {}) => ({ path, status: "succeeded", engines: [], ...over });
+const failure = (kind: "not_found" | "network", status: number) =>
+  new RequestError(kind, "scans.roots", status, { error: { code: kind, message: "x", retryable: false } });
+
+const CVE = { dbInstalled: true, dataAgeHours: 3, stale: false, staleLimitHours: 48 };
+
+function mount(over: Record<string, unknown> = {}, projects = [project("p1", "Shop", "/code/shop"), project("p2", "Api", "/code/api")]) {
   const api = {
-    scanners: async () => ({ items: [] }),
-    roots: async () => ({ items: [{ path: "/home/u/code/shop", status: "completed", engines: [] }, { path: "/home/u/code/api", status: "completed", engines: [] }] }),
-    startProject: vi.fn(async () => ({})),
+    scanners: vi.fn(async () => ({ items: [{ name: "bellu-scan", kind: "scanner", version: "1.2.3", license: "MIT" }] })),
+    roots: vi.fn(async () => ({ items: [root("/code/api"), root("/env/extra")] })),
+    startProject: vi.fn(async () => ({ scanId: "scan_1" })),
+    cveStatus: vi.fn(async () => CVE),
+    ...over,
   };
-  render(() => <ScannersPage api={api as never} listen={() => () => {}} />);
+  const client = {
+    subscribe: () => () => {},
+    session: { list: async () => ({ data: [] }) },
+    project: { list: async () => ({ data: projects }) },
+  } as unknown as BelluClient;
+  render(() => (
+    <AppEventsProvider client={client}>
+      <ShellDataProvider>
+        <MemoryRouter>
+          <Route path="/" component={() => <ScannersPage api={api as never} listen={() => () => {}} />} />
+        </MemoryRouter>
+      </ShellDataProvider>
+    </AppEventsProvider>
+  ));
   return api;
 }
-const box = () => screen.getByRole("checkbox", { name: "Select all scanners" });
 
-describe("Scanners page", () => {
-  it("shows the project switcher top left and every scanner type", async () => {
+describe("Scanners page rows", () => {
+  it("lists projects in order, then unmatched roots under Other folders", async () => {
     mount();
-    const trigger = await screen.findByLabelText("/home/u/code/shop, project");
-    expect(trigger.textContent).toContain("shop");
-    await waitFor(() => expect(document.querySelectorAll("[data-engine]")).toHaveLength(ENGINES.length));
+    await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(3));
+    const rows = [...document.querySelectorAll("[data-row]")].map((el) => el.getAttribute("data-row"));
+    expect(rows).toEqual(["/code/shop", "/code/api", "/env/extra"]);
+    const other = screen.getByRole("region", { name: "Other folders" });
+    expect(other.querySelector('[data-row="/env/extra"]')).not.toBeNull();
+    expect(screen.getByText("Never scanned")).toBeTruthy();
+    expect(screen.queryByText("1.2.3")).toBeNull();
   });
-  it("selects and clears all scanner types", async () => {
+
+  it("starts a scan of one row with its default engines", async () => {
     const api = mount();
-    await waitFor(() => expect(document.querySelectorAll("[data-engine]")).toHaveLength(ENGINES.length));
-    expect(box().getAttribute("aria-checked")).toBe("mixed");
-    fireEvent.click(box());
-    await waitFor(() => expect(box().getAttribute("aria-checked")).toBe("true"));
-    expect(document.querySelectorAll('[data-engine][aria-pressed="true"]')).toHaveLength(ENGINES.length);
-    fireEvent.click(box());
-    await waitFor(() => expect(box().getAttribute("aria-checked")).toBe("false"));
-    expect((screen.getByText("Start scan").closest("button") as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText("Include Secrets"));
-    fireEvent.click(screen.getByText("Start scan"));
-    await waitFor(() => expect(api.startProject).toHaveBeenCalledWith(expect.objectContaining({ directory: "/home/u/code/shop", engines: ["secrets"] })));
+    await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(3));
+    const row = document.querySelector('[data-row="/code/shop"]') as HTMLElement;
+    fireEvent.click(within(row).getByText("Scan").closest("button") as HTMLElement);
+    await waitFor(() => expect(api.startProject).toHaveBeenCalledWith(expect.objectContaining({ directory: "/code/shop" })));
+  });
+
+  it("expands a row and opens its logs in the right dock, then closes it", async () => {
+    mount();
+    await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(3));
+    expect(screen.queryByRole("complementary", { name: "Scan logs" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show engines of Api" }));
+    fireEvent.click(screen.getByRole("button", { name: "Logs of Api" }));
+    const dock = await screen.findByRole("complementary", { name: "Scan logs" });
+    expect(within(dock).getByRole("heading", { name: "Api logs" })).toBeTruthy();
+    expect(within(dock).getByText("/code/api")).toBeTruthy();
+    expect(document.querySelector('[data-row="/code/api"]')!.getAttribute("data-active")).toBe("true");
+    fireEvent.click(within(dock).getByRole("button", { name: "Close details" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Scan logs" })).toBeNull());
+  });
+});
+describe("Scanners page states", () => {
+  it("shows a loading status while both lists are empty", async () => {
+    mount({ roots: () => new Promise(() => {}), scanners: () => new Promise(() => {}) }, []);
+    expect((await screen.findByText("Loading scanners")).getAttribute("role")).toBe("status");
+  });
+
+  it("shows the error with a retry that reloads the roots and the CVE status", async () => {
+    let calls = 0;
+    const api = mount({
+      roots: vi.fn(async () => {
+        if (++calls === 1) throw failure("network", 0);
+        return { items: [root("/code/api")] };
+      }),
+    });
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(api.cveStatus).toHaveBeenCalledTimes(1);
+    fireEvent.click(retry);
+    await waitFor(() => expect(api.roots).toHaveBeenCalledTimes(2));
+    expect(api.cveStatus).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Retry" })).toBeNull());
+    expect(document.querySelector('[data-row="/code/api"]')).not.toBeNull();
+  });
+
+  it("says scanners are unavailable on a 404, with no retry", async () => {
+    mount({ roots: async () => { throw failure("not_found", 404); }, scanners: async () => { throw failure("not_found", 404); } });
+    expect(await screen.findByText("Scanners are not available on this server.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(document.querySelector("[data-row]")).toBeNull();
+  });
+});
+
+describe("Scanners page CVE status", () => {
+  it("shows the CVE line once on load", async () => {
+    const api = mount();
+    expect(await screen.findByText("CVE data is current (3 h old)")).toBeTruthy();
+    expect(api.cveStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns when the database is not installed", async () => {
+    mount({ cveStatus: async () => ({ ...CVE, dbInstalled: false }) });
+    const warning = await screen.findAllByText("No CVE database installed");
+    expect(warning.length).toBeGreaterThan(0);
+  });
+
+  it("notes that the status is unavailable when the request fails", async () => {
+    mount({ cveStatus: async () => { throw new Error("down"); } });
+    expect(await screen.findByText("CVE data status is unavailable")).toBeTruthy();
+  });
+});
+describe("Scanners page bellu-scan status", () => {
+  it("shows no scan engine table when bellu-scan is available", async () => {
+    mount({
+      scanners: async () => ({
+        items: [{ name: "bellu-scan", kind: "secret", version: "1.2.3", license: "MIT" }],
+        belluScan: { available: true, searched: [], setting: "scanner.bellu_scan_path" },
+      }),
+    });
+    await waitFor(() => expect(document.querySelectorAll("[data-row]").length).toBeGreaterThan(0));
+    expect(screen.queryByRole("table", { name: "Scanners" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "bellu-scan not found" })).toBeNull();
+  });
+  it("shows the not-found state with the searched locations and no table", async () => {
+    mount({
+      scanners: async () => ({
+        items: [],
+        belluScan: { available: false, searched: ["/opt/bellu/bellu-scan", "/data/bin/bellu-scan"], setting: "scanner.bellu_scan_path" },
+      }),
+    });
+    const panel = await screen.findByRole("region", { name: "bellu-scan not found" });
+    expect(within(panel).getByText("/opt/bellu/bellu-scan")).toBeTruthy();
+    expect(within(panel).getByText("/data/bin/bellu-scan")).toBeTruthy();
+    expect(within(panel).getByText("scanner.bellu_scan_path")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Scan engines" })).toBeNull();
   });
 });

@@ -470,6 +470,12 @@ routes:
     owner: go
     public: false
     stream: false
+  - method: "GET"
+    pattern: "/api/experimental/findings/{id}/source"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
   - method: "POST"
     pattern: "/api/experimental/findings/{id}/status"
     group: experimental
@@ -842,6 +848,12 @@ routes:
     owner: go
     public: false
     stream: false
+  - method: "PUT"
+    pattern: "/api/experimental/scans/projects/{id}/auto-scan"
+    group: experimental
+    owner: go
+    public: false
+    stream: false
   - method: "DELETE"
     pattern: "/api/experimental/scans/roots"
     group: experimental
@@ -878,6 +890,12 @@ routes:
     owner: go
     public: false
     stream: false
+  - method: "GET"
+    pattern: "/api/experimental/scans/{id}/events"
+    group: experimental
+    owner: go
+    public: false
+    stream: true
   - method: "GET"
     pattern: "/api/experimental/schedule"
     group: experimental

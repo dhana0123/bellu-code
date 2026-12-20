@@ -194,6 +194,7 @@ func (c *Core) Handlers() map[string]Handler {
 		"permission.list":         c.permissionList,
 		"permission.reply":        c.permissionReply,
 		"permission.rule.list":    c.permissionRuleList,
+		"permission.rule.create":  c.permissionRuleCreate,
 		"permission.rule.update":  c.permissionRuleUpdate,
 		"permission.rule.delete":  c.permissionRuleDelete,
 		"question.list":           c.questionList,
@@ -235,6 +236,11 @@ func (c *Core) MountCore(mux *http.ServeMux, auth func(http.Handler) http.Handle
 	if err := Mount(mux, Ops(), c.Handlers(), auth); err != nil {
 		return err
 	}
+	var terminal http.Handler = http.HandlerFunc(c.sessionTerminal)
+	if auth != nil {
+		terminal = auth(terminal)
+	}
+	mux.Handle(TerminalPath, terminal)
 	MountOpenAPI(mux, auth)
 	return nil
 }

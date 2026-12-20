@@ -107,7 +107,7 @@ export function Home() {
           ...(options.agent() ? { agent: options.agent() } : {}),
           ...(ref ? { model: ref } : {}),
         });
-      });
+      }, data.openScan ? { openScan: data.openScan, project: (id) => data.projectIndex().get(id) } : undefined);
       if (failure !== undefined) setError(describeError(failure));
       // The session exists; open it so a failed step can be retried there.
       navigate(`/session/${session.id}`);

@@ -122,3 +122,16 @@
 @utility usage-mcp { background-color: var(--ansi-bright-magenta); fill: var(--ansi-bright-magenta); }
 @utility usage-subagents { background-color: var(--ansi-blue); fill: var(--ansi-blue); }
 @utility usage-conversation { background-color: var(--ansi-cyan); fill: var(--ansi-cyan); }
+
+/* Desktop app on macOS: the window has no title bar, so the top rows are drag regions and keep clear of the
+   traffic-light buttons. The attribute is set only by the desktop app, so browsers are not affected. */
+html[data-desktop-platform="darwin"] [data-titlebar] {
+  -webkit-app-region: drag;
+}
+html[data-desktop-platform="darwin"] [data-titlebar] :is(button, a, input, [role="button"]) {
+  -webkit-app-region: no-drag;
+}
+html[data-desktop-platform="darwin"] [data-titlebar="sidebar"],
+html[data-desktop-platform="darwin"] [data-titlebar="main"][data-sidebar-closed] {
+  padding-inline-start: 76px;
+}

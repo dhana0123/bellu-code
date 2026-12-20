@@ -34,6 +34,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/lens"
 	"github.com/dhana0123/bellu-code/internal/lens/lensmcp"
 	"github.com/dhana0123/bellu-code/internal/mcptoken"
+	"github.com/dhana0123/bellu-code/internal/scanners/belluscan"
 	"github.com/dhana0123/bellu-code/internal/seek"
 )
 
@@ -226,18 +227,30 @@ func goHandler(eng graph.Engine, set mcptoken.Set, child func() apigraph.ChildSt
 }
 
 // scanRoots returns the code scan roots from BELLU_SCAN_ROOTS (colon
-// separated), defaulting to the repository root.
+// separated), defaulting to the repository root. A root that is the home
+// directory or a folder above it (the server started from ~) is left out:
+// scanning it covers every project and cache at once.
 func scanRoots(repo string) []string {
 	var out []string
 	for _, r := range strings.Split(os.Getenv("BELLU_SCAN_ROOTS"), ":") {
-		if r = strings.TrimSpace(r); r != "" {
+		if r = strings.TrimSpace(r); r != "" && !tooBroadRoot(r) {
 			out = append(out, r)
 		}
 	}
-	if len(out) == 0 && repo != "" {
+	if len(out) == 0 && repo != "" && !tooBroadRoot(repo) {
 		out = []string{repo}
 	}
 	return out
+}
+
+// tooBroadRoot reports a root that must not be scanned, logging why once.
+func tooBroadRoot(r string) bool {
+	abs, err := filepath.Abs(r)
+	if err != nil || !belluscan.TooBroad(abs) {
+		return false
+	}
+	log.Printf("warning: not scanning %s: it is the home directory or contains it; start the server in a project folder or set BELLU_SCAN_ROOTS", abs)
+	return true
 }
 
 // childLaunch returns the child command and working directory. A non-empty

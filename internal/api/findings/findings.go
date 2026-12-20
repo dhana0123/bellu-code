@@ -47,9 +47,15 @@ func New(store *findings.Store, enabled bool) http.Handler {
 	return mux
 }
 
+// Registrar is the part of *http.ServeMux that Mount uses. A test can pass a
+// recorder to list the registered patterns.
+type Registrar interface {
+	HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request))
+}
+
 // Mount registers the findings routes on mux. When the security_findings flag
 // is off (enabled false) or there is no store, the routes answer 404.
-func Mount(mux *http.ServeMux, store *findings.Store, enabled bool) {
+func Mount(mux Registrar, store *findings.Store, enabled bool) {
 	list, get, set := "GET "+Prefix, "GET "+Prefix+"/{id}", "POST "+Prefix+"/{id}/status"
 	confirm, dismiss := "POST "+Prefix+"/{id}/confirm", "POST "+Prefix+"/{id}/dismiss"
 	if !enabled || store == nil {

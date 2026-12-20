@@ -1,7 +1,7 @@
 import type { TreeEntry } from "@bellucode/client";
 import { cn } from "@bellucode/ui";
 import { ChevronRight, File, Folder, FolderOpen } from "lucide-solid";
-import { createSignal, For, Match, onMount, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, on, onMount, Show, Switch } from "solid-js";
 import { describeError } from "../shell/errors";
 
 type Listing = { state: "loading" } | { state: "ok"; entries: TreeEntry[]; truncated: boolean } | { state: "error"; message: string };
@@ -15,7 +15,14 @@ export function ancestors(path: string): string[] {
 }
 
 /** Folder tree of a session; folders load when first opened. `selected` is a file path relative to the session folder. */
-export function FileTree(props: { list: ListFolder; selected?: string; onOpen: (path: string) => void; class?: string }) {
+export function FileTree(props: {
+  list: ListFolder;
+  selected?: string;
+  onOpen: (path: string) => void;
+  class?: string;
+  /** Changing this number opens the selected file's folders and scrolls the file into view. */
+  revealTick?: number;
+}) {
   const [listings, setListings] = createSignal<Record<string, Listing>>({});
   const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set());
   const load = async (path: string) => {
@@ -36,6 +43,28 @@ export function FileTree(props: { list: ListFolder; selected?: string; onOpen: (
     }
     setOpen(next);
   };
+  let nav: HTMLElement | undefined;
+  createEffect(
+    on(
+      () => props.revealTick,
+      () => {
+        const sel = props.selected;
+        if (!sel) return;
+        const up = ancestors(sel);
+        setOpen((cur) => new Set([...cur, ...up]));
+        for (const p of up) if (!listings()[p] || listings()[p]!.state === "error") void load(p);
+        // The rows mount as their folders load; try for a short while.
+        let tries = 0;
+        const find = () => {
+          const el = [...(nav?.querySelectorAll<HTMLElement>("[data-tree-path]") ?? [])].find((n) => n.dataset.treePath === sel);
+          if (el) el.scrollIntoView?.({ block: "nearest" });
+          else if (tries++ < 20) setTimeout(find, 50);
+        };
+        find();
+      },
+      { defer: true },
+    ),
+  );
   onMount(() => {
     void load("");
     // Reveal the selected file.
@@ -98,7 +127,7 @@ export function FileTree(props: { list: ListFolder; selected?: string; onOpen: (
     </Switch>
   );
   return (
-    <nav data-file-tree aria-label="Files" class={cn("min-h-0 overflow-y-auto p-1.5", props.class)}>
+    <nav ref={nav} data-file-tree aria-label="Files" class={cn("min-h-0 overflow-y-auto p-1.5", props.class)}>
       <Level path="" depth={0} />
     </nav>
   );

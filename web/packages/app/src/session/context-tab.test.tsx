@@ -29,6 +29,30 @@ function setup() {
 }
 
 describe("ContextTab", () => {
+  it("shows the error with Retry instead of Loading when stats fail, and recovers", async () => {
+    const { session } = setup();
+    session.stats.mockReset();
+    cleanup();
+    let fail = true;
+    session.stats.mockImplementation(async () => {
+      if (fail) throw new Error("Internal Server Error");
+      return STATS;
+    });
+    const client = { subscribe: () => () => {}, session } as unknown as BelluClient;
+    render(() => (
+      <AppEventsProvider client={client}>
+        <ContextTab sessionId="s" />
+      </AppEventsProvider>
+    ));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Retry");
+    expect(screen.queryByText("Loading…")).toBeNull();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(document.querySelector('[data-stat="input"] dd')?.textContent).toBe("1,500"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("renders every stat and the usage breakdown", async () => {
     setup();
     await waitFor(() => expect(document.querySelector('[data-stat="input"] dd')?.textContent).toBe("1,500"));

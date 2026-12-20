@@ -22,8 +22,6 @@ import (
 	"github.com/dhana0123/bellu-code/internal/scanners"
 	"github.com/dhana0123/bellu-code/internal/scanners/belluscan"
 	"github.com/dhana0123/bellu-code/internal/scanners/sbomstore"
-	"github.com/dhana0123/bellu-code/internal/scanners/syft"
-	"github.com/dhana0123/bellu-code/internal/scanners/vulnmatch"
 	"github.com/dhana0123/bellu-code/internal/securitymcp"
 	"github.com/dhana0123/bellu-code/internal/store/sqlite"
 	sqlitemigrations "github.com/dhana0123/bellu-code/migrations/sqlite"
@@ -55,9 +53,11 @@ type findingsWiring struct {
 
 	mu       sync.Mutex
 	eng      graph.Engine       // set by attachScanners when the graph is ready
-	adapters []scanners.Adapter // registered with mgr by attachScanners
-	cve      *cvesource.DB      // set by attachScanners; serves /api/experimental/cve
-	bskgKeys *bskgkey.Manager   // set by attachScanners when Graph_Mode is configured
+	adapters []scanners.Adapter // the scanner list: bellu-scan adapters, registered with mgr
+	// belluBinary is the bellu-scan binary status set by attachBelluScan.
+	belluBinary binaryStatus
+	cve         *cvesource.DB    // set by attachScanners; serves /api/experimental/cve
+	bskgKeys    *bskgkey.Manager // set by attachScanners when Graph_Mode is configured
 
 	// Posture hooks, set late by openPosture; nil until then.
 	onBatch func(ctx context.Context, b graph.Batch) error
@@ -100,7 +100,7 @@ func openFindings(logger interface{ Println(...any) }, getenv func(string) strin
 	w.mgr, err = scanners.New(scanners.Config{
 		Store:    db,
 		Settings: settings,
-		Adapters: []scanners.Adapter{}, // no scanner adapters exist yet
+		Adapters: []scanners.Adapter{}, // attachScanners registers the bellu-scan adapters
 		Resolve:  resolveTargetFrom(rootStore.Roots),
 		OnSucceeded: func(ctx context.Context, j scanners.Job) {
 			w.mu.Lock()
@@ -142,7 +142,7 @@ func (w *findingsWiring) ingest(ctx context.Context) func(batch.Batch) error {
 	return func(b batch.Batch) error { _, err := eng.Ingest().Apply(ctx, b); return err }
 }
 
-// scannerList returns the registered adapters.
+// scannerList returns the adapters on the scanner list (not the internal ones).
 func (w *findingsWiring) scannerList() []scanners.Adapter {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -174,10 +174,9 @@ func (w *findingsWiring) codeStatus(context.Context) (apiscans.CodeStatus, bool)
 		DeprecatedBinaryFound: ok, DeprecatedVersion: tool}, true
 }
 
-// attachScanners registers the syft and vulnmatch adapters (the Kinds that
-// keep a Legacy_Adapter: they also scan image and host targets) when
-// security_scanners is on, then the bellu-scan adapters, and gives job sinks
-// the graph ingest when the engine is ready. The CVE_Source reads the intel
+// attachScanners wires the CVE_Source and, when security_scanners is on, the
+// bellu-scan adapters (attachBelluScan), and gives job sinks the graph ingest
+// when the engine is ready. w.adapters starts empty. The CVE_Source reads the intel
 // store (nil is fine: lookups then report a gap); the Local_CVE_Graph is not
 // opened by bellud, so it is not passed. Safe on nil.
 func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, getenv func(string) string, lookup func(string) (string, bool), eng graph.Engine, intel *intelStack) {
@@ -212,23 +211,15 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 		logger.Println("warning: scanners unavailable:", err)
 		return
 	}
-	sy := syft.New().WithStore(sbomstore.New(w.db))
-	vm, err := vulnmatch.New(vulnmatch.Options{Source: src, SBOM: sy})
-	if err != nil {
-		logger.Println("warning: scanners unavailable:", err)
-		return
-	}
 	w.mu.Lock()
 	if eng != nil && graph.StateOf(eng).Kind == graph.StateReady {
 		w.eng = eng
 	}
-	adapters := []scanners.Adapter{sy, vm}
-	w.adapters = adapters
+	w.adapters = nil
 	w.cve = src
 	srcRef = src
 	w.bskgKeys = bskgMgr
 	w.mu.Unlock()
-	w.mgr.Register(adapters...)
 	w.attachBelluScan(logger, lookup)
 }
 
@@ -282,11 +273,9 @@ func (w *findingsWiring) collectorOptions() []collectors.Option {
 	})}
 }
 
-// registerAdapter adds an adapter to the manager and the scanner list.
-func (w *findingsWiring) registerAdapter(a scanners.Adapter) {
-	w.mu.Lock()
-	w.adapters = append(w.adapters, a)
-	w.mu.Unlock()
+// registerInternal adds an adapter to the manager only. It stays out of the
+// scanner list (scannerList), as for the dataclass adapter.
+func (w *findingsWiring) registerInternal(a scanners.Adapter) {
 	w.mgr.Register(a)
 }
 

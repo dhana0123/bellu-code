@@ -36,7 +36,6 @@ describe("ChangesPanel review mode", () => {
   it("toggles review mode and shows comment controls only while on", async () => {
     mount(async () => ({}));
     await waitFor(() => expect(screen.getByText("src/a.go")).toBeTruthy());
-    fireEvent.click(screen.getByText("src/a.go"));
     expect(document.querySelector("[data-comment-add]")).toBeNull();
     fireEvent.click(toggle());
     expect(toggle().getAttribute("aria-checked")).toBe("true");
@@ -53,7 +52,6 @@ describe("ChangesPanel review mode", () => {
   it("adds a comment through the diff, counts it and persists it per session", async () => {
     mount(async () => ({}));
     await waitFor(() => expect(screen.getByText("src/a.go")).toBeTruthy());
-    fireEvent.click(screen.getByText("src/a.go"));
     fireEvent.click(toggle());
     fireEvent.click(screen.getByLabelText("Comment on new line 1"));
     fireEvent.input(screen.getByLabelText("Review comment"), { target: { value: "why?" } });

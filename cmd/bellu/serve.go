@@ -460,6 +460,7 @@ func serve(args []string, stdout io.Writer) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ctx = withParentWatch(ctx, os.Getenv) // ends with the desktop app that started this server
 	bg, cancelBG := context.WithCancel(context.Background())
 	// Runs even while endpoints.catalog is unset: a config reload that sets it
 	// starts the refresh at once. cancelBG stops it.

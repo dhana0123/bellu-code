@@ -1,9 +1,11 @@
 import type { SessionInfo } from "@bellucode/client";
 import { createContext, createMemo, createSignal, onCleanup, onMount, untrack, useContext, type Accessor, type ParentProps } from "solid-js";
+import { desktop } from "../desktop";
 import { useClient, useEvents } from "../events/provider";
 import { mergeProjects } from "../projects/logic/merge";
 import { initMarkers, markSeen, unreadCount } from "../projects/logic/seen";
 import { createProjectsStore, type ProjectsStore } from "../projects/store";
+import type { OpenScan } from "../scanners/open-scan";
 import { createSessionsStore } from "../state/sessions";
 import type { ProjectEntry } from "./logic/projects";
 import { readSeen, writeSeen } from "./logic/storage";
@@ -24,6 +26,8 @@ export interface ShellData {
   loaded: Accessor<boolean>;
   error: Accessor<unknown>;
   reload: () => Promise<void>;
+  /** Scan-on-open hook shared by the shell; absent when the provider was given none. */
+  openScan?: OpenScan;
   /** Ticks every 30s so relative ages stay current. */
   now: Accessor<number>;
 }
@@ -31,7 +35,7 @@ export interface ShellData {
 const ShellDataContext = createContext<ShellData>();
 
 /** Loads the session list once for the whole shell and keeps it in sync with the event stream. */
-export function ShellDataProvider(props: ParentProps) {
+export function ShellDataProvider(props: ParentProps<{ openScan?: OpenScan }>) {
   const client = useClient();
   const events = useEvents();
   const store = createSessionsStore();
@@ -42,7 +46,7 @@ export function ShellDataProvider(props: ParentProps) {
   const sessions = createMemo(() =>
     Object.values(store.state.sessions).sort((a, b) => b.time_updated - a.time_updated || a.id.localeCompare(b.id)),
   );
-  const projectStore = createProjectsStore(client);
+  const projectStore = createProjectsStore(client, props.openScan);
   const projects = createMemo(() => mergeProjects(projectStore.list(), sessions()));
   const projectIndex = createMemo(() => new Map(projects().map((p) => [p.key, p] as const)));
 
@@ -74,8 +78,11 @@ export function ShellDataProvider(props: ParentProps) {
       projectStore.handle(event);
     });
     const tick = setInterval(() => setNow(Date.now()), 30_000);
+    // Desktop app only: a bellu://open?path=<dir> link adds that folder as a project.
+    const offOpen = desktop()?.onOpenProject((path) => void projectStore.add(path).catch(() => undefined));
     onCleanup(() => {
       off();
+      offOpen?.();
       clearInterval(tick);
     });
     void reload();
@@ -86,7 +93,7 @@ export function ShellDataProvider(props: ParentProps) {
   });
 
   return (
-    <ShellDataContext.Provider value={{ sessions, projects, projectIndex, projectStore, unread, seenAt, markSeen: markProjectSeen, loaded, error, reload, now }}>
+    <ShellDataContext.Provider value={{ sessions, projects, projectIndex, projectStore, unread, seenAt, markSeen: markProjectSeen, loaded, error, reload, now, openScan: props.openScan }}>
       {props.children}
     </ShellDataContext.Provider>
   );

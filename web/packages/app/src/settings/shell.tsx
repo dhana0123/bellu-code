@@ -11,6 +11,7 @@ import { ModelsPage } from "./models";
 import { PluginsPage } from "./plugins";
 import { ProjectsPage } from "./projects";
 import { ProvidersPage } from "./providers";
+import { returnTarget } from "./return-to";
 import { SkillsPage } from "./skills";
 
 /** Settings pages in navigation order. */
@@ -47,7 +48,7 @@ export function SettingsNav() {
     <nav aria-label="Settings" data-settings-nav class="flex h-full w-full flex-col gap-2 px-2 py-3">
       <button
         type="button"
-        onClick={() => (window.history.length > 1 ? window.history.back() : navigate("/"))}
+        onClick={() => navigate(returnTarget())}
         class="inline-flex h-7 items-center gap-2 self-start rounded-md px-2 text-[13px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground"
       >
         <ArrowLeft size={14} /> Back

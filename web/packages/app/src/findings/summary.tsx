@@ -1,6 +1,6 @@
 import { For } from "solid-js";
 import { Card, CardContent, cn } from "@bellucode/ui";
-import { SEVERITIES, type Severity } from "./store";
+import { SEVERITIES, type Finding, type Severity } from "./store";
 
 const LABELS: Record<Severity, string> = {
   critical: "Critical",
@@ -9,6 +9,13 @@ const LABELS: Record<Severity, string> = {
   low: "Low",
   info: "Info",
 };
+
+/** Rows per severity, over the rows the filters left (info rows included). */
+export function severityCounts(rows: readonly Finding[]): Record<Severity, number> {
+  const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  for (const row of rows) counts[row.severity] += 1;
+  return counts;
+}
 
 export const severityLabel = (severity: Severity) => LABELS[severity];
 
@@ -41,9 +48,14 @@ export function Summary(props: {
             >
               <Card class={cn("transition-colors hover:bg-muted/50", props.severity === severity && "ring-2 ring-ring")}>
                 <CardContent class="flex flex-col gap-1 p-4">
-                  <strong class={cn("text-2xl font-semibold", TONE[severity])}>
+                  <strong
+                    class={cn("text-2xl font-semibold", TONE[severity])}
+                    data-partial={props.more ? "true" : undefined}
+                    title={props.more ? "More findings exist on the server; this count is partial" : undefined}
+                  >
                     {props.counts[severity].toLocaleString()}
                     {props.more ? "+" : ""}
+                    {props.more && <span class="sr-only"> or more</span>}
                   </strong>
                   <span class="text-sm text-muted-foreground">{LABELS[severity]}</span>
                 </CardContent>

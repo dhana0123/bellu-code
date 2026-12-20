@@ -1,6 +1,7 @@
 import type { Event, ProjectInfo, ProjectUpdateRequest } from "@bellucode/client";
 import { createSignal, type Accessor } from "solid-js";
 import type { BelluClient } from "../events/provider";
+import type { OpenScan } from "../scanners/open-scan";
 
 export interface ProjectsStore {
   /** Open projects in the server's order. */
@@ -29,9 +30,10 @@ function unsupported(): Error {
 
 /**
  * The project list of the shell. It is the only source of project names, so a project without sessions still
- * appears. A client without `project` leaves the list empty instead of failing.
+ * appears. A client without `project` leaves the list empty instead of failing. `openScan`, when given, is asked
+ * to scan a project after `add` succeeds; it never delays or fails the add.
  */
-export function createProjectsStore(client: BelluClient): ProjectsStore {
+export function createProjectsStore(client: BelluClient, openScan?: OpenScan): ProjectsStore {
   const [list, setList] = createSignal<readonly ProjectInfo[]>([]);
   const [loaded, setLoaded] = createSignal(false);
   const [error, setError] = createSignal<unknown>(null);
@@ -70,6 +72,7 @@ export function createProjectsStore(client: BelluClient): ProjectsStore {
     async add(path, opts) {
       const created = await need().create({ path, ...(opts?.create ? { create: true as const } : {}), ...(opts?.name ? { name: opts.name } : {}) });
       upsert(created);
+      void openScan?.openProject(created.root, { missing: created.missing }).catch(() => undefined);
       return created;
     },
     async update(id, patch) {

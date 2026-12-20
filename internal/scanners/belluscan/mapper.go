@@ -151,7 +151,7 @@ func mapOne(k scanners.Kind, typ findings.Type, f Finding, sup *Suppression, o M
 		AssetID:          o.AssetID,
 		Evidence:         ev,
 		FirstSeen:        o.Now, LastSeen: o.Now,
-		// ResolveMissing keys on (asset, kind), as vulnmatch does.
+		// ResolveMissing keys on (asset, kind), as the vulnerability findings expect.
 		Source:          string(k),
 		SourceRevision:  o.ToolVersion,
 		RulePackVersion: o.RulePackVersion,
