@@ -22,7 +22,7 @@ const ok = async () => ({});
 const api = (s: SetupStatus): SetupApi => ({ status: async () => s, finish: ok, skipIntel: ok, dismiss: ok });
 afterEach(cleanup);
 describe("OnboardingPage", () => {
-  it("renders the header and three steps with Finish disabled until a provider exists", async () => {
+  it("shows the welcome page first, then one step per page with Skip on each", async () => {
     const client = {
       subscribe: () => () => {},
       project: { create: async () => ({}) },
@@ -40,11 +40,17 @@ describe("OnboardingPage", () => {
     ));
     await screen.findByText("Build Secure Projects");
     screen.getByText("Security-first code generation AI agent");
+    expect(document.querySelectorAll("[data-step]").length).toBe(0);
+    screen.getByText("Skip");
+    fireEvent.click(screen.getByText("Get started"));
     screen.getByText("0 of 3");
     screen.getByText("Required");
-    screen.getByText("Scan it now");
-    expect((screen.getByText("Finish") as HTMLButtonElement).disabled).toBe(true);
-    expect(document.querySelectorAll("[data-step]").length).toBe(3);
+    expect(document.querySelectorAll("[data-step]").length).toBe(1);
+    expect((screen.getByText("Next").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByText("Skip"));
+    expect(document.querySelector('[data-step="2"]')).not.toBeNull();
+    fireEvent.click(screen.getByText("Back"));
+    expect(document.querySelector('[data-step="1"]')).not.toBeNull();
   });
 
   const intelApi = (over: Record<string, unknown> = {}) => ({
@@ -78,10 +84,16 @@ describe("OnboardingPage", () => {
     await screen.findByText("Build Secure Projects");
     return { client, scans, setupApi };
   }
-  it("orders the header: logo, title, subtitle", async () => {
+  const click = (text: string) => fireEvent.click(screen.getByText(text));
+  /** From the welcome page to the Intel step (a provider is connected in `mount`). */
+  const toIntel = () => {
+    click("Get started");
+    click("Next");
+  };
+  it("orders the welcome page: logo, title, subtitle", async () => {
     await mount();
-    const header = document.querySelector("header")!;
-    const kids = Array.from(header.children);
+    const welcome = document.querySelector('[data-part="welcome"]')!;
+    const kids = Array.from(welcome.children);
     expect(kids.length).toBe(3);
     expect(kids[0].tagName).not.toBe("H1");
     expect(kids[1].textContent).toBe("Build Secure Projects");
@@ -89,6 +101,7 @@ describe("OnboardingPage", () => {
   });
   it("Skip opens the warning with Sign in and Skip anyway", async () => {
     await mount();
+    toIntel();
     expect(screen.queryByText("Skip anyway")).toBeNull();
     fireEvent.click(screen.getByText("Skip"));
     screen.getByText("Sign in");
@@ -107,11 +120,12 @@ describe("OnboardingPage", () => {
         status: async () => (skipped ? { ...s, steps: { ...s.steps, intel: true }, intel: { state: "signed_out", skipped: true } } : s),
       },
     });
+    toIntel();
     fireEvent.click(screen.getByText("Skip"));
     fireEvent.click(screen.getByText("Skip anyway"));
     await waitFor(() => expect(skipIntel).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByText("Skip anyway")).toBeNull());
-    await waitFor(() => expect(document.querySelector('[data-step="2"]')!.getAttribute("data-done")).toBe("true"));
+    await waitFor(() => expect(document.querySelector('[data-step="3"]')).not.toBeNull());
     screen.getByText("2 of 3");
   });
   it("Finish becomes enabled and the hint disappears once a provider connects", async () => {
@@ -119,7 +133,15 @@ describe("OnboardingPage", () => {
     const none = status();
     const yes = status({ providers: 1, steps: { provider: true, intel: false, project: false } });
     await mount({ status: none, api: { status: async () => (connected ? yes : none) } });
+    click("Get started");
     screen.getByText("0 of 3");
+    expect((screen.getByText("Next").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector('[data-step="1"]')!.getAttribute("data-done")).toBe("false");
+    // Skip every page to reach Finish without a provider.
+    click("Skip");
+    click("Skip");
+    click("Skip anyway");
+    await screen.findByText("Scan it now");
     expect((screen.getByText("Finish") as HTMLButtonElement).disabled).toBe(true);
     screen.getByText(/Connect a model provider to finish/);
     connected = true;
@@ -127,11 +149,11 @@ describe("OnboardingPage", () => {
     await waitFor(() => expect((screen.getByText("Finish") as HTMLButtonElement).disabled).toBe(false), { timeout: 5000 });
     expect(screen.queryByText(/Connect a model provider to finish/)).toBeNull();
     screen.getByText("1 of 3");
-    expect(document.querySelector('[data-step="1"]')!.getAttribute("data-done")).toBe("true");
   });
   it("Sign in in the warning starts the Intel sign-in", async () => {
     const popup = vi.spyOn(window, "open").mockReturnValue({ close() {} } as any);
     const { scans } = await mount();
+    toIntel();
     fireEvent.click(screen.getByText("Skip"));
     fireEvent.click(screen.getByText("Sign in"));
     await waitFor(() => expect(scans.intel.connect.start).toHaveBeenCalledTimes(1));
@@ -142,6 +164,7 @@ describe("OnboardingPage", () => {
   it("shows the device code when the popup is blocked", async () => {
     const popup = vi.spyOn(window, "open").mockReturnValue(null);
     await mount();
+    toIntel();
     fireEvent.click(await screen.findByRole("button", { name: "Sign in to Bellu Intel" }));
     await screen.findByText("ABCD-1234");
     popup.mockRestore();
@@ -154,13 +177,20 @@ describe("OnboardingPage", () => {
         },
       },
     });
+    toIntel();
+    click("Skip");
+    click("Skip anyway");
+    await screen.findByText("Scan it now");
     fireEvent.click(screen.getByText("Finish"));
     await screen.findByText("Could not finish setup. Try again.");
-    screen.getByText("Build Secure Projects");
+    screen.getByText("Scan it now");
     expect((screen.getByText("Finish") as HTMLButtonElement).disabled).toBe(false);
   });
   it("Finish with a project and Scan it now starts the project scan", async () => {
     const { client, scans } = await mount();
+    toIntel();
+    click("Skip");
+    click("Skip anyway");
     const use = await screen.findByText("Use this folder");
     await waitFor(() => expect((use as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(use);

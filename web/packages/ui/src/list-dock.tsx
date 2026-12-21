@@ -61,7 +61,7 @@ export function ListDock(props: ListDockProps) {
   }
   return (
     <div data-component="list-dock" data-layout={wide() ? "side" : "drawer"} class="flex h-full min-h-0">
-      <div ref={list} data-region="list" class="min-w-0 flex-1 overflow-auto">
+      <div ref={list} data-region="list" class="relative min-w-0 flex-1 overflow-auto">
         {props.list({
           // A getter keeps the list mounted when the selection changes, so rows keep their focus and scroll.
           get selected() {

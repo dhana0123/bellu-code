@@ -10,7 +10,7 @@ import { useShellData } from "../shell/shell-data";
 import { describeCve } from "./cve";
 import { createIntelState } from "./intel";
 import { IntelBanner } from "./intel-banner";
-import { BasicBanner, BasicSummary } from "./basic-banner";
+import { BasicStrip } from "./basic-banner";
 import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "./source";
 import { ProjectRow } from "./project-row";
 import { rowName, rowPath, type ScanItemProps } from "./scan-item";
@@ -164,7 +164,7 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
     <Show
       when={useHeaderSlot()}
       fallback={
-        <header class="flex h-11 shrink-0 items-center border-b border-hairline px-4">
+        <header class="sticky top-0 z-10 flex h-11 shrink-0 items-center border-b border-hairline bg-background px-4">
           <h1 class="m-0 text-[13px] font-semibold text-foreground">Scanners</h1>
         </header>
       }
@@ -193,9 +193,11 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
       </ul>
     );
     return (
-      <div class="flex h-full min-h-0 flex-col text-[13px]">
+      // The parent (the shell's main area, or the ListDock list region) owns scrolling.
+      // A second scroller here produced two scrollbars.
+      <div class="flex flex-col text-[13px]">
         {header()}
-        <div class="min-h-0 flex-1 overflow-y-auto">
+        <div>
          <div class={COLUMN}>
         <div data-slot="toolbar" role="toolbar" aria-label="Scanners" class="flex h-7 shrink-0 items-center gap-2">
           <Show when={vuln.kind() === "basic" && vuln.source()}>
@@ -237,20 +239,20 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
             }
           >
             <ScreenError error={store.error()} onRetry={reload}>
+             <div class="flex flex-col gap-3">
               <div class="flex flex-col gap-3 empty:hidden">
                 <Show when={store.loading() && store.rows().length === 0}>
                   <p role="status" class="text-[13px] text-muted-foreground">
                     Loading scanners
                   </p>
                 </Show>
-                <BasicBanner
-                  kind={vuln.kind()}
-                  dismissed={vuln.dismissed()}
-                  onDismiss={vuln.dismiss}
-                  onSignIn={() => void intel.signIn()}
-                />
-                <BasicSummary kind={vuln.kind()} />
-                <IntelBanner intel={intel} />
+                {/* One notice: the Intel strip, or the Basic strip when this server has no Intel sign-in. */}
+                <Show
+                  when={intel.state().type === "unsupported" || intel.state().type === "loading"}
+                  fallback={<IntelBanner intel={intel} basic={vuln.kind() === "basic"} />}
+                >
+                  <BasicStrip kind={vuln.kind()} dismissed={vuln.dismissed()} onDismiss={vuln.dismiss} />
+                </Show>
                 <Show when={store.belluScan()?.available === false}>
                   <NotFound status={store.belluScan()!} />
                 </Show>
@@ -267,6 +269,7 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
                   {list(folderRows())}
                 </section>
               </Show>
+             </div>
             </ScreenError>
           </Show>
          </div>

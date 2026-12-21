@@ -90,7 +90,7 @@ function ShellBody(props: ParentProps) {
   });
 
   return (
-    <div data-shell class="flex h-screen bg-background text-foreground">
+    <div data-shell class="flex h-screen overflow-hidden bg-background text-foreground">
       <div ref={panel} class="contents">
         <NavPanel
           label="Sidebar"
@@ -138,7 +138,7 @@ function ShellBody(props: ParentProps) {
               </Show>
             </Show>
           </header>
-          <div class="min-h-0 flex-1 overflow-y-auto">{props.children}</div>
+          <div class="relative min-h-0 flex-1 overflow-y-auto [&:has(>[data-self-scroll])]:overflow-hidden">{props.children}</div>
         </div>
         <Show when={dock?.open()}>
           <Show when={!dock?.expanded()}>

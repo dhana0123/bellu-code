@@ -23,7 +23,7 @@ import { createScansApi, createRequester } from "@bellucode/client";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import { createIntelState, type IntelState } from "../scanners/intel";
 import { useSetupOptional } from "../setup/gate";
-import { cardVisible, nextStep, progress } from "../setup/logic";
+import type { SetupStatus, StepKey } from "../setup/logic";
 import { CloseProjectDialog } from "../projects/close-dialog";
 import { EditProjectDialog } from "../projects/edit-dialog";
 import { localSelection } from "../projects/logic/selection";
@@ -353,6 +353,16 @@ export type CardIntel = Pick<ReturnType<typeof createIntelState>, "state" | "sig
 export const ringOffset = (done: number) => RING_LENGTH * (1 - done / 3);
 
 /**
+ * Steps the card still offers. Unlike onboarding, a skipped Bellu Intel step stays open here
+ * until the user is signed in, so the option is always available to come back to.
+ */
+export function cardState(status: SetupStatus | null): { next: StepKey | null; done: number } {
+  if (!status) return { next: null, done: 0 };
+  const checks = { provider: status.steps.provider, intel: status.intel.state === "connected", project: status.steps.project };
+  const next = (["provider", "intel", "project"] as const).find((k) => !checks[k]) ?? null;
+  return { next, done: Object.values(checks).filter(Boolean).length };
+}
+/**
  * Onboarding card above the account row. Shows the first unfinished setup step.
  * Hidden until the setup status is loaded, and once every step is done.
  */
@@ -364,9 +374,10 @@ export function GettingStarted(props: { createIntel?: () => CardIntel; onAddProj
     const s = setup?.state();
     return s?.type === "ready" ? s.status : null;
   };
-  const visible = () => cardVisible(status());
-  const prog = () => progress(status()?.steps ?? { provider: false, intel: false, project: false });
-  const step = () => (status() ? nextStep(status()!.steps) : null);
+  const card = () => cardState(status());
+  const visible = () => card().next !== null;
+  const prog = () => ({ done: card().done, label: `${card().done} of 3` });
+  const step = () => card().next;
   createEffect(() => setup?.poll(visible()));
   onCleanup(() => setup?.poll(false));
 
@@ -406,7 +417,7 @@ export function GettingStarted(props: { createIntel?: () => CardIntel; onAddProj
         <Show when={step() === "intel"}>
           <div data-step="intel" class="flex flex-col gap-2">
             <div class="flex flex-col px-1">
-              <span class="text-[13px] leading-4 text-foreground">Bellu Intel</span>
+              <span class="text-[13px] leading-4 text-foreground">Connect Bellu Intel</span>
               <span class="text-[12px] leading-4 text-muted-foreground">Security knowledge graph</span>
             </div>
             <Show
@@ -435,9 +446,9 @@ export function GettingStarted(props: { createIntel?: () => CardIntel; onAddProj
             type="button"
             data-step="project"
             class={CARD_BUTTON}
-            onClick={() => (props.onAddProject ? props.onAddProject() : focusHomeSearch(navigate, location.pathname))}
+            onClick={() => (props.onAddProject ? props.onAddProject() : navigate("/projects"))}
           >
-            Open a project
+            Select a project
           </button>
         </Show>
       </div>

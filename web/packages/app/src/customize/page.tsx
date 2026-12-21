@@ -230,7 +230,7 @@ export function CustomizePage(props: { api?: CustomizeApi }) {
   };
 
   return (
-    <div data-page="customize" class="h-full overflow-y-auto">
+    <div data-page="customize" data-self-scroll class="h-full overflow-y-auto">
       <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
         <div class="flex items-center gap-2">
           <label class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-hairline-strong bg-layer-2/60 px-3 transition-colors duration-120 focus-within:bg-layer-2">

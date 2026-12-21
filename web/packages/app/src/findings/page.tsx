@@ -32,7 +32,7 @@ import {
   type PageFetcher,
 } from "./store";
 import { Toolbar } from "./toolbar";
-import { BasicBanner, BasicSummary } from "../scanners/basic-banner";
+import { BasicStrip } from "../scanners/basic-banner";
 import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "../scanners/source";
 
 const STATUS_DONE = { ignored: "Finding ignored.", resolved: "Finding closed.", open: "Finding reopened." } as const;
@@ -224,10 +224,9 @@ export function FindingsPage(props: {
           <h1 class="m-0 px-1 text-[13px] font-semibold text-foreground">Findings</h1>
         </HeaderContent>
       </Show>
-      <Show when={vuln.bannerVisible() || vuln.summaryVisible()}>
-        <div class="flex shrink-0 flex-col gap-2 border-b border-hairline px-3 py-2">
-          <BasicBanner kind={vuln.kind()} dismissed={vuln.dismissed()} onDismiss={vuln.dismiss} onSignIn={() => navigate("/security/scanners")} />
-          <BasicSummary kind={vuln.kind()} />
+      <Show when={vuln.summaryVisible()}>
+        <div class="shrink-0 px-3 pt-2">
+          <BasicStrip kind={vuln.kind()} dismissed={vuln.dismissed()} onDismiss={vuln.dismiss} onSignIn={() => navigate("/security/scanners")} />
         </div>
       </Show>
       <Toolbar

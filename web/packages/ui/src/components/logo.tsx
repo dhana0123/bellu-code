@@ -41,13 +41,13 @@ export function Logo(props: LogoProps) {
             when={muted()}
             fallback={
               <>
-                <rect width="419" height="419" fill={BRAND_TILE} />
+                <rect width="419" height="419" rx="96" fill={BRAND_TILE} />
                 <path d={MARK_A} fill="black" stroke="black" />
                 <path d={MARK_B} fill="black" stroke="black" />
               </>
             }
           >
-            <rect width="419" height="419" class="fill-muted-foreground" />
+            <rect width="419" height="419" rx="96" class="fill-muted-foreground" />
             <path d={MARK_A} class="fill-background stroke-background" />
             <path d={MARK_B} class="fill-background stroke-background" />
           </Show>
@@ -65,7 +65,7 @@ export function Logo(props: LogoProps) {
         class={cn("h-6 w-auto shrink-0", local.class)}
       >
         <path data-part="label" d={LABEL} class="fill-black dark:fill-white" />
-        <rect y="1.33008" width="96" height="96" fill={BRAND_TILE} />
+        <rect y="1.33008" width="96" height="96" rx="22" fill={BRAND_TILE} />
         <path d={GLYPH_A} fill="black" stroke="black" stroke-width="0.857143" />
         <path d={GLYPH_B} fill="black" stroke="black" stroke-width="0.857143" />
       </svg>

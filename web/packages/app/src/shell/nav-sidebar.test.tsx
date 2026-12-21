@@ -76,7 +76,7 @@ describe("GettingStarted", () => {
     await waitFor(() => expect(screen.getByText("Connect a provider")).toBeTruthy());
     expect(screen.getByText("0 of 3")).toBeTruthy();
     expect(screen.queryByText("Sign in")).toBeNull();
-    expect(screen.queryByText("Open a project")).toBeNull();
+    expect(screen.queryByText("Select a project")).toBeNull();
   });
 
   it("shows Bellu Intel sign-in as the second step and starts the flow", async () => {
@@ -85,7 +85,7 @@ describe("GettingStarted", () => {
     mount(status({ provider: true, intel: false, project: false }), () => (
       <GettingStarted createIntel={() => ({ state, signIn, dispose: () => undefined })} />
     ));
-    await waitFor(() => expect(screen.getByText("Bellu Intel")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Connect Bellu Intel")).toBeTruthy());
     expect(screen.getByText("Security knowledge graph")).toBeTruthy();
     expect(screen.getByText("1 of 3")).toBeTruthy();
     fireEvent.click(screen.getByText("Sign in"));
@@ -102,17 +102,22 @@ describe("GettingStarted", () => {
     await waitFor(() => expect(screen.getByText("ABCD-1234")).toBeTruthy());
   });
 
-  it("shows Open a project third and calls the add action", async () => {
+  it("shows Select a project third and calls the add action", async () => {
     const add = vi.fn();
-    mount(status({ provider: true, intel: true, project: false }), () => <GettingStarted onAddProject={add} />);
-    await waitFor(() => screen.getByText("Open a project"));
+    mount(status({ provider: true, intel: true, project: false }, { state: "connected", skipped: false }), () => <GettingStarted onAddProject={add} />);
+    await waitFor(() => screen.getByText("Select a project"));
     expect(screen.getByText("2 of 3")).toBeTruthy();
-    fireEvent.click(screen.getByText("Open a project"));
+    fireEvent.click(screen.getByText("Select a project"));
     expect(add).toHaveBeenCalled();
   });
 
+  it("keeps offering Bellu Intel after it was skipped", async () => {
+    mount(status({ provider: true, intel: true, project: false }, { state: "signed_out", skipped: true }), () => <GettingStarted />);
+    await waitFor(() => screen.getByText("Connect Bellu Intel"));
+    expect(screen.getByText("1 of 3")).toBeTruthy();
+  });
   it("is hidden when all steps are done", async () => {
-    mount(status({ provider: true, intel: true, project: true }), () => <GettingStarted />);
+    mount(status({ provider: true, intel: true, project: true }, { state: "connected", skipped: false }), () => <GettingStarted />);
     await new Promise((r) => setTimeout(r, 20));
     expect(document.querySelector("[data-getting-started]")).toBeNull();
   });

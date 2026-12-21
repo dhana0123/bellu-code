@@ -131,8 +131,9 @@ describe("Scanners page CVE status", () => {
   it("shows the Basic label and banner on the basic source, with no database text", async () => {
     mount({ cveStatus: async () => ({ ...CVE, dbInstalled: false }) }, undefined, { source: async () => ({ kind: "basic", label: "Basic · OSV" }) });
     expect(await screen.findByText("Basic · OSV")).toBeTruthy();
-    expect(document.querySelector("[data-part='basic-banner']")).toBeTruthy();
-    expect(document.querySelector("[data-part='basic-summary']")).toBeTruthy();
+    // Without Intel support the Basic strip is the only notice, on one row.
+    await waitFor(() => expect(document.querySelector("[data-part='basic-banner']")).toBeTruthy());
+    expect(document.querySelectorAll("[data-part='basic-strip'], [data-part='intel']").length).toBe(1);
     expect(screen.queryByText(/No CVE database installed/)).toBeNull();
   });
   it("hides the Basic label and banner on the hosted source", async () => {

@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, Button } from "@bellucode/ui";
+import { Button, Logo, cn } from "@bellucode/ui";
 import { Check, Copy } from "lucide-solid";
-import { Match, Show, Switch, createSignal, onCleanup } from "solid-js";
+import { Match, Show, Switch, createSignal, onCleanup, type JSX } from "solid-js";
 import type { createIntelState } from "./intel";
 
 export type IntelController = ReturnType<typeof createIntelState>;
@@ -51,7 +51,7 @@ function DeviceView(props: { intel: IntelController; userCode: string; uri: stri
     reset = setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <div data-part="device" class="flex flex-col gap-2">
+    <div data-part="device" class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
       <p class="text-muted-foreground">
         Open{" "}
         <a href={props.uri} target="_blank" rel="noopener noreferrer" class={LINK}>
@@ -63,7 +63,7 @@ function DeviceView(props: { intel: IntelController; userCode: string; uri: stri
         <code
           data-part="user-code"
           aria-label="Sign-in code"
-          class="rounded-md bg-layer-2 px-3 py-1.5 font-mono text-[20px] font-semibold tracking-widest text-foreground"
+          class="rounded-md bg-layer-2 px-2 py-0.5 font-mono text-[14px] font-semibold tracking-widest text-foreground"
         >
           {props.userCode}
         </code>
@@ -81,25 +81,58 @@ function DeviceView(props: { intel: IntelController; userCode: string; uri: stri
   );
 }
 
+/** One-row strip shared by the Bellu Intel and Basic-source notices: logo, text, actions. */
+export const STRIP =
+  "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-hairline bg-layer-1 px-3 py-2 text-[13px]";
+export function IntelMark() {
+  return <Logo variant="mark" title="Bellu Intel" class="size-5" />;
+}
+/** Bold product name followed by a muted note, truncated to one line. */
+export function StripText(props: { children: JSX.Element; danger?: boolean }) {
+  let el: HTMLParagraphElement | undefined;
+  // The line truncates on narrow windows; the tooltip shows the whole sentence.
+  const tip = () => {
+    if (el) el.title = el.textContent ?? "";
+  };
+  return (
+    <p ref={el} onMouseEnter={tip} class={cn("min-w-0 flex-1 truncate", props.danger ? "text-danger" : "text-muted-foreground")}>
+      <span class="font-medium text-foreground">Bellu Intel</span>
+      <span aria-hidden="true"> · </span>
+      {props.children}
+    </p>
+  );
+}
+export const BASIC_NOTE = "Basic scan, only known OSV package warnings. Sign in for exploited CVEs, risk ranking and fixes.";
+const PITCH = "Exploited CVEs, risk ranking and fix guidance.";
 /**
- * Bellu Intel sign-in banner for the Scanners page. The page owns the controller so it can react to the
- * connection state. Renders nothing when the server has no Intel support.
+ * Bellu Intel sign-in strip for the Scanners page and onboarding. The page owns the controller so it can
+ * react to the connection state. With `basic`, the signed-out text explains the Basic (OSV) source, so the
+ * page needs no separate Basic banner. Renders nothing when the server has no Intel support.
  */
-export function IntelBanner(props: { intel: IntelController }) {
+export function IntelBanner(props: { intel: IntelController; basic?: boolean }) {
   const state = () => props.intel.state();
+  const signedOutText = () => (
+    <Show when={props.basic} fallback={PITCH}>
+      <span data-part="basic-note">{BASIC_NOTE}</span>
+    </Show>
+  );
   return (
     <Switch>
       <Match when={state().type === "disconnected"}>
-        <Alert variant="default" role="status" data-part="intel" data-state="disconnected" class="flex flex-col gap-2">
-          <Show when={(state() as { revoked?: boolean }).revoked}>
-            <AlertDescription>{REVOKED_MESSAGE}</AlertDescription>
-          </Show>
+        <div role="status" data-part="intel" data-state="disconnected" class={STRIP}>
+          <IntelMark />
+          <StripText>
+            <Show when={(state() as { revoked?: boolean }).revoked} fallback={signedOutText()}>
+              {REVOKED_MESSAGE}
+            </Show>
+          </StripText>
           <SignInActions intel={props.intel} />
-        </Alert>
+        </div>
       </Match>
       <Match when={state().type === "popup"}>
-        <Alert variant="default" role="status" data-part="intel" data-state="popup" class="flex flex-col gap-2">
-          <AlertDescription>Waiting for sign-in…</AlertDescription>
+        <div role="status" data-part="intel" data-state="popup" class={STRIP}>
+          <IntelMark />
+          <StripText>Waiting for sign-in…</StripText>
           <div class={ROW}>
             <Button variant="ghost" size="sm" onClick={() => void props.intel.useCode()}>
               Use a code instead
@@ -108,31 +141,34 @@ export function IntelBanner(props: { intel: IntelController }) {
               Cancel
             </Button>
           </div>
-        </Alert>
+        </div>
       </Match>
       <Match when={state().type === "device" && (state() as { type: "device"; userCode: string; uri: string })}>
         {(device) => (
-          <Alert variant="default" role="status" data-part="intel" data-state="device">
+          <div role="status" data-part="intel" data-state="device" class={STRIP}>
+            <IntelMark />
             <DeviceView intel={props.intel} userCode={device().userCode} uri={device().uri} />
-          </Alert>
+          </div>
         )}
       </Match>
       <Match when={state().type === "connected" && (state() as { type: "connected"; email: string })}>
         {(connected) => (
-          <Alert variant="default" role="status" data-part="intel" data-state="connected" class={`${ROW} justify-between`}>
-            <AlertDescription>Connected to Bellu Intel as {connected().email}</AlertDescription>
+          <div role="status" data-part="intel" data-state="connected" class={STRIP}>
+            <IntelMark />
+            <p class="min-w-0 flex-1 truncate text-muted-foreground">Connected to Bellu Intel as {connected().email}</p>
             <Button variant="outline" size="sm" onClick={() => void props.intel.disconnect()}>
               Disconnect
             </Button>
-          </Alert>
+          </div>
         )}
       </Match>
       <Match when={state().type === "failed" && (state() as { type: "failed"; reason: string })}>
         {(failed) => (
-          <Alert variant="destructive" data-part="intel" data-state="failed" class="flex flex-col gap-2">
-            <AlertDescription>{describeIntelFailure(failed().reason)}</AlertDescription>
+          <div role="alert" data-part="intel" data-state="failed" class={STRIP}>
+            <IntelMark />
+            <StripText danger>{describeIntelFailure(failed().reason)}</StripText>
             <SignInActions intel={props.intel} />
-          </Alert>
+          </div>
         )}
       </Match>
     </Switch>

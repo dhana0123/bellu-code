@@ -551,6 +551,11 @@
         "executionId": "8ab21181-384b-49c3-8846-382b3f642dc4",
         "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
         "timestamp": 1797846681575
+      },
+      {
+        "executionId": "8ab21181-384b-49c3-8846-382b3f642dc4",
+        "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
+        "timestamp": 1797846908198
       }
     ],
     "10.2 Verify the batch route with the server key": [
@@ -558,6 +563,16 @@
         "executionId": "80601dc6-f3fb-4b26-a9c4-b2fe74d01430",
         "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
         "timestamp": 1797843436988
+      },
+      {
+        "executionId": "8ab21181-384b-49c3-8846-382b3f642dc4",
+        "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
+        "timestamp": 1797846919298
+      },
+      {
+        "executionId": "8ab21181-384b-49c3-8846-382b3f642dc4",
+        "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
+        "timestamp": 1797846951552
       }
     ],
     "11.1 Upload and redeploy Intel": [
@@ -565,6 +580,11 @@
         "executionId": "80601dc6-f3fb-4b26-a9c4-b2fe74d01430",
         "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
         "timestamp": 1797843440988
+      },
+      {
+        "executionId": "fa8f42b4-bf58-4497-a27c-ec19d5f79f8e",
+        "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
+        "timestamp": 1797847126258
       }
     ],
     "11.2 Verify the gateway with a real token": [
@@ -628,6 +648,13 @@
         "executionId": "80601dc6-f3fb-4b26-a9c4-b2fe74d01430",
         "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
         "timestamp": 1797845642747
+      }
+    ],
+    "10. Rollout 1: deploy the Graph batch route (host `i-0cc925c3dd9c56185`, `/opt/bskg`)": [
+      {
+        "executionId": "8ab21181-384b-49c3-8846-382b3f642dc4",
+        "chatSessionId": "sess_a97ac639-14ab-43e0-b227-b40d6c6979ce",
+        "timestamp": 1797846957682
       }
     ]
   }

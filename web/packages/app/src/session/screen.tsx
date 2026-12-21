@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "@solidjs/router";
 import type { Message } from "@bellucode/client";
-import { ArrowDown, Brush, Clock, Diff, Files, Globe, LayoutTemplate, MessageCircle, Redo2, SquareTerminal } from "lucide-solid";
+import { ArrowDown, Diff, Files, Redo2, SquareTerminal } from "lucide-solid";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { useClient, useEvents } from "../events/provider";
 import { describeError, ScreenError } from "../shell/errors";
@@ -343,12 +343,7 @@ export function SessionScreen() {
 const PANEL_ITEMS = [
   { label: "Files", icon: Files, tool: "file" },
   { label: "Changes", icon: Diff, tool: "changes" },
-  { label: "Artifacts", icon: LayoutTemplate, tool: "artifacts" },
-  { label: "Schedules", icon: Clock, tool: "schedules" },
   { label: "Terminal", icon: SquareTerminal, tool: "terminal" },
-  { label: "Browser", icon: Globe, tool: "browser" },
-  { label: "Canvas", icon: Brush, tool: "canvas" },
-  { label: "Side chat", icon: MessageCircle, tool: "side-chat" },
 ];
 
 /** Right panel with the session's tools; each item opens the right dock. */

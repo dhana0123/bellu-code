@@ -193,12 +193,13 @@ describe("Scanners page and the Basic banner", () => {
       </AppEventsProvider>
     ));
   }
-  const basicBanner = () => document.querySelector("[data-part='basic-banner']");
-  it("shows the Basic banner while disconnected on basic and hides it once hosted", async () => {
+  const basicBanner = () => document.querySelector("[data-part='intel'] [data-part='basic-note']");
+  it("explains the Basic source inside the one Intel strip while disconnected, and drops it once hosted", async () => {
     mountPage(status("disconnected"), "basic");
     await waitFor(() => expect(basicBanner()).toBeTruthy());
     expect(screen.getByText("Basic · OSV")).toBeTruthy();
     expect(banner().getAttribute("data-state")).toBe("disconnected");
+    expect(document.querySelectorAll("[data-part='intel'], [data-part='basic-strip']").length).toBe(1);
     expect(screen.queryByText(/No CVE database installed/)).toBeNull();
     cleanup();
     mountPage(status("connected", true), "hosted");

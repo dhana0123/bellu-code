@@ -139,41 +139,41 @@ Bellu Graph gets a native batch route that serves the Engine's batch contract. I
 - [x] 9. Checkpoint - Bellu Code
   - Run `go vet ./... && go test ./... && go run ./tools/namecheck`, then `cd web && pnpm run clientgen && pnpm test` if the web tests reference `keyLast4`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Rollout 1: deploy the Graph batch route (host `i-0cc925c3dd9c56185`, `/opt/bskg`)
-  - [-] 10.1 Build and restart Graph
+- [x] 10. Rollout 1: deploy the Graph batch route (host `i-0cc925c3dd9c56185`, `/opt/bskg`)
+  - [x] 10.1 Build and restart Graph
     - Update the checkout in `/opt/bskg` to the commit of task 1, then run `cd /opt/bskg/deploy && docker compose up -d --build bskg-api bskg-worker`
     - Verify: `curl -s -o /dev/null -w '%{http_code}\n' https://graph.belluai.com/healthz` prints `200`
     - _Requirements: 8.4_
-  - [~] 10.2 Verify the batch route with the server key
+  - [ ] 10.2 Verify the batch route with the server key
     - With the key in `/home/ubuntu/bskg-api-key.txt` as `$KEY`: `curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"queries":[{"purl":"pkg:npm/lodash@4.17.15"}]}' https://graph.belluai.com/v1/advisories/batch | jq '.schema, .results[0].status, (.results[0].advisories|length)'` prints `1`, `"ok"` and a number above 0; the same call to `/advisories/batch` prints the same; a call without the key prints 401 (`-w '%{http_code}'`)
     - Verify: `.results[0].advisories[0]` has `id`, `aliases` and `affected[0].ranges[0].events`
     - _Requirements: 8.4, 9.1, 9.2_
 
 - [ ] 11. Rollout 2: deploy Intel (`/home/ubuntu/bellu-intel/deploy/terraform`)
-  - [~] 11.1 Upload and redeploy Intel
+  - [ ] 11.1 Upload and redeploy Intel
     - `terraform apply`, then run the `redeploy_command` output (`aws ssm send-command … /usr/local/bin/bellu-redeploy`)
     - Verify: `curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer bat_invalid' https://intel.belluai.com/graph/v1/sources` prints `401`, and `curl -s -o /dev/null -w '%{http_code}\n' https://intel.belluai.com/healthz` prints `200`
     - _Requirements: 8.1, 1.2_
-  - [~] 11.2 Verify the gateway with a real token
+  - [ ] 11.2 Verify the gateway with a real token
     - Sign in once with the device flow (`POST https://intel.belluai.com/oauth/device_authorization`, approve in the browser, poll `/oauth/token`), keep `access_token` in `$TOKEN`
     - Verify: `curl -s -H "Authorization: Bearer $TOKEN" https://intel.belluai.com/graph/v1/sources | head -c 200` returns JSON; `curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" https://intel.belluai.com/graph/v1/status` prints `404`; on the host, `docker compose logs api-server --no-color | grep -c -F "$(cat /opt/bellu-intel/secrets/BSKG_API_KEY)"` prints `0`
     - _Requirements: 1.1, 2.2, 4.4_
-  - [~] 11.3 Verify the batch endpoint with a real token
+  - [ ] 11.3 Verify the batch endpoint with a real token
     - Verify: `curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"queries":[{"purl":"pkg:npm/lodash@4.17.15"}]}' https://intel.belluai.com/graph/advisories/batch | jq '.schema, .results[0].status, (.results[0].advisories|length)'` prints `1`, `"ok"` and a number above 0, the same body to `/graph/v1/advisories/batch` gives the same result, and on the Intel host `docker compose exec postgres psql -U bellu -d bellu -c "select route, requests, queries from graph_usage where route = 'advisories_batch'"` shows the batch calls with `queries` equal to 1 per call
     - _Requirements: 10.1, 10.4_
 
 - [ ] 12. Rollout 3: release and verify Bellu Code
-  - [~] 12.1 Build and verify against production
+  - [ ] 12.1 Build and verify against production
     - Verify: `go build ./... && go test ./... && go run ./tools/namecheck` exits 0; start the new `bellu serve`, sign in, then `curl -s http://127.0.0.1:<port>/api/intel/status` shows `"state":"connected"`; run one scan with the hosted source, then on the Intel host `docker compose exec postgres psql -U bellu -d bellu -c "select route, sum(requests), sum(queries) from graph_usage group by route"` lists `advisories_batch` or `vuln_get` with a count above 0
     - Verify the migration: start the new build on a profile signed in with the old build and confirm `/api/intel/status` shows `"state":"revoked"`
     - _Requirements: 6.1, 6.2, 6.4, 7.1_
 
 - [ ] 13. Rollout 4: close public registration on Graph (host `i-0cc925c3dd9c56185`)
-  - [~] 13.1 Turn off key registration
+  - [ ] 13.1 Turn off key registration
     - Set `BSKG_ALLOW_KEY_REGISTRATION=false` (or remove the line) in `/opt/bskg/deploy/.env`, restart the API container with `docker compose up -d` in `/opt/bskg/deploy`
     - Verify: `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://graph.belluai.com/v1/keys/register` prints `404`, and `curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $INTEL_SERVER_KEY" https://graph.belluai.com/v1/sources` prints `200`
     - _Requirements: 8.2_
-  - [~] 13.2 Revoke the test key
+  - [ ] 13.2 Revoke the test key
     - On the host run `bskg apikey revoke install-8d98db284246c82e` (same container image as the API)
     - Verify: `curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TEST_KEY" https://graph.belluai.com/v1/sources` prints `401`
     - _Requirements: 8.3_

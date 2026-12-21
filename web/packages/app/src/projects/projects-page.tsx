@@ -90,7 +90,7 @@ export function ProjectsPage() {
   };
 
   return (
-    <div data-page="projects" class="h-full overflow-y-auto">
+    <div data-page="projects" data-self-scroll class="h-full overflow-y-auto">
       <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
         <header class="flex items-center gap-2">
           <h1 class="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">Projects</h1>
