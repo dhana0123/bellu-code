@@ -11,8 +11,10 @@ use std::time::Duration;
 use bellu_scan_config::Settings;
 use bellu_scan_core::ExitCode;
 use bellu_scan_core::image::base::{self, BaseImage};
+#[cfg(unix)]
+use bellu_scan_core::image::daemon;
 use bellu_scan_core::image::{
-    FetchDir, ImageLimits, Reference, Unpacked, WARN_BASE_IMAGE_UNKNOWN, daemon, unpack_image,
+    FetchDir, ImageLimits, Reference, Unpacked, WARN_BASE_IMAGE_UNKNOWN, unpack_image,
 };
 use bellu_scan_finding::{Finding, Warning};
 use bellu_scan_vuln::registry::{

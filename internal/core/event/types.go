@@ -53,6 +53,7 @@ const (
 	TypePluginStatus          = "plugin.status"
 	TypeProjectUpdated        = "project.updated"
 	TypeProjectDeleted        = "project.deleted"
+	TypeFindingUpdated        = "finding.updated"
 )
 
 // AllTypes lists every event type in declaration order.
@@ -70,5 +71,5 @@ var AllTypes = []string{
 	TypeQuestionAsked, TypeQuestionReplied,
 	TypeMCPStatus, TypeScanProgress, TypeJobUpdated, TypeCodegraphBuild, TypeBSKGStatus,
 	TypeScheduleUpdated, TypeScheduleDeleted, TypeArtifactUpdated, TypeArtifactDeleted, TypePluginStatus,
-	TypeProjectUpdated, TypeProjectDeleted,
+	TypeProjectUpdated, TypeProjectDeleted, TypeFindingUpdated,
 }

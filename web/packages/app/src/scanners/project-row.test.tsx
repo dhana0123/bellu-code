@@ -69,10 +69,9 @@ describe("ProjectRow", () => {
   });
   it("links the findings count and severity chips to the findings page", () => {
     mount({ row: { kind: "project", project: project(), root: scanRoot({ severity: { high: 2, low: 1, medium: 0 } }) } });
-    const total = screen.getByText("3 findings").closest("a");
-    expect(total?.getAttribute("href")).toBe("/security/findings?asset=asset-1");
-    expect(screen.getByLabelText("2 High").closest("a")?.getAttribute("href")).toBe(findingsHref("asset-1"));
-    expect(screen.queryByLabelText("0 Medium")).toBeNull();
+    expect(screen.getByRole("group", { name: "3 findings" })).toBeTruthy();
+    expect(screen.getByLabelText("3 findings", { selector: "a" }).getAttribute("href")).toBe(findingsHref("asset-1"));
+    expect(screen.queryByLabelText("2 High")).toBeNull();
   });
   it("shows time, partial badge and the error of a failed scan as text", () => {
     mount({

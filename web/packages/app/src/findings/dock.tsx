@@ -26,6 +26,8 @@ export function FindingsDock(props: {
    * and its file link calls this; otherwise the dock has its own Finding and File tabs.
    */
   openFile?: (finding: Finding) => void;
+  /** Changes when the finding changed on the server; the details and history reload without a loading state. */
+  reloadKey?: number;
 }) {
   const fixEnv = props.fix ?? useFixEnv();
   const [fixing, setFixing] = createSignal(false);
@@ -112,6 +114,7 @@ export function FindingsDock(props: {
                   <FindingTab
                     finding={finding()}
                     api={props.api}
+                    reloadKey={props.reloadKey}
                     onLoaded={setLoaded}
                     onSaved={(updated) => {
                       setLoaded(updated);
@@ -120,6 +123,7 @@ export function FindingsDock(props: {
                     onOpenFile={() => setTab("file")}
                     onFix={() => void fix(finding())}
                     fixing={fixing()}
+                    fixEnv={fixEnv}
                   />
                 </TabsContent>
                 <TabsContent value="file" class="h-[60vh]">
@@ -132,6 +136,7 @@ export function FindingsDock(props: {
               <FindingTab
                 finding={finding()}
                 api={props.api}
+                reloadKey={props.reloadKey}
                 onLoaded={setLoaded}
                 onSaved={(updated) => {
                   setLoaded(updated);
@@ -140,6 +145,7 @@ export function FindingsDock(props: {
                 onOpenFile={() => open()(finding())}
                 onFix={() => void fix(finding())}
                 fixing={fixing()}
+                    fixEnv={fixEnv}
               />
             )}
           </Show>

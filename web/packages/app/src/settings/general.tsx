@@ -5,6 +5,8 @@ import { groupModels, modelKey, pickableAgents } from "../composer/options";
 import { ScreenError } from "../shell/errors";
 import { defaultSettingsApi, type SettingsApi } from "./api";
 import { createConfigEditor, webSearchChoice, webSearchPatch } from "./config-patch";
+import type { OwnGraphApi } from "../setup/own-graph-logic";
+import { OwnGraphRow } from "./own-graph-row";
 import { SettingSelect, SettingsGroup, SettingsPage, SettingsRow, type SelectOption } from "./ui";
 
 /** Options of a model select: automatic first, then the usable models. */
@@ -16,7 +18,7 @@ export function modelOptions(models: readonly ModelEntry[], automatic: string): 
 const on = (v: boolean | undefined, dflt: boolean) => (v === undefined ? dflt : v);
 
 /** General settings: default model and agent, conversation behaviour and web search. Changes save at once. */
-export function GeneralPage(props: { api?: SettingsApi }) {
+export function GeneralPage(props: { api?: SettingsApi; ownGraph?: OwnGraphApi }) {
   const api = props.api ?? defaultSettingsApi();
   const { config, loader, patch } = createConfigEditor(api);
   const [models, setModels] = createSignal<ModelEntry[]>([]);
@@ -130,6 +132,15 @@ export function GeneralPage(props: { api?: SettingsApi }) {
             />
           </SettingsGroup>
 
+          <SettingsGroup label="Vulnerabilities">
+            <SettingsRow
+              id="vuln.online_lookups"
+              title="Online vulnerability lookups"
+              description="Checks your project's packages against a vulnerability database. Only package names, versions and ecosystems are sent; source code and file paths are never sent."
+              control={toggle("vuln.online_lookups", "Online vulnerability lookups", (c) => on(c.vuln?.online_lookups, true), (v) => ({ vuln: { online_lookups: v } }))}
+            />
+            <OwnGraphRow api={props.ownGraph} />
+          </SettingsGroup>
           <SettingsGroup label="Web search">
             <SettingsRow
               id="websearch"

@@ -26,6 +26,8 @@ type Builtin struct {
 	Artifacts ArtifactHost
 	// Seek looks up known vulnerabilities for the seek tool. Nil keeps it off.
 	Seek SeekRetriever
+	// Security backs the findings, sbom and graph tools. Nil keeps them off.
+	Security SecurityHost
 }
 
 // BuiltinNames are the default build-agent tool names in the order they are
@@ -34,6 +36,7 @@ var BuiltinNames = []string{
 	"read", "list", "glob", "grep",
 	"write", "edit", "patch",
 	"shell", "webfetch", "websearch", "seek",
+	"findings", "sbom", "graph",
 	"todo", "question", "skill", "subagent", "worktree", "schedule", "artifact", "codemode",
 }
 
@@ -48,6 +51,7 @@ func Builtins(b Builtin) []Tool {
 		NewRead(b.Paths), NewList(b.Paths), NewGlob(b.Paths), NewGrep(b.Paths),
 		NewWrite(b.Paths), NewEdit(b.Paths), NewPatch(b.Paths),
 		&Shell{paths: b.Paths, Hooks: b.Hooks}, NewWebFetch(), NewWebSearch(b.Search), NewSeek(b.Seek),
+		NewFindings(b.Security), NewSBOM(b.Security), NewGraph(b.Security),
 		NewTodo(todos), NewQuestion(b.Questions), NewSkill(b.Skills), NewSubagent(b.Subagents),
 		NewWorktree(b.Worktrees), NewSchedule(b.Schedules), NewArtifact(b.Artifacts), NewCodemode(b.Codemode),
 	}

@@ -34,6 +34,7 @@ export { createScansApi, parseScanStream } from "./scans";
 export type {
   CveMode,
   CveStatus,
+  IntelApi,
   OpenStreamOptions,
   ScanEngineResult,
   ScannerEntry,

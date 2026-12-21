@@ -24,7 +24,10 @@ const Name = "bellu-scan"
 type AdapterOptions struct {
 	// SBOMStore receives the latest SBOM for Kind sbom. Nil skips it.
 	SBOMStore *sbomstore.Store
-	Now       func() time.Time
+	// Gaps persists the packages a vulnerability run could not check, per
+	// asset. Nil skips persistence.
+	Gaps GapStore
+	Now  func() time.Time
 }
 
 // Adapter is the scanners.Adapter of one Kind. All adapters of a Coordinator
@@ -196,6 +199,9 @@ func (a *Adapter) Apply(ctx context.Context, t scanners.Target, rep *Report, out
 		if err := out.ScannerError(name, "warning: "+w); err != nil {
 			return err
 		}
+	}
+	if a.kind == scanners.KindVulnerability {
+		return a.applyVuln(ctx, t, rep, out)
 	}
 	s, err := rep.SliceKind(a.kind)
 	if err != nil {

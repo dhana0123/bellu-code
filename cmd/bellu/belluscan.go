@@ -18,6 +18,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/scanners/belluscan"
 	"github.com/dhana0123/bellu-code/internal/scanners/sandbox"
 	"github.com/dhana0123/bellu-code/internal/scanners/sbomstore"
+	"github.com/dhana0123/bellu-code/internal/vulnsource"
 )
 
 // belluScanSettingKey is the setting that points at the bellu-scan executable.
@@ -41,9 +42,9 @@ func belluScanSearched(configured, exe, dataDir string) []string {
 	}
 	var cands []string
 	if exe != "" {
-		cands = append(cands, filepath.Join(filepath.Dir(exe), "bellu-scan"))
+		cands = append(cands, filepath.Join(filepath.Dir(exe), sandbox.ExeName("bellu-scan")))
 	}
-	return append(cands, filepath.Join(dataDir, "bin", "bellu-scan"))
+	return append(cands, filepath.Join(dataDir, "bin", sandbox.ExeName("bellu-scan")))
 }
 
 // resolveBelluScan resolves the bellu-scan executable: the configured path
@@ -56,7 +57,7 @@ func resolveBelluScan(configured, exe, dataDir string) (string, error) {
 		return sandbox.Resolve(configured, "", dataDir)
 	}
 	for _, cand := range belluScanSearched(configured, exe, dataDir) {
-		if fi, err := os.Stat(cand); err == nil && fi.Mode().IsRegular() && fi.Mode().Perm()&0o111 != 0 {
+		if sandbox.IsExecutable(cand) {
 			return cand, nil
 		}
 	}
@@ -186,7 +187,8 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 		GitHistory: true,
 		// One bellu-scan run covers every engine of a project, so it gets the
 		// job limit (scanners.job_timeout, default 1 h), not a fixed 10 minutes.
-		Timeout: settings.JobTimeout,
+		Timeout:  settings.JobTimeout,
+		VulnPlan: w.currentVulnPlan,
 	}
 	if cc, cerr := config.LoadCVE(lookup); cerr == nil {
 		opts.BSKGURL = cc.BSKGURL
@@ -203,7 +205,7 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 		logger.Println("warning: bellu-scan unavailable:", err)
 		return
 	}
-	as, err := belluscan.NewAdapters(co, belluscan.AdapterOptions{SBOMStore: sbomstore.New(w.db)})
+	as, err := belluscan.NewAdapters(co, belluscan.AdapterOptions{SBOMStore: sbomstore.New(w.db), Gaps: vulnsource.NewCache(w.db.DB())})
 	if err != nil {
 		_ = co.Close()
 		w.setBinary(false, searched)

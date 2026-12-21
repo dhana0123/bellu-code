@@ -90,13 +90,13 @@ func StatusFor(code string) int {
 		return http.StatusForbidden
 	case CodeNotFound:
 		return http.StatusNotFound
-	case CodeConflict, CodeUnauthenticatedProvider, CodeSessionBusyElsewhere:
+	case CodeConflict, CodeCallbackUnreachable, CodeUnauthenticatedProvider, CodeSessionBusyElsewhere:
 		return http.StatusConflict
 	case CodeUnavailable:
 		return http.StatusServiceUnavailable
 	case CodePayloadTooLarge:
 		return http.StatusRequestEntityTooLarge
-	case CodeBadGateway:
+	case CodeBadGateway, CodeIntelUnreachable:
 		return http.StatusBadGateway
 	default:
 		return http.StatusInternalServerError

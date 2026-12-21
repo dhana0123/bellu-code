@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/dhana0123/Bellu-Security-Knowledge-Graph/pkg/cve/sign"
 	"github.com/dhana0123/bellu-code/internal/config"
 	"github.com/dhana0123/bellu-code/internal/store/sqlite"
-	"github.com/dhana0123/Bellu-Security-Knowledge-Graph/pkg/cve/sign"
 )
 
 type memState struct{ row *sqlite.CVEUpdateState }
@@ -109,5 +110,10 @@ func TestRunCLIStatusNoneInstalledAndUsage(t *testing.T) {
 	}
 	if err := RunCLI(context.Background(), []string{"update", "--mirror", "ftp://x"}, env); err == nil {
 		t.Fatal("bad mirror must fail")
+	}
+	// No mirror configured: fail without dialing (nil Transport would dial).
+	err := RunCLI(context.Background(), []string{"update"}, env)
+	if !errors.Is(err, ErrNoMirror) || !strings.Contains(err.Error(), "set cve.mirror_url") {
+		t.Fatalf("update without a mirror: got %v, want ErrNoMirror", err)
 	}
 }

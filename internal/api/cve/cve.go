@@ -20,8 +20,6 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/api/listquery"
-	"github.com/dhana0123/bellu-code/internal/bskg"
-	"github.com/dhana0123/bellu-code/internal/bskgkey"
 	"github.com/dhana0123/bellu-code/internal/config"
 	"github.com/dhana0123/bellu-code/internal/cvesource"
 	"github.com/dhana0123/bellu-code/internal/graph"
@@ -52,12 +50,11 @@ type KeyState struct {
 	Persistent bool
 }
 
-// KeyManager registers and removes the per-install BSKG key. The key itself
+// KeyManager reports and removes the user-supplied BSKG key. The key itself
 // never crosses this interface. *bskgkey.Manager implements it through an
 // adapter in cmd/bellud.
 type KeyManager interface {
 	KeyState() KeyState
-	Register(ctx context.Context) error
 	Remove(ctx context.Context) error
 }
 
@@ -110,7 +107,7 @@ func New(d Deps, f Flags) http.Handler {
 func Mount(mux *http.ServeMux, d Deps, f Flags) {
 	lookup, graphP, status := "GET "+Prefix+"/lookup", "GET "+Prefix+"/graph", "GET "+Prefix+"/status"
 	mode, detail := "PUT "+Prefix+"/mode", "GET "+Prefix+"/{id}"
-	keyReg, keyDel := "POST "+Prefix+"/bskg/key", "DELETE "+Prefix+"/bskg/key"
+	keyDel := "DELETE " + Prefix + "/bskg/key"
 	bskgStatus := "GET " + Prefix + "/bskg/status"
 	// The cache status does not depend on the CVE source or its flags.
 	if d.Cache != nil {
@@ -119,7 +116,7 @@ func Mount(mux *http.ServeMux, d Deps, f Flags) {
 		mux.HandleFunc(bskgStatus, func(w http.ResponseWriter, _ *http.Request) { notFound(w, "bskg cache is not available") })
 	}
 	if !f.Scanners || d.Source == nil {
-		for _, p := range []string{lookup, graphP, status, mode, detail, keyReg, keyDel} {
+		for _, p := range []string{lookup, graphP, status, mode, detail, keyDel} {
 			mux.HandleFunc(p, func(w http.ResponseWriter, _ *http.Request) { notFound(w, "cve is not enabled") })
 		}
 		return
@@ -129,7 +126,6 @@ func Mount(mux *http.ServeMux, d Deps, f Flags) {
 	mux.HandleFunc(graphP, h.graph)
 	mux.HandleFunc(status, h.status)
 	mux.HandleFunc(mode, h.setMode)
-	mux.HandleFunc(keyReg, h.registerKey)
 	mux.HandleFunc(keyDel, h.removeKey)
 	mux.HandleFunc(detail, h.detail)
 }
@@ -388,25 +384,6 @@ func (h *handler) keyRoute(w http.ResponseWriter) bool {
 		return false
 	}
 	return true
-}
-
-func (h *handler) registerKey(w http.ResponseWriter, r *http.Request) {
-	if !h.keyRoute(w) {
-		return
-	}
-	if err := h.Keys.Register(r.Context()); err != nil {
-		if errors.Is(err, bskgkey.ErrNotConfigured) {
-			invalid(w, "url", "cve.bskg_url is not set or is not an https URL")
-			return
-		}
-		cause := bskg.Cause(err)
-		if cause == "" {
-			cause = "internal"
-		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"_tag": "UnknownError", "code": cause, "message": "could not register a BSKG key: " + cause})
-		return
-	}
-	writeJSON(w, http.StatusOK, keyWire(h.Keys.KeyState()))
 }
 
 func (h *handler) removeKey(w http.ResponseWriter, r *http.Request) {

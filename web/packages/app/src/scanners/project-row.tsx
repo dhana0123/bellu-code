@@ -1,5 +1,5 @@
 import { Button, cn } from "@bellucode/ui";
-import { ChevronRight, ScrollText } from "lucide-solid";
+import { ChevronRight, ScrollText, Timer } from "lucide-solid";
 import { Show, createSignal, createUniqueId } from "solid-js";
 import { formatDuration, totalMs } from "./engine-logic";
 import { EngineList } from "./engines";
@@ -10,6 +10,9 @@ export interface ProjectRowProps extends ScanItemProps {
   active?: boolean;
   /** Opens the row's logs in the right dock. */
   onLogs: (path: string) => void;
+  /** Whether the row is expanded. Without it the row keeps its own state, closed at first. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -18,7 +21,12 @@ export interface ProjectRowProps extends ScanItemProps {
  * opens the scan log in the right dock.
  */
 export function ProjectRow(props: ProjectRowProps) {
-  const [open, setOpen] = createSignal(false);
+  const [ownOpen, setOwnOpen] = createSignal(false);
+  const open = () => props.open ?? ownOpen();
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    props.onOpenChange?.(next);
+  };
   const detailId = createUniqueId();
   const item = scanItem(props);
   const toggle = () => setOpen(!open());
@@ -64,8 +72,18 @@ export function ProjectRow(props: ProjectRowProps) {
         <div id={detailId} data-part="detail" class="flex flex-col gap-3 border-t border-hairline bg-layer-2/40 px-3 py-3">
           <div class="flex items-center gap-3">
             <ScanBar item={item} run={props.run} class="flex-1" />
-            <span class="shrink-0 text-[12px] tabular-nums text-muted-foreground">
-              {props.selected.length} of {props.engines.length} selected · ~{formatDuration(totalMs(props.selected, item.root()))}
+            <span class="flex shrink-0 items-center gap-2 text-[12px] tabular-nums text-muted-foreground">
+              <span>
+                {props.selected.length} of {props.engines.length} selected
+              </span>
+              <span
+                data-part="total-estimate"
+                title="Estimated time for the selected engines"
+                class="inline-flex items-center gap-1 rounded-md border border-hairline bg-layer-2 px-1.5 py-0.5 font-medium text-foreground"
+              >
+                <Timer size={11} class="text-icon-muted" aria-hidden="true" />
+                ~{formatDuration(totalMs(props.selected, item.root()))} total
+              </span>
             </span>
           </div>
           <EngineList

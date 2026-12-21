@@ -228,5 +228,5 @@ Requirements 1 to 8 apply to bellu-intel. Requirements 9 to 15 apply to bellu-co
 1. THE Bellu_Server SHALL declare the new routes as contract operations so that `go run ./tools/openapigen` and `go run ./tools/clientgen` produce their client code.
 2. THE new routes SHALL be listed in the route table, with only `GET /api/intel/callback` public.
 3. THE change SHALL leave `go run ./tools/namecheck` passing.
-4. THE change SHALL copy no source from `/home/ubuntu/bellucode`.
+4. THE change SHALL copy no source from the previous codebase.
 5. THE change SHALL leave `web/packages/client/src/gen` free of hand edits.

@@ -14,6 +14,7 @@ type OperationInfo struct {
 	OperationID string `json:"operationId"`
 	Group       string `json:"group"`
 	Stream      bool   `json:"stream"`
+	Public      bool   `json:"public,omitempty"`
 }
 
 // Operations converts the operation list to validation input.
@@ -27,7 +28,8 @@ func Operations(infos []OperationInfo) []Operation {
 
 // GenerateRoutes builds the table: every protocol operation owned by go (the
 // server is one Go process; no route is proxied), plus the web shell entries.
-// Only /auth/* and the web shell are public; an unlisted /api path falls to a
+// Only /auth/*, operations flagged public (the intel OAuth callback) and the
+// web shell are public; an unlisted /api path falls to a
 // non-public entry so the shell catch-all never exposes API paths.
 func GenerateRoutes(infos []OperationInfo) []Route {
 	routes := make([]Route, 0, len(infos)+4)
@@ -38,7 +40,7 @@ func GenerateRoutes(infos []OperationInfo) []Route {
 			Pattern: o.Path,
 			Group:   o.Group,
 			Owner:   owner,
-			Public:  o.Path == "/auth" || strings.HasPrefix(o.Path, "/auth/"),
+			Public:  o.Public || o.Path == "/auth" || strings.HasPrefix(o.Path, "/auth/"),
 			Stream:  o.Stream,
 		})
 	}

@@ -16,6 +16,10 @@
         "hidden": {
           "type": "boolean"
         },
+        "label": {
+          "description": "Name the UI shows for the agent; the agent id stays the same",
+          "type": "string"
+        },
         "mode": {
           "enum": [
             "subagent",
@@ -111,7 +115,6 @@
           "type": "integer"
         },
         "url": {
-          "default": "https://graph.belluai.com",
           "pattern": "^https?://",
           "type": "string"
         }
@@ -239,6 +242,18 @@
         },
         "update": {
           "description": "Update API endpoint",
+          "pattern": "^https?://",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Intel": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "default": "https://intel.belluai.com",
+          "description": "Bellu Intel base URL; https, or http for a loopback host",
           "pattern": "^https?://",
           "type": "string"
         }
@@ -623,6 +638,21 @@
         }
       },
       "type": "object"
+    },
+    "Vuln": {
+      "additionalProperties": false,
+      "properties": {
+        "graph_url": {
+          "description": "Own Bellu Graph base URL, at most 2048 characters; https, or http for a loopback host",
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "online_lookups": {
+          "description": "Allow network vulnerability lookups; unset means on",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
     }
   },
   "$id": "https://belluai.com/schema/config.json",
@@ -725,6 +755,10 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "intel": {
+      "$ref": "#/$defs/Intel",
+      "description": "Bellu Intel sign-in settings"
     },
     "mcp": {
       "additionalProperties": {
@@ -831,6 +865,10 @@
     "username": {
       "description": "Username shown in conversations",
       "type": "string"
+    },
+    "vuln": {
+      "$ref": "#/$defs/Vuln",
+      "description": "Vulnerability source settings: own Bellu Graph URL and network lookups"
     },
     "websearch": {
       "description": "Web search: false turns the websearch tool off, {\"provider\": \"exa\"} or {\"provider\": \"tavily\"} picks the backend; unset asks the user on first use",

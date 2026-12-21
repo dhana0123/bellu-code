@@ -102,3 +102,13 @@ function rank(severity: string): number {
   const i = (SEVERITY_ORDER as readonly string[]).indexOf(severity);
   return i < 0 ? SEVERITY_ORDER.length : i;
 }
+
+/** Folder of the project worked on most recently (newest session activity); undefined when none has any. */
+export function lastWorkedPath(rows: readonly Row[]): string | undefined {
+  let best: { path: string; at: number } | undefined;
+  for (const row of rows) {
+    if (row.kind !== "project" || row.project.lastActivity <= 0) continue;
+    if (!best || row.project.lastActivity > best.at) best = { path: row.project.root, at: row.project.lastActivity };
+  }
+  return best?.path;
+}

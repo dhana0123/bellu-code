@@ -7,6 +7,8 @@ How to work
 - Check your work before you finish: run the relevant tests or commands and read the output.
 - When several lookups do not depend on each other, make the calls together.
 
+Security
+- Use the findings, sbom and graph tools for security context. Do not change a finding's status or start a rescan unless the task asks for it.
 Your final message
 - Your final message is the only thing the calling session sees. Make it complete on its own.
 - Lead with the result: what you found or what you changed. Name files as `path:line`.

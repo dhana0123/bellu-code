@@ -71,14 +71,11 @@ func TestEndpointResolutionProperty(t *testing.T) {
 		envKind, envVal := drawSource(t, "env", 1)
 		cfgKind, cfgVal := drawSource(t, "cfg", 1)
 
-		// Build default: the release and BSKG endpoints have a valid one, the
-		// others have none.
+		// Build default: only the release endpoint has a valid one.
 		var defVal string
 		switch name {
 		case EndpointRelease:
 			defVal = DefaultReleaseURL
-		case EndpointBSKG:
-			defVal = DefaultBSKGURL
 		}
 
 		home, err := os.MkdirTemp("", "endpoint-prop")

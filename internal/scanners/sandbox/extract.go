@@ -103,8 +103,7 @@ func Extract(parent string, data []byte, wantHex string) (string, error) {
 // means the scanner is unavailable, never a bellud crash (Req 32.14).
 func Resolve(configured, wantHex, dataDir string) (string, error) {
 	if configured != "" {
-		fi, err := os.Stat(configured)
-		if err != nil || !fi.Mode().IsRegular() || fi.Mode().Perm()&0o111 == 0 {
+		if !IsExecutable(configured) {
 			return "", fmt.Errorf("sandbox: configured binary %q is not an executable file", configured)
 		}
 		if wantHex != "" {

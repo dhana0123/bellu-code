@@ -1,19 +1,34 @@
 import { RequestError, createRequester, createScansApi } from "@bellucode/client";
-import { Alert, AlertDescription, ListDock, cn } from "@bellucode/ui";
-import { For, Show, onCleanup, onMount } from "solid-js";
+import { ListDock, cn } from "@bellucode/ui";
+import { RotateCw } from "lucide-solid";
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
 import { useEvents, type EventListener } from "../events/provider";
 import { ScreenError } from "../shell/errors";
+import { HeaderContent, useHeaderSlot } from "../shell/header-slot";
+import { useDock } from "../shell/right-dock";
 import { useShellData } from "../shell/shell-data";
 import { describeCve } from "./cve";
+import { createIntelState } from "./intel";
+import { IntelBanner } from "./intel-banner";
+import { BasicBanner, BasicSummary } from "./basic-banner";
+import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "./source";
 import { ProjectRow } from "./project-row";
-import { rowPath, type ScanItemProps } from "./scan-item";
-import type { Row } from "./rows";
+import { rowName, rowPath, type ScanItemProps } from "./scan-item";
+import { lastWorkedPath, type Row } from "./rows";
 import { ScanDock } from "./scan-dock";
 import { createScannersStore, type BelluScanStatus, type ScannersApi } from "./store";
 
 const defaultApi = () => createScansApi(createRequester({ baseUrl: "" }));
-const HEADING = "px-1 text-[13px] font-semibold text-foreground";
-const LIST = "overflow-hidden rounded-lg border border-hairline bg-layer-1";
+const GROUP = "border-b border-hairline bg-layer-2 px-3 py-1.5 text-[12px] font-medium text-muted-foreground";
+const LIST = "flex flex-col";
+/** Same centered column as the Projects page. */
+const COLUMN = "mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 pt-3 pb-8";
+const CARD = "flex flex-col overflow-hidden rounded-lg border border-hairline bg-layer-1";
+const ICON_BUTTON =
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 " +
+  "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** Dock tab key of one project's scan log. */
+const logPanel = (path: string) => `scan-log:${path}`;
 const UNAVAILABLE = "Scanners are not available on this server.";
 const CVE_FAILED = "CVE data status is unavailable";
 
@@ -50,20 +65,35 @@ function NotFound(props: { status: BelluScanStatus }) {
  * Scanners screen: one row per project, an "Other folders" group for scan roots that match no project, and the CVE
  * data status. A row expands to its progress bar and engine list; its Logs button opens the scan log in the right dock.
  */
-export function ScannersPage(props: { api?: ScannersApi; listen?: (listener: EventListener) => () => void }) {
+export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi; listen?: (listener: EventListener) => () => void }) {
   const api = props.api ?? defaultApi();
   const shell = useShellData();
   const store = createScannersStore(api, undefined, { projects: shell.projects });
   const listen = props.listen ?? useEvents().listen;
+  const intel = createIntelState(api);
+  const vuln = createVulnSource(props.vulnApi ?? defaultVulnSourceApi());
   const reload = () => {
     void store.load();
     void store.loadCve();
   };
   onMount(() => {
     onCleanup(listen((event) => store.applyEvent(event)));
+    onCleanup(() => intel.dispose());
     reload();
+    void intel.load();
   });
+  // A new Intel connection changes the key and mode behind the CVE data, so fetch the status again.
+  const connected = () => intel.state().type === "connected";
+  createEffect(
+    on(connected, (now, before) => {
+      if (now && before === false) void store.loadCve();
+    }),
+  );
 
+  // The project worked on most recently starts expanded. A row the user opens or closes keeps that choice, also
+  // when the list refreshes and rebuilds its rows.
+  const [chosen, setChosen] = createSignal<Readonly<Record<string, boolean>>>({});
+  const isOpen = (path: string) => chosen()[path] ?? path === lastWorkedPath(store.rows());
   const projectRows = () => store.rows().filter((row) => row.kind === "project");
   const folderRows = () => store.rows().filter((row) => row.kind === "folder");
   const cveData = () => {
@@ -74,6 +104,8 @@ export function ScannersPage(props: { api?: ScannersApi; listen?: (listener: Eve
     const current = store.cve();
     const data = cveData();
     if (current.type === "unsupported") return undefined;
+    // An uninstalled CVE database is not shown at all.
+    if (data && !data.dbInstalled) return undefined;
     if (current.type === "loading") return data ? describeCve(data) : "Loading CVE data";
     if (current.type === "ready") return describeCve(current.data);
     return data ? `${describeCve(data)} · ${CVE_FAILED}` : CVE_FAILED;
@@ -97,6 +129,10 @@ export function ScannersPage(props: { api?: ScannersApi; listen?: (listener: Eve
     get message() {
       return store.rowMessages()[rowPath(row)];
     },
+    get loadingLog() {
+      return store.isLoadingLog(rowPath(row));
+    },
+    onOpenLog: (path) => void store.loadLog(path),
     get run() {
       return store.streamRuns()[rowPath(row)];
     },
@@ -105,97 +141,145 @@ export function ScannersPage(props: { api?: ScannersApi; listen?: (listener: Eve
     onAutoScan: (path, value) => void store.setAutoScan(path, value),
   });
   const rowFor = (path: string) => store.rows().find((row) => rowPath(row) === path);
+  const gone = () => <p class="p-4 text-[13px] text-muted-foreground">This project is no longer in the scan list.</p>;
+
+  // Inside the shell the logs open as a tab of its right dock, the same dock sessions and findings use. Outside it
+  // (no dock provider) the page keeps its own list/dock layout.
+  const dock = useDock();
+  const logOpen = (path: string) => dock?.open() === true && dock.tool() === "panel" && dock.panel()?.key === logPanel(path);
+  const openLogs = (path: string) => {
+    if (!dock) return;
+    void store.loadLog(path);
+    dock.openPanel({
+      key: logPanel(path),
+      title: () => {
+        const current = rowFor(path);
+        return current ? `${rowName(current)} logs` : "Scan logs";
+      },
+      render: () => <Show when={rowFor(path)} fallback={gone()}>{(current) => <ScanDock {...itemProps(current())} row={current()} embedded />}</Show>,
+    });
+  };
+
+  const header = () => (
+    <Show
+      when={useHeaderSlot()}
+      fallback={
+        <header class="flex h-11 shrink-0 items-center border-b border-hairline px-4">
+          <h1 class="m-0 text-[13px] font-semibold text-foreground">Scanners</h1>
+        </header>
+      }
+    >
+      <HeaderContent>
+        <h1 class="m-0 px-1 text-[13px] font-semibold text-foreground">Scanners</h1>
+      </HeaderContent>
+    </Show>
+  );
+
+  const content = (ctx: { selected: string | undefined; select: (id: string) => void }): JSX.Element => {
+    const list = (rows: Row[]) => (
+      <ul class={LIST}>
+        <For each={rows}>
+          {(row) => (
+            <ProjectRow
+              {...itemProps(row)}
+              row={row}
+              open={isOpen(rowPath(row))}
+              onOpenChange={(next) => setChosen((all) => ({ ...all, [rowPath(row)]: next }))}
+              active={dock ? logOpen(rowPath(row)) : ctx.selected === rowPath(row)}
+              onLogs={(path) => (dock ? openLogs(path) : ctx.select(path))}
+            />
+          )}
+        </For>
+      </ul>
+    );
+    return (
+      <div class="flex h-full min-h-0 flex-col text-[13px]">
+        {header()}
+        <div class="min-h-0 flex-1 overflow-y-auto">
+         <div class={COLUMN}>
+        <div data-slot="toolbar" role="toolbar" aria-label="Scanners" class="flex h-7 shrink-0 items-center gap-2">
+          <Show when={vuln.kind() === "basic" && vuln.source()}>
+            {(source) => (
+              <p data-part="source-label" role="status" class="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-muted-foreground">
+                <span class="truncate">{source().label}</span>
+              </p>
+            )}
+          </Show>
+          <Show when={cveLine()} fallback={<Show when={vuln.kind() !== "basic"}><span class="flex-1" /></Show>}>
+            {(line) => (
+              <p
+                data-part="cve"
+                data-state={store.cve().type}
+                role="status"
+                class="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-muted-foreground"
+              >
+                <span
+                  aria-hidden="true"
+                  class={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    store.cve().type === "ready" ? "bg-foreground/70" : "bg-fg-faint",
+                  )}
+                />
+                <span class="truncate">{line()}</span>
+              </p>
+            )}
+          </Show>
+          <button type="button" aria-label="Refresh scanners" title="Refresh" class={ICON_BUTTON} onClick={reload}>
+            <RotateCw size={14} class={cn(store.loading() && "animate-spin")} />
+          </button>
+        </div>
+          <Show
+            when={!isNotFound(store.error())}
+            fallback={
+              <p role="status" data-state="unavailable" class="px-4 py-4 text-[13px] text-muted-foreground">
+                {UNAVAILABLE}
+              </p>
+            }
+          >
+            <ScreenError error={store.error()} onRetry={reload}>
+              <div class="flex flex-col gap-3 empty:hidden">
+                <Show when={store.loading() && store.rows().length === 0}>
+                  <p role="status" class="text-[13px] text-muted-foreground">
+                    Loading scanners
+                  </p>
+                </Show>
+                <BasicBanner
+                  kind={vuln.kind()}
+                  dismissed={vuln.dismissed()}
+                  onDismiss={vuln.dismiss}
+                  onSignIn={() => void intel.signIn()}
+                />
+                <BasicSummary kind={vuln.kind()} />
+                <IntelBanner intel={intel} />
+                <Show when={store.belluScan()?.available === false}>
+                  <NotFound status={store.belluScan()!} />
+                </Show>
+              </div>
+              <Show when={projectRows().length > 0}>
+                <section aria-label="Projects" class={CARD}>
+                  <h2 class={GROUP}>Projects</h2>
+                  {list(projectRows())}
+                </section>
+              </Show>
+              <Show when={folderRows().length > 0}>
+                <section aria-label="Other folders" class={CARD}>
+                  <h2 class={GROUP}>Other folders</h2>
+                  {list(folderRows())}
+                </section>
+              </Show>
+            </ScreenError>
+          </Show>
+         </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section data-screen="Scanners" aria-label="Scanners" class="h-full min-h-0">
-      <ListDock
-        aria-label="Scan logs"
-        list={(ctx) => {
-          const list = (rows: Row[]) => (
-            <ul class={LIST}>
-              <For each={rows}>
-                {(row) => (
-                  <ProjectRow
-                    {...itemProps(row)}
-                    row={row}
-                    active={ctx.selected === rowPath(row)}
-                    onLogs={(path) => ctx.select(path)}
-                  />
-                )}
-              </For>
-            </ul>
-          );
-          return (
-            <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-6">
-              <header class="flex h-9 items-center">
-                <h1 class="text-[13px] font-semibold text-foreground">Scanners</h1>
-              </header>
-              <Show
-                when={!isNotFound(store.error())}
-                fallback={
-                  <p role="status" data-state="unavailable" class="text-[13px] text-muted-foreground">
-                    {UNAVAILABLE}
-                  </p>
-                }
-              >
-                <ScreenError error={store.error()} onRetry={reload}>
-                  <Show when={store.loading() && store.rows().length === 0}>
-                    <p role="status" class="text-[13px] text-muted-foreground">
-                      Loading scanners
-                    </p>
-                  </Show>
-                  <Show when={cveData() && !cveData()!.dbInstalled}>
-                    {/* Passive information, not an error: a polite status keeps it out of role=alert. */}
-                    <Alert variant="warning" role="status">
-                      <AlertDescription>{describeCve(cveData()!)}</AlertDescription>
-                    </Alert>
-                  </Show>
-                  <Show when={cveLine()}>
-                    {(line) => (
-                      <p
-                        data-part="cve"
-                        data-state={store.cve().type}
-                        role="status"
-                        class="flex items-center gap-1.5 px-1 text-[12px] text-muted-foreground"
-                      >
-                        <span
-                          aria-hidden="true"
-                          class={cn(
-                            "size-1.5 shrink-0 rounded-full",
-                            store.cve().type === "ready" ? "bg-success" : store.cve().type === "loading" ? "bg-warning" : "bg-fg-faint",
-                          )}
-                        />
-                        {line()}
-                      </p>
-                    )}
-                  </Show>
-                  <Show when={store.belluScan()?.available === false}>
-                    <NotFound status={store.belluScan()!} />
-                  </Show>
-                  <Show when={projectRows().length > 0}>
-                    <section aria-label="Projects" class="flex flex-col gap-1.5">
-                      {list(projectRows())}
-                    </section>
-                  </Show>
-                  <Show when={folderRows().length > 0}>
-                    <section aria-label="Other folders" class="flex flex-col gap-1.5">
-                      <h2 class={HEADING}>Other folders</h2>
-                      {list(folderRows())}
-                    </section>
-                  </Show>
-                </ScreenError>
-              </Show>
-            </div>
-          );
-        }}
-        dock={(path) => (
-          <Show
-            when={rowFor(path)}
-            fallback={<p class="p-4 pr-12 text-[13px] text-muted-foreground">This project is no longer in the scan list.</p>}
-          >
-            {(row) => <ScanDock {...itemProps(row())} row={row()} />}
-          </Show>
-        )}
-      />
+      <Show when={dock} fallback={<ListDock aria-label="Scan logs" list={content} dock={(path) => <Show when={rowFor(path)} fallback={<p class="p-4 pr-12 text-[13px] text-muted-foreground">This project is no longer in the scan list.</p>}>{(row) => <ScanDock {...itemProps(row())} row={row()} />}</Show>} />}>
+        {content({ selected: undefined, select: () => {} })}
+      </Show>
     </section>
   );
 }

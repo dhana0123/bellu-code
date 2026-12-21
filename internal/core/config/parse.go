@@ -18,6 +18,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
+	bellucfg "github.com/dhana0123/bellu-code/internal/config"
 	"github.com/dhana0123/bellu-code/schema"
 )
 
@@ -116,6 +117,16 @@ func Parse(path string, data []byte) (Layer, error) {
 	var cfg Config
 	if err := json.Unmarshal(std, &cfg); err != nil {
 		return Layer{}, &ParseError{Source: path, Line: 1, Col: 1, Reason: err.Error()}
+	}
+	if cfg.Intel != nil && cfg.Intel.URL != "" {
+		if err := ValidateIntelURL(cfg.Intel.URL); err != nil {
+			return Layer{}, &ParseError{Source: path, Path: "intel.url", Reason: err.Error()}
+		}
+	}
+	if cfg.Vuln != nil && cfg.Vuln.GraphURL != "" {
+		if err := bellucfg.ValidateGraphURL("vuln.graph_url", cfg.Vuln.GraphURL); err != nil {
+			return Layer{}, &ParseError{Source: path, Path: "vuln.graph_url", Reason: err.Error()}
+		}
 	}
 	return Layer{Source: path, Config: cfg}, nil
 }

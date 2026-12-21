@@ -164,3 +164,15 @@ func (r router) Stream(ctx context.Context, req provider.Request) iter.Seq2[prov
 func failStream(err error) iter.Seq2[provider.Part, error] {
 	return func(yield func(provider.Part, error) bool) { yield(nil, err) }
 }
+
+// ProvidersConnected counts the providers that have credentials, the same
+// has_credentials flag GET /api/provider reports.
+func (c *Core) ProvidersConnected(context.Context) (int, error) {
+	n := 0
+	for id := range c.knownProviders() {
+		if c.hasCredentials(id) {
+			n++
+		}
+	}
+	return n, nil
+}

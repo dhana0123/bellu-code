@@ -1,5 +1,5 @@
 import type { CommandInfo } from "@bellucode/client";
-import { cn } from "@bellucode/ui";
+import { cn, IconTile } from "@bellucode/ui";
 import { Cable, Puzzle, Sparkles, SquareTerminal } from "lucide-solid";
 import { createMemo, For, Match, Show, Switch } from "solid-js";
 import { groupTargets, type MentionTarget } from "./logic/mention";
@@ -76,16 +76,24 @@ function CommandIcon(props: { kind: CommandKind }) {
   return (
     <Switch>
       <Match when={props.kind === "skill"}>
-        <Sparkles size={14} aria-hidden="true" class="shrink-0 text-warning" />
+        <IconTile hue="grey">
+          <Sparkles size={12} />
+        </IconTile>
       </Match>
       <Match when={props.kind === "plugin"}>
-        <Puzzle size={14} aria-hidden="true" class="shrink-0 text-info" />
+        <IconTile hue="grey">
+          <Puzzle size={12} />
+        </IconTile>
       </Match>
       <Match when={props.kind === "mcp"}>
-        <Cable size={14} aria-hidden="true" class="shrink-0 text-success" />
+        <IconTile hue="grey">
+          <Cable size={12} />
+        </IconTile>
       </Match>
       <Match when={props.kind === "command"}>
-        <SquareTerminal size={14} aria-hidden="true" class="shrink-0 text-icon-muted" />
+        <IconTile hue="grey">
+          <SquareTerminal size={12} />
+        </IconTile>
       </Match>
     </Switch>
   );

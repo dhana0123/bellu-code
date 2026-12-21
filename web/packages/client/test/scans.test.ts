@@ -104,4 +104,42 @@ describe("scans api", () => {
       body: { autoScan: false },
     });
   });
+  it("intel wraps the generated operations", async () => {
+    const seen: { operation: string; method: string; path: string }[] = [];
+    const replies: Record<string, unknown> = {
+      "intel.status": { connected: false, email: "", intelUrl: "u", keyLast4: "", name: "", state: "disconnected" },
+      "intel.connect.start": { url: "http://x/authorize" },
+      "intel.device.start": { expiresIn: 600, interval: 5, userCode: "AB", verificationUri: "v", verificationUriComplete: "vc" },
+      "intel.device.poll": { result: "pending" },
+      "intel.disconnect": { upstreamRevoked: true },
+    };
+    const request = (async (s: { operation: string; method: string; path: string; decode?: (x: unknown) => { ok: boolean; value?: unknown } }) => {
+      seen.push({ operation: s.operation, method: s.method, path: s.path });
+      const r = s.decode!(replies[s.operation]);
+      if (!r.ok) throw new Error("decode");
+      return r.value;
+    }) as never;
+    const intel = createScansApi(request).intel!;
+    expect((await intel.status()).state).toBe("disconnected");
+    expect((await intel.connect.start()).url).toBe("http://x/authorize");
+    expect((await intel.device.start()).userCode).toBe("AB");
+    expect((await intel.device.poll()).result).toBe("pending");
+    expect((await intel.disconnect()).upstreamRevoked).toBe(true);
+    expect(seen.map((x) => `${x.method} ${x.path}`)).toEqual([
+      "GET /api/intel/status",
+      "POST /api/intel/connect/start",
+      "POST /api/intel/device/start",
+      "POST /api/intel/device/poll",
+      "DELETE /api/intel/connection",
+    ]);
+  });
+  it("intel propagates request errors", async () => {
+    const err = new RequestError("conflict", "intel.connect.start", 409, {
+      error: { code: "callback_unreachable", message: "m", retryable: false },
+    });
+    const request = (async () => {
+      throw err;
+    }) as never;
+    await expect(createScansApi(request).intel!.connect.start()).rejects.toBe(err);
+  });
 });

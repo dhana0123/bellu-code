@@ -6,7 +6,7 @@ Bellu Code Next (`/home/ubuntu/bellu-code-next`) is a single Go server (`bellu s
 
 This feature adds an Electron desktop app for Bellu Code Next. The desktop app is a thin shell: it starts and supervises the `bellu` binary, opens a native window on the app the server serves, and adds the desktop features a browser lacks (native menu, window state, folder picker, external links, single instance, packaging, auto update). The UI, layout and behaviour stay the same as the web app because the window renders the same web app served by the same server. No UI code is copied or rewritten.
 
-The existing Electron app in `/home/ubuntu/bellucode/packages/desktop` is a behavioural reference only. No source is copied from it, because it is tied to the OpenCode-derived CLI and its services.
+The existing Electron desktop app in the previous codebase is a behavioural reference only. No source is copied from it, because it is tied to the CLI of that codebase and its services.
 
 ## Glossary
 
@@ -99,7 +99,7 @@ The existing Electron app in `/home/ubuntu/bellucode/packages/desktop` is a beha
 1. THE build SHALL run in this order: build the web app, copy it to `internal/webui/dist`, build the Bellu_Binary with `-tags embedweb` for the target, build the Electron main and preload code, then package with electron-builder.
 2. THE package SHALL contain the Bellu_Binary outside `app.asar`, in the application's resources directory, and the build SHALL fail if the binary is missing or built for another target.
 3. THE package SHALL produce: `.dmg` and `.zip` for macOS, NSIS installer for Windows, and AppImage and `.deb` for Linux, for each Release_Target the build host can produce.
-4. THE app identifier SHALL be `ai.bellucode.desktop` and the product name SHALL be `Bellu Code`. THE package SHALL use the Bellu brand icons from `brand-bellu-code` and no OpenCode names, URLs or icons.
+4. THE app identifier SHALL be `ai.bellucode.desktop` and the product name SHALL be `Bellu Code`. THE package SHALL use the Bellu brand icons from `brand-bellu-code` and no names, URLs or icons from the upstream project the old app was derived from.
 5. THE macOS build SHALL be signed and notarized, and THE Windows build SHALL be signed, WHEN the signing environment variables are present. WHEN they are absent, THE build SHALL still produce unsigned packages and SHALL print which steps were skipped.
 6. THE build SHALL be reproducible from a fresh clone with the commands documented in `desktop/README.md` and `docs/build.md`.
 7. THE `desktop/` package SHALL NOT make the existing `go build ./cmd/bellu` or `pnpm -C web build` commands fail or change their output.

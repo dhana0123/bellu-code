@@ -18,9 +18,6 @@ import (
 	"time"
 )
 
-// DefaultHost is the default CVE host. The index lives at <host>/cve/v1/index.json.
-const DefaultHost = "https://cve.bellu.dev"
-
 const (
 	indexPath      = "/cve/v1/index.json"
 	pathPrefix     = "/cve/v1/"
@@ -35,12 +32,16 @@ const (
 // ErrMirror is wrapped by every error caused by a configured mirror.
 var ErrMirror = errors.New("cve mirror failed")
 
+// ErrNoMirror is returned by New when neither MirrorURL nor Host is set. There
+// is no built-in CVE host, so nothing is dialed in that case.
+var ErrNoMirror = errors.New("no CVE mirror host is configured; set cve.mirror_url")
+
 // ErrNotModified is returned by FetchIndex when the host answered 304.
 var ErrNotModified = errors.New("index not modified")
 
 // Config configures a Client.
 type Config struct {
-	// Host overrides DefaultHost. Ignored when MirrorURL is set.
+	// Host is an explicit CVE host (for example a flag). Ignored when MirrorURL is set.
 	Host string
 	// MirrorURL, when set, receives every request. There is no fallback.
 	MirrorURL string
@@ -75,11 +76,11 @@ type Response struct {
 // New validates cfg and builds a Client.
 func New(cfg Config) (*Client, error) {
 	raw, mirror := cfg.Host, false
-	if raw == "" {
-		raw = DefaultHost
-	}
 	if cfg.MirrorURL != "" {
 		raw, mirror = cfg.MirrorURL, true
+	}
+	if raw == "" {
+		return nil, ErrNoMirror
 	}
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" ||

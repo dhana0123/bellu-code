@@ -1,6 +1,22 @@
 {
   "components": {
     "schemas": {
+      "Active": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ],
+        "type": "object"
+      },
       "AgentEntry": {
         "additionalProperties": false,
         "properties": {
@@ -17,6 +33,10 @@
           },
           "hidden": {
             "type": "boolean"
+          },
+          "label": {
+            "minLength": 1,
+            "type": "string"
           },
           "mode": {
             "type": "string"
@@ -533,6 +553,10 @@
             "minItems": 1,
             "type": "array"
           },
+          "intel": {
+            "$ref": "#/components/schemas/ConfigIntel",
+            "description": "Bellu Intel sign-in settings"
+          },
           "mcp": {
             "additionalProperties": {
               "$ref": "#/components/schemas/ConfigMCPServer"
@@ -649,6 +673,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "vuln": {
+            "$ref": "#/components/schemas/ConfigVuln",
+            "description": "Vulnerability source settings: own Bellu Graph URL and network lookups"
+          },
           "websearch": {
             "description": "Web search: false turns the websearch tool off, {\"provider\": \"exa\"} or {\"provider\": \"tavily\"} picks the backend; unset asks the user on first use",
             "oneOf": [
@@ -696,6 +724,11 @@
           },
           "hidden": {
             "type": "boolean"
+          },
+          "label": {
+            "description": "Name the UI shows for the agent; the agent id stays the same",
+            "minLength": 1,
+            "type": "string"
           },
           "mode": {
             "enum": [
@@ -800,7 +833,6 @@
             "type": "integer"
           },
           "url": {
-            "default": "https://graph.belluai.com",
             "minLength": 1,
             "pattern": "^https?://",
             "type": "string"
@@ -990,6 +1022,19 @@
           "source",
           "reason"
         ],
+        "type": "object"
+      },
+      "ConfigIntel": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "default": "https://intel.belluai.com",
+            "description": "Bellu Intel base URL; https, or http for a loopback host",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ConfigInvalidPayload": {
@@ -1431,6 +1476,22 @@
         ],
         "type": "object"
       },
+      "ConfigVuln": {
+        "additionalProperties": false,
+        "properties": {
+          "graph_url": {
+            "description": "Own Bellu Graph base URL, at most 2048 characters; https, or http for a loopback host",
+            "minLength": 1,
+            "pattern": "^https?://",
+            "type": "string"
+          },
+          "online_lookups": {
+            "description": "Allow network vulnerability lookups; unset means on",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ContextUsagePart": {
         "additionalProperties": false,
         "properties": {
@@ -1813,6 +1874,24 @@
         ],
         "type": "object"
       },
+      "DataListVulnGap": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/VulnGap"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "DataListWorktree": {
         "additionalProperties": false,
         "properties": {
@@ -1853,6 +1932,46 @@
           "model_id",
           "name",
           "source"
+        ],
+        "type": "object"
+      },
+      "DevicePoll": {
+        "additionalProperties": false,
+        "properties": {
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object"
+      },
+      "DeviceStart": {
+        "additionalProperties": false,
+        "properties": {
+          "expiresIn": {
+            "type": "integer"
+          },
+          "interval": {
+            "type": "integer"
+          },
+          "userCode": {
+            "type": "string"
+          },
+          "verificationUri": {
+            "type": "string"
+          },
+          "verificationUriComplete": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userCode",
+          "verificationUri",
+          "verificationUriComplete",
+          "expiresIn",
+          "interval"
         ],
         "type": "object"
       },
@@ -1929,6 +2048,7 @@
             "compaction.started": "#/components/schemas/EventCompactionStarted",
             "config.invalid": "#/components/schemas/EventConfigInvalid",
             "config.updated": "#/components/schemas/EventConfigUpdated",
+            "finding.updated": "#/components/schemas/EventFindingUpdated",
             "inbox.added": "#/components/schemas/EventInboxAdded",
             "inbox.changed": "#/components/schemas/EventInboxChanged",
             "inbox.delivered": "#/components/schemas/EventInboxDelivered",
@@ -2001,6 +2121,9 @@
           },
           {
             "$ref": "#/components/schemas/EventConfigUpdated"
+          },
+          {
+            "$ref": "#/components/schemas/EventFindingUpdated"
           },
           {
             "$ref": "#/components/schemas/EventInboxAdded"
@@ -2311,6 +2434,27 @@
           },
           "type": {
             "const": "config.updated"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventFindingUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FindingUpdatedData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "finding.updated"
           }
         },
         "required": [
@@ -3341,6 +3485,28 @@
         },
         "required": [
           "kind"
+        ],
+        "type": "object"
+      },
+      "FindingUpdatedData": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "ids"
         ],
         "type": "object"
       },
@@ -4396,6 +4562,82 @@
         },
         "type": "object"
       },
+      "IntelCallbackQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Authorization code from Bellu Intel",
+            "type": "string"
+          },
+          "state": {
+            "description": "State value issued by intel.connect.start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "code"
+        ],
+        "type": "object"
+      },
+      "IntelConnectStart": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "Authorization URL to open in a popup or browser",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "IntelDisconnect": {
+        "additionalProperties": false,
+        "properties": {
+          "upstreamRevoked": {
+            "description": "Whether Bellu Intel confirmed the revocation",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "upstreamRevoked"
+        ],
+        "type": "object"
+      },
+      "IntelloginStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "string"
+          },
+          "intelUrl": {
+            "type": "string"
+          },
+          "keyLast4": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "connected",
+          "email",
+          "name",
+          "intelUrl",
+          "keyLast4"
+        ],
+        "type": "object"
+      },
       "InvalidRequestErrorEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -5026,6 +5268,24 @@
         },
         "required": [
           "label"
+        ],
+        "type": "object"
+      },
+      "OwnGraphInput": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "API key, at most 256 characters; never returned",
+            "type": "string"
+          },
+          "url": {
+            "description": "Own Bellu Graph base URL, at most 2048 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "key"
         ],
         "type": "object"
       },
@@ -6927,6 +7187,88 @@
         ],
         "type": "object"
       },
+      "SetupStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "dismissed": {
+            "type": "boolean"
+          },
+          "done": {
+            "type": "integer"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "intel": {
+            "additionalProperties": false,
+            "properties": {
+              "email": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "skipped": {
+                "type": "boolean"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "skipped"
+            ],
+            "type": "object"
+          },
+          "online_lookups": {
+            "type": "boolean"
+          },
+          "own_graph": {
+            "type": "boolean"
+          },
+          "projects": {
+            "type": "integer"
+          },
+          "providers": {
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Active"
+          },
+          "steps": {
+            "additionalProperties": false,
+            "properties": {
+              "intel": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "boolean"
+              },
+              "provider": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "provider",
+              "intel",
+              "project"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "steps",
+          "done",
+          "providers",
+          "projects",
+          "intel",
+          "own_graph",
+          "finished",
+          "dismissed",
+          "source",
+          "online_lookups"
+        ],
+        "type": "object"
+      },
       "SkillActivateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7173,6 +7515,22 @@
         ],
         "type": "object"
       },
+      "State": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "url": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured"
+        ],
+        "type": "object"
+      },
       "StatusItem": {
         "additionalProperties": false,
         "properties": {
@@ -7296,6 +7654,22 @@
           "parent_session_id",
           "session_id",
           "agent"
+        ],
+        "type": "object"
+      },
+      "TestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
         ],
         "type": "object"
       },
@@ -7514,6 +7888,54 @@
           "mime",
           "name"
         ],
+        "type": "object"
+      },
+      "VulnGap": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "purl": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purl",
+          "ecosystem",
+          "name",
+          "version",
+          "cause",
+          "source"
+        ],
+        "type": "object"
+      },
+      "VulnGapsQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "asset": {
+            "description": "Asset id; used instead of root when set",
+            "minLength": 1,
+            "type": "string"
+          },
+          "root": {
+            "description": "Project root folder",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Warning": {
@@ -9671,6 +10093,341 @@
         },
         "tags": [
           "info"
+        ]
+      }
+    },
+    "/api/intel/callback": {
+      "get": {
+        "operationId": "intel.callback",
+        "parameters": [
+          {
+            "description": "Authorization code from Bellu Intel",
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "description": "Authorization code from Bellu Intel",
+              "type": "string"
+            }
+          },
+          {
+            "description": "State value issued by intel.connect.start",
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "description": "State value issued by intel.connect.start",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "tags": [
+          "intel"
+        ]
+      }
+    },
+    "/api/intel/connect/start": {
+      "post": {
+        "operationId": "intel.connect.start",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelConnectStart"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "intel"
+        ]
+      }
+    },
+    "/api/intel/connection": {
+      "delete": {
+        "operationId": "intel.disconnect",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelDisconnect"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "intel"
+        ]
+      }
+    },
+    "/api/intel/device/poll": {
+      "post": {
+        "operationId": "intel.device.poll",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePoll"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "intel"
+        ]
+      }
+    },
+    "/api/intel/device/start": {
+      "post": {
+        "operationId": "intel.device.start",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceStart"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "intel"
+        ]
+      }
+    },
+    "/api/intel/status": {
+      "get": {
+        "operationId": "intel.status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelloginStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "intel"
         ]
       }
     },
@@ -14431,6 +15188,216 @@
         ]
       }
     },
+    "/api/setup/dismiss": {
+      "post": {
+        "operationId": "setup.dismiss",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/setup/finish": {
+      "post": {
+        "operationId": "setup.finish",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/setup/intel/skip": {
+      "post": {
+        "operationId": "setup.intel.skip",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/setup/status": {
+      "get": {
+        "operationId": "setup.status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "setup"
+        ]
+      }
+    },
     "/api/skill": {
       "get": {
         "operationId": "skill.list",
@@ -14926,6 +15893,376 @@
         },
         "tags": [
           "skill"
+        ]
+      }
+    },
+    "/api/vuln/gaps": {
+      "get": {
+        "operationId": "vuln.gaps",
+        "parameters": [
+          {
+            "description": "Asset id; used instead of root when set",
+            "in": "query",
+            "name": "asset",
+            "required": false,
+            "schema": {
+              "description": "Asset id; used instead of root when set",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Project root folder",
+            "in": "query",
+            "name": "root",
+            "required": false,
+            "schema": {
+              "description": "Project root folder",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListVulnGap"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "vuln"
+        ]
+      }
+    },
+    "/api/vuln/graph": {
+      "delete": {
+        "operationId": "vuln.graph.remove",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "vuln"
+        ]
+      },
+      "get": {
+        "operationId": "vuln.graph.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "vuln"
+        ]
+      },
+      "put": {
+        "operationId": "vuln.graph.save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnGraphInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "vuln"
+        ]
+      }
+    },
+    "/api/vuln/graph/test": {
+      "post": {
+        "operationId": "vuln.graph.test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnGraphInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "vuln"
+        ]
+      }
+    },
+    "/api/vuln/source": {
+      "get": {
+        "operationId": "vuln.source",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Active"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "vuln"
         ]
       }
     },

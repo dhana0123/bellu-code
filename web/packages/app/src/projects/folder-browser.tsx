@@ -1,5 +1,6 @@
 import type { FsDirs } from "@bellucode/client";
 import { Button, Input, ScrollArea } from "@bellucode/ui";
+import { ChevronRight, Folder, FolderGit2 } from "lucide-solid";
 import { createSignal, For, onMount, Show } from "solid-js";
 import { useClient } from "../events/provider";
 import { describeError } from "../shell/errors";
@@ -73,11 +74,12 @@ export function FolderBrowser(props: { start?: string; onChange?: (path: string 
         <Input
           aria-label="Folder path"
           data-slot="path-input"
+          class="h-7 min-w-0 flex-1 text-[12px]"
           placeholder="/path or ~/path"
           value={input()}
           onInput={(e) => setInput(e.currentTarget.value)}
         />
-        <Button type="submit" size="sm" data-slot="go">
+        <Button type="submit" variant="secondary" size="sm" data-slot="go">
           Go
         </Button>
         <Show when={native}>
@@ -88,33 +90,38 @@ export function FolderBrowser(props: { start?: string; onChange?: (path: string 
       </form>
       <Show when={listing()}>
         {(l) => (
-          <nav aria-label="Breadcrumb" data-slot="breadcrumb" class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+          <nav aria-label="Breadcrumb" data-slot="breadcrumb" class="flex flex-wrap items-center gap-0.5 text-[12px] text-muted-foreground">
             <For each={breadcrumbs(l().path)}>
-              {(crumb) => (
-                <button
-                  type="button"
-                  data-slot="crumb"
-                  class="rounded-md px-1 hover:bg-muted hover:text-foreground"
-                  onClick={() => void go(crumb.path)}
-                >
-                  {crumb.name}
-                </button>
+              {(crumb, i) => (
+                <>
+                  <Show when={i() > 0}>
+                    <ChevronRight size={11} class="shrink-0 text-fg-faint" aria-hidden="true" />
+                  </Show>
+                  <button
+                    type="button"
+                    data-slot="crumb"
+                    class="rounded-md px-1 transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => void go(crumb.path)}
+                  >
+                    {crumb.name}
+                  </button>
+                </>
               )}
             </For>
           </nav>
         )}
       </Show>
       <Show when={error()}>
-        <p role="alert" data-slot="folder-error" class="text-sm text-danger">
+        <p role="alert" data-slot="folder-error" class="text-[12px] text-danger">
           {error()}
         </p>
       </Show>
       <Show when={listing()?.truncated}>
-        <p data-slot="truncated" class="text-sm text-muted-foreground">
+        <p data-slot="truncated" class="text-[12px] text-muted-foreground">
           {`Only the first ${DIRS_LIMIT} folders are listed. Type a path to open another folder.`}
         </p>
       </Show>
-      <ScrollArea class="max-h-72 rounded-md border border-border" aria-busy={loading()}>
+      <ScrollArea class="max-h-72 rounded-lg border border-hairline bg-layer-1" aria-busy={loading()}>
         <ul data-slot="folder-list" class="flex flex-col">
           <For each={listing()?.dirs ?? []}>
             {(dir) => (
@@ -122,12 +129,15 @@ export function FolderBrowser(props: { start?: string; onChange?: (path: string 
                 <button
                   type="button"
                   data-slot="folder-row"
-                  class="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+                  class="flex h-8 w-full items-center gap-2 px-3 text-left text-[13px] text-foreground transition-colors duration-120 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
                   onClick={() => void go(dir.path)}
                 >
-                  <span class="truncate">{dir.name}</span>
+                  <Show when={dir.git} fallback={<Folder size={14} class="shrink-0 text-icon-muted" aria-hidden="true" />}>
+                    <FolderGit2 size={14} class="shrink-0 text-icon-muted" aria-hidden="true" />
+                  </Show>
+                  <span class="min-w-0 flex-1 truncate">{dir.name}</span>
                   <Show when={dir.git}>
-                    <span data-slot="git-tag" class="rounded-md border border-border px-1 text-xs text-muted-foreground">
+                    <span data-slot="git-tag" class="shrink-0 rounded-md border border-hairline px-1.5 text-[11px] leading-4 text-muted-foreground">
                       git
                     </span>
                   </Show>
@@ -137,7 +147,7 @@ export function FolderBrowser(props: { start?: string; onChange?: (path: string 
           </For>
         </ul>
         <Show when={listing() && (listing()?.dirs ?? []).length === 0}>
-          <p data-slot="empty" class="px-3 py-2 text-sm text-muted-foreground">
+          <p data-slot="empty" class="px-3 py-3 text-[12px] text-muted-foreground">
             No sub-folders
           </p>
         </Show>

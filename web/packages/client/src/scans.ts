@@ -1,4 +1,5 @@
-import type { Requester } from "./gen/operations";
+import { createOperations, type Requester } from "./gen/operations";
+import type { DevicePoll, DeviceStart, IntelConnectStart, IntelDisconnect, IntelloginStatus } from "./gen/types";
 import { buildUrl, RequestError } from "./runtime/request";
 
 // Hand-written bindings for the scan routes copied from bellud. They are not in the generated contract yet.
@@ -104,11 +105,23 @@ export interface CveStatus {
   staleLimitHours: number;
   graphEnabled?: boolean;
 }
+/**
+ * Bellu Intel sign-in routes. Each call rejects with a RequestError on a non-2xx
+ * response, a network failure or a response that does not match the contract.
+ */
+export interface IntelApi {
+  status(): Promise<IntelloginStatus>;
+  connect: { start(): Promise<IntelConnectStart> };
+  device: { start(): Promise<DeviceStart>; poll(): Promise<DevicePoll> };
+  disconnect(): Promise<IntelDisconnect>;
+}
 export interface ScansApi {
   scanners(): Promise<ScannerPage>;
   roots(): Promise<ScanRootPage>;
   startProject?(body: StartProjectBody): Promise<StartProjectResult>;
   cveStatus?(): Promise<CveStatus>;
+  /** Absent on servers and fixtures without Bellu Intel sign-in. */
+  intel?: IntelApi;
   /** Sets the auto-scan flag of a project root and returns the updated root. */
   setAutoScan?(path: string, autoScan: boolean): Promise<ScanRoot>;
   /**
@@ -261,7 +274,14 @@ async function* openScanStream(
 /** Binds the scanner and project list routes to a requester. */
 export function createScansApi(request: Requester, stream: ScansStreamConfig = {}): ScansApi {
   const accept = <T>(x: unknown) => ({ ok: true as const, value: x as T });
+  const intel = createOperations(request).intel;
   return {
+    intel: {
+      status: () => intel.status(),
+      connect: { start: () => intel.connect.start() },
+      device: { start: () => intel.device.start(), poll: () => intel.device.poll() },
+      disconnect: () => intel.disconnect(),
+    },
     scanners: () =>
       request<ScannerPage>({
         operation: "experimental.scans.scanners",

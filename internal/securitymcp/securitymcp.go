@@ -25,6 +25,7 @@ const (
 	ListFindings = "security_list_findings"
 	GetIssue     = "security_get_issue"
 	GetSBOM      = "security_get_sbom"
+	GetFinding   = "security_get_finding"
 )
 
 // Limits.
@@ -47,21 +48,25 @@ type Deps struct {
 }
 
 // Names lists every tool this package can register.
-func Names() []string { return []string{ListFindings, GetIssue, GetSBOM} }
+func Names() []string { return []string{ListFindings, GetFinding, GetIssue, GetSBOM} }
 
 // Extras returns a function for facade.Config.MCPExtras.
 func Extras(d Deps) func(*mcp.Server) {
 	return func(s *mcp.Server) {
 		if d.FindingsOn && d.Findings != nil {
-			add(s, ListFindings, "List security findings, optionally filtered by severity, status and category. Read-only.", listSchema,
+			add(s, ListFindings, "List security findings, optionally filtered by asset, severity, status, category, type and a text search. Read-only.", listSchema,
 				func(ctx context.Context, raw json.RawMessage) (any, error) { return listFindings(ctx, d.Findings, raw) })
+		}
+		if d.FindingsOn && d.Findings != nil {
+			add(s, GetFinding, "Get one security finding by id with its description, evidence (files, lines, excerpts) and status history. Read-only.", findingSchema,
+				func(ctx context.Context, raw json.RawMessage) (any, error) { return getFinding(ctx, d.Findings, raw) })
 		}
 		if d.FindingsOn && d.IssueDB != nil {
 			add(s, GetIssue, "Get one security issue by id. Read-only.", issueSchema,
 				func(ctx context.Context, raw json.RawMessage) (any, error) { return getIssue(ctx, d.IssueDB, raw) })
 		}
 		if d.ScannersOn && d.SBOM != nil {
-			add(s, GetSBOM, "Get the SBOM summary of an asset with its first packages. Read-only.", sbomSchema,
+			add(s, GetSBOM, "Get the SBOM summary of an asset with its packages, optionally filtered by a name or purl search. Read-only.", sbomSchema,
 				func(ctx context.Context, raw json.RawMessage) (any, error) { return getSBOM(ctx, d.SBOM, raw) })
 		}
 		if d.ScannersOn && d.CVE != nil {
@@ -100,11 +105,15 @@ var (
 		"type": map[string]any{"type": "string", "enum": []string{"vulnerability", "misconfiguration", "secret", "license", "malware",
 			"runtime_threat", "ai_risk", "data_exposure", "identity_risk", "code_vulnerability"}},
 		"verification_state": map[string]any{"type": "string", "enum": []string{"unverified", "ai_supports", "ai_rejects", "confirmed", "dismissed"}},
+		"asset_id":           map[string]any{"type": "string", "description": "Only findings of this asset (a project's repository target id)"},
+		"search":             map[string]any{"type": "string", "description": "Case-insensitive text matched against the title, rule id, description and evidence locations"},
 		"limit":              map[string]any{"type": "integer", "minimum": 1, "maximum": MaxLimit, "default": DefaultLimit},
 	})
-	issueSchema = obj([]string{"id"}, map[string]any{"id": map[string]any{"type": "string"}})
-	sbomSchema  = obj([]string{"asset_id"}, map[string]any{
+	findingSchema = obj([]string{"id"}, map[string]any{"id": map[string]any{"type": "string"}})
+	issueSchema   = obj([]string{"id"}, map[string]any{"id": map[string]any{"type": "string"}})
+	sbomSchema    = obj([]string{"asset_id"}, map[string]any{
 		"asset_id": map[string]any{"type": "string"},
+		"search":   map[string]any{"type": "string", "description": "Case-insensitive text matched against the package name and purl"},
 		"limit":    map[string]any{"type": "integer", "minimum": 1, "maximum": MaxPkgs, "default": DefaultPkgs},
 	})
 )
@@ -169,6 +178,8 @@ func listFindings(ctx context.Context, st *findings.Store, raw json.RawMessage) 
 		Category string `json:"category"`
 		Type     string `json:"type"`
 		State    string `json:"verification_state"`
+		AssetID  string `json:"asset_id"`
+		Search   string `json:"search"`
 		Limit    int    `json:"limit"`
 	}
 	if err := decode(raw, &a); err != nil {
@@ -178,7 +189,12 @@ func listFindings(ctx context.Context, st *findings.Store, raw json.RawMessage) 
 	if err != nil {
 		return nil, err
 	}
-	q := findings.ListQuery{Limit: limit}
+	q := findings.ListQuery{Limit: limit, AssetID: a.AssetID}
+	search := strings.ToLower(strings.TrimSpace(a.Search))
+	if search != "" {
+		// The store has no text filter: read the widest page and match here.
+		q.Limit = 1000
+	}
 	if a.Severity != "" {
 		q.Severities = []findings.Severity{findings.Severity(a.Severity)}
 	}
@@ -198,8 +214,16 @@ func listFindings(ctx context.Context, st *findings.Store, raw json.RawMessage) 
 	if err != nil {
 		return nil, err
 	}
-	items := make([]findingOut, 0, len(page.Items))
+	items := make([]findingOut, 0, min(limit, len(page.Items)))
+	more := page.NextCursor != ""
 	for _, f := range page.Items {
+		if search != "" && !matchesFinding(f, search) {
+			continue
+		}
+		if len(items) == limit {
+			more = true
+			break
+		}
 		fo := findingOut{ID: f.ID, RuleID: redacted(f.RuleID), Title: redacted(f.Title), Category: string(f.Category),
 			Type: string(f.Type), Severity: string(f.Severity), Status: string(f.Status), AssetID: f.AssetID,
 			Source: f.Source, FirstSeen: f.FirstSeen.UTC().Format("2006-01-02T15:04:05Z"),
@@ -210,7 +234,73 @@ func listFindings(ctx context.Context, st *findings.Store, raw json.RawMessage) 
 		}
 		items = append(items, fo)
 	}
-	return map[string]any{"items": items, "truncated": page.NextCursor != ""}, nil
+	return map[string]any{"items": items, "truncated": more}, nil
+}
+
+// matchesFinding reports whether a lower-case query occurs in the finding's text fields or evidence locations.
+func matchesFinding(f findings.Finding, q string) bool {
+	if strings.Contains(strings.ToLower(f.Title+"\n"+f.RuleID+"\n"+f.Description), q) {
+		return true
+	}
+	for _, e := range f.Evidence {
+		if strings.Contains(strings.ToLower(e.Ref), q) {
+			return true
+		}
+	}
+	return false
+}
+
+type evidenceOut struct {
+	Kind    string `json:"kind"`
+	Ref     string `json:"ref"`
+	Line    int    `json:"line,omitempty"`
+	Excerpt string `json:"excerpt,omitempty"`
+}
+
+func getFinding(ctx context.Context, st *findings.Store, raw json.RawMessage) (any, error) {
+	var in struct {
+		ID string `json:"id"`
+	}
+	if err := decode(raw, &in); err != nil {
+		return nil, err
+	}
+	if in.ID == "" {
+		return nil, errors.New("invalid id: required")
+	}
+	f, events, err := st.Get(ctx, in.ID)
+	if err != nil {
+		return nil, fmt.Errorf("finding %q: %w", in.ID, err)
+	}
+	ev := make([]evidenceOut, 0, len(f.Evidence))
+	for _, e := range f.Evidence {
+		ev = append(ev, evidenceOut{Kind: e.Kind, Ref: redacted(e.Ref), Line: e.Line, Excerpt: redacted(e.Excerpt)})
+	}
+	history := make([]map[string]any, 0, len(events))
+	for _, e := range events {
+		h := map[string]any{"at": e.At.UTC().Format("2006-01-02T15:04:05Z"), "status": string(e.New), "actor": e.Actor}
+		if e.Prev != "" {
+			h["previous"] = string(e.Prev)
+		}
+		if e.Reason != "" {
+			h["reason"] = redacted(e.Reason)
+		}
+		history = append(history, h)
+	}
+	out := map[string]any{"id": f.ID, "rule_id": redacted(f.RuleID), "title": redacted(f.Title), "description": redacted(f.Description),
+		"category": string(f.Category), "type": string(f.Type), "severity": string(f.Severity), "status": string(f.Status),
+		"asset_id": f.AssetID, "source": f.Source, "occurrences": f.Occurrences, "evidence": ev, "history": history,
+		"first_seen": f.FirstSeen.UTC().Format("2006-01-02T15:04:05Z"), "last_seen": f.LastSeen.UTC().Format("2006-01-02T15:04:05Z")}
+	if f.RiskScore != nil {
+		out["risk_score"] = *f.RiskScore
+	}
+	if f.IgnoreReason != "" {
+		out["ignore_reason"] = redacted(f.IgnoreReason)
+	}
+	if f.Type == findings.TypeCodeVulnerability {
+		file, start, end, state, method := apifindings.CodeFields(f)
+		out["file"], out["start_line"], out["end_line"], out["verification_state"], out["evidence_method"] = redacted(file), start, end, state, method
+	}
+	return out, nil
 }
 
 func getIssue(ctx context.Context, db *sql.DB, raw json.RawMessage) (any, error) {
@@ -268,6 +358,7 @@ var errStop = errors.New("stop")
 func getSBOM(ctx context.Context, st *sbomstore.Store, raw json.RawMessage) (any, error) {
 	var in struct {
 		AssetID string `json:"asset_id"`
+		Search  string `json:"search"`
 		Limit   int    `json:"limit"`
 	}
 	if err := decode(raw, &in); err != nil {
@@ -276,6 +367,8 @@ func getSBOM(ctx context.Context, st *sbomstore.Store, raw json.RawMessage) (any
 	if in.AssetID == "" {
 		return nil, errors.New("invalid asset_id: required")
 	}
+	search := strings.ToLower(strings.TrimSpace(in.Search))
+	matched := 0
 	limit, err := clamp(in.Limit, DefaultPkgs, MaxPkgs, "limit")
 	if err != nil {
 		return nil, err
@@ -295,8 +388,21 @@ func getSBOM(ctx context.Context, st *sbomstore.Store, raw json.RawMessage) (any
 	}
 	pkgs := make([]pkgOut, 0, limit)
 	_, _, err = st.Each(ctx, in.AssetID, nil, func(p bom.Package) error {
+		if search != "" {
+			purl := ""
+			if p.Purl != nil {
+				purl = *p.Purl
+			}
+			if !strings.Contains(strings.ToLower(p.Name), search) && !strings.Contains(strings.ToLower(purl), search) {
+				return nil
+			}
+		}
+		matched++
 		if len(pkgs) >= limit {
-			return errStop
+			if search == "" {
+				return errStop
+			}
+			return nil
 		}
 		o := pkgOut{Name: p.Name, Ecosystem: p.Ecosystem, Licenses: append([]string{}, p.Licenses...)}
 		if p.Version != nil {
@@ -313,5 +419,13 @@ func getSBOM(ctx context.Context, st *sbomstore.Store, raw json.RawMessage) (any
 	}
 	return map[string]any{"asset_id": sum.AssetID, "digest": sum.Digest, "package_count": sum.PackageCount,
 		"created_at": sum.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"), "ecosystems": sum.Ecosystems,
-		"licenses": sum.Licenses, "packages": pkgs, "truncated": sum.PackageCount > len(pkgs)}, nil
+		"licenses": sum.Licenses, "packages": pkgs, "truncated": truncated(search, sum.PackageCount, matched, len(pkgs))}, nil
+}
+
+// truncated reports whether packages were left out: past the limit of a search, or of the whole SBOM.
+func truncated(search string, total, matched, shown int) bool {
+	if search != "" {
+		return matched > shown
+	}
+	return total > shown
 }

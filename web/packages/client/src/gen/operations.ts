@@ -345,6 +345,60 @@ export function createOperations(request: Requester) {
           decode: D.decodeHttpapiInfo,
         }),
     },
+    intel: {
+      /** GET /api/intel/callback */
+      callback: (query: { code: string; state: string }): Promise<void> =>
+        request<void>({
+          operation: "intel.callback",
+          method: "GET",
+          path: "/api/intel/callback",
+          query,
+        }),
+      connect: {
+        /** POST /api/intel/connect/start */
+        start: (): Promise<T.IntelConnectStart> =>
+          request<T.IntelConnectStart>({
+            operation: "intel.connect.start",
+            method: "POST",
+            path: "/api/intel/connect/start",
+            decode: D.decodeIntelConnectStart,
+          }),
+      },
+      device: {
+        /** POST /api/intel/device/poll */
+        poll: (): Promise<T.DevicePoll> =>
+          request<T.DevicePoll>({
+            operation: "intel.device.poll",
+            method: "POST",
+            path: "/api/intel/device/poll",
+            decode: D.decodeDevicePoll,
+          }),
+        /** POST /api/intel/device/start */
+        start: (): Promise<T.DeviceStart> =>
+          request<T.DeviceStart>({
+            operation: "intel.device.start",
+            method: "POST",
+            path: "/api/intel/device/start",
+            decode: D.decodeDeviceStart,
+          }),
+      },
+      /** DELETE /api/intel/connection */
+      disconnect: (): Promise<T.IntelDisconnect> =>
+        request<T.IntelDisconnect>({
+          operation: "intel.disconnect",
+          method: "DELETE",
+          path: "/api/intel/connection",
+          decode: D.decodeIntelDisconnect,
+        }),
+      /** GET /api/intel/status */
+      status: (): Promise<T.IntelloginStatus> =>
+        request<T.IntelloginStatus>({
+          operation: "intel.status",
+          method: "GET",
+          path: "/api/intel/status",
+          decode: D.decodeIntelloginStatus,
+        }),
+    },
     mcp: {
       auth: {
         /** GET /api/mcp/auth/callback */
@@ -943,6 +997,42 @@ export function createOperations(request: Requester) {
           decode: D.decodeUploadResponse,
         }),
     },
+    setup: {
+      /** POST /api/setup/dismiss */
+      dismiss: (): Promise<T.SetupStatus> =>
+        request<T.SetupStatus>({
+          operation: "setup.dismiss",
+          method: "POST",
+          path: "/api/setup/dismiss",
+          decode: D.decodeSetupStatus,
+        }),
+      /** POST /api/setup/finish */
+      finish: (): Promise<T.SetupStatus> =>
+        request<T.SetupStatus>({
+          operation: "setup.finish",
+          method: "POST",
+          path: "/api/setup/finish",
+          decode: D.decodeSetupStatus,
+        }),
+      intel: {
+        /** POST /api/setup/intel/skip */
+        skip: (): Promise<T.SetupStatus> =>
+          request<T.SetupStatus>({
+            operation: "setup.intel.skip",
+            method: "POST",
+            path: "/api/setup/intel/skip",
+            decode: D.decodeSetupStatus,
+          }),
+      },
+      /** GET /api/setup/status */
+      status: (): Promise<T.SetupStatus> =>
+        request<T.SetupStatus>({
+          operation: "setup.status",
+          method: "GET",
+          path: "/api/setup/status",
+          decode: D.decodeSetupStatus,
+        }),
+    },
     skill: {
       /** POST /api/skill */
       create: (body: T.SkillCreateRequest): Promise<T.SkillInfo> =>
@@ -1009,6 +1099,61 @@ export function createOperations(request: Requester) {
           params: { "name": name },
           body,
           decode: D.decodeSkillInfo,
+        }),
+    },
+    vuln: {
+      /** GET /api/vuln/gaps */
+      gaps: (query?: { asset?: string; root?: string }): Promise<T.DataListVulnGap> =>
+        request<T.DataListVulnGap>({
+          operation: "vuln.gaps",
+          method: "GET",
+          path: "/api/vuln/gaps",
+          query,
+          decode: D.decodeDataListVulnGap,
+        }),
+      graph: {
+        /** GET /api/vuln/graph */
+        get: (): Promise<T.State> =>
+          request<T.State>({
+            operation: "vuln.graph.get",
+            method: "GET",
+            path: "/api/vuln/graph",
+            decode: D.decodeState,
+          }),
+        /** DELETE /api/vuln/graph */
+        remove: (): Promise<T.State> =>
+          request<T.State>({
+            operation: "vuln.graph.remove",
+            method: "DELETE",
+            path: "/api/vuln/graph",
+            decode: D.decodeState,
+          }),
+        /** PUT /api/vuln/graph */
+        save: (body: T.OwnGraphInput): Promise<T.State> =>
+          request<T.State>({
+            operation: "vuln.graph.save",
+            method: "PUT",
+            path: "/api/vuln/graph",
+            body,
+            decode: D.decodeState,
+          }),
+        /** POST /api/vuln/graph/test */
+        test: (body: T.OwnGraphInput): Promise<T.TestResult> =>
+          request<T.TestResult>({
+            operation: "vuln.graph.test",
+            method: "POST",
+            path: "/api/vuln/graph/test",
+            body,
+            decode: D.decodeTestResult,
+          }),
+      },
+      /** GET /api/vuln/source */
+      source: (): Promise<T.Active> =>
+        request<T.Active>({
+          operation: "vuln.source",
+          method: "GET",
+          path: "/api/vuln/source",
+          decode: D.decodeActive,
         }),
     },
     worktree: {

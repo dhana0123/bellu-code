@@ -37,6 +37,7 @@ func AllowList(bskgURL string, osvFallback bool) []string {
 // with host in the allow-list; everything else gets 403 and a host-only log.
 type Proxy struct {
 	Path  string
+	amu   sync.RWMutex
 	allow map[string]bool
 	ln    net.Listener
 	log   *slog.Logger
@@ -80,6 +81,17 @@ func startProxy(runDir string, hosts []string, log *slog.Logger, dial func(conte
 	return p, nil
 }
 
+// SetAllow replaces the host allow-list. Later CONNECTs use the new list.
+func (p *Proxy) SetAllow(hosts []string) {
+	m := map[string]bool{}
+	for _, h := range hosts {
+		m[strings.ToLower(h)] = true
+	}
+	p.amu.Lock()
+	p.allow = m
+	p.amu.Unlock()
+}
+
 // Close stops the listener, waits for handlers and removes the socket.
 func (p *Proxy) Close() error {
 	err := p.ln.Close()
@@ -108,7 +120,10 @@ func (p *Proxy) Permitted(authority string) (string, bool) {
 	}
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
 	// IP literals and bracketed hosts are never on the list.
-	if net.ParseIP(host) != nil || !p.allow[host] {
+	p.amu.RLock()
+	listed := p.allow[host]
+	p.amu.RUnlock()
+	if net.ParseIP(host) != nil || !listed {
 		return host, false
 	}
 	return host, true

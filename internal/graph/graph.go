@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/dhana0123/bellu-code/internal/bellugraph/facade"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // release is set at link time: -ldflags "-X github.com/dhana0123/bellu-code/internal/graph.release=true".
@@ -125,3 +126,9 @@ func StateOf(e Engine) State { return facade.StateOf(e) }
 
 // UnavailableHandler answers 503 {"code":"graph_unavailable"}.
 var UnavailableHandler = facade.UnavailableHandler
+
+// ConnectMCP opens an in-process read-role MCP session on e. It serves the
+// graph tools and the configured extras, and refuses annotate_entity.
+func ConnectMCP(ctx context.Context, e Engine) (*mcp.ClientSession, error) {
+	return facade.ConnectMCP(ctx, e)
+}

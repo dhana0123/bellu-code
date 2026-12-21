@@ -126,6 +126,13 @@
     "stream": false
   },
   {
+    "method": "GET",
+    "path": "/api/experimental/artifacts/providers",
+    "operationId": "experimental.artifacts.providers",
+    "group": "experimental",
+    "stream": false
+  },
+  {
     "method": "DELETE",
     "path": "/api/experimental/artifacts/{artifactID}",
     "operationId": "experimental.artifacts.delete",
@@ -150,13 +157,6 @@
     "method": "GET",
     "path": "/api/experimental/artifacts/{artifactID}/view/*",
     "operationId": "experimental.artifacts.view",
-    "group": "experimental",
-    "stream": false
-  },
-  {
-    "method": "GET",
-    "path": "/api/experimental/artifacts/providers",
-    "operationId": "experimental.artifacts.providers",
     "group": "experimental",
     "stream": false
   },
@@ -413,13 +413,6 @@
     "stream": false
   },
   {
-    "method": "GET",
-    "path": "/api/experimental/cve/{id}",
-    "operationId": "experimental.cve.get",
-    "group": "experimental",
-    "stream": false
-  },
-  {
     "method": "DELETE",
     "path": "/api/experimental/cve/bskg/key",
     "operationId": "experimental.cve.removeKey",
@@ -427,9 +420,9 @@
     "stream": false
   },
   {
-    "method": "POST",
-    "path": "/api/experimental/cve/bskg/key",
-    "operationId": "experimental.cve.registerKey",
+    "method": "GET",
+    "path": "/api/experimental/cve/bskg/status",
+    "operationId": "experimental.cve.bskgStatus",
     "group": "experimental",
     "stream": false
   },
@@ -456,15 +449,15 @@
   },
   {
     "method": "GET",
-    "path": "/api/experimental/cve/bskg/status",
-    "operationId": "experimental.cve.bskgStatus",
+    "path": "/api/experimental/cve/status",
+    "operationId": "experimental.cve.status",
     "group": "experimental",
     "stream": false
   },
   {
     "method": "GET",
-    "path": "/api/experimental/cve/status",
-    "operationId": "experimental.cve.status",
+    "path": "/api/experimental/cve/{id}",
+    "operationId": "experimental.cve.get",
     "group": "experimental",
     "stream": false
   },
@@ -742,6 +735,20 @@
     "stream": false
   },
   {
+    "method": "POST",
+    "path": "/api/experimental/persistent-pty/handoff",
+    "operationId": "experimental.persistentPty.handoff",
+    "group": "persistentPty",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/persistent-pty/shutdown",
+    "operationId": "experimental.persistentPty.shutdown",
+    "group": "persistentPty",
+    "stream": false
+  },
+  {
     "method": "DELETE",
     "path": "/api/experimental/persistent-pty/{ptyID}",
     "operationId": "experimental.persistentPty.remove",
@@ -780,20 +787,6 @@
     "method": "GET",
     "path": "/api/experimental/persistent-pty/{ptyID}/snapshot",
     "operationId": "experimental.persistentPty.snapshot",
-    "group": "persistentPty",
-    "stream": false
-  },
-  {
-    "method": "POST",
-    "path": "/api/experimental/persistent-pty/handoff",
-    "operationId": "experimental.persistentPty.handoff",
-    "group": "persistentPty",
-    "stream": false
-  },
-  {
-    "method": "POST",
-    "path": "/api/experimental/persistent-pty/shutdown",
-    "operationId": "experimental.persistentPty.shutdown",
     "group": "persistentPty",
     "stream": false
   },
@@ -883,15 +876,8 @@
   },
   {
     "method": "GET",
-    "path": "/api/experimental/scans/{id}",
-    "operationId": "experimental.scans.get",
-    "group": "experimental",
-    "stream": false
-  },
-  {
-    "method": "POST",
-    "path": "/api/experimental/scans/{id}/cancel",
-    "operationId": "experimental.scans.cancel",
+    "path": "/api/experimental/scans/projects",
+    "operationId": "experimental.scans.projects",
     "group": "experimental",
     "stream": false
   },
@@ -903,9 +889,9 @@
     "stream": false
   },
   {
-    "method": "GET",
-    "path": "/api/experimental/scans/projects",
-    "operationId": "experimental.scans.projects",
+    "method": "DELETE",
+    "path": "/api/experimental/scans/roots",
+    "operationId": "experimental.scans.removeRoot",
     "group": "experimental",
     "stream": false
   },
@@ -913,13 +899,6 @@
     "method": "POST",
     "path": "/api/experimental/scans/roots",
     "operationId": "experimental.scans.addRoot",
-    "group": "experimental",
-    "stream": false
-  },
-  {
-    "method": "DELETE",
-    "path": "/api/experimental/scans/roots",
-    "operationId": "experimental.scans.removeRoot",
     "group": "experimental",
     "stream": false
   },
@@ -934,6 +913,20 @@
     "method": "PUT",
     "path": "/api/experimental/scans/schedules/{id}",
     "operationId": "experimental.scans.schedule",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/experimental/scans/{id}",
+    "operationId": "experimental.scans.get",
+    "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/scans/{id}/cancel",
+    "operationId": "experimental.scans.cancel",
     "group": "experimental",
     "stream": false
   },
@@ -977,6 +970,20 @@
     "path": "/api/experimental/schedule/{scheduleID}/resume",
     "operationId": "experimental.schedule.resume",
     "group": "experimental",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/experimental/session/import",
+    "operationId": "experimental.session.import",
+    "group": "session",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/experimental/session/stats",
+    "operationId": "experimental.session.stats",
+    "group": "session",
     "stream": false
   },
   {
@@ -1046,20 +1053,6 @@
     "method": "POST",
     "path": "/api/experimental/session/{sessionID}/wait",
     "operationId": "experimental.session.wait",
-    "group": "session",
-    "stream": false
-  },
-  {
-    "method": "POST",
-    "path": "/api/experimental/session/import",
-    "operationId": "experimental.session.import",
-    "group": "session",
-    "stream": false
-  },
-  {
-    "method": "GET",
-    "path": "/api/experimental/session/stats",
-    "operationId": "experimental.session.stats",
     "group": "session",
     "stream": false
   },
@@ -1194,6 +1187,49 @@
     "path": "/api/integration/{integrationID}/connect/oauth/{attemptID}/complete",
     "operationId": "integration.oauth.complete",
     "group": "integration",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/intel/callback",
+    "operationId": "intel.callback",
+    "group": "intel",
+    "stream": false,
+    "public": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/intel/connect/start",
+    "operationId": "intel.connect.start",
+    "group": "intel",
+    "stream": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/intel/connection",
+    "operationId": "intel.disconnect",
+    "group": "intel",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/intel/device/poll",
+    "operationId": "intel.device.poll",
+    "group": "intel",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/intel/device/start",
+    "operationId": "intel.device.start",
+    "group": "intel",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/intel/status",
+    "operationId": "intel.status",
+    "group": "intel",
     "stream": false
   },
   {
@@ -1403,6 +1439,13 @@
     "method": "POST",
     "path": "/api/session",
     "operationId": "session.create",
+    "group": "session",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/session/active",
+    "operationId": "session.active",
     "group": "session",
     "stream": false
   },
@@ -1659,10 +1702,31 @@
     "stream": false
   },
   {
+    "method": "POST",
+    "path": "/api/setup/dismiss",
+    "operationId": "setup.dismiss",
+    "group": "setup",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/setup/finish",
+    "operationId": "setup.finish",
+    "group": "setup",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/setup/intel/skip",
+    "operationId": "setup.intel.skip",
+    "group": "setup",
+    "stream": false
+  },
+  {
     "method": "GET",
-    "path": "/api/session/active",
-    "operationId": "session.active",
-    "group": "session",
+    "path": "/api/setup/status",
+    "operationId": "setup.status",
+    "group": "setup",
     "stream": false
   },
   {
@@ -1747,6 +1811,48 @@
     "path": "/api/vcs/status",
     "operationId": "vcs.status",
     "group": "vcs",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/vuln/gaps",
+    "operationId": "vuln.gaps",
+    "group": "vuln",
+    "stream": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/vuln/graph",
+    "operationId": "vuln.graph.remove",
+    "group": "vuln",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/vuln/graph",
+    "operationId": "vuln.graph.get",
+    "group": "vuln",
+    "stream": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/vuln/graph",
+    "operationId": "vuln.graph.save",
+    "group": "vuln",
+    "stream": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/vuln/graph/test",
+    "operationId": "vuln.graph.test",
+    "group": "vuln",
+    "stream": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/vuln/source",
+    "operationId": "vuln.source",
+    "group": "vuln",
     "stream": false
   },
   {

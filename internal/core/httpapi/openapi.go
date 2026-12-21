@@ -210,6 +210,12 @@ type (
 		Root string `json:"root"`
 		Line string `json:"line"`
 	}
+	// FindingUpdatedData names the findings whose status changed and the
+	// project asset they belong to.
+	FindingUpdatedData struct {
+		IDs     []string `json:"ids"`
+		AssetID string   `json:"asset_id,omitempty"`
+	}
 	JobUpdatedData struct {
 		ID     string `json:"id"`
 		Kind   string `json:"kind,omitempty"`
@@ -289,6 +295,7 @@ func EventPayloads() map[string]any {
 		event.TypeMCPStatus:             mcp.Status{},
 		event.TypeScanProgress:          ScanProgressData{},
 		event.TypeJobUpdated:            JobUpdatedData{},
+		event.TypeFindingUpdated:        FindingUpdatedData{},
 		event.TypeCodegraphBuild:        CodegraphBuildData{},
 		event.TypeScheduleUpdated:       ScheduleUpdatedData{},
 		event.TypeScheduleDeleted:       ScheduleDeletedData{},

@@ -93,6 +93,8 @@ export function createScannersStore(
   const [streamRuns, setStreamRuns] = createSignal<Readonly<Record<string, RunState>>>({});
   const [startingRows, setStartingRows] = createSignal<Readonly<Record<string, true>>>({});
   const [unavailable, setUnavailable] = createSignal(false);
+  const [loadingLogs, setLoadingLogs] = createSignal<Readonly<Record<string, true>>>({});
+  const logLoads = new Map<string, AbortController>();
   const cve = createCveState(api);
   let attempt = 0;
   let refreshSeq = 0;
@@ -154,6 +156,8 @@ export function createScannersStore(
   /** Stops every stream and timer. Runs on owner cleanup. */
   function dispose() {
     disposed = true;
+    for (const load of logLoads.values()) load.abort();
+    logLoads.clear();
     syncStreams([]);
     syncPoll([]);
   }
@@ -185,6 +189,32 @@ export function createScannersStore(
     const failure = s.status === "rejected" ? s.reason : r.status === "rejected" ? r.reason : undefined;
     setError(failure);
     setLoading(false);
+  }
+
+  /**
+   * Reads the stored log of a root's last scan when nothing of it is in memory, such as after a page reload or for a
+   * scan that ended before this page opened. A running scan has a live stream instead. The server keeps a bounded
+   * history, so a scan it no longer knows leaves the log empty.
+   */
+  async function loadLog(path: string) {
+    const root = roots().find((item) => item.path === path);
+    if (disposed || !root?.scanId || !api.openStream || isBusy(root.status)) return;
+    if ((streamRuns()[path]?.events.length ?? 0) > 0 || logLoads.has(path)) return;
+    const control = new AbortController();
+    logLoads.set(path, control);
+    setLoadingLogs((all) => ({ ...all, [path]: true }));
+    try {
+      for await (const message of api.openStream(root.scanId, { signal: control.signal })) {
+        if (disposed || control.signal.aborted) return;
+        setStreamRuns((all) => ({ ...all, [path]: applyRunMessage(all[path], message) }));
+        if (message.kind === "done") break;
+      }
+    } catch {
+      // No stored log for this scan; the dock keeps its empty state.
+    } finally {
+      logLoads.delete(path);
+      setLoadingLogs((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== path)) as Record<string, true>);
+    }
   }
 
   /** Re-reads the project list without the loading state, so a running screen does not flash. */
@@ -347,6 +377,8 @@ export function createScannersStore(
     rows,
     rowSummary,
     isStarting: (path: string) => startingRows()[path] === true,
+    loadLog,
+    isLoadingLog: (path: string) => loadingLogs()[path] === true,
     startRow,
     /** True once the server reported bellu-scan unavailable; every Scan button is disabled. */
     unavailable,

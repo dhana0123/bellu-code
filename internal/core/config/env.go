@@ -61,6 +61,7 @@ var envVars = []envVar{
 	{"BELLU_PATHS_ALLOWED", []string{"paths", "allowed"}, kindJSON},
 	{"BELLU_BELLU_SCAN_PATH", []string{"scanner", "bellu_scan_path"}, kindString},
 	{"BELLU_SCAN_JOB_TIMEOUT", []string{"scanner", "job_timeout"}, kindDuration},
+	{"BELLU_INTEL_URL", []string{"intel", "url"}, kindString},
 	{"BELLU_BSKG_URL", []string{"bskg", "url"}, kindString},
 	{"BELLU_BSKG_KEY", []string{"bskg", "api_key"}, kindString},
 	{"BELLU_BSKG_TTL_HOURS", []string{"bskg", "ttl_hours"}, kindInt},

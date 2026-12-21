@@ -2,6 +2,8 @@ import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from
 import { RequestError, type FindingDetail, type FindingsApi } from "@bellucode/client";
 import { Badge, Button, toast, type BadgeVariant } from "@bellucode/ui";
 import { detailsView } from "./details";
+import { FindingCard, isVulnFinding } from "./finding-card";
+import type { FixEnv } from "./fix-launcher";
 import { defaultFindingsApi, findingLocation, fileHref } from "./location";
 import { canSave, CLOSED, statusReducer, type StatusDrawer, type StatusEvent } from "./status-machine";
 import { buildStatusRequest } from "./status-request";
@@ -43,10 +45,14 @@ export function FindingTab(props: {
   onSaved?: (updated: FindingDetail) => void;
   /** Called with the full record once it is loaded, so the dock can reuse its details. */
   onLoaded?: (loaded: FindingDetail) => void;
+  /** Changes when the finding changed on the server; the details and history reload quietly. */
+  reloadKey?: number;
   /** Starts a Bellu Code session that fixes the finding. */
   onFix?: () => void;
   /** A fix session is being started. */
   fixing?: boolean;
+  /** Where the vulnerability card's Fix button starts its session; the app's own by default. */
+  fixEnv?: FixEnv;
 }) {
   const api = () => props.api ?? (fallbackApi ??= defaultFindingsApi());
   const [drawer, setDrawer] = createSignal<StatusDrawer>(CLOSED);
@@ -87,6 +93,27 @@ export function FindingTab(props: {
       },
     ),
   );
+  // A live change of this finding reloads its details and history in place: no reset, no loading state.
+  createEffect(
+    on(
+      () => props.reloadKey,
+      () => {
+        const attempt = attempts;
+        const untouched = status() === (detail()?.status ?? props.finding.status);
+        api()
+          .get(props.finding.id)
+          .then((loaded) => {
+            if (!isCurrent(attempt)) return;
+            setDetail(loaded);
+            props.onLoaded?.(loaded);
+            if (untouched) setStatus(loaded.status);
+            dispatch({ type: "history-loaded", attempt, events: loaded.events ?? [] });
+          })
+          .catch(() => undefined);
+      },
+      { defer: true },
+    ),
+  );
   onCleanup(() => dispatch({ type: "close" }));
 
   const save = async () => {
@@ -117,6 +144,8 @@ export function FindingTab(props: {
   const location = () => findingLocation(props.finding);
   const currentStatus = () => detail()?.status ?? props.finding.status;
   const view = () => detailsView(detail()?.details);
+  const vuln = () => isVulnFinding(props.finding, detail()?.details);
+  const basic = () => (detail()?.details as { vuln_source?: unknown } | undefined)?.vuln_source === "basic";
   const rejected = () => {
     const state = drawer();
     return state.kind === "open" && state.save.kind === "rejected" ? state.save : undefined;
@@ -144,15 +173,20 @@ export function FindingTab(props: {
       <header class="flex flex-col gap-2 px-4 pt-4 pb-3">
         <h2 class="m-0 text-[15px] font-semibold leading-5 text-foreground">{props.finding.title}</h2>
         <div class="flex gap-2">
-          <Badge variant={SEVERITY_VARIANT[props.finding.severity]} data-badge="severity" data-severity={props.finding.severity}>
-            {severityLabel(props.finding.severity)}
-          </Badge>
+          <Show when={!basic()}>
+            <Badge variant={SEVERITY_VARIANT[props.finding.severity]} data-badge="severity" data-severity={props.finding.severity}>
+              {severityLabel(props.finding.severity)}
+            </Badge>
+          </Show>
           <Badge variant="outline" data-badge="status" data-status={currentStatus()}>
             {STATUS_TEXT[currentStatus()] ?? currentStatus()}
           </Badge>
         </div>
       </header>
-      <Show when={props.finding.description.trim()}>
+      <Show when={vuln()}>
+        <FindingCard finding={props.finding} details={detail()?.details} fix={props.fixEnv} />
+      </Show>
+      <Show when={!vuln() && props.finding.description.trim()}>
         <p data-slot="description" class="m-0 px-4 pb-3 leading-5 text-foreground">
           {props.finding.description}
         </p>

@@ -56,10 +56,13 @@ var httpAllowed = map[string]string{
 
 	// Intended outbound clients of the rebuilt core (user-approved).
 	"cmd/bellu":                           "rebuilt core: CLI client",
+	"internal/intellogin":                 "rebuilt core: bellu-intel device login client",
+	"internal/vulnsource":                 "OSV.dev lookups",
 	"internal/core/catalog":               "rebuilt core: model catalog fetch",
 	"internal/core/mcp":                   "rebuilt core: remote MCP servers",
 	"internal/core/skill":                 "rebuilt core: remote skill index and archive fetch",
 	"internal/core/httpapi":               "rebuilt core: skill install fetch (injectable client)",
+	"internal/bellugraph/facade":          "in-process MCP session: a client whose transport calls the handler directly, no network",
 	"internal/core/provider/anthropic":    "rebuilt core: provider client",
 	"internal/core/provider/copilot":      "rebuilt core: provider client",
 	"internal/core/provider/google":       "rebuilt core: provider client",

@@ -1,7 +1,7 @@
-// Package bskgkey manages the per-install BSKG API key: it registers one with
-// BSKG, keeps it in the vault entry cve/bskg_api_key and applies it to the
-// Graph_Mode client. The key never leaves this package except through the
-// client it builds, and State carries only its last four characters.
+// Package bskgkey manages a BSKG API key supplied by the user (environment or
+// the vault entry cve/bskg_api_key) and applies it to the Graph_Mode client.
+// It no longer registers keys: the hosted source uses the Intel access token.
+// The key never leaves this package except through the client it builds, and State carries only its last four characters.
 package bskgkey
 
 import (
@@ -13,9 +13,6 @@ import (
 	"github.com/dhana0123/bellu-code/internal/bskg"
 	"github.com/dhana0123/bellu-code/internal/config"
 )
-
-// ErrNotConfigured means cve.bskg_url is not set or is not usable.
-var ErrNotConfigured = errors.New("cve.bskg_url is not set")
 
 // Vault stores the key. The daemon backs it with the connectors vault.
 type Vault interface {
@@ -91,26 +88,24 @@ func (m *Manager) State() State {
 	return st
 }
 
-// Register asks BSKG for a new key and replaces the current one. On any
-// failure the current key is kept. It returns a *bskg.GapError for BSKG
-// failures and ErrNotConfigured when no usable URL is set.
-func (m *Manager) Register(ctx context.Context) error {
+// ErrEmptyKey means Set was called with a blank key.
+var ErrEmptyKey = errors.New("bskg api key is empty")
+
+// Set stores a key obtained elsewhere (for example from Intel login) without
+// calling the BSKG register endpoint. It follows the same rules as Register:
+// the key goes to the vault when one is attached, replaces the current key and
+// is applied to the client. On a vault failure the current key is kept.
+func (m *Manager) Set(ctx context.Context, key string) error {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return ErrEmptyKey
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if strings.TrimSpace(m.cfg.BSKGURL) == "" {
-		return ErrNotConfigured
-	}
-	key, err := bskg.Register(ctx, m.cfg.BSKGURL, m.cfg.BSKGTimeout, nil)
-	if err != nil {
-		if bskg.Cause(err) == bskg.CauseNotConfigured {
-			return ErrNotConfigured
-		}
-		return err
-	}
 	persistent := false
 	if m.vault != nil {
-		if perr := m.vault.Put(ctx, key); perr != nil {
-			return perr
+		if err := m.vault.Put(ctx, key); err != nil {
+			return err
 		}
 		persistent = true
 	}
@@ -132,18 +127,6 @@ func (m *Manager) Remove(ctx context.Context) error {
 	m.key, m.persistent = m.cfg.BSKGKey.Reveal(), false
 	m.applyLocked()
 	return nil
-}
-
-// Ensure registers a key when Graph_Mode is on, a URL is set and no key
-// exists. It is a no-op otherwise.
-func (m *Manager) Ensure(ctx context.Context, mode config.CVEMode) error {
-	m.mu.Lock()
-	skip := mode == config.CVEModeDB || m.cfg.BSKGURL == "" || m.key != ""
-	m.mu.Unlock()
-	if skip {
-		return nil
-	}
-	return m.Register(ctx)
 }
 
 func (m *Manager) applyLocked() {

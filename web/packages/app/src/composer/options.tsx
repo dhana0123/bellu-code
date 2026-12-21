@@ -1,8 +1,9 @@
 import { RequestError, type AgentEntry, type DefaultModel, type ModelEntry, type ProviderEntry } from "@bellucode/client";
-import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@bellucode/ui";
-import { Check, ChevronUp } from "lucide-solid";
-import { createSignal, For, onMount, Show } from "solid-js";
+import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger } from "@bellucode/ui";
+import { Check, ChevronUp, Search } from "lucide-solid";
+import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import type { BelluClient } from "../events/provider";
+import { AgentIcon, agentLabel } from "./agent-icon";
 
 export interface ModelGroup {
   provider: ProviderEntry;
@@ -23,6 +24,21 @@ export function groupModels(models: readonly ModelEntry[], providers: readonly P
   return providers
     .filter((p) => p.usable || p.has_credentials)
     .map((provider) => ({ provider, models: models.filter((m) => m.provider_id === provider.id) }))
+    .filter((g) => g.models.length > 0);
+}
+
+/** Models whose name, id or provider contains every word of the query; groups left with no model are dropped. */
+export function filterGroups(groups: readonly ModelGroup[], query: string): ModelGroup[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...groups];
+  return groups
+    .map((g) => ({
+      provider: g.provider,
+      models: g.models.filter((m) => {
+        const text = `${m.name} ${m.model_id} ${g.provider.name} ${g.provider.id}`.toLowerCase();
+        return words.every((w) => text.includes(w));
+      }),
+    }))
     .filter((g) => g.models.length > 0);
 }
 
@@ -77,55 +93,105 @@ const CHIP =
 
 const ITEM = "gap-2 text-[13px]";
 
-/** Model chip that opens a menu of the usable models, grouped by provider, with the default first. */
+const PICK_ROW =
+  "flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-start text-[13px] leading-4 text-foreground outline-none " +
+  "transition-colors duration-120 hover:bg-hover focus-visible:bg-hover";
+
+/**
+ * Model chip that opens a searchable list of the usable models, grouped by provider, with the default first.
+ * Typing narrows the list by name, id or provider; Enter picks the first match.
+ */
 export function ModelPicker(props: { options: ComposerOptions }) {
   const o = props.options;
+  const [open, setOpen] = createSignal(false);
+  const [query, setQuery] = createSignal("");
+  const shown = createMemo(() => filterGroups(o.groups(), query()));
+  const searching = () => query().trim() !== "";
+  const pick = (key: string) => {
+    o.setModel(key);
+    setOpen(false);
+  };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger data-model-chip class={CHIP}>
+    <Popover
+      open={open()}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setQuery("");
+      }}
+      placement="top-start"
+      flip
+      slide
+      fitViewport
+      gutter={8}
+    >
+      <PopoverTrigger data-model-chip class={CHIP}>
         <span class="max-w-[180px] truncate">{o.modelLabel()}</span>
         <ChevronUp size={12} class="text-icon-muted" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent class="max-h-80 w-64 overflow-y-auto">
-        <DropdownMenuItem class={ITEM} onSelect={() => o.setModel("")}>
-          <span class="min-w-0 flex-1 truncate">{defaultModelLabel(o.fallback())}</span>
-          <Show when={!o.model()}>
-            <Check size={13} class="text-primary" />
+      </PopoverTrigger>
+      <PopoverContent class="flex max-h-[min(24rem,var(--kb-popper-available-height,24rem))] w-72 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-hairline bg-layer-2 p-1 text-foreground shadow-float">
+        <label class="flex h-8 shrink-0 items-center gap-2 px-2">
+          <Search size={13} class="shrink-0 text-icon-muted" />
+          <input
+            autofocus
+            aria-label="Search models"
+            placeholder="Search models…"
+            value={query()}
+            onInput={(e) => setQuery(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              const first = shown()[0]?.models[0];
+              if (e.key === "Enter" && first) {
+                e.preventDefault();
+                pick(modelKey(first));
+              }
+            }}
+            class="min-w-0 flex-1 bg-transparent text-[13px] leading-4 text-foreground outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+        <div role="separator" class="mx-1 my-1 h-px shrink-0 bg-hairline" />
+        <div class="min-h-0 flex-1 overflow-y-auto">
+          <Show when={!searching()}>
+            <button type="button" data-model-option="" class={PICK_ROW} onClick={() => pick("")}>
+              <span class="min-w-0 flex-1 truncate">{defaultModelLabel(o.fallback())}</span>
+              <Show when={!o.model()}>
+                <Check size={13} class="text-foreground" />
+              </Show>
+            </button>
           </Show>
-        </DropdownMenuItem>
-        <For each={o.groups()}>
-          {(g) => (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel class="text-[11px] text-muted-foreground">{g.provider.name || g.provider.id}</DropdownMenuLabel>
+          <For each={shown()}>
+            {(g) => (
+              <div role="group" aria-label={g.provider.name || g.provider.id}>
+                <p class="px-2 pt-2 pb-1 text-[11px] leading-4 text-muted-foreground">{g.provider.name || g.provider.id}</p>
                 <For each={g.models}>
                   {(m) => (
-                    <DropdownMenuItem data-model-option={modelKey(m)} class={ITEM} onSelect={() => o.setModel(modelKey(m))}>
+                    <button type="button" data-model-option={modelKey(m)} class={PICK_ROW} onClick={() => pick(modelKey(m))}>
                       <span class="min-w-0 flex-1 truncate">{m.name || m.model_id}</span>
                       <Show when={o.model() === modelKey(m)}>
-                        <Check size={13} class="text-primary" />
+                        <Check size={13} class="text-foreground" />
                       </Show>
-                    </DropdownMenuItem>
+                    </button>
                   )}
                 </For>
-              </DropdownMenuGroup>
-            </>
-          )}
-        </For>
-      </DropdownMenuContent>
-    </DropdownMenu>
+              </div>
+            )}
+          </For>
+          <Show when={searching() && shown().length === 0}>
+            <p class="px-2 py-3 text-[13px] text-muted-foreground">No model matches.</p>
+          </Show>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
 /** Agent chip that opens a menu of the primary agents; empty uses the session's agent. */
 export function AgentPicker(props: { options: ComposerOptions; class?: string }) {
   const o = props.options;
-  const label = () => o.agent() || "Agent";
+  const label = () => (o.agent() ? agentLabel(o.agent(), o.agents()) : "Agent");
   return (
     <Show when={o.agents().length > 1}>
       <DropdownMenu>
-        <DropdownMenuTrigger data-agent-chip class={cn(CHIP, "capitalize", props.class)}>
+        <DropdownMenuTrigger data-agent-chip data-agent={o.agent() || undefined} class={cn(CHIP, "gap-1.5 capitalize", props.class)}>
+          <Show when={o.agent()}>{(name) => <AgentIcon name={name()} size="sm" />}</Show>
           {label()}
           <ChevronUp size={12} class="text-icon-muted" />
         </DropdownMenuTrigger>
@@ -133,14 +199,15 @@ export function AgentPicker(props: { options: ComposerOptions; class?: string })
           <For each={o.agents()}>
             {(a) => (
               <DropdownMenuItem data-agent-option={a.name} class={ITEM} onSelect={() => o.setAgent(o.agent() === a.name ? "" : a.name)}>
+                <AgentIcon name={a.name} />
                 <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate capitalize text-foreground">{a.name}</span>
+                  <span class="truncate text-foreground">{agentLabel(a)}</span>
                   <Show when={a.description}>
                     <span class="truncate text-[11px] text-muted-foreground">{a.description}</span>
                   </Show>
                 </span>
                 <Show when={o.agent() === a.name}>
-                  <Check size={13} class="text-primary" />
+                  <Check size={13} class="text-foreground" />
                 </Show>
               </DropdownMenuItem>
             )}

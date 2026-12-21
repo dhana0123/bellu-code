@@ -33,6 +33,7 @@ import { dateLabel, separatorBefore } from "./logic/separators";
 import { useDock } from "../shell/right-dock";
 import { sessionPath } from "../shell/nav";
 import { useNavigate } from "@solidjs/router";
+import { agentLabel } from "../composer/agent-icon";
 
 /** Known file paths of the session, used to annotate links in text parts. */
 const LinkTargets = createContext<() => Set<string> | undefined>();
@@ -381,7 +382,7 @@ export function Timeline(props: {
     const empty = () => !isLast() && rows().length === 0 && preparing().length === 0 && !message.error;
     return (
       <article data-message-id={message.id} data-role={message.role} tabindex="-1" class={cn("flex flex-col gap-2 focus-visible:outline-none", user() ? "items-end" : "items-start", empty() && "hidden")}>
-        <span data-author class="sr-only">{user() ? "You" : message.agent || "Assistant"}</span>
+        <span data-author class="sr-only">{user() ? "You" : message.agent ? agentLabel(message.agent) : "Assistant"}</span>
         <Show when={!user() && isLast() && workedFor(message, inTurn()[0])}>
           <p class="text-[13px] leading-5 text-muted-foreground">{workedFor(message, inTurn()[0])}</p>
         </Show>

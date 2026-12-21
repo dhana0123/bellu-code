@@ -1,13 +1,13 @@
 package config
 
 // Built-in defaults. Service endpoints have no default except the release
-// location and the BSKG URL (design D15). Keep these equal to the `default=`
-// schema tags in config.go; schema_test.go checks it.
+// location (design D15); the hosted Graph is reached through Intel. Keep
+// these equal to the `default=` schema tags in config.go; schema_test.go checks it.
 const (
 	DefaultHostname           = "127.0.0.1"
 	DefaultPort               = 4096
 	DefaultReleaseURL         = "https://github.com/dhana0123/bellu-code/releases"
-	DefaultBSKGURL            = "https://graph.belluai.com"
+	DefaultIntelURL           = "https://intel.belluai.com"
 	DefaultStreamIdleTimeoutS = 120
 	DefaultMaxRetries         = 10
 	DefaultSubagentDepth      = 1
@@ -40,8 +40,8 @@ func Default() Config {
 		Paths:      &Paths{},
 		ToolOutput: &ToolOutput{MaxLines: DefaultToolOutputLines, MaxBytes: DefaultToolOutputBytes},
 		Scanner:    &Scanner{JobTimeout: DefaultJobTimeout},
+		Intel:      &Intel{URL: DefaultIntelURL},
 		BSKG: &BSKG{
-			URL:               DefaultBSKGURL,
 			TTLHours:          DefaultBSKGTTLHours,
 			BatchSize:         DefaultBSKGBatchSize,
 			RequestsPerMinute: DefaultBSKGRequestsPerMin,

@@ -84,6 +84,7 @@ export {
 export { NavRow, type NavRowProps } from "./components/nav-row"
 export { Kbd, type KbdProps } from "./components/kbd"
 export { ProjectTile, type ProjectTileProps, type TileHue } from "./components/project-tile"
+export { IconTile } from "./components/icon-tile"
 export { SearchField, type SearchFieldProps } from "./components/search-field"
 export {
   Popover,

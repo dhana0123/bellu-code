@@ -109,6 +109,10 @@ var sqliteAllowed = []string{
 	"internal/runtimeevents",
 	"internal/overview",
 	"internal/securitymcp",
+	// onboarding-and-vuln-sources: the vulnerability lookup cache lives in bellu.db.
+	"internal/vulnsource",
+	"cmd/bellu/vulnplan.go",
+	"cmd/bellu/vulnsetup.go",
 }
 
 var sqliteForbidden = regexp.MustCompile(`bellucode-local\.db|bellucode\.db|mattn/go-sqlite3|modernc\.org/sqlite|crawshaw|zombiezen\.com/go/sqlite|ncruces/go-sqlite3|"database/sql"`)

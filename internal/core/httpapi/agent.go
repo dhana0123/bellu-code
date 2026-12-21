@@ -10,6 +10,7 @@ import (
 // AgentEntry is one agent of GET /api/agent.
 type AgentEntry struct {
 	Name        string `json:"name"`
+	Label       string `json:"label,omitempty"`
 	Description string `json:"description,omitempty"`
 	Mode        string `json:"mode"`
 	Model       string `json:"model,omitempty"`
@@ -29,7 +30,7 @@ func (c *Core) agentList(w http.ResponseWriter, r *http.Request) error {
 	for _, name := range agent.Names(all) {
 		a := all[name]
 		out = append(out, AgentEntry{
-			Name: a.Name, Description: a.Description, Mode: a.Mode, Model: a.Model,
+			Name: a.Name, Label: a.Label, Description: a.Description, Mode: a.Mode, Model: a.Model,
 			Color: a.Color, Hidden: a.Hidden, Builtin: a.Builtin,
 		})
 	}

@@ -45,6 +45,20 @@ type Deps struct {
 	MCP         *mcp.Manager
 	// OAuth signs in remote MCP servers. Nil answers 503 to the auth routes.
 	OAuth *mcp.OAuth
+	// IntelLogin signs in to Bellu Intel. Nil answers 503 to the intel
+	// routes. IntelRedirectBase is the server's bound loopback base URL
+	// (http://127.0.0.1:<port>); empty or non-loopback answers 409
+	// callback_unreachable to intel.connect.start.
+	IntelLogin        IntelLogin
+	IntelRedirectBase string
+	// Setup, VulnSource, OwnGraph and VulnGaps back /api/setup/* and
+	// /api/vuln/*; nil answers 503. AssetID maps a project root to the asset
+	// id the findings carry (vuln.gaps?root=); nil limits vuln.gaps to ?asset=.
+	Setup      Setup
+	VulnSource VulnSource
+	OwnGraph   OwnGraph
+	VulnGaps   VulnGaps
+	AssetID    func(root string) (string, error)
 
 	// Runner is the template of every session Runner. Store, Bus and
 	// SessionID are filled in per session. Its Provider should be
@@ -108,6 +122,11 @@ type Deps struct {
 	// per session; empty turns upload File_Refs off (404).
 	UploadDir string
 }
+
+// PatchConfig applies a merge patch to the config file and waits for the
+// reload, as PATCH /api/config does. The serve command uses it to store
+// vuln.graph_url.
+func (c *Core) PatchConfig(patch map[string]any) error { return c.patchConfig(ConfigPatch(patch)) }
 
 // ConfigReloadWait is how long PATCH /api/config waits for the watcher to
 // load the written file before it reloads by itself.
@@ -217,6 +236,22 @@ func (c *Core) Handlers() map[string]Handler {
 		"mcp.auth.start":          c.mcpAuthStart,
 		"mcp.auth.callback":       c.mcpAuthCallback,
 		"mcp.auth.remove":         c.mcpAuthRemove,
+		"intel.connect.start":     c.intelStart,
+		"intel.callback":          c.intelCallback,
+		"intel.device.start":      c.intelDeviceStart,
+		"intel.device.poll":       c.intelDevicePoll,
+		"intel.status":            c.intelStatus,
+		"intel.disconnect":        c.intelDisconnect,
+		"setup.status":            c.setupStatus,
+		"setup.finish":            c.setupFinish,
+		"setup.intel.skip":        c.setupIntelSkip,
+		"setup.dismiss":           c.setupDismiss,
+		"vuln.source":             c.vulnSource,
+		"vuln.graph.get":          c.vulnGraphGet,
+		"vuln.graph.test":         c.vulnGraphTest,
+		"vuln.graph.save":         c.vulnGraphSave,
+		"vuln.graph.remove":       c.vulnGraphRemove,
+		"vuln.gaps":               c.vulnGaps,
 		"skill.list":              c.skillList,
 		"skill.update":            c.skillUpdate,
 		"command.list":            c.commandList,

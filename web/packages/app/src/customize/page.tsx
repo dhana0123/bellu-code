@@ -77,13 +77,13 @@ async function loadSources(api: CustomizeApi): Promise<{ sources: Sources; error
 }
 
 const TILE: Record<ItemKind, { icon: (p: { size: number }) => JSX.Element; tone: string }> = {
-  plugins: { icon: (p) => <Puzzle {...p} />, tone: "text-info" },
-  mcp: { icon: (p) => <Cable {...p} />, tone: "text-success" },
-  skills: { icon: (p) => <Sparkles {...p} />, tone: "text-warning" },
-  subagents: { icon: (p) => <Bot {...p} />, tone: "text-primary" },
-  rules: { icon: (p) => <ScrollText {...p} />, tone: "text-icon-muted" },
-  commands: { icon: (p) => <SquareTerminal {...p} />, tone: "text-icon-muted" },
-  hooks: { icon: (p) => <Webhook {...p} />, tone: "text-icon-muted" },
+  plugins: { icon: (p) => <Puzzle {...p} />, tone: "bg-info text-info-foreground" },
+  mcp: { icon: (p) => <Cable {...p} />, tone: "bg-success text-success-foreground" },
+  skills: { icon: (p) => <Sparkles {...p} />, tone: "bg-warning text-warning-foreground" },
+  subagents: { icon: (p) => <Bot {...p} />, tone: "bg-primary/15 text-primary" },
+  rules: { icon: (p) => <ScrollText {...p} />, tone: "bg-layer-2 text-muted-foreground" },
+  commands: { icon: (p) => <SquareTerminal {...p} />, tone: "bg-layer-2 text-muted-foreground" },
+  hooks: { icon: (p) => <Webhook {...p} />, tone: "bg-layer-2 text-muted-foreground" },
 };
 const EMPTY: Record<ItemKind, string> = {
   plugins: "No plugins configured. Plugins are local programs listed under plugins in the config.",
@@ -143,7 +143,7 @@ export function CustomizePage(props: { api?: CustomizeApi }) {
             onClick={() => createWithAgent(p.kind)}
             class="inline-flex h-7 items-center gap-1 rounded-md border border-hairline px-2 text-[12px] text-foreground transition-colors duration-120 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Sparkles size={13} class="text-warning" /> {setup().label}
+            <Sparkles size={13} class="text-primary" /> {setup().label}
           </button>
         )}
       </Show>
@@ -320,7 +320,7 @@ export function CustomizePage(props: { api?: CustomizeApi }) {
                             isSelected(item) && "bg-hover",
                           )}
                         >
-                          <span class={cn("flex size-8 shrink-0 items-center justify-center rounded-md border border-hairline bg-layer-2", TILE[item.kind].tone)}>
+                          <span class={cn("flex size-8 shrink-0 items-center justify-center rounded-md border border-hairline", TILE[item.kind].tone)}>
                             {TILE[item.kind].icon({ size: 15 })}
                           </span>
                           <button

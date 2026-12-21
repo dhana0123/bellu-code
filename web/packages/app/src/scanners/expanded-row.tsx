@@ -3,6 +3,7 @@ import { For, Show } from "solid-js";
 import { ENGINE_NAME } from "./engines";
 import { ENGINES, engineState, isEngine, type Engine, type EngineState, type ScanRoot } from "./engine-logic";
 import type { RunState } from "./run-state";
+import { LogView } from "./scan-log";
 const STATE_LABEL: Record<Exclude<EngineState, "idle">, string> = {
   waiting: "Waiting",
   running: "Running",
@@ -12,8 +13,8 @@ const STATE_LABEL: Record<Exclude<EngineState, "idle">, string> = {
 };
 const STATE_TONE: Record<Exclude<EngineState, "idle">, string> = {
   waiting: "bg-fg-faint",
-  running: "bg-info animate-pulse",
-  ran: "bg-success",
+  running: "bg-foreground animate-pulse",
+  ran: "bg-foreground/70",
   skipped: "bg-fg-faint",
   failed: "bg-danger",
 };
@@ -53,9 +54,7 @@ export function engineLines(
     reason: stored.get(item.name)?.reason || undefined,
   }));
 }
-/** The text of one stream event for the log. */
-export const eventText = (e: { kind: string; engine?: string; file?: string; status?: string; reason?: string; message?: string }) =>
-  [e.kind, e.engine, e.status, e.file, e.reason, e.message].filter(Boolean).join(" ");
+export { eventText } from "./scan-log";
 export interface ExpandedRowProps {
   id?: string;
   root?: ScanRoot;
@@ -65,8 +64,10 @@ export interface ExpandedRowProps {
   planned: readonly Engine[];
   /** Replaces the container classes (the dock uses no border or tint). */
   class?: string;
-  /** Replaces the height limit of the event log. */
+  /** Replaces the height of the event log. */
   logClass?: string;
+  /** Leaves the event log out; the caller shows it. */
+  hideLog?: boolean;
 }
 /** Detail of one project row: engine lines with reasons, warnings, tool, rule pack and data source, and the event log. */
 export function ExpandedRow(props: ExpandedRowProps) {
@@ -116,23 +117,8 @@ export function ExpandedRow(props: ExpandedRowProps) {
           {meta().join(" · ")}
         </p>
       </Show>
-      <Show when={events().length > 0}>
-        <ol
-          role="log"
-          aria-label="Scan events"
-          class={cn(
-            "flex flex-col gap-0.5 overflow-y-auto rounded-md border border-hairline bg-layer-1 px-2 py-1.5 font-mono text-[11px] text-muted-foreground",
-            props.logClass ?? "max-h-48",
-          )}
-        >
-          <For each={events()}>
-            {(event) => (
-              <li class="truncate" title={eventText(event)}>
-                {eventText(event)}
-              </li>
-            )}
-          </For>
-        </ol>
+      <Show when={!props.hideLog && events().length > 0}>
+        <LogView events={events()} class={props.logClass ?? "h-48"} />
       </Show>
     </div>
   );

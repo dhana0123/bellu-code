@@ -5,6 +5,7 @@ import { AttachmentChip } from "./attachment-chip";
 import { DropZone } from "./drop-zone";
 import { attachmentsReducer, classifyFile, type AttachmentsState } from "./logic/attachments";
 import { createDictation } from "./logic/voice";
+import { desktop } from "../desktop";
 import { insertAtCaret } from "./logic/splice";
 import { sharedHistory } from "./logic/shared-history";
 import { MentionPopup } from "./mention-popup";
@@ -104,7 +105,9 @@ export function PromptComposer(props: PromptComposerProps) {
   const [listening, setListening] = createSignal(false);
   const [interim, setInterim] = createSignal("");
   const [dictError, setDictError] = createSignal("");
-  const dictation = createDictation({
+  // The desktop app has no speech service, so voice input is offered only in a browser.
+  const voice = !desktop();
+  const dictation = !voice ? undefined : createDictation({
     onFinal: (t) => {
       const cur = text();
       const r = insertAtCaret(cur, area?.selectionStart ?? cur.length, area?.selectionEnd ?? cur.length, t, { separate: true });
@@ -252,12 +255,12 @@ export function PromptComposer(props: PromptComposerProps) {
         <Show when={!props.busy || hasText()}>
           <button
             type="button"
-            aria-label={hasText() ? "Send" : "Voice mode"}
+            aria-label={hasText() || !voice ? "Send" : "Voice mode"}
             disabled={props.sendDisabled}
             onClick={() => void submit()}
             class="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
           >
-            <Show when={hasText()} fallback={<AudioLines size={15} />}>
+            <Show when={hasText() || !voice} fallback={<AudioLines size={15} />}>
               <ArrowUp size={16} />
             </Show>
           </button>
@@ -308,10 +311,10 @@ export function PromptComposer(props: PromptComposerProps) {
   return (
     <Show when={props.menu} fallback={box()}>
       {(menu) => (
-        <Popover open={menuOpen()} onOpenChange={setMenuOpen} placement="top-start" gutter={8}>
+        <Popover open={menuOpen()} onOpenChange={setMenuOpen} placement="top-start" gutter={8} flip slide>
           <PopoverAnchor>{box()}</PopoverAnchor>
           {/* A menu width, like the composer's other dropdowns, not the width of the whole prompt box. */}
-          <PopoverContent class="w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-hairline p-1.5">{menu()(
+          <PopoverContent class="w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-hairline bg-layer-2 p-1 text-foreground shadow-float">{menu()(
               () => setMenuOpen(false),
               (t) => {
                 setText((cur) => (cur.startsWith(t) ? cur : t + cur));

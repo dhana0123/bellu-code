@@ -392,12 +392,6 @@ routes:
     owner: go
     public: false
     stream: false
-  - method: "POST"
-    pattern: "/api/experimental/cve/bskg/key"
-    group: experimental
-    owner: go
-    public: false
-    stream: false
   - method: "GET"
     pattern: "/api/experimental/cve/bskg/status"
     group: experimental
@@ -1119,6 +1113,42 @@ routes:
     public: false
     stream: false
   - method: "GET"
+    pattern: "/api/intel/callback"
+    group: intel
+    owner: go
+    public: true
+    stream: false
+  - method: "POST"
+    pattern: "/api/intel/connect/start"
+    group: intel
+    owner: go
+    public: false
+    stream: false
+  - method: "DELETE"
+    pattern: "/api/intel/connection"
+    group: intel
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/intel/device/poll"
+    group: intel
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/intel/device/start"
+    group: intel
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
+    pattern: "/api/intel/status"
+    group: intel
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
     pattern: "/api/location"
     group: location
     owner: go
@@ -1526,6 +1556,30 @@ routes:
     owner: go
     public: false
     stream: false
+  - method: "POST"
+    pattern: "/api/setup/dismiss"
+    group: setup
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/setup/finish"
+    group: setup
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/setup/intel/skip"
+    group: setup
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
+    pattern: "/api/setup/status"
+    group: setup
+    owner: go
+    public: false
+    stream: false
   - method: "GET"
     pattern: "/api/shell"
     group: shell
@@ -1595,6 +1649,42 @@ routes:
   - method: "GET"
     pattern: "/api/vcs/status"
     group: vcs
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
+    pattern: "/api/vuln/gaps"
+    group: vuln
+    owner: go
+    public: false
+    stream: false
+  - method: "DELETE"
+    pattern: "/api/vuln/graph"
+    group: vuln
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
+    pattern: "/api/vuln/graph"
+    group: vuln
+    owner: go
+    public: false
+    stream: false
+  - method: "PUT"
+    pattern: "/api/vuln/graph"
+    group: vuln
+    owner: go
+    public: false
+    stream: false
+  - method: "POST"
+    pattern: "/api/vuln/graph/test"
+    group: vuln
+    owner: go
+    public: false
+    stream: false
+  - method: "GET"
+    pattern: "/api/vuln/source"
+    group: vuln
     owner: go
     public: false
     stream: false

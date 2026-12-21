@@ -54,7 +54,7 @@ const (
 // BELLU_ plus the key in upper case with "." replaced by "_", for example
 // BELLU_CVE_MIRROR_URL.
 type CVE struct {
-	MirrorURL  string        // cve.mirror_url: empty means the default host
+	MirrorURL  string        // cve.mirror_url: empty means no mirror
 	AutoUpdate string        // cve.auto_update: off (default), daily or weekly
 	WarnAfter  time.Duration // cve.warn_after: default 7 days
 	StaleAfter time.Duration // cve.stale_after: default 30 days
@@ -103,11 +103,22 @@ func (s Secret) Reveal() string { return string(s) }
 // startup; it is nil when no vault is open. The key is never read from a file.
 var VaultLookup func(entry string) (string, bool)
 
-// ValidateBSKGURL requires https, except for a loopback host. The error names
+// MaxGraphURLLen is the longest accepted graph URL, in characters.
+const MaxGraphURLLen = 2048
+
+// ValidateBSKGURL requires an https URL of at most 2048 characters, except
+// that http is allowed for localhost, 127.0.0.0/8 and ::1. The error names
 // cve.bskg_url and maps to the gap cause not_configured.
-func ValidateBSKGURL(raw string) error {
+func ValidateBSKGURL(raw string) error { return ValidateGraphURL("cve.bskg_url", raw) }
+
+// ValidateGraphURL applies the ValidateBSKGURL rule; the error names key.
+func ValidateGraphURL(key, raw string) error {
+	bad := fmt.Errorf("invalid %s %q: want an https URL of at most %d characters (http only for a loopback host)", key, raw, MaxGraphURLLen)
+	if len(raw) > MaxGraphURLLen {
+		bad = fmt.Errorf("invalid %s: URL is longer than %d characters", key, MaxGraphURLLen)
+		return bad
+	}
 	u, err := url.Parse(raw)
-	bad := fmt.Errorf("invalid cve.bskg_url %q: want an https URL (http only for a loopback host)", raw)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return bad
 	}

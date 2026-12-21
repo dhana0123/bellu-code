@@ -22,6 +22,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/redact"
 	"github.com/dhana0123/bellu-code/internal/scanners"
 	"github.com/dhana0123/bellu-code/internal/scanners/sandbox"
+	"github.com/dhana0123/bellu-code/internal/vulnsource"
 )
 
 // Defaults (Req 32.4, 32.5).
@@ -73,6 +74,13 @@ type Options struct {
 	// DisableOSVFallback passes --no-osv-fallback and keeps api.osv.dev off
 	// the allow-list (Req 32.17).
 	DisableOSVFallback bool
+	// VulnPlan, when set, is called once per run and decides the vulnerability
+	// source of that run. basic drops the vuln engine (the SBOM engine still
+	// runs), sends no BSKG URL and keeps api.osv.dev off the allow-list.
+	// hosted and self_hosted use the URL and key of the plan, never fall back
+	// to OSV and keep a source-specific advisory cache. nil keeps BSKGURL,
+	// BSKGKey and DisableOSVFallback as they are.
+	VulnPlan func(ctx context.Context) vulnsource.Plan
 	// Offline passes --offline and starts no proxy.
 	Offline bool
 	// GitHistory passes --git-history on full and incremental runs of a root
@@ -154,6 +162,7 @@ type Coordinator struct {
 
 	proxyMu sync.Mutex
 	proxy   *sandbox.Proxy
+	proxyAL string // allow-list of proxy, joined
 
 	verMu   sync.Mutex
 	version versionInfo
@@ -362,18 +371,23 @@ func (c *Coordinator) isolate() bool {
 	return sandbox.EgressEnforced()
 }
 
-func (c *Coordinator) ensureProxy() (string, error) {
+func (c *Coordinator) ensureProxy(bskgURL string, osvFallback bool) (string, error) {
 	c.proxyMu.Lock()
 	defer c.proxyMu.Unlock()
+	hosts := sandbox.AllowList(bskgURL, osvFallback)
+	al := strings.Join(hosts, ",")
 	if c.proxy != nil {
+		if al != c.proxyAL {
+			c.proxy.SetAllow(hosts)
+			c.proxyAL = al
+		}
 		return c.proxy.Path, nil
 	}
-	hosts := sandbox.AllowList(c.o.BSKGURL, !c.o.DisableOSVFallback)
 	p, err := sandbox.StartProxy(c.o.RunDir, hosts, c.log)
 	if err != nil {
 		return "", err
 	}
-	c.proxy = p
+	c.proxy, c.proxyAL = p, al
 	return p.Path, nil
 }
 
@@ -407,6 +421,9 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 		}
 		engines = chosen
 	}
+	plan := c.planFor(ctx)
+	vp := resolveVulnParams(c.o, plan)
+	engines = vp.engines(engines)
 	useVuln, useSecrets := false, false
 	for _, e := range engines {
 		useVuln = useVuln || e == EngineVuln
@@ -422,17 +439,17 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 	defer os.RemoveAll(home)
 
 	key := ""
-	if c.o.BSKGKey != nil {
-		key = c.o.BSKGKey()
+	if vp.Key != nil {
+		key = vp.Key()
 	}
 	p := sandbox.Params{
 		Binary: bin, Target: root, Engines: engines, HomeDir: home,
-		BSKGURL: c.o.BSKGURL, BSKGKey: key, Offline: c.o.Offline, NoOSVFall: c.o.DisableOSVFallback,
+		BSKGURL: vp.BSKGURL, BSKGKey: key, Offline: c.o.Offline, NoOSVFall: vp.NoOSVFallback,
 	}
 	if opts.Mode != "" && opts.Mode != ModeFull && opts.Mode != ModeIncremental && opts.Mode != ModeDiff && opts.Mode != ModeStaged {
 		return nil, &RunError{Reason: ReasonScannerError, Msg: "unknown scan mode"}
 	}
-	cacheHome, err := c.cacheHome(root)
+	cacheHome, err := c.cacheHome(root, vp.CacheKey)
 	if err != nil {
 		return nil, &RunError{Reason: ReasonScannerError, Msg: "cache dir: " + err.Error()}
 	}
@@ -447,7 +464,7 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 	p.GitHistory = c.o.GitHistory && useSecrets && (opts.Mode == "" || opts.Mode == ModeFull || opts.Mode == ModeIncremental) && gitWorkTree(root)
 	var warns []string
 	if useVuln && !c.o.Offline {
-		sock, err := c.ensureProxy()
+		sock, err := c.ensureProxy(vp.BSKGURL, !vp.NoOSVFallback)
 		if err != nil {
 			return nil, &RunError{Reason: ReasonScannerError, Msg: "egress proxy: " + err.Error()}
 		}
@@ -576,6 +593,7 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 		rep.Warn(w)
 	}
 	rep.mode, rep.partial = opts.Mode, opts.Partial()
+	rep.vuln = c.vulnRunFor(plan, vp)
 	if rep.mode == "" {
 		rep.mode = ModeFull
 	}
@@ -652,14 +670,28 @@ func (c *Coordinator) supportsProgress(bin string) bool {
 
 // cacheHome is the persistent HOME of bellu-scan runs for root, holding its
 // file cache. It is created on first use.
-func (c *Coordinator) cacheHome(root string) (string, error) {
+func (c *Coordinator) cacheHome(root, cacheKey string) (string, error) {
 	d := c.cacheDir(root)
+	if cacheKey != "" {
+		d += "-" + safeCacheKey(cacheKey)
+	}
 	return d, os.MkdirAll(d, 0o700)
 }
 
 func (c *Coordinator) cacheDir(root string) string {
 	sum := sha256.Sum256([]byte(root))
 	return filepath.Join(c.o.RunDir, "cache", hex.EncodeToString(sum[:8]))
+}
+
+// safeCacheKey keeps a source cache key to letters, digits, '_' and '-'.
+func safeCacheKey(k string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_', r == '-':
+			return r
+		}
+		return '_'
+	}, k)
 }
 
 // Forget deletes the file cache of root, for example after the root was
@@ -669,7 +701,13 @@ func (c *Coordinator) Forget(root string) error {
 	if err != nil {
 		return err
 	}
-	return os.RemoveAll(c.cacheDir(key))
+	d := c.cacheDir(key)
+	// Per-source cache homes sit next to it as <dir>-<source>.
+	others, _ := filepath.Glob(d + "-*")
+	for _, o := range others {
+		_ = os.RemoveAll(o)
+	}
+	return os.RemoveAll(d)
 }
 
 // excerpt scrubs the key and secrets and shortens the root path.

@@ -315,8 +315,13 @@ func TestReadOnlyRoutes(t *testing.T) {
 	}
 	agents := decode[DataList[AgentEntry]](t, e.do("GET", "/api/agent", ""))
 	names := map[string]bool{}
+	labels := map[string]string{}
 	for _, a := range agents.Data {
 		names[a.Name] = true
+		labels[a.Name] = a.Label
+	}
+	if names["secure"] || labels["build"] != "Secure Build" || labels["plan"] != "Secure Plan" {
+		t.Fatalf("labels = %v, agents = %+v", labels, agents.Data)
 	}
 	if !names["build"] || !names["plan"] {
 		t.Fatalf("agents = %+v", agents.Data)

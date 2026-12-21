@@ -65,7 +65,7 @@ func TestBuiltinSubagents(t *testing.T) {
 	if e.Mode != ModeSubagent || e.Hidden || !e.Builtin || e.Prompt == "" || e.Prompt == g.Prompt {
 		t.Fatalf("explore: %+v", e)
 	}
-	want = []string{"read", "list", "glob", "grep", "shell", "webfetch", "websearch"}
+	want = []string{"read", "list", "glob", "grep", "shell", "webfetch", "websearch", "findings", "sbom", "graph"}
 	if got := e.EnabledTools(pool); !reflect.DeepEqual(got, want) {
 		t.Fatalf("explore tools: %v", got)
 	}

@@ -1,13 +1,18 @@
 import type { McpStatus, SkillInfo } from "@bellucode/client";
-import { cn, Switch, toast } from "@bellucode/ui";
+import { cn, IconTile, Switch, toast } from "@bellucode/ui";
 import { A } from "@solidjs/router";
-import { ArrowLeft, ArrowUpRight, Bot, Cable, Check, ChevronRight, Hammer, ListChecks, Paperclip, Puzzle, Sparkles } from "lucide-solid";
+import { ArrowLeft, ArrowUpRight, Cable, Check, ChevronRight, LayoutGrid, Paperclip, Puzzle, Sparkles } from "lucide-solid";
 import { createMemo, createSignal, For, onMount, Show, type JSX } from "solid-js";
 import type { BelluClient } from "../events/provider";
 import { describeError } from "../shell/errors";
+import { AgentIcon, agentLabel } from "./agent-icon";
 import type { ComposerOptions } from "./options";
 
-const SKILLS_SHOWN = 6;
+/** Skills listed on the main view while the search is empty; the rest sit behind "All skills". */
+const SKILLS_INLINE = 5;
+/** Width (px) of the side panel with all skills, and its gap to the menu. */
+const FLYOUT_WIDTH = 320;
+const FLYOUT_GAP = 8;
 
 /** One MCP server row: its config name, whether config enables it, and its live status. */
 export interface McpRow {
@@ -43,10 +48,9 @@ const ROW =
 const SEARCH =
   "h-8 w-full min-w-0 bg-transparent px-2 text-[13px] leading-4 text-foreground outline-none placeholder:text-muted-foreground";
 
-function agentIcon(name: string): JSX.Element {
-  if (name === "build") return <Hammer size={14} class="shrink-0 text-primary" />;
-  if (name === "plan") return <ListChecks size={14} class="shrink-0 text-info" />;
-  return <Bot size={14} class="shrink-0 text-icon-muted" />;
+/** A skill's mark: a sparkle (a puzzle piece for a plugin's skill) on the neutral tile, the same for every skill. */
+export function skillIcon(skill: Pick<SkillInfo, "name" | "plugin">): JSX.Element {
+  return <IconTile hue="grey">{skill.plugin ? <Puzzle size={12} /> : <Sparkles size={12} />}</IconTile>;
 }
 
 function statusDot(row: McpRow) {
@@ -69,6 +73,18 @@ export function PlusMenu(props: {
   onInsert?: (text: string) => void;
 }) {
   const [view, setView] = createSignal<"main" | "mcp">("main");
+  // The side panel with every skill, opened from the "All skills" row.
+  const [flyout, setFlyout] = createSignal(false);
+  const [skillQuery, setSkillQuery] = createSignal("");
+  // Where the side panel fits: beside the menu on the right, else on its left, else over the menu.
+  const [side, setSide] = createSignal<"right" | "left" | "over">("right");
+  let root: HTMLDivElement | undefined;
+  const placeFlyout = () => {
+    if (!root) return;
+    const box = root.getBoundingClientRect();
+    const need = FLYOUT_WIDTH + FLYOUT_GAP;
+    setSide(box.right + need <= window.innerWidth - 8 ? "right" : box.left - need >= 8 ? "left" : "over");
+  };
   const [query, setQuery] = createSignal("");
   const [skills, setSkills] = createSignal<SkillInfo[]>([]);
   const [servers, setServers] = createSignal<McpRow[]>([]);
@@ -85,14 +101,18 @@ export function PlusMenu(props: {
   });
 
   const agents = createMemo(() => props.options.agents().filter((a) => matches(query(), a.name, a.description)));
-  const shownSkills = createMemo(() =>
-    skills()
-      .filter((s) => s.enabled !== false && matches(query(), s.name, s.description, s.plugin))
-      .slice(0, SKILLS_SHOWN),
-  );
+  const enabledSkills = createMemo(() => skills().filter((s) => s.enabled !== false));
+  const matchedSkills = createMemo(() => enabledSkills().filter((s) => matches(query(), s.name, s.description, s.plugin)));
+  const flyoutSkills = createMemo(() => enabledSkills().filter((s) => matches(skillQuery(), s.name, s.description, s.plugin)));
+  const skillCount = () => enabledSkills().length;
+  // Searching lists every match; with no query only the first few show, so a long list cannot fill the menu.
+  const shownSkills = createMemo(() => (query().trim() === "" ? matchedSkills().slice(0, SKILLS_INLINE) : matchedSkills()));
+  const hiddenSkills = () => (query().trim() === "" ? Math.max(0, matchedSkills().length - SKILLS_INLINE) : 0);
   const shownServers = createMemo(() => servers().filter((s) => matches(query(), s.name)));
   const open = (next: "main" | "mcp") => {
     setQuery("");
+    setSkillQuery("");
+    setFlyout(false);
     setView(next);
   };
 
@@ -111,6 +131,23 @@ export function PlusMenu(props: {
     }
   };
 
+  const skillRow = (s: SkillInfo) => (
+    <button
+      type="button"
+      data-plus-skill={s.name}
+      class={ROW}
+      onClick={() => {
+        // A leading /name runs the skill through session.skill on send.
+        props.onInsert?.(`/${s.name} `);
+        props.close();
+      }}
+    >
+      {skillIcon(s)}
+      <span class="shrink-0 font-medium">{s.name}</span>
+      <span class="min-w-0 flex-1 truncate text-muted-foreground">{s.description}</span>
+    </button>
+  );
+
   const attach = (files: FileList | null) => {
     const picked = Array.from(files ?? []);
     if (picked.length > 0) props.onFiles?.(picked);
@@ -119,7 +156,7 @@ export function PlusMenu(props: {
   };
 
   return (
-    <div data-component="plus-menu" class="flex max-h-80 flex-col">
+    <div ref={root} data-component="plus-menu" class={cn("relative flex flex-col", view() === "mcp" && "max-h-80")}>
       <Show
         when={view() === "mcp"}
         fallback={
@@ -146,11 +183,11 @@ export function PlusMenu(props: {
                         props.close();
                       }}
                     >
-                      {agentIcon(a.name)}
-                      <span class="shrink-0 font-medium capitalize">{a.name}</span>
+                      <AgentIcon name={a.name} />
+                      <span class="shrink-0 font-medium">{agentLabel(a)}</span>
                       <span class="min-w-0 flex-1 truncate text-muted-foreground">{a.description}</span>
                       <Show when={props.options.agent() === a.name}>
-                        <Check size={13} class="shrink-0 text-primary" />
+                        <Check size={13} class="shrink-0 text-foreground" />
                       </Show>
                     </button>
                   )}
@@ -158,48 +195,66 @@ export function PlusMenu(props: {
               </Show>
               <Show when={shownSkills().length > 0 && props.onInsert}>
                 <p class="px-2 pt-2 pb-1 text-[11px] leading-4 text-muted-foreground">Skills</p>
-                <For each={shownSkills()}>
-                  {(s) => (
-                    <button
-                      type="button"
-                      data-plus-skill={s.name}
-                      class={ROW}
-                      onClick={() => {
-                        // A leading /name runs the skill through session.skill on send.
-                        props.onInsert?.(`/${s.name} `);
-                        props.close();
-                      }}
-                    >
-                      <Show when={s.plugin} fallback={<Sparkles size={14} class="shrink-0 text-warning" />}>
-                        <Puzzle size={14} class="shrink-0 text-info" />
-                      </Show>
-                      <span class="shrink-0 font-medium">{s.name}</span>
-                      <span class="min-w-0 flex-1 truncate text-muted-foreground">{s.description}</span>
-                    </button>
-                  )}
-                </For>
+                <For each={shownSkills()}>{(s) => skillRow(s)}</For>
+                <Show when={hiddenSkills() > 0}>
+                  <button
+                    type="button"
+                    data-plus-all-skills
+                    aria-expanded={flyout()}
+                    class={cn(ROW, flyout() && "bg-hover")}
+                    onClick={() => {
+                      placeFlyout();
+                      setFlyout(!flyout());
+                    }}
+                    onMouseEnter={() => {
+                      placeFlyout();
+                      setFlyout(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowRight") {
+                        placeFlyout();
+                        setFlyout(true);
+                      }
+                    }}
+                  >
+                    <IconTile hue="grey">
+                      <LayoutGrid size={12} />
+                    </IconTile>
+                    <span class="flex-1">All skills</span>
+                    <span class="text-[12px] text-muted-foreground">{skillCount()}</span>
+                    <ChevronRight size={14} class="shrink-0 text-icon-muted" />
+                  </button>
+                </Show>
               </Show>
               <div role="separator" class="mx-2 my-1.5 h-px bg-hairline" />
               <Show when={props.onFiles}>
                 <button type="button" data-plus-attach class={ROW} onClick={() => file?.click()}>
-                  <Paperclip size={14} class="shrink-0 text-icon-muted" />
+                  <IconTile hue="grey">
+                    <Paperclip size={12} />
+                  </IconTile>
                   <span class="flex-1">Attach file</span>
                 </button>
                 <input ref={file} type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" onChange={(e) => attach(e.currentTarget.files)} />
               </Show>
               <button type="button" data-plus-mcp class={ROW} onClick={() => open("mcp")}>
-                <Cable size={14} class="shrink-0 text-icon-muted" />
+                <IconTile hue="grey">
+                  <Cable size={12} />
+                </IconTile>
                 <span class="flex-1">MCP servers</span>
                 <span class="text-[12px] text-muted-foreground">{servers().filter((s) => s.enabled).length || ""}</span>
                 <ChevronRight size={14} class="shrink-0 text-icon-muted" />
               </button>
               <A href="/customize?tab=plugins" data-plus-plugins class={ROW} onClick={() => props.close()}>
-                <Puzzle size={14} class="shrink-0 text-icon-muted" />
+                <IconTile hue="grey">
+                  <Puzzle size={12} />
+                </IconTile>
                 <span class="flex-1">Plugins</span>
                 <ArrowUpRight size={12} class="shrink-0 text-icon-muted" />
               </A>
               <A href="/customize?tab=skills" data-plus-skills-settings class={ROW} onClick={() => props.close()}>
-                <Sparkles size={14} class="shrink-0 text-icon-muted" />
+                <IconTile hue="grey">
+                  <Sparkles size={12} />
+                </IconTile>
                 <span class="flex-1">Manage skills</span>
                 <ArrowUpRight size={12} class="shrink-0 text-icon-muted" />
               </A>
@@ -232,7 +287,9 @@ export function PlusMenu(props: {
             <For each={shownServers()}>
               {(row) => (
                 <div data-plus-server={row.name} class="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] leading-4 hover:bg-hover">
-                  <Cable size={14} class="shrink-0 text-icon-muted" />
+                  <IconTile hue="grey">
+                    <Cable size={12} />
+                  </IconTile>
                   <span class="min-w-0 flex-1 truncate text-foreground">{row.name}</span>
                   {statusDot(row)}
                   <Switch aria-label={`Use ${row.name}`} checked={row.enabled} disabled={saving() === row.name} onChange={(v) => void toggle(row, v)} />
@@ -240,6 +297,61 @@ export function PlusMenu(props: {
               )}
             </For>
           </Show>
+        </div>
+      </Show>
+      <Show when={flyout() && hiddenSkills() > 0 && view() === "main"}>
+        <div
+          data-plus-skills-flyout
+          role="dialog"
+          aria-label="All skills"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              setFlyout(false);
+            }
+          }}
+          data-side={side()}
+          class={cn(
+            "absolute top-0 z-10 flex flex-col rounded-lg border border-hairline bg-layer-2 p-1 text-foreground shadow-float",
+            side() === "over" ? "inset-0 max-h-none" : "max-h-[min(20rem,var(--kb-popper-available-height,20rem))] w-80",
+            side() === "right" && "left-full ml-2",
+            side() === "left" && "right-full mr-2",
+          )}
+        >
+          <div class="flex items-center gap-1">
+            <input
+              autofocus
+              aria-label="Search skills"
+              placeholder={`Search ${skillCount()} skills…`}
+              value={skillQuery()}
+              onInput={(e) => setSkillQuery(e.currentTarget.value)}
+              class={SEARCH}
+            />
+            <Show when={side() === "over"}>
+            <button
+              type="button"
+              aria-label="Close all skills"
+              onClick={() => setFlyout(false)}
+              class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring "
+            >
+              <ArrowLeft size={14} />
+            </button>
+            </Show>
+            <A
+              href="/customize?tab=skills"
+              onClick={() => props.close()}
+              class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground"
+            >
+              Manage <ArrowUpRight size={12} />
+            </A>
+          </div>
+          <div role="separator" class="mx-1 my-1 h-px shrink-0 bg-hairline" />
+          <div class="min-h-0 flex-1 overflow-y-auto">
+            <Show when={flyoutSkills().length > 0} fallback={<p class="px-2 py-3 text-[13px] text-muted-foreground">No skill matches.</p>}>
+              <For each={flyoutSkills()}>{(s) => skillRow(s)}</For>
+            </Show>
+          </div>
         </div>
       </Show>
     </div>

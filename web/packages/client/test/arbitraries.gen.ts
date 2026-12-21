@@ -4,8 +4,12 @@ import fc from "fast-check";
 import type * as T from "../src/gen/types";
 import { isValid } from "../src/gen/decode";
 
+export function arbActive(): fc.Arbitrary<T.Active> {
+  return fc.record({ "kind": fc.string(), "label": fc.string() }) as unknown as fc.Arbitrary<T.Active>;
+}
+
 export function arbAgentEntry(): fc.Arbitrary<T.AgentEntry> {
-  return fc.record({ "builtin": fc.boolean(), "color": fc.string({ minLength: 1 }), "description": fc.string({ minLength: 1 }), "hidden": fc.boolean(), "mode": fc.string(), "model": fc.string({ minLength: 1 }), "name": fc.string() }, { requiredKeys: ["builtin", "hidden", "mode", "name"] }) as unknown as fc.Arbitrary<T.AgentEntry>;
+  return fc.record({ "builtin": fc.boolean(), "color": fc.string({ minLength: 1 }), "description": fc.string({ minLength: 1 }), "hidden": fc.boolean(), "label": fc.string({ minLength: 1 }), "mode": fc.string(), "model": fc.string({ minLength: 1 }), "name": fc.string() }, { requiredKeys: ["builtin", "hidden", "mode", "name"] }) as unknown as fc.Arbitrary<T.AgentEntry>;
 }
 
 export function arbArtifact(): fc.Arbitrary<T.Artifact> {
@@ -77,11 +81,11 @@ export function arbComposerStatusResult(): fc.Arbitrary<T.ComposerStatusResult> 
 }
 
 export function arbConfig(): fc.Arbitrary<T.Config> {
-  return fc.record({ "$schema": fc.string({ minLength: 1 }), "agents": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigAgent(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "bskg": arbConfigBSKG(), "codemode": arbConfigCodemode(), "commands": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigCommand(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "compaction": arbConfigCompaction(), "default_agent": fc.string({ minLength: 1 }), "disabled_skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "endpoints": arbConfigEndpoints(), "formatters": fc.oneof(fc.boolean(), fc.dictionary(fc.string({ maxLength: 8 }), fc.record({ "command": fc.array(fc.string({ minLength: 1 }), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "disabled": fc.boolean(), "environment": fc.dictionary(fc.string({ maxLength: 8 }), fc.string(), { maxKeys: 4 }), "extensions": fc.array(fc.string({ minLength: 1 }), { maxLength: Math.max(0, 0) + 4 }) }, { requiredKeys: [] }), { maxKeys: 4 })), "instructions": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "mcp": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigMCPServer(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "paths": arbConfigPaths(), "permissions": fc.dictionary(fc.string({ maxLength: 8 }), fc.oneof(fc.constantFrom("allow", "ask", "deny"), fc.dictionary(fc.string({ maxLength: 8 }), fc.constantFrom("allow", "ask", "deny"), { maxKeys: 4 })), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "plugins": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigPlugin(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "providers": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigProvider(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "runtime": arbConfigRuntime(), "scanner": arbConfigScanner(), "server": arbConfigServer(), "shell": fc.string({ minLength: 1 }), "skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "small_model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "snapshot": arbConfigSnapshotSettings(), "tool_output": arbConfigToolOutput(), "update": fc.constantFrom("disable", "notify", "auto"), "username": fc.string({ minLength: 1 }), "websearch": fc.oneof(fc.constantFrom(false), fc.record({ "provider": fc.constantFrom("exa", "tavily") })) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.Config>;
+  return fc.record({ "$schema": fc.string({ minLength: 1 }), "agents": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigAgent(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "bskg": arbConfigBSKG(), "codemode": arbConfigCodemode(), "commands": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigCommand(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "compaction": arbConfigCompaction(), "default_agent": fc.string({ minLength: 1 }), "disabled_skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "endpoints": arbConfigEndpoints(), "formatters": fc.oneof(fc.boolean(), fc.dictionary(fc.string({ maxLength: 8 }), fc.record({ "command": fc.array(fc.string({ minLength: 1 }), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "disabled": fc.boolean(), "environment": fc.dictionary(fc.string({ maxLength: 8 }), fc.string(), { maxKeys: 4 }), "extensions": fc.array(fc.string({ minLength: 1 }), { maxLength: Math.max(0, 0) + 4 }) }, { requiredKeys: [] }), { maxKeys: 4 })), "instructions": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "intel": arbConfigIntel(), "mcp": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigMCPServer(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "paths": arbConfigPaths(), "permissions": fc.dictionary(fc.string({ maxLength: 8 }), fc.oneof(fc.constantFrom("allow", "ask", "deny"), fc.dictionary(fc.string({ maxLength: 8 }), fc.constantFrom("allow", "ask", "deny"), { maxKeys: 4 })), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "plugins": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigPlugin(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "providers": fc.dictionary(fc.string({ maxLength: 8 }), arbConfigProvider(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "runtime": arbConfigRuntime(), "scanner": arbConfigScanner(), "server": arbConfigServer(), "shell": fc.string({ minLength: 1 }), "skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "small_model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "snapshot": arbConfigSnapshotSettings(), "tool_output": arbConfigToolOutput(), "update": fc.constantFrom("disable", "notify", "auto"), "username": fc.string({ minLength: 1 }), "vuln": arbConfigVuln(), "websearch": fc.oneof(fc.constantFrom(false), fc.record({ "provider": fc.constantFrom("exa", "tavily") })) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.Config>;
 }
 
 export function arbConfigAgent(): fc.Arbitrary<T.ConfigAgent> {
-  return fc.record({ "color": fc.stringMatching(new RegExp("^#[0-9a-fA-F]{6}$")).filter((s) => Array.from(s).length >= 1), "description": fc.string({ minLength: 1 }), "disabled": fc.boolean(), "hidden": fc.boolean(), "mode": fc.constantFrom("subagent", "primary", "all"), "model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "permissions": fc.dictionary(fc.string({ maxLength: 8 }), fc.oneof(fc.constantFrom("allow", "ask", "deny"), fc.dictionary(fc.string({ maxLength: 8 }), fc.constantFrom("allow", "ask", "deny"), { maxKeys: 4 })), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "prompt": fc.string({ minLength: 1 }), "steps": fc.integer({ min: 1 }), "tools": fc.dictionary(fc.string({ maxLength: 8 }), fc.boolean(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.ConfigAgent>;
+  return fc.record({ "color": fc.stringMatching(new RegExp("^#[0-9a-fA-F]{6}$")).filter((s) => Array.from(s).length >= 1), "description": fc.string({ minLength: 1 }), "disabled": fc.boolean(), "hidden": fc.boolean(), "label": fc.string({ minLength: 1 }), "mode": fc.constantFrom("subagent", "primary", "all"), "model": fc.stringMatching(new RegExp("^[^/#]+/[^#]+(#[^#]+)?$")).filter((s) => Array.from(s).length >= 1), "permissions": fc.dictionary(fc.string({ maxLength: 8 }), fc.oneof(fc.constantFrom("allow", "ask", "deny"), fc.dictionary(fc.string({ maxLength: 8 }), fc.constantFrom("allow", "ask", "deny"), { maxKeys: 4 })), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }), "prompt": fc.string({ minLength: 1 }), "steps": fc.integer({ min: 1 }), "tools": fc.dictionary(fc.string({ maxLength: 8 }), fc.boolean(), { minKeys: 1, maxKeys: Math.max(1, 0) + 4 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.ConfigAgent>;
 }
 
 export function arbConfigBSKG(): fc.Arbitrary<T.ConfigBSKG> {
@@ -106,6 +110,10 @@ export function arbConfigEndpoints(): fc.Arbitrary<T.ConfigEndpoints> {
 
 export function arbConfigErrorPayload(): fc.Arbitrary<T.ConfigErrorPayload> {
   return fc.record({ "col": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })), "line": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })), "path": fc.string({ minLength: 1 }), "reason": fc.string(), "source": fc.string() }, { requiredKeys: ["reason", "source"] }) as unknown as fc.Arbitrary<T.ConfigErrorPayload>;
+}
+
+export function arbConfigIntel(): fc.Arbitrary<T.ConfigIntel> {
+  return fc.record({ "url": fc.stringMatching(new RegExp("^https?://")).filter((s) => Array.from(s).length >= 1) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.ConfigIntel>;
 }
 
 export function arbConfigInvalidPayload(): fc.Arbitrary<T.ConfigInvalidPayload> {
@@ -166,6 +174,10 @@ export function arbConfigToolOutput(): fc.Arbitrary<T.ConfigToolOutput> {
 
 export function arbConfigUpdatedPayload(): fc.Arbitrary<T.ConfigUpdatedPayload> {
   return fc.record({ "sources": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.ConfigUpdatedPayload>;
+}
+
+export function arbConfigVuln(): fc.Arbitrary<T.ConfigVuln> {
+  return fc.record({ "graph_url": fc.stringMatching(new RegExp("^https?://")).filter((s) => Array.from(s).length >= 1), "online_lookups": fc.boolean() }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.ConfigVuln>;
 }
 
 export function arbContextUsagePart(): fc.Arbitrary<T.ContextUsagePart> {
@@ -248,12 +260,24 @@ export function arbDataListStatus(): fc.Arbitrary<T.DataListStatus> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbPluginStatus(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListStatus>;
 }
 
+export function arbDataListVulnGap(): fc.Arbitrary<T.DataListVulnGap> {
+  return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbVulnGap(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListVulnGap>;
+}
+
 export function arbDataListWorktree(): fc.Arbitrary<T.DataListWorktree> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbWorktree(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListWorktree>;
 }
 
 export function arbDefaultModel(): fc.Arbitrary<T.DefaultModel> {
   return fc.record({ "model_id": fc.string(), "name": fc.string(), "provider_id": fc.string(), "source": fc.string() }) as unknown as fc.Arbitrary<T.DefaultModel>;
+}
+
+export function arbDevicePoll(): fc.Arbitrary<T.DevicePoll> {
+  return fc.record({ "result": fc.string() }) as unknown as fc.Arbitrary<T.DevicePoll>;
+}
+
+export function arbDeviceStart(): fc.Arbitrary<T.DeviceStart> {
+  return fc.record({ "expiresIn": fc.integer(), "interval": fc.integer(), "userCode": fc.string(), "verificationUri": fc.string(), "verificationUriComplete": fc.string() }) as unknown as fc.Arbitrary<T.DeviceStart>;
 }
 
 export function arbDirEntry(): fc.Arbitrary<T.DirEntry> {
@@ -269,7 +293,7 @@ export function arbErrorDetail(): fc.Arbitrary<T.ErrorDetail> {
 }
 
 export function arbEvent(): fc.Arbitrary<T.Event> {
-  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventProjectDeleted(), arbEventProjectUpdated(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventToolOutputDelta(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
+  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventFindingUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventProjectDeleted(), arbEventProjectUpdated(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventToolOutputDelta(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
 }
 
 export function arbEventArtifactDeleted(): fc.Arbitrary<T.EventArtifactDeleted> {
@@ -306,6 +330,10 @@ export function arbEventConfigInvalid(): fc.Arbitrary<T.EventConfigInvalid> {
 
 export function arbEventConfigUpdated(): fc.Arbitrary<T.EventConfigUpdated> {
   return fc.record({ "data": arbConfigUpdatedPayload(), "id": fc.integer({ min: 1 }), "type": fc.constant("config.updated") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventConfigUpdated>;
+}
+
+export function arbEventFindingUpdated(): fc.Arbitrary<T.EventFindingUpdated> {
+  return fc.record({ "data": arbFindingUpdatedData(), "id": fc.integer({ min: 1 }), "type": fc.constant("finding.updated") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventFindingUpdated>;
 }
 
 export function arbEventInboxAdded(): fc.Arbitrary<T.EventInboxAdded> {
@@ -500,6 +528,10 @@ export function arbFileRef(): fc.Arbitrary<T.FileRef> {
   return fc.record({ "kind": fc.string(), "name": fc.string({ minLength: 1 }), "path": fc.string({ minLength: 1 }), "server": fc.string({ minLength: 1 }), "upload_id": fc.string({ minLength: 1 }), "uri": fc.string({ minLength: 1 }) }, { requiredKeys: ["kind"] }) as unknown as fc.Arbitrary<T.FileRef>;
 }
 
+export function arbFindingUpdatedData(): fc.Arbitrary<T.FindingUpdatedData> {
+  return fc.record({ "asset_id": fc.string({ minLength: 1 }), "ids": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })) }, { requiredKeys: ["ids"] }) as unknown as fc.Arbitrary<T.FindingUpdatedData>;
+}
+
 export function arbFsDirs(): fc.Arbitrary<T.FsDirs> {
   return fc.record({ "dirs": fc.oneof(fc.constant(null), fc.array(arbDirEntry(), { maxLength: Math.max(0, 0) + 4 })), "parent": fc.string({ minLength: 1 }), "path": fc.string(), "truncated": fc.boolean() }, { requiredKeys: ["dirs", "path", "truncated"] }) as unknown as fc.Arbitrary<T.FsDirs>;
 }
@@ -656,6 +688,22 @@ export function arbInboxUpdateRequest(): fc.Arbitrary<T.InboxUpdateRequest> {
   return fc.record({ "delivery": fc.constantFrom("steer", "queue"), "move": fc.constantFrom("up", "down"), "text": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.InboxUpdateRequest>;
 }
 
+export function arbIntelCallbackQuery(): fc.Arbitrary<T.IntelCallbackQuery> {
+  return fc.record({ "code": fc.string(), "state": fc.string() }) as unknown as fc.Arbitrary<T.IntelCallbackQuery>;
+}
+
+export function arbIntelConnectStart(): fc.Arbitrary<T.IntelConnectStart> {
+  return fc.record({ "url": fc.string() }) as unknown as fc.Arbitrary<T.IntelConnectStart>;
+}
+
+export function arbIntelDisconnect(): fc.Arbitrary<T.IntelDisconnect> {
+  return fc.record({ "upstreamRevoked": fc.boolean() }) as unknown as fc.Arbitrary<T.IntelDisconnect>;
+}
+
+export function arbIntelloginStatus(): fc.Arbitrary<T.IntelloginStatus> {
+  return fc.record({ "connected": fc.boolean(), "email": fc.string(), "intelUrl": fc.string(), "keyLast4": fc.string(), "name": fc.string(), "state": fc.string() }) as unknown as fc.Arbitrary<T.IntelloginStatus>;
+}
+
 export function arbInvalidRequestErrorEncoded(): fc.Arbitrary<T.InvalidRequestErrorEncoded> {
   return fc.record({ "_tag": fc.constantFrom("InvalidRequestError"), "field": fc.oneof(fc.string(), fc.constant(null)), "kind": fc.oneof(fc.string(), fc.constant(null)), "message": fc.string() }, { requiredKeys: ["_tag", "message"] }) as unknown as fc.Arbitrary<T.InvalidRequestErrorEncoded>;
 }
@@ -750,6 +798,10 @@ export function arbModelToolCall(): fc.Arbitrary<T.ModelToolCall> {
 
 export function arbOption(): fc.Arbitrary<T.Option> {
   return fc.record({ "description": fc.string({ minLength: 1 }), "label": fc.string() }, { requiredKeys: ["label"] }) as unknown as fc.Arbitrary<T.Option>;
+}
+
+export function arbOwnGraphInput(): fc.Arbitrary<T.OwnGraphInput> {
+  return fc.record({ "key": fc.string(), "url": fc.string() }) as unknown as fc.Arbitrary<T.OwnGraphInput>;
 }
 
 export function arbPart(): fc.Arbitrary<T.Part> {
@@ -1032,6 +1084,10 @@ export function arbSessionUpdatedData(): fc.Arbitrary<T.SessionUpdatedData> {
   return fc.record({ "session": fc.record({ "agent": fc.string(), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "directory": fc.string({ minLength: 1 }), "forked_from": fc.string({ minLength: 1 }), "id": fc.string(), "model": arbModelRef(), "parent_id": fc.string({ minLength: 1 }), "project_id": fc.string(), "revert": arbRevert(), "time_created": fc.integer(), "time_updated": fc.integer(), "title": fc.string(), "title_auto": fc.boolean(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer() }, { requiredKeys: ["agent", "cost", "id", "project_id", "time_created", "time_updated", "title", "title_auto", "tokens_cache_read", "tokens_cache_write", "tokens_input", "tokens_output"] }) }) as unknown as fc.Arbitrary<T.SessionUpdatedData>;
 }
 
+export function arbSetupStatus(): fc.Arbitrary<T.SetupStatus> {
+  return fc.record({ "dismissed": fc.boolean(), "done": fc.integer(), "finished": fc.boolean(), "intel": fc.record({ "email": fc.string({ minLength: 1 }), "skipped": fc.boolean(), "state": fc.string() }, { requiredKeys: ["skipped", "state"] }), "online_lookups": fc.boolean(), "own_graph": fc.boolean(), "projects": fc.integer(), "providers": fc.integer(), "source": arbActive(), "steps": fc.record({ "intel": fc.boolean(), "project": fc.boolean(), "provider": fc.boolean() }) }) as unknown as fc.Arbitrary<T.SetupStatus>;
+}
+
 export function arbSkillActivateRequest(): fc.Arbitrary<T.SkillActivateRequest> {
   return fc.record({ "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "name": fc.string({ minLength: 1 }) }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.SkillActivateRequest>;
 }
@@ -1076,6 +1132,10 @@ export function arbSkippedFile(): fc.Arbitrary<T.SkippedFile> {
   return fc.record({ "Cause": fc.string(), "Path": fc.string() }) as unknown as fc.Arbitrary<T.SkippedFile>;
 }
 
+export function arbState(): fc.Arbitrary<T.State> {
+  return fc.record({ "configured": fc.boolean(), "url": fc.string({ minLength: 1 }) }, { requiredKeys: ["configured"] }) as unknown as fc.Arbitrary<T.State>;
+}
+
 export function arbStatusItem(): fc.Arbitrary<T.StatusItem> {
   return fc.record({ "id": fc.string(), "plugin": fc.string(), "severity": fc.string(), "text": fc.string() }) as unknown as fc.Arbitrary<T.StatusItem>;
 }
@@ -1090,6 +1150,10 @@ export function arbStepStartedData(): fc.Arbitrary<T.StepStartedData> {
 
 export function arbSubagentBackgroundData(): fc.Arbitrary<T.SubagentBackgroundData> {
   return fc.record({ "agent": fc.string(), "outcome": fc.string({ minLength: 1 }), "parent_session_id": fc.string(), "session_id": fc.string() }, { requiredKeys: ["agent", "parent_session_id", "session_id"] }) as unknown as fc.Arbitrary<T.SubagentBackgroundData>;
+}
+
+export function arbTestResult(): fc.Arbitrary<T.TestResult> {
+  return fc.record({ "code": fc.string({ minLength: 1 }), "ok": fc.boolean() }, { requiredKeys: ["ok"] }) as unknown as fc.Arbitrary<T.TestResult>;
 }
 
 export function arbToolInputDeltaData(): fc.Arbitrary<T.ToolInputDeltaData> {
@@ -1128,6 +1192,14 @@ export function arbUploadResponse(): fc.Arbitrary<T.UploadResponse> {
   return fc.record({ "id": fc.string(), "kind": fc.string(), "mime": fc.string(), "name": fc.string(), "size": fc.integer() }) as unknown as fc.Arbitrary<T.UploadResponse>;
 }
 
+export function arbVulnGap(): fc.Arbitrary<T.VulnGap> {
+  return fc.record({ "cause": fc.string(), "ecosystem": fc.string(), "name": fc.string(), "purl": fc.string(), "source": fc.string(), "version": fc.string() }) as unknown as fc.Arbitrary<T.VulnGap>;
+}
+
+export function arbVulnGapsQuery(): fc.Arbitrary<T.VulnGapsQuery> {
+  return fc.record({ "asset": fc.string({ minLength: 1 }), "root": fc.string({ minLength: 1 }) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.VulnGapsQuery>;
+}
+
 export function arbWarning(): fc.Arbitrary<T.Warning> {
   return fc.record({ "message": fc.string(), "path": fc.string() }) as unknown as fc.Arbitrary<T.Warning>;
 }
@@ -1154,6 +1226,7 @@ export function arbWorktreeRemoveRequest(): fc.Arbitrary<T.WorktreeRemoveRequest
 
 /** One arbitrary per schema, keyed by schema name. */
 export const arbitraries = {
+  "Active": arbActive,
   "AgentEntry": arbAgentEntry,
   "Artifact": arbArtifact,
   "ArtifactDeletedData": arbArtifactDeletedData,
@@ -1180,6 +1253,7 @@ export const arbitraries = {
   "ConfigCompaction": arbConfigCompaction,
   "ConfigEndpoints": arbConfigEndpoints,
   "ConfigErrorPayload": arbConfigErrorPayload,
+  "ConfigIntel": arbConfigIntel,
   "ConfigInvalidPayload": arbConfigInvalidPayload,
   "ConfigMCPServer": arbConfigMCPServer,
   "ConfigModelCapabilities": arbConfigModelCapabilities,
@@ -1195,6 +1269,7 @@ export const arbitraries = {
   "ConfigSnapshotSettings": arbConfigSnapshotSettings,
   "ConfigToolOutput": arbConfigToolOutput,
   "ConfigUpdatedPayload": arbConfigUpdatedPayload,
+  "ConfigVuln": arbConfigVuln,
   "ContextUsagePart": arbContextUsagePart,
   "CredentialRequest": arbCredentialRequest,
   "DataListAgentEntry": arbDataListAgentEntry,
@@ -1215,8 +1290,11 @@ export const arbitraries = {
   "DataListSessionInfo": arbDataListSessionInfo,
   "DataListSkillIndexEntry": arbDataListSkillIndexEntry,
   "DataListStatus": arbDataListStatus,
+  "DataListVulnGap": arbDataListVulnGap,
   "DataListWorktree": arbDataListWorktree,
   "DefaultModel": arbDefaultModel,
+  "DevicePoll": arbDevicePoll,
+  "DeviceStart": arbDeviceStart,
   "DirEntry": arbDirEntry,
   "ErrorBody": arbErrorBody,
   "ErrorDetail": arbErrorDetail,
@@ -1230,6 +1308,7 @@ export const arbitraries = {
   "EventCompactionStarted": arbEventCompactionStarted,
   "EventConfigInvalid": arbEventConfigInvalid,
   "EventConfigUpdated": arbEventConfigUpdated,
+  "EventFindingUpdated": arbEventFindingUpdated,
   "EventInboxAdded": arbEventInboxAdded,
   "EventInboxChanged": arbEventInboxChanged,
   "EventInboxDelivered": arbEventInboxDelivered,
@@ -1278,6 +1357,7 @@ export const arbitraries = {
   "FieldError": arbFieldError,
   "FileChange": arbFileChange,
   "FileRef": arbFileRef,
+  "FindingUpdatedData": arbFindingUpdatedData,
   "FsDirs": arbFsDirs,
   "FsDirsQuery": arbFsDirsQuery,
   "FsFindQuery": arbFsFindQuery,
@@ -1317,6 +1397,10 @@ export const arbitraries = {
   "InboxItem": arbInboxItem,
   "InboxItemData": arbInboxItemData,
   "InboxUpdateRequest": arbInboxUpdateRequest,
+  "IntelCallbackQuery": arbIntelCallbackQuery,
+  "IntelConnectStart": arbIntelConnectStart,
+  "IntelDisconnect": arbIntelDisconnect,
+  "IntelloginStatus": arbIntelloginStatus,
   "InvalidRequestErrorEncoded": arbInvalidRequestErrorEncoded,
   "Item": arbItem,
   "JobUpdatedData": arbJobUpdatedData,
@@ -1341,6 +1425,7 @@ export const arbitraries = {
   "ModelRef": arbModelRef,
   "ModelToolCall": arbModelToolCall,
   "Option": arbOption,
+  "OwnGraphInput": arbOwnGraphInput,
   "Part": arbPart,
   "PartDeltaData": arbPartDeltaData,
   "PermissionListQuery": arbPermissionListQuery,
@@ -1411,6 +1496,7 @@ export const arbitraries = {
   "SessionTreeQuery": arbSessionTreeQuery,
   "SessionUpdateRequest": arbSessionUpdateRequest,
   "SessionUpdatedData": arbSessionUpdatedData,
+  "SetupStatus": arbSetupStatus,
   "SkillActivateRequest": arbSkillActivateRequest,
   "SkillCreateRequest": arbSkillCreateRequest,
   "SkillFile": arbSkillFile,
@@ -1422,10 +1508,12 @@ export const arbitraries = {
   "SkillResult": arbSkillResult,
   "SkillUpdateRequest": arbSkillUpdateRequest,
   "SkippedFile": arbSkippedFile,
+  "State": arbState,
   "StatusItem": arbStatusItem,
   "StepEndedData": arbStepEndedData,
   "StepStartedData": arbStepStartedData,
   "SubagentBackgroundData": arbSubagentBackgroundData,
+  "TestResult": arbTestResult,
   "ToolInputDeltaData": arbToolInputDeltaData,
   "ToolInputEndedData": arbToolInputEndedData,
   "ToolInputStartedData": arbToolInputStartedData,
@@ -1435,6 +1523,8 @@ export const arbitraries = {
   "UnauthorizedErrorEncoded": arbUnauthorizedErrorEncoded,
   "UploadRequest": arbUploadRequest,
   "UploadResponse": arbUploadResponse,
+  "VulnGap": arbVulnGap,
+  "VulnGapsQuery": arbVulnGapsQuery,
   "Warning": arbWarning,
   "Worktree": arbWorktree,
   "WorktreeCreateRequest": arbWorktreeCreateRequest,

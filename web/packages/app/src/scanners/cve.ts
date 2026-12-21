@@ -7,7 +7,6 @@ export type CveState =
   | { type: "unsupported" };
 /** One line for the CVE data panel: what is installed, how old it is, and whether it is stale. */
 export function describeCve(data: CveStatus): string {
-  if (!data.dbInstalled) return "No CVE database installed";
   const age = data.dataAgeHours < 48 ? `${data.dataAgeHours} h old` : `${Math.floor(data.dataAgeHours / 24)} days old`;
   return data.stale ? `CVE data is stale (${age}, limit ${data.staleLimitHours} h)` : `CVE data is current (${age})`;
 }

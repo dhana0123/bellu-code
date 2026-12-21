@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/creack/pty"
@@ -90,13 +89,13 @@ func (c *Core) sessionTerminal(w http.ResponseWriter, r *http.Request) {
 			if cmd.Process != nil {
 				// The shell leads its own session (pty.Start sets it), so the
 				// signal reaches the commands it started too.
-				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGHUP)
+				hangupGroup(cmd.Process)
 				done := make(chan struct{})
 				go func() { _ = cmd.Wait(); close(done) }()
 				select {
 				case <-done:
 				case <-time.After(terminalKillWait):
-					_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+					killGroup(cmd.Process)
 					<-done
 				}
 			}

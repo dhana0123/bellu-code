@@ -54,4 +54,20 @@ describe("source rules", () => {
     }
     expect(hits).toEqual([]);
   });
+
+  // Requirements 15.1, 15.3, 15.4: retired host, old message and legacy path.
+  it("contains no retired CVE host, message or legacy checkout path", () => {
+    const forbidden = ["No CVE database installed", "cve.bellu.dev", "/home/ubuntu/" + "bellucode"];
+    const all = readdirSync(root)
+      .map((p) => join(root, p, "src"))
+      .filter((d) => { try { return statSync(d).isDirectory(); } catch { return false; } })
+      .flatMap(walk)
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f));
+    const hits: string[] = [];
+    for (const f of all) {
+      const text = readFileSync(f, "utf8");
+      for (const s of forbidden) if (text.includes(s)) hits.push(`${rel(f)}: ${s}`);
+    }
+    expect(hits).toEqual([]);
+  });
 });

@@ -17,7 +17,7 @@ func TestParityProperty11BuiltinSubagentToolSets(t *testing.T) {
 	g, _ := Resolve(cfg, General)
 	e, _ := Resolve(cfg, Explore)
 	candidates := append(append([]string{}, DefaultTools...), "srv_a", "srv_b", "mcp_lookup")
-	exploreSet := []string{"shell", "read", "list", "glob", "grep", "webfetch", "websearch"}
+	exploreSet := []string{"shell", "read", "list", "glob", "grep", "webfetch", "websearch", "findings", "sbom", "graph"}
 	rapid.Check(t, func(t *rapid.T) {
 		pool := rapid.SliceOf(rapid.SampledFrom(candidates)).Draw(t, "available")
 		var unique []string

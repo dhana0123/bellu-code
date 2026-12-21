@@ -39,36 +39,18 @@ func server(t *testing.T, key string, calls *int) *httptest.Server {
 	return s
 }
 
-func TestRegisterStoresInVaultAndAppliesClient(t *testing.T) {
-	calls := 0
-	srv := server(t, "bskg_abcdefgh1234", &calls)
-	var applied *bskg.Client
-	m := New(config.CVE{BSKGURL: srv.URL, BSKGTimeout: time.Second}, func(c *bskg.Client) { applied = c })
-	v := &memVault{}
-	if err := m.AttachVault(context.Background(), v); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.Register(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	st := m.State()
-	if !st.Configured || st.Last4 != "1234" || !st.Persistent || v.val != "bskg_abcdefgh1234" || applied == nil {
-		t.Fatalf("state %+v vault %q applied %v", st, v.val, applied != nil)
-	}
-}
-
 func TestAttachVaultPrefersStoredKeyAndStoresEarlyKey(t *testing.T) {
 	calls := 0
 	srv := server(t, "bskg_early_key_9999", &calls)
-	// Stored key wins and no registration happens.
+	// Stored key wins.
 	m := New(config.CVE{BSKGURL: srv.URL, BSKGTimeout: time.Second}, nil)
 	_ = m.AttachVault(context.Background(), &memVault{val: "bskg_stored_0000", set: true})
 	if st := m.State(); st.Last4 != "0000" || !st.Persistent || calls != 0 {
 		t.Fatalf("stored key: %+v calls %d", st, calls)
 	}
-	// A key registered before the vault opened is stored once it opens.
+	// A key set before the vault opened is stored once it opens.
 	m = New(config.CVE{BSKGURL: srv.URL, BSKGTimeout: time.Second}, nil)
-	if err := m.Register(context.Background()); err != nil {
+	if err := m.Set(context.Background(), "bskg_early_key_9999"); err != nil {
 		t.Fatal(err)
 	}
 	if m.State().Persistent {
@@ -77,40 +59,6 @@ func TestAttachVaultPrefersStoredKeyAndStoresEarlyKey(t *testing.T) {
 	v := &memVault{}
 	if err := m.AttachVault(context.Background(), v); err != nil || v.val != "bskg_early_key_9999" || !m.State().Persistent {
 		t.Fatalf("attach: %v vault %q", err, v.val)
-	}
-}
-
-func TestEnsureOnlyRegistersWhenNeeded(t *testing.T) {
-	calls := 0
-	srv := server(t, "bskg_abcdefgh1234", &calls)
-	cfg := config.CVE{BSKGURL: srv.URL, BSKGTimeout: time.Second}
-	ctx := context.Background()
-	_ = New(cfg, nil).Ensure(ctx, config.CVEModeDB)
-	_ = New(config.CVE{BSKGTimeout: time.Second}, nil).Ensure(ctx, config.CVEModeBoth)
-	withKey := cfg
-	withKey.BSKGKey = "bskg_have_key_0000"
-	_ = New(withKey, nil).Ensure(ctx, config.CVEModeBoth)
-	if calls != 0 {
-		t.Fatalf("unexpected registrations: %d", calls)
-	}
-	if err := New(cfg, nil).Ensure(ctx, config.CVEModeBoth); err != nil || calls != 1 {
-		t.Fatalf("ensure: %v calls %d", err, calls)
-	}
-}
-
-func TestRegisterFailureKeepsCurrentKeyAndNoURLIsNotConfigured(t *testing.T) {
-	m := New(config.CVE{BSKGTimeout: time.Second}, nil)
-	if err := m.Register(context.Background()); !errors.Is(err, ErrNotConfigured) {
-		t.Fatalf("want ErrNotConfigured, got %v", err)
-	}
-	down := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTooManyRequests) }))
-	defer down.Close()
-	m = New(config.CVE{BSKGURL: down.URL, BSKGKey: "bskg_old_key_0001", BSKGTimeout: time.Second}, nil)
-	if err := m.Register(context.Background()); bskg.Cause(err) != bskg.CauseRateLimited {
-		t.Fatalf("cause %q", bskg.Cause(err))
-	}
-	if m.State().Last4 != "0001" {
-		t.Fatal("a failed registration must keep the current key")
 	}
 }
 
@@ -132,5 +80,38 @@ func TestStateNeverContainsFullKey(t *testing.T) {
 	m := New(config.CVE{BSKGKey: "short"}, nil)
 	if st := m.State(); st.Last4 != "" || !st.Configured {
 		t.Fatalf("short key must not reveal characters: %+v", st)
+	}
+}
+
+func TestSetStoresKeyWithoutRegistering(t *testing.T) {
+	calls := 0
+	srv := server(t, "bskg_unused_0000", &calls)
+	applied := 0
+	m := New(config.CVE{BSKGURL: srv.URL, BSKGTimeout: time.Second}, func(*bskg.Client) { applied++ })
+	if err := m.Set(context.Background(), "  "); !errors.Is(err, ErrEmptyKey) {
+		t.Fatalf("blank key: %v", err)
+	}
+	// Memory only before the vault opens, then stored on attach.
+	if err := m.Set(context.Background(), "bskg_intel_key_5678"); err != nil {
+		t.Fatal(err)
+	}
+	if st := m.State(); !st.Configured || st.Last4 != "5678" || st.Persistent || calls != 0 || applied != 1 {
+		t.Fatalf("state %+v calls %d applied %d", st, calls, applied)
+	}
+	v := &memVault{}
+	if err := m.AttachVault(context.Background(), v); err != nil || v.val != "bskg_intel_key_5678" {
+		t.Fatalf("attach: %v vault %q", err, v.val)
+	}
+	// With the vault open, Set replaces the key and persists it.
+	if err := m.Set(context.Background(), "bskg_other_key_4321"); err != nil {
+		t.Fatal(err)
+	}
+	if st := m.State(); st.Last4 != "4321" || !st.Persistent || v.val != "bskg_other_key_4321" {
+		t.Fatalf("state %+v vault %q", st, v.val)
+	}
+	// A vault failure keeps the current key.
+	v.err = errors.New("boom")
+	if err := m.Set(context.Background(), "bskg_third_key_0001"); err == nil || m.Key() != "bskg_other_key_4321" {
+		t.Fatalf("err %v key kept %q", err, m.Key())
 	}
 }

@@ -24,7 +24,7 @@ describe("plus menu helpers", () => {
   });
 });
 
-function setup(update = vi.fn(async () => ({}))) {
+function setup(update = vi.fn(async () => ({})), skillList: { name: string; description: string }[] = [{ name: "deploy", description: "Ships it" }]) {
   const [agent, setAgent] = createSignal("");
   const options = {
     agents: () => [
@@ -35,7 +35,7 @@ function setup(update = vi.fn(async () => ({}))) {
     setAgent,
   } as unknown as ComposerOptions;
   const client = {
-    skill: { list: async () => ({ skills: [{ name: "deploy", description: "Ships it", content: "", path: "" }], warnings: [] }) },
+    skill: { list: async () => ({ skills: skillList.map((k) => ({ ...k, content: "", path: "" })), warnings: [] }) },
     mcp: { list: async () => ({ data: [{ name: "docs", status: "connected", auth: "none", tools: 0 }] }) },
     config: { get: async () => ({ mcp: { docs: {} } }), update },
   } as unknown as BelluClient;
@@ -50,10 +50,32 @@ function setup(update = vi.fn(async () => ({}))) {
   return { agent, close, insert, update, onFiles };
 }
 
+describe("PlusMenu with many skills", () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ name: `skill-${String(i + 1).padStart(2, "0")}`, description: `Does thing ${i + 1}` }));
+  it("lists a few skills inline and every skill in a searchable side panel", async () => {
+    const s = setup(undefined, many);
+    await screen.findByText("skill-01");
+    expect(document.querySelectorAll("[data-plus-skill]")).toHaveLength(5);
+    fireEvent.click(screen.getByText("All skills"));
+    const search = await screen.findByLabelText("Search skills");
+    const flyout = document.querySelector("[data-plus-skills-flyout]") as HTMLElement;
+    expect(flyout.querySelectorAll("[data-plus-skill]")).toHaveLength(12);
+    fireEvent.input(search, { target: { value: "thing 11" } });
+    expect(flyout.querySelectorAll("[data-plus-skill]")).toHaveLength(1);
+    fireEvent.click(flyout.querySelector("[data-plus-skill]")!);
+    expect(s.insert).toHaveBeenCalledWith("/skill-11 ");
+  });
+  it("searching the main view reaches skills beyond the inline few", async () => {
+    setup(undefined, many);
+    await screen.findByText("skill-01");
+    fireEvent.input(screen.getByLabelText("Search agents, skills and tools"), { target: { value: "skill-1" } });
+    expect(document.querySelectorAll("[data-plus-skill]")).toHaveLength(3);
+  });
+});
 describe("PlusMenu", () => {
   it("picks an agent and closes", async () => {
     const s = setup();
-    fireEvent.click(await screen.findByText("plan"));
+    fireEvent.click(await screen.findByText("Secure Plan"));
     expect(s.agent()).toBe("plan");
     expect(s.close).toHaveBeenCalled();
   });
@@ -61,7 +83,7 @@ describe("PlusMenu", () => {
     const s = setup();
     await screen.findByText("deploy");
     fireEvent.input(screen.getByLabelText("Search agents, skills and tools"), { target: { value: "ship" } });
-    expect(screen.queryByText("build")).toBeNull();
+    expect(screen.queryByText("Secure Build")).toBeNull();
     fireEvent.click(screen.getByText("deploy"));
     expect(s.insert).toHaveBeenCalledWith("/deploy ");
   });
@@ -76,7 +98,7 @@ describe("PlusMenu", () => {
   });
   it("Attach hands picked files to onFiles and never inserts text", async () => {
     const s = setup();
-    await screen.findByText("plan");
+    await screen.findByText("Secure Plan");
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     const f = new File(["hi"], "a.txt", { type: "text/plain" });
     fireEvent.change(input, { target: { files: [f] } });

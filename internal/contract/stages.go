@@ -36,7 +36,7 @@ var Stages = []Stage{
 	{Index: 0, Name: "graph", Prefix: "/api/experimental/graph", Extra: []string{"/api/experimental/connectors", "/api/experimental/overview", "/api/experimental/findings", "/api/experimental/scans", "/api/experimental/sbom", "/api/experimental/bom", "/api/experimental/issues", "/api/experimental/rules", "/api/experimental/data", "/api/experimental/cve", "/api/experimental/identity", "/api/experimental/ai", "/api/experimental/runtime"}, Native: true, Promoted: true},
 	{Index: 1, Name: "auth-pairing-webui", Groups: []string{"auth", "web"}, Native: true, Promoted: true},
 	{Index: 2, Name: "server-info-health-events", Groups: []string{"server", "event", "openapi"}, Native: true, Promoted: true},
-	{Index: 3, Name: "remaining", Groups: []string{"agent", "api", "command", "config", "credential", "debug", "filesystem", "form", "generate", "integration", "location", "mcp", "migration", "model", "permission", "persistentPty", "plugin", "project", "provider", "pty", "reference", "rpc", "shell", "skill", "usage", "vcs", "voice", "websearch", "worktree", "experimental"}, Native: true, Promoted: true},
+	{Index: 3, Name: "remaining", Groups: []string{"agent", "api", "command", "config", "credential", "debug", "filesystem", "form", "generate", "integration", "intel", "location", "setup", "vuln", "mcp", "migration", "model", "permission", "persistentPty", "plugin", "project", "provider", "pty", "reference", "rpc", "shell", "skill", "usage", "vcs", "voice", "websearch", "worktree", "experimental"}, Native: true, Promoted: true},
 	{Index: 4, Name: "session-runtime", Groups: []string{"session"}, Native: true, Promoted: true},
 }
 

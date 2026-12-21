@@ -41,6 +41,8 @@ type Report struct {
 	// is true for diff, staged and baseline runs (see ScanOptions.Partial).
 	mode    string
 	partial bool
+	// vuln is the vulnerability source of the run that made the report.
+	vuln vulnRun
 
 	// extra carries coordinator warnings (missing key, egress not enforced).
 	extra []string

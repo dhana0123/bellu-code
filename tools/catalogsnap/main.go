@@ -1,7 +1,11 @@
 // Command catalogsnap refreshes the bundled Model_Catalog snapshot,
 // catalog/models.json, from endpoints.catalog.
 //
-// Usage: go run ./tools/catalogsnap [-url URL] [-o catalog/models.json]
+// Usage: go run ./tools/catalogsnap [-url URL] [-providers ids] [-o catalog/models.json]
+//
+// The source is either a Bellu catalog or the models.dev layout (api.json).
+// Only the providers Bellu Code has an adapter for are kept (see -providers),
+// so Settings lists no provider that cannot serve a request.
 //
 // The URL defaults to the BELLU_CATALOG_URL environment variable. The content
 // is fetched within catalog.FetchTimeout and validated with catalog.Parse; a
@@ -28,6 +32,10 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/config"
 )
 
+// defaultProviders are the providers with an adapter in this build: the native
+// ones, the key providers and OpenRouter. Local servers report their own list.
+const defaultProviders = "anthropic,openai,google,amazon-bedrock,github-copilot,openrouter,xai,azure"
+
 func main() {
 	os.Exit(run(context.Background(), os.Args[1:], os.Getenv, os.Stderr))
 }
@@ -37,11 +45,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	fs := flag.NewFlagSet("catalogsnap", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	src := fs.String("url", getenv(env), "catalog source URL (default $"+env+")")
+	only := fs.String("providers", defaultProviders, "comma-separated provider ids to keep; empty keeps all")
 	out := fs.String("o", filepath.Join("catalog", "models.json"), "output file")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	n, err := snapshot(ctx, http.DefaultClient, *src, *out)
+	n, err := snapshot(ctx, http.DefaultClient, *src, *out, splitIDs(*only))
 	if err != nil {
 		fmt.Fprintln(stderr, "catalogsnap:", err)
 		return 1
@@ -52,13 +61,23 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 
 // snapshot fetches and validates the catalog at src and writes it to out. It
 // returns the number of models written.
-func snapshot(ctx context.Context, client *http.Client, src, out string) (int, error) {
+func snapshot(ctx context.Context, client *http.Client, src, out string, only []string) (int, error) {
 	if !config.ValidEndpointURL(src) {
 		return 0, errors.New("no catalog source: pass -url or set an absolute http or https URL")
 	}
 	snap, err := catalog.Fetch(ctx, client, src)
 	if err != nil {
 		return 0, err
+	}
+	if len(only) > 0 {
+		for pid := range snap {
+			if !slices.Contains(only, pid) {
+				delete(snap, pid)
+			}
+		}
+		if len(snap) == 0 {
+			return 0, fmt.Errorf("the catalog has none of the providers %s", strings.Join(only, ","))
+		}
 	}
 	data := Encode(snap)
 	if _, err := catalog.Parse(data); err != nil {
@@ -72,6 +91,17 @@ func snapshot(ctx context.Context, client *http.Client, src, out string) (int, e
 		n += len(p.Models)
 	}
 	return n, nil
+}
+
+// splitIDs splits a comma-separated list, dropping blanks.
+func splitIDs(s string) []string {
+	var ids []string
+	for _, id := range strings.Split(s, ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 // writeFile replaces path through a temporary file in the same directory so a

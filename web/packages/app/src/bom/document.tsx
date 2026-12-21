@@ -18,9 +18,9 @@ export function ComponentList(props: {
 }) {
   const loading = () => props.tabState.status === "loading" && props.tabState.data.items.length === 0;
   return (
-    <div data-component="bom-document" data-tab={props.tab} class="flex flex-col gap-3">
+    <div data-component="bom-document" data-tab={props.tab} class="flex flex-col">
       <Show when={props.tabState.data.incomplete.length > 0}>
-        <ul data-region="incomplete" aria-label="Incomplete providers" class="m-0 list-none p-0 text-sm text-warning">
+        <ul data-region="incomplete" aria-label="Incomplete providers" class="m-0 list-none border-b border-hairline px-4 py-2 text-[12px] text-warning-foreground">
           <For each={props.tabState.data.incomplete}>
             {(gap) => (
               <li>
@@ -31,7 +31,7 @@ export function ComponentList(props: {
         </ul>
       </Show>
       <Show when={loading()}>
-        <div role="status" aria-label="Loading components" data-region="loading" class="flex flex-col gap-2">
+        <div role="status" aria-label="Loading components" data-region="loading" class="flex flex-col gap-2 p-4">
           <For each={SKELETON_ROWS}>{() => <Skeleton class="h-8 w-full" />}</For>
         </div>
       </Show>
@@ -45,13 +45,13 @@ export function ComponentList(props: {
           </Show>
         }
       >
-        <Table aria-label={`${props.tab} components`}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Kind</TableHead>
-              <TableHead>Version</TableHead>
-              <TableHead>License</TableHead>
+        <Table aria-label={`${props.tab} components`} class="text-[13px]">
+          <TableHeader class="sticky top-0 z-[1] bg-layer-2 [&_tr]:border-hairline">
+            <TableRow class="border-hairline hover:bg-transparent">
+              <TableHead class="h-9 px-3 text-[12px] font-medium text-muted-foreground">Name</TableHead>
+              <TableHead class="h-9 px-3 text-[12px] font-medium text-muted-foreground">Kind</TableHead>
+              <TableHead class="h-9 px-3 text-[12px] font-medium text-muted-foreground">Version</TableHead>
+              <TableHead class="h-9 px-3 text-[12px] font-medium text-muted-foreground">License</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,7 +62,10 @@ export function ComponentList(props: {
                   data-state={props.selected === item.id ? "selected" : undefined}
                   aria-selected={props.selected === item.id}
                   tabIndex={0}
-                  class={cn("cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
+                  class={cn(
+                    "h-10 cursor-pointer border-hairline hover:bg-hover/60 focus-visible:bg-hover focus-visible:outline-none",
+                    props.selected === item.id && "bg-selected",
+                  )}
                   onClick={() => props.onSelect(item.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -71,17 +74,17 @@ export function ComponentList(props: {
                     }
                   }}
                 >
-                  <TableCell>
+                  <TableCell class="px-3 py-0">
                     <span class="flex items-center gap-2">
-                      <EcosystemMark ecosystem={item.ecosystem} />
+                      <EcosystemMark ecosystem={item.ecosystem} type={item.type} />
                       <span data-cell="name" class="font-medium text-foreground">
                         {item.name}
                       </span>
                     </span>
                   </TableCell>
-                  <TableCell data-cell="type">{item.type || "–"}</TableCell>
-                  <TableCell data-cell="version">{item.version || "–"}</TableCell>
-                  <TableCell>
+                  <TableCell data-cell="type" class="px-3 py-0 text-muted-foreground">{item.type || "–"}</TableCell>
+                  <TableCell data-cell="version" class="px-3 py-0 font-mono text-[12px] text-muted-foreground">{item.version || "–"}</TableCell>
+                  <TableCell class="px-3 py-0">
                     <LicenseBadges licenses={item.licenses} />
                   </TableCell>
                 </TableRow>

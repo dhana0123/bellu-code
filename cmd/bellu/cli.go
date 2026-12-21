@@ -48,6 +48,7 @@ var helpLines = []helpLine{
 	{"code-graph build [flags] REPO", "Build the code graph of a repository checkout into Bellu_Graph"},
 	{"update check", "Check whether a newer version is available"},
 	{"update install", "Download, verify and install the newest version"},
+	{"intel login|status|logout [--server URL]", "Sign in to Bellu Intel on the running server, show or end the connection"},
 	{"cve update|status|import", "Update, inspect or import the CVE database"},
 	{"security scan|findings|sbom|cve", "Scan a target and read findings, SBOMs and CVE data from a running server"},
 	{"version", "Print the installed version"},
@@ -61,6 +62,7 @@ var commands = []command{
 	{"open", openCommand},
 	{"code-graph", codeGraphCommand},
 	{"update", updateCommand},
+	{"intel", intelCommand},
 	{"cve", cveRunCommand},
 	{"version", versionCommand},
 }

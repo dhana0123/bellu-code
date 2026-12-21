@@ -88,12 +88,14 @@ export function createFindingsStore(fetchPage: PageFetcher) {
   let attempt = 0;
   let controller: AbortController | undefined;
 
-  const run = async (filters: Filters, next: string | undefined, append: boolean) => {
+  const run = async (filters: Filters, next: string | undefined, append: boolean, silent = false) => {
     controller?.abort();
     const mine = ++attempt;
     controller = new AbortController();
-    setLoading(true);
-    setFailure(undefined);
+    if (!silent) {
+      setLoading(true);
+      setFailure(undefined);
+    }
     try {
       const page = await fetchPage(listQuery(filters, next), controller.signal);
       if (mine !== attempt) return;
@@ -101,11 +103,11 @@ export function createFindingsStore(fetchPage: PageFetcher) {
       setCursor(page.nextCursor);
       setTruncated(page.truncated);
     } catch (error) {
-      if (mine !== attempt) return;
+      if (mine !== attempt || silent) return;
       setFailure(failureReason(error));
       setMessage(error instanceof Error ? error.message : "");
     } finally {
-      if (mine === attempt) setLoading(false);
+      if (mine === attempt && !silent) setLoading(false);
     }
   };
 
@@ -122,6 +124,11 @@ export function createFindingsStore(fetchPage: PageFetcher) {
       setCursor(undefined);
       return run(filters, undefined, false);
     },
+    /**
+     * Reloads the first page for the filters without a loading state: the rows stay in place until the page
+     * arrives and a failure leaves them as they were. A live status change uses it.
+     */
+    refresh: (filters: Filters) => run(filters, undefined, false, true),
     more: (filters: Filters) => {
       const next = cursor();
       return next ? run(filters, next, true) : Promise.resolve();

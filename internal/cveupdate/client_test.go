@@ -122,7 +122,7 @@ func TestResolvePackURL(t *testing.T) {
 	c, _ := New(Config{MirrorURL: "https://mirror.example/base/"})
 	for in, want := range map[string]string{
 		"packs/a.tar":                      "https://mirror.example/base/cve/v1/packs/a.tar",
-		"https://cve.bellu.dev/cve/v1/b.x": "https://mirror.example/base/cve/v1/b.x",
+		"https://other.example/cve/v1/b.x": "https://mirror.example/base/cve/v1/b.x",
 	} {
 		if got, err := c.ResolvePackURL(in); err != nil || got != want {
 			t.Errorf("%s: got %q, %v", in, got, err)
@@ -133,7 +133,10 @@ func TestResolvePackURL(t *testing.T) {
 			t.Errorf("%q should be rejected", bad)
 		}
 	}
-	d, _ := New(Config{})
+	if _, err := New(Config{}); !errors.Is(err, ErrNoMirror) {
+		t.Errorf("New with no host: got %v, want ErrNoMirror", err)
+	}
+	d, _ := New(Config{Host: "https://host.example"})
 	if _, err := d.ResolvePackURL("https://evil.example/cve/v1/a"); err == nil {
 		t.Error("foreign host must be rejected without a mirror")
 	}

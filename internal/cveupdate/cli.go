@@ -53,7 +53,7 @@ func runCommand(ctx context.Context, cmd string, args []string, env CLIEnv) erro
 	var mirror, sig string
 	var allowDowngrade bool
 	if cmd == "update" {
-		fs.StringVar(&mirror, "mirror", "", "use this mirror instead of the default host (overrides cve.mirror_url)")
+		fs.StringVar(&mirror, "mirror", "", "use this mirror instead of cve.mirror_url (overrides cve.mirror_url)")
 	}
 	if cmd != "status" {
 		fs.BoolVar(&allowDowngrade, "allow-downgrade", false, "accept a snapshot built before the installed one")
@@ -74,6 +74,18 @@ func runCommand(ctx context.Context, cmd string, args []string, env CLIEnv) erro
 		}
 	}
 
+	var client *Client
+	if cmd == "update" {
+		// Fail before touching the store or the network when no mirror is set.
+		mirrorURL := env.Config.MirrorURL
+		if mirror != "" {
+			mirrorURL = mirror
+		}
+		if client, err = New(Config{MirrorURL: mirrorURL, Version: env.Version,
+			UserAgent: env.Config.UserAgent, UserAgentSet: env.Config.UserAgentSet}); err != nil {
+			return err
+		}
+	}
 	store, err := sqlite.Open(ctx, env.DataDir, CLIWorkspace, sqlite.Options{Migrations: sqlitemigrations.FS})
 	if err != nil {
 		return fmt.Errorf("opening workspace store: %w", err)
@@ -102,11 +114,6 @@ func runCommand(ctx context.Context, cmd string, args []string, env CLIEnv) erro
 	mirrorURL := env.Config.MirrorURL
 	if mirror != "" {
 		mirrorURL = mirror
-	}
-	client, err := New(Config{MirrorURL: mirrorURL, Version: env.Version,
-		UserAgent: env.Config.UserAgent, UserAgentSet: env.Config.UserAgentSet})
-	if err != nil {
-		return err
 	}
 	verifier, err := NewPinnedVerifier()
 	if err != nil {

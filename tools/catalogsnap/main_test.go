@@ -111,7 +111,7 @@ func TestSnapshotFailureLeavesFileUntouched(t *testing.T) {
 		"server error": serve(t, http.StatusInternalServerError, catalogdata.Snapshot),
 	}
 	for name, src := range cases {
-		if _, err := snapshot(context.Background(), nil, src, out); err == nil {
+		if _, err := snapshot(context.Background(), nil, src, out, nil); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
 		got, _ := os.ReadFile(out)

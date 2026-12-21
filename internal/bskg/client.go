@@ -65,6 +65,10 @@ type Config struct {
 	Key     string
 	Timeout time.Duration
 	HTTP    *http.Client
+	// OnUnauthorized, when set, runs after the graph answers 401 or 403. It
+	// must not block; the hosted target uses it to mark the Intel sign-in
+	// revoked.
+	OnUnauthorized func()
 }
 
 // Result is a successful response.
@@ -76,16 +80,17 @@ type Result struct {
 
 // Client reads from BSKG.
 type Client struct {
-	base  *url.URL // nil when not usable
-	key   string
-	http  *http.Client
-	sleep func(context.Context, time.Duration) error
+	base           *url.URL // nil when not usable
+	key            string
+	http           *http.Client
+	sleep          func(context.Context, time.Duration) error
+	onUnauthorized func()
 }
 
 // New returns a client. A client whose URL is empty, not https (and not
 // loopback), or whose key is empty sends nothing and returns not_configured.
 func New(cfg Config) *Client {
-	c := &Client{key: strings.TrimSpace(cfg.Key), sleep: sleepCtx}
+	c := &Client{key: strings.TrimSpace(cfg.Key), sleep: sleepCtx, onUnauthorized: cfg.OnUnauthorized}
 	c.base = usableURL(cfg.URL)
 	timeout := cfg.Timeout
 	if timeout <= 0 {
@@ -335,6 +340,9 @@ func (c *Client) once(ctx context.Context, target string) (Result, time.Duration
 	defer resp.Body.Close()
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
+		if c.onUnauthorized != nil {
+			c.onUnauthorized()
+		}
 		return Result{}, -1, &GapError{Cause: CauseUnauthorized}
 	case resp.StatusCode == http.StatusTooManyRequests:
 		return Result{}, parseRetryAfter(resp.Header.Get("Retry-After")), nil

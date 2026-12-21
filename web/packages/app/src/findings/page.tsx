@@ -1,8 +1,9 @@
-import { useSearchParams } from "@solidjs/router";
+import { useNavigate, useSearchParams } from "@solidjs/router";
 import { createRequester, createScansApi, type FindingDetail, type FindingsApi, type ScansApi } from "@bellucode/client";
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from "solid-js";
 import { ListDock, RequestError, toast, useSelectedItem } from "@bellucode/ui";
 import { HeaderContent, useHeaderSlot } from "../shell/header-slot";
+import { useEvents, type EventListener } from "../events/provider";
 import { useDock } from "../shell/right-dock";
 import { useShellData } from "../shell/shell-data";
 import { FilterChips } from "./chips";
@@ -31,6 +32,8 @@ import {
   type PageFetcher,
 } from "./store";
 import { Toolbar } from "./toolbar";
+import { BasicBanner, BasicSummary } from "../scanners/basic-banner";
+import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "../scanners/source";
 
 const STATUS_DONE = { ignored: "Finding ignored.", resolved: "Finding closed.", open: "Finding reopened." } as const;
 
@@ -38,6 +41,14 @@ const STATUS_DONE = { ignored: "Finding ignored.", resolved: "Finding closed.", 
 const FINDING_PANEL = "finding";
 const FILE_PANEL = "finding-file";
 
+/** The app's event listener when the page runs under the events provider; none otherwise. */
+function eventsListen(): ((listener: EventListener) => () => void) | undefined {
+  try {
+    return useEvents().listen;
+  } catch {
+    return undefined;
+  }
+}
 /** The shell's projects when the page runs inside the shell; none otherwise. */
 function shellProjects(): () => readonly SwitcherProject[] {
   try {
@@ -56,11 +67,17 @@ export function FindingsPage(props: {
   api?: FindingsApi;
   projects?: () => readonly SwitcherProject[];
   scans?: Pick<ScansApi, "roots">;
+  /** Source of the active vulnerability database kind; the server's by default. */
+  vulnApi?: VulnSourceApi;
+  /** Registers a listener for server events; the app's event stream by default. */
+  listen?: (listener: EventListener) => () => void;
 }) {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const store = createFindingsStore(props.fetcher ?? httpFetcher());
   onCleanup(store.dispose);
   const projects = props.projects ?? shellProjects();
+  const vuln = createVulnSource(props.vulnApi ?? defaultVulnSourceApi());
 
   const filters = createMemo(() => filtersFromQuery(params as Record<string, string | string[] | undefined>));
   // A filter change replaces the history entry, so Back leaves the page instead of stepping through filters.
@@ -90,6 +107,22 @@ export function FindingsPage(props: {
   // A saved status updates the list row under the filters in force now, whichever finding is open.
   const onSaved = (updated: FindingDetail) => store.update(updated as unknown as Finding, filters());
 
+  // A status change or rescan result (by the agent, a user or a scan) refreshes the rows and the open details.
+  const [reloadKey, setReloadKey] = createSignal(0);
+  const listen = props.listen ?? eventsListen();
+  onMount(() => {
+    if (!listen) return;
+    onCleanup(
+      listen((event) => {
+        if (event.type !== "finding.updated") return;
+        const asset = filters().asset;
+        if (asset && event.data.asset_id && event.data.asset_id !== asset) return;
+        void store.refresh(filters());
+        const open = selection.selected();
+        if (open && (event.data.ids ?? []).includes(open)) setReloadKey((n) => n + 1);
+      }),
+    );
+  });
   const [groupBy, setGroupBy] = createSignal<GroupBy>(readGroupBy());
   const changeGroupBy = (value: GroupBy) => {
     setGroupBy(value);
@@ -136,6 +169,7 @@ export function FindingsPage(props: {
                   api={props.api}
                   onSaved={onSaved}
                   openFile={openFile}
+                  reloadKey={reloadKey()}
                 />
               )}
             </Show>
@@ -189,6 +223,12 @@ export function FindingsPage(props: {
         <HeaderContent>
           <h1 class="m-0 px-1 text-[13px] font-semibold text-foreground">Findings</h1>
         </HeaderContent>
+      </Show>
+      <Show when={vuln.bannerVisible() || vuln.summaryVisible()}>
+        <div class="flex shrink-0 flex-col gap-2 border-b border-hairline px-3 py-2">
+          <BasicBanner kind={vuln.kind()} dismissed={vuln.dismissed()} onDismiss={vuln.dismiss} onSignIn={() => navigate("/security/scanners")} />
+          <BasicSummary kind={vuln.kind()} />
+        </div>
       </Show>
       <Toolbar
         filters={filters()}
@@ -264,7 +304,9 @@ export function FindingsPage(props: {
                 onStatus={(finding, status) => void setFindingStatus(finding, status)}
               />
             )}
-            dock={(id) => <FindingsDock id={id} finding={store.rows().find((f) => f.id === id)} api={props.api} onSaved={onSaved} />}
+            dock={(id) => (
+              <FindingsDock id={id} finding={store.rows().find((f) => f.id === id)} api={props.api} onSaved={onSaved} reloadKey={reloadKey()} />
+            )}
           />
         </Show>
       </div>

@@ -109,6 +109,52 @@ func TestTools(t *testing.T) {
 	}
 }
 
+func TestFiltersAndGetFinding(t *testing.T) {
+	ctx := context.Background()
+	db, err := sqlite.Open(ctx, t.TempDir(), "ws1", sqlite.Options{Migrations: sqlitemigrations.FS})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	fs := findings.New(db)
+	mk := func(id, asset, title string) findings.Finding {
+		return findings.Finding{ID: id, RuleID: "r1", Title: title, Description: "desc " + id, Category: "code_and_dependencies",
+			Type: findings.TypeVulnerability, Severity: findings.SevHigh, AssetID: asset, Source: "grype",
+			Evidence: []findings.EvidenceRef{{Kind: "file", Ref: "src/" + id + ".go", Line: 3, Excerpt: "token=ghp_abcdefghijklmnopqrstuvwxyz0123456789"}}}
+	}
+	if _, err := fs.Report(ctx, findings.ScanRef{}, []findings.Finding{mk("a", "asset1", "SQL injection"), mk("b", "asset2", "XSS")}); err != nil {
+		t.Fatal(err)
+	}
+	sb := sbomstore.New(db)
+	if err := sb.Put(ctx, "asset1", "d1", bom.SBOM{Packages: []bom.Package{{Name: "lodash"}, {Name: "express"}}}); err != nil {
+		t.Fatal(err)
+	}
+	cs := setup(t, Deps{Findings: fs, SBOM: sb, FindingsOn: true, ScannersOn: true})
+
+	out, _ := call(t, cs, ListFindings, map[string]any{"asset_id": "asset2"})
+	if items := out["items"].([]any); len(items) != 1 || items[0].(map[string]any)["id"] != "b" {
+		t.Fatalf("asset filter: %v", out)
+	}
+	out, _ = call(t, cs, ListFindings, map[string]any{"search": "sql"})
+	if items := out["items"].([]any); len(items) != 1 || items[0].(map[string]any)["id"] != "a" {
+		t.Fatalf("search: %v", out)
+	}
+	out, bad := call(t, cs, GetFinding, map[string]any{"id": "a"})
+	if bad || out["description"] != "desc a" || len(out["evidence"].([]any)) != 1 {
+		t.Fatalf("get: %v bad=%v", out, bad)
+	}
+	if ex := out["evidence"].([]any)[0].(map[string]any)["excerpt"].(string); strings.Contains(ex, "ghp_abcdefghijklmnopqrstuvwxyz0123456789") {
+		t.Fatalf("excerpt not redacted: %q", ex)
+	}
+	if _, bad = call(t, cs, GetFinding, map[string]any{"id": "nope"}); !bad {
+		t.Fatal("missing finding must be an error result")
+	}
+	out, _ = call(t, cs, GetSBOM, map[string]any{"asset_id": "asset1", "search": "lod"})
+	if pk := out["packages"].([]any); len(pk) != 1 || pk[0].(map[string]any)["name"] != "lodash" {
+		t.Fatalf("sbom search: %v", out)
+	}
+}
+
 func TestGatingAndNames(t *testing.T) {
 	for _, n := range Names() {
 		for _, w := range []string{"set", "create", "update", "delete", "write", "add", "remove", "resolve", "ignore", "scan"} {

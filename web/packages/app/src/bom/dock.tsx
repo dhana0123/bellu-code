@@ -23,7 +23,7 @@ export function BomDock(props: { item: BomItem | undefined; findings: readonly B
         return (
           <div data-component="bom-dock" class="flex flex-col gap-4 p-4">
             <header class="flex items-center gap-2">
-              <EcosystemMark ecosystem={item().ecosystem} />
+              <EcosystemMark ecosystem={item().ecosystem} type={item().type} />
               <h2 title={item().name} class="m-0 truncate text-lg font-semibold text-foreground">
                 {item().name}
               </h2>

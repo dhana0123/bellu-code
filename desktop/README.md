@@ -51,6 +51,19 @@ Output goes to `desktop/dist/`: `.dmg` and `.zip` on macOS, an NSIS `.exe` on Wi
 
 Without signing variables the build produces unsigned packages and prints which steps it skipped.
 
+### Windows installer from Linux
+
+Needs `wine` (for NSIS), `gcc-mingw-w64-x86-64`/`g++-mingw-w64-x86-64` and `rustup target add x86_64-pc-windows-gnu`.
+
+```bash
+cd bellu-scan
+CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc \
+CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc CXX_x86_64_pc_windows_gnu=x86_64-w64-mingw32-g++ \
+  cargo build --release --locked -p bellu-scan-cli --bin bellu-scan --target x86_64-pc-windows-gnu
+cd ../desktop
+BELLU_TARGET=windows-x64 BELLU_SCAN_BIN=$PWD/../bellu-scan/target/x86_64-pc-windows-gnu/release/bellu-scan.exe pnpm pack
+```
+
 ## Runtime
 
 | Variable | Meaning |

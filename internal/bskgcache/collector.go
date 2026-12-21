@@ -26,7 +26,6 @@ import (
 
 // Defaults match the bskg.* config defaults.
 const (
-	DefaultURL               = "https://graph.belluai.com"
 	DefaultTTLHours          = 24
 	DefaultBatchSize         = 100
 	DefaultRequestsPerMinute = 60
@@ -55,12 +54,11 @@ type Config struct {
 	RequestsPerMinute int
 	BackoffInitial    time.Duration
 	BackoffMax        time.Duration
+	// OnUnauthorized runs when the graph rejects the key (401 or 403).
+	OnUnauthorized func() `json:"-"`
 }
 
 func (c Config) withDefaults() Config {
-	if c.URL == "" {
-		c.URL = DefaultURL
-	}
 	if c.TTL <= 0 {
 		c.TTL = DefaultTTLHours * time.Hour
 	}
@@ -147,7 +145,7 @@ func (c *Collector) SetConfig(cfg Config) {
 	c.cfg = cfg
 	c.lim = newLimiter(cfg.RequestsPerMinute)
 	if !c.customLooker {
-		c.looker = bskg.New(bskg.Config{URL: cfg.URL, Key: string(cfg.Key)})
+		c.looker = bskg.New(bskg.Config{URL: cfg.URL, Key: string(cfg.Key), OnUnauthorized: cfg.OnUnauthorized})
 	}
 	if cfg.configured() {
 		c.warnedNoKey = false

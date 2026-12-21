@@ -70,7 +70,7 @@ export function barParts(counts: SeverityCounts, total: number): { severity: Sev
 }
 
 /** A thin bar split by severity, each part as wide as its share. Drawn as SVG so widths need no inline style. */
-function SeverityBar(props: { counts: SeverityCounts; total: number; class?: string }) {
+export function SeverityBar(props: { counts: SeverityCounts; total: number; class?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 100 2" preserveAspectRatio="none" class={cn("block h-1.5 w-full overflow-hidden rounded-full", props.class)}>
       <rect x="0" y="0" width="100" height="2" class="fill-layer-3" />

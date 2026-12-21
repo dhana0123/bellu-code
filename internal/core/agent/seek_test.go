@@ -30,7 +30,7 @@ func TestSeekAgentToolsAndAvailability(t *testing.T) {
 		t.Fatal(err)
 	}
 	pool := append(append([]string{}, agent.DefaultTools...), "srv_lookup")
-	if got := a.EnabledTools(pool); !slices.Equal(got, []string{"seek"}) {
+	if got := a.EnabledTools(pool); !slices.Equal(got, []string{"seek", "findings", "sbom", "graph"}) {
 		t.Fatalf("seek tools = %v", got)
 	}
 	if a.Steps != 4 || a.Mode != agent.ModeSubagent || a.Prompt == "" || a.Requires != "seek" {

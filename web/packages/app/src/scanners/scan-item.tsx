@@ -1,19 +1,14 @@
-import { Badge, Button, Icon, Progress, Switch, cn, type BadgeVariant } from "@bellucode/ui";
+import { Badge, Button, HoverCard, HoverCardContent, HoverCardTrigger, Icon, Progress, Switch, Tooltip, TooltipContent, TooltipTrigger, cn } from "@bellucode/ui";
 import { A } from "@solidjs/router";
 import { LoaderCircle, Play } from "lucide-solid";
 import { For, Show } from "solid-js";
+import { SIGNAL_DOT } from "../findings/list";
+import { SeverityBar, type SeverityCounts } from "../findings/overview";
 import { ProjectIcon } from "../projects/project-icon";
 import type { Engine, ScanRoot } from "./engine-logic";
 import { rowSummary, type Row, type RowSummary } from "./rows";
 import type { RunState } from "./run-state";
 
-const SEVERITY_VARIANT: Record<string, BadgeVariant> = {
-  critical: "sev-critical",
-  high: "sev-high",
-  medium: "sev-medium",
-  low: "sev-low",
-  info: "sev-info",
-};
 const SEVERITY_LABEL: Record<string, string> = {
   critical: "Critical",
   high: "High",
@@ -70,6 +65,10 @@ export interface ScanItemProps {
   message?: string;
   /** What the progress stream reported for the running scan. */
   run?: RunState;
+  /** The stored log of this row's last scan is being read. */
+  loadingLog?: boolean;
+  /** The log was opened: read the stored log of a finished scan that has no events in memory. */
+  onOpenLog?: (path: string) => void;
   onScan: (path: string) => void;
   onToggleEngine: (path: string, engine: Engine, on: boolean) => void;
   onAutoScan: (path: string, value: boolean) => void;
@@ -129,50 +128,69 @@ export function StatusLine(props: { item: ScanItem }) {
   );
 }
 
-/** Findings total and severity chips, linked to the Findings page when the root has an asset id. */
+const SQUARE_TONE: Record<string, string> = {
+  critical: "bg-sev-critical text-sev-critical-foreground",
+  high: "bg-sev-high text-sev-high-foreground",
+  medium: "bg-sev-medium text-sev-medium-foreground",
+  low: "bg-sev-low text-sev-low-foreground",
+  info: "bg-sev-info text-sev-info-foreground",
+};
+
+const ORDER = ["critical", "high", "medium", "low", "info"] as const;
+/**
+ * One gray chip with the total number of findings of the last scan. Hovering or focusing it opens the same breakdown
+ * as the Findings overview: the total, a bar split by severity and the count of each severity. With an asset id the
+ * chip links to that project's findings.
+ */
 export function SeverityChips(props: { summary: RowSummary; assetId?: string }) {
+  const total = () => props.summary.total;
+  const label = () => `${total()} ${total() === 1 ? "finding" : "findings"}`;
+  const counts = (): SeverityCounts => {
+    const out: SeverityCounts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+    for (const c of props.summary.chips) if (c.severity in out) out[c.severity as keyof SeverityCounts] += c.count;
+    return out;
+  };
+  const chip =
+    "inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-hairline bg-layer-3 px-1.5 text-[11px] leading-none font-semibold tabular-nums text-foreground";
   return (
-    <Show when={props.summary.total > 0}>
-      <span class="flex min-w-0 flex-wrap items-center gap-1.5">
-        <Show
-          when={props.assetId}
-          fallback={
-            <span data-part="total" class="text-[12px] tabular-nums text-muted-foreground">
-              {props.summary.total} findings
-            </span>
-          }
-        >
-          {(id) => (
-            <A href={findingsHref(id())} data-part="total" class={cn(LINK, "text-[12px] tabular-nums text-muted-foreground hover:text-foreground")}>
-              {props.summary.total} {props.summary.total === 1 ? "finding" : "findings"}
-            </A>
-          )}
-        </Show>
-        <For each={props.summary.chips}>
-          {(chip) => (
-            <Show
-              when={props.assetId}
-              fallback={
-                <Badge variant={SEVERITY_VARIANT[chip.severity] ?? "outline"} data-severity={chip.severity} class="tabular-nums">
-                  {chip.count}
-                </Badge>
-              }
-            >
-              {(id) => (
-                <A
-                  href={findingsHref(id())}
-                  aria-label={`${chip.count} ${SEVERITY_LABEL[chip.severity] ?? chip.severity}`}
-                  data-severity={chip.severity}
-                  class={LINK}
-                >
-                  <Badge variant={SEVERITY_VARIANT[chip.severity] ?? "outline"} class="tabular-nums">
-                    {chip.count}
-                  </Badge>
-                </A>
-              )}
-            </Show>
-          )}
-        </For>
+    <Show when={total() > 0}>
+      <span role="group" aria-label={label()} data-part="total" class="flex shrink-0 items-center">
+        <HoverCard placement="bottom-end">
+          <Show
+            when={props.assetId}
+            fallback={
+              <HoverCardTrigger as="span" tabIndex={0} aria-label={label()} class={chip}>
+                {total()}
+              </HoverCardTrigger>
+            }
+          >
+            {(id) => (
+              <HoverCardTrigger as={A} href={findingsHref(id())} aria-label={label()} class={cn(chip, LINK)}>
+                {total()}
+              </HoverCardTrigger>
+            )}
+          </Show>
+          <HoverCardContent aria-label="Findings overview" class="w-64 p-0">
+            <div data-slot="overview" class="flex flex-col text-[13px]">
+              <div class="flex items-baseline justify-between px-3 pt-3 pb-2">
+                <span class="text-[12px] font-medium text-muted-foreground">Last scan</span>
+                <span class="text-[15px] font-semibold tabular-nums text-foreground">{total()}</span>
+              </div>
+              <SeverityBar counts={counts()} total={total()} class="mx-3 mb-2 w-auto" />
+              <ul aria-label="By severity" class="m-0 flex list-none flex-col px-1 pb-1">
+                <For each={ORDER}>
+                  {(severity) => (
+                    <li data-overview-severity={severity} class="flex h-7 items-center gap-2 rounded-md px-2">
+                      <span aria-hidden="true" class={cn("size-2 shrink-0 rounded-full", SIGNAL_DOT[severity])} />
+                      <span class="flex-1 text-foreground">{SEVERITY_LABEL[severity]}</span>
+                      <span class="tabular-nums text-muted-foreground">{counts()[severity]}</span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </div>
+          </HoverCardContent>
+        </HoverCard>
       </span>
     </Show>
   );
@@ -188,7 +206,10 @@ export function ScanControls(props: ScanItemProps & { item: ScanItem }) {
         aria-label={props.item.root() ? `Auto-scan ${props.item.name()}` : NO_ROOT_SWITCH}
         onChange={(value) => props.onAutoScan(props.item.path(), value)}
       />
-      <Button size="sm" disabled={!props.item.canScan()} onClick={() => props.onScan(props.item.path())}>
+      <Button
+        size="sm"
+        class="bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40"
+        disabled={!props.item.canScan()} onClick={() => props.onScan(props.item.path())}>
         <Show when={props.item.busy() || props.starting} fallback={<Play size={13} />}>
           <LoaderCircle size={13} class="animate-spin" />
         </Show>
@@ -209,7 +230,7 @@ export function ScanBar(props: { item: ScanItem; run?: RunState; class?: string 
       class={cn(
         "h-1.5 bg-layer-3",
         status() === "failed" && "[&>[data-slot=progress-indicator]]:bg-danger",
-        status() === "done" && "[&>[data-slot=progress-indicator]]:bg-success",
+        status() !== "failed" && "[&>[data-slot=progress-indicator]]:bg-foreground/80",
         props.class,
       )}
     />

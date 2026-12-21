@@ -22,6 +22,8 @@ import (
 
 	apigraph "github.com/dhana0123/bellu-code/internal/api/graph"
 	"github.com/dhana0123/bellu-code/internal/auth"
+	"github.com/dhana0123/bellu-code/internal/bskg"
+	"github.com/dhana0123/bellu-code/internal/bskgkey"
 	"github.com/dhana0123/bellu-code/internal/codegraph"
 	"github.com/dhana0123/bellu-code/internal/config"
 	"github.com/dhana0123/bellu-code/internal/core/agent"
@@ -273,6 +275,10 @@ func serve(args []string, stdout io.Writer) error {
 	builtins.Schedules, builtins.Artifacts = hosts, hosts
 	// The seek tool (and the seek subagent) need the security knowledge graph.
 	builtins.Seek = agentSeek(logger)
+	// The findings, sbom and graph tools reach the stores and the graph engine
+	// through this host; both are bound once they open below.
+	secHost := newSecurityHost(projectDir, filepath.Join(dataDir, "worktree", projectID))
+	builtins.Security = secHost
 	builtin := tool.Builtins(builtins)
 	external := func() []tool.Tool { return externalTools(mcpm.Tools(), plugins.Tools()) }
 	toolbox.Source = func() []tool.Tool {
@@ -352,9 +358,38 @@ func serve(args []string, stdout io.Writer) error {
 		logger.Printf("artifact prune: %v", err)
 	}
 	schedules := &schedule.Runner{Store: store, Logf: logger.Printf}
-	coreAPI := httpapi.NewCore(httpapi.Deps{
-		CodeBuild: codeBuild,
-		Store:     store, Bus: bus, Permissions: pm, Questions: qm, Config: snap, Credentials: creds,
+	// Bellu Intel sign-in. Building it makes no network call; a bad
+	// intel.url leaves the routes answering 503.
+	var intelLogin httpapi.IntelLogin
+	var intelB *intelBridge
+	{
+		url := ""
+		if i := current().Intel; i != nil {
+			url = i.URL
+		}
+		if b, ierr := newIntelBridge(creds, url); ierr != nil {
+			logger.Println("warning: intel sign-in unavailable:", ierr)
+		} else {
+			intelB, intelLogin = b, b
+		}
+	}
+	// Setup and vulnerability-source services; the providers count binds to
+	// the core API, which does not exist yet.
+	var coreAPI *httpapi.Core
+	// The hosted source is <intel.url>/graph with the Intel access token.
+	rd := vulnResolverDeps{Creds: creds, DB: db, Current: current, Version: version,
+		HostedURL: func() string { u, _ := intelB.hostedTarget(); return u },
+		HostedKey: func() string { _, k := intelB.hostedTarget(); return k }}
+	if intelB != nil {
+		rd.Intel = intelB
+	}
+	vs := newVulnSetup(db, store, creds, current, intelLogin, rd, func(ctx context.Context) (int, error) {
+		return coreAPI.ProvidersConnected(ctx)
+	})
+	deps := httpapi.Deps{
+		IntelLogin: intelLogin,
+		CodeBuild:  codeBuild,
+		Store:      store, Bus: bus, Permissions: pm, Questions: qm, Config: snap, Credentials: creds,
 		Catalog: cat, Providers: reg, MCP: mcpm, OAuth: mcpOAuth,
 		// Instance turns on turn claims: a turn cut off by a crash or a
 		// restart is resumed by the next start.
@@ -368,7 +403,10 @@ func serve(args []string, stdout io.Writer) error {
 		Subagents:    subs,
 		ScheduleWake: schedules.Wake, Artifacts: artifacts, Plugins: plugins,
 		UploadDir: filepath.Join(dataDir, "uploads"),
-	})
+	}
+	vs.fill(&deps)
+	coreAPI = httpapi.NewCore(deps)
+	vs.bind(coreAPI.PatchConfig)
 	wtHost.core = coreAPI
 	hosts.core = coreAPI
 	schedules.Fire, schedules.Check = coreAPI.FireSchedule, coreAPI.CheckSchedule
@@ -434,7 +472,18 @@ func serve(args []string, stdout io.Writer) error {
 		links.run(ctx, engine, fnd.findingSource(), logger)
 	}))
 	fnd.publishScanProgress(bus)
+	if fnd != nil {
+		fnd.hostedClient = func() *bskg.Client { return intelB.hostedClient(0) }
+	}
+	// The plan is read at the start of every bellu-scan run.
+	fnd.setVulnPlan(planFunc(vs.Resolver))
+	fnd.applyCVEClient(vs.Resolver, vs)
 	fnd.attachScanners(logger, os.Getenv, scanLookup(os.LookupEnv, cur.Scanner), engine, intel)
+	secHost.bind(fnd, engine)
+	if fnd != nil {
+		// Every status change and rescan result reaches the Findings page live.
+		fnd.run(func() { publishFindingUpdates(fnd.ctx, fnd.store, bus, findingUpdateInterval) })
+	}
 	if engine != nil {
 		if berr := lensSvc.Bind(engine); berr != nil {
 			logger.Println("warning: lenses unavailable:", berr)
@@ -446,12 +495,7 @@ func serve(args []string, stdout io.Writer) error {
 		}
 	}
 	conn := openConnectors(logger, engine, set, allowedHostsOf(cfg.Hostname), fnd)
-	var bskgc *bskgWiring
-	if fnd != nil && fnd.bskgKeys != nil {
-		bskgc = openBSKGCache(slog.Default(), engine, current, fnd.bskgKeys.Key)
-	} else {
-		bskgc = openBSKGCache(slog.Default(), engine, current, nil)
-	}
+	bskgc := openBSKGCache(slog.Default(), engine, current, intelB.hostedTarget, intelB.markRevoked)
 	watcher.Subscribe(func(*coreconfig.Resolved) { bskgc.refresh() })
 	fnd.finishBSKGKey(logger, creds, bskgc.refresh)
 	ov := openOverview(logger, os.Getenv, engine, fnd)
@@ -482,6 +526,7 @@ func serve(args []string, stdout io.Writer) error {
 		if rt != nil {
 			rt.Close() // before the findings database closes
 		}
+		secHost.close()
 		pw.stop()
 		ov.stop()
 		bskgc.stop()       // before the graph: it writes to the engine
@@ -508,6 +553,18 @@ func serve(args []string, stdout io.Writer) error {
 	mcpOAuth.Redirect = strings.TrimRight(appURL(dialHost(cfg.Hostname), listenPort(ln, cfg.Port)), "/") + "/api/mcp/auth/callback"
 	if pub := strings.TrimRight(os.Getenv("BELLU_PUBLIC_URL"), "/"); pub != "" {
 		mcpOAuth.Redirect = pub + "/api/mcp/auth/callback"
+	}
+	if intelB != nil {
+		// Redirect base from the bound listener; empty unless loopback.
+		var keys *bskgkey.Manager
+		var modes modeSetter
+		if fnd != nil {
+			keys = fnd.bskgKeys
+			if fnd.cve != nil {
+				modes = fnd.cve
+			}
+		}
+		intelB.bind(keys, fnd.afterSourceChange(bskgc.refresh), modes, intelRedirectBase(ln.Addr()))
 	}
 	var origins []string
 	for _, o := range strings.Split(cfg.CORS, ",") {

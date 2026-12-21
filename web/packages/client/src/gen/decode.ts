@@ -187,6 +187,22 @@ export function isValid(name: string, x: unknown): boolean {
 }
 
 const schemas: { [name: string]: Schema } = {
+  "Active": {
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "label"
+    ],
+    "type": "object"
+  },
   "AgentEntry": {
     "additionalProperties": false,
     "properties": {
@@ -203,6 +219,10 @@ const schemas: { [name: string]: Schema } = {
       },
       "hidden": {
         "type": "boolean"
+      },
+      "label": {
+        "minLength": 1,
+        "type": "string"
       },
       "mode": {
         "type": "string"
@@ -682,6 +702,9 @@ const schemas: { [name: string]: Schema } = {
         "minItems": 1,
         "type": "array"
       },
+      "intel": {
+        "$ref": "ConfigIntel"
+      },
       "mcp": {
         "additionalProperties": {
           "$ref": "ConfigMCPServer"
@@ -782,6 +805,9 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "vuln": {
+        "$ref": "ConfigVuln"
+      },
       "websearch": {
         "oneOf": [
           {
@@ -828,6 +854,10 @@ const schemas: { [name: string]: Schema } = {
       },
       "hidden": {
         "type": "boolean"
+      },
+      "label": {
+        "minLength": 1,
+        "type": "string"
       },
       "mode": {
         "enum": [
@@ -1090,6 +1120,17 @@ const schemas: { [name: string]: Schema } = {
       "source",
       "reason"
     ],
+    "type": "object"
+  },
+  "ConfigIntel": {
+    "additionalProperties": false,
+    "properties": {
+      "url": {
+        "minLength": 1,
+        "pattern": "^https?://",
+        "type": "string"
+      }
+    },
     "type": "object"
   },
   "ConfigInvalidPayload": {
@@ -1490,6 +1531,20 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "ConfigVuln": {
+    "additionalProperties": false,
+    "properties": {
+      "graph_url": {
+        "minLength": 1,
+        "pattern": "^https?://",
+        "type": "string"
+      },
+      "online_lookups": {
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
   "ContextUsagePart": {
     "additionalProperties": false,
     "properties": {
@@ -1869,6 +1924,24 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "DataListVulnGap": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "VulnGap"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
   "DataListWorktree": {
     "additionalProperties": false,
     "properties": {
@@ -1908,6 +1981,46 @@ const schemas: { [name: string]: Schema } = {
       "model_id",
       "name",
       "source"
+    ],
+    "type": "object"
+  },
+  "DevicePoll": {
+    "additionalProperties": false,
+    "properties": {
+      "result": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "result"
+    ],
+    "type": "object"
+  },
+  "DeviceStart": {
+    "additionalProperties": false,
+    "properties": {
+      "expiresIn": {
+        "type": "integer"
+      },
+      "interval": {
+        "type": "integer"
+      },
+      "userCode": {
+        "type": "string"
+      },
+      "verificationUri": {
+        "type": "string"
+      },
+      "verificationUriComplete": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "userCode",
+      "verificationUri",
+      "verificationUriComplete",
+      "expiresIn",
+      "interval"
     ],
     "type": "object"
   },
@@ -1982,6 +2095,7 @@ const schemas: { [name: string]: Schema } = {
         "compaction.started": "EventCompactionStarted",
         "config.invalid": "EventConfigInvalid",
         "config.updated": "EventConfigUpdated",
+        "finding.updated": "EventFindingUpdated",
         "inbox.added": "EventInboxAdded",
         "inbox.changed": "EventInboxChanged",
         "inbox.delivered": "EventInboxDelivered",
@@ -2054,6 +2168,9 @@ const schemas: { [name: string]: Schema } = {
       },
       {
         "$ref": "EventConfigUpdated"
+      },
+      {
+        "$ref": "EventFindingUpdated"
       },
       {
         "$ref": "EventInboxAdded"
@@ -2355,6 +2472,26 @@ const schemas: { [name: string]: Schema } = {
       },
       "type": {
         "const": "config.updated"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventFindingUpdated": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "FindingUpdatedData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "finding.updated"
       }
     },
     "required": [
@@ -3334,6 +3471,28 @@ const schemas: { [name: string]: Schema } = {
     },
     "required": [
       "kind"
+    ],
+    "type": "object"
+  },
+  "FindingUpdatedData": {
+    "additionalProperties": false,
+    "properties": {
+      "asset_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "ids": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "ids"
     ],
     "type": "object"
   },
@@ -4371,6 +4530,78 @@ const schemas: { [name: string]: Schema } = {
     },
     "type": "object"
   },
+  "IntelCallbackQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "state",
+      "code"
+    ],
+    "type": "object"
+  },
+  "IntelConnectStart": {
+    "additionalProperties": false,
+    "properties": {
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "url"
+    ],
+    "type": "object"
+  },
+  "IntelDisconnect": {
+    "additionalProperties": false,
+    "properties": {
+      "upstreamRevoked": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "upstreamRevoked"
+    ],
+    "type": "object"
+  },
+  "IntelloginStatus": {
+    "additionalProperties": false,
+    "properties": {
+      "connected": {
+        "type": "boolean"
+      },
+      "email": {
+        "type": "string"
+      },
+      "intelUrl": {
+        "type": "string"
+      },
+      "keyLast4": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "state",
+      "connected",
+      "email",
+      "name",
+      "intelUrl",
+      "keyLast4"
+    ],
+    "type": "object"
+  },
   "InvalidRequestErrorEncoded": {
     "additionalProperties": false,
     "properties": {
@@ -4982,6 +5213,22 @@ const schemas: { [name: string]: Schema } = {
     },
     "required": [
       "label"
+    ],
+    "type": "object"
+  },
+  "OwnGraphInput": {
+    "additionalProperties": false,
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "url",
+      "key"
     ],
     "type": "object"
   },
@@ -6779,6 +7026,88 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "SetupStatus": {
+    "additionalProperties": false,
+    "properties": {
+      "dismissed": {
+        "type": "boolean"
+      },
+      "done": {
+        "type": "integer"
+      },
+      "finished": {
+        "type": "boolean"
+      },
+      "intel": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "skipped"
+        ],
+        "type": "object"
+      },
+      "online_lookups": {
+        "type": "boolean"
+      },
+      "own_graph": {
+        "type": "boolean"
+      },
+      "projects": {
+        "type": "integer"
+      },
+      "providers": {
+        "type": "integer"
+      },
+      "source": {
+        "$ref": "Active"
+      },
+      "steps": {
+        "additionalProperties": false,
+        "properties": {
+          "intel": {
+            "type": "boolean"
+          },
+          "project": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider",
+          "intel",
+          "project"
+        ],
+        "type": "object"
+      }
+    },
+    "required": [
+      "steps",
+      "done",
+      "providers",
+      "projects",
+      "intel",
+      "own_graph",
+      "finished",
+      "dismissed",
+      "source",
+      "online_lookups"
+    ],
+    "type": "object"
+  },
   "SkillActivateRequest": {
     "additionalProperties": false,
     "properties": {
@@ -7008,6 +7337,22 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "State": {
+    "additionalProperties": false,
+    "properties": {
+      "configured": {
+        "type": "boolean"
+      },
+      "url": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "configured"
+    ],
+    "type": "object"
+  },
   "StatusItem": {
     "additionalProperties": false,
     "properties": {
@@ -7124,6 +7469,22 @@ const schemas: { [name: string]: Schema } = {
       "parent_session_id",
       "session_id",
       "agent"
+    ],
+    "type": "object"
+  },
+  "TestResult": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok"
     ],
     "type": "object"
   },
@@ -7342,6 +7703,52 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "VulnGap": {
+    "additionalProperties": false,
+    "properties": {
+      "cause": {
+        "type": "string"
+      },
+      "ecosystem": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "purl": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "purl",
+      "ecosystem",
+      "name",
+      "version",
+      "cause",
+      "source"
+    ],
+    "type": "object"
+  },
+  "VulnGapsQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "asset": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "root": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
   "Warning": {
     "additionalProperties": false,
     "properties": {
@@ -7450,6 +7857,10 @@ const schemas: { [name: string]: Schema } = {
   },
 };
 
+export function decodeActive(x: unknown): Result<T.Active> {
+  return run<T.Active>({ $ref: "Active" }, x);
+}
+
 export function decodeAgentEntry(x: unknown): Result<T.AgentEntry> {
   return run<T.AgentEntry>({ $ref: "AgentEntry" }, x);
 }
@@ -7554,6 +7965,10 @@ export function decodeConfigErrorPayload(x: unknown): Result<T.ConfigErrorPayloa
   return run<T.ConfigErrorPayload>({ $ref: "ConfigErrorPayload" }, x);
 }
 
+export function decodeConfigIntel(x: unknown): Result<T.ConfigIntel> {
+  return run<T.ConfigIntel>({ $ref: "ConfigIntel" }, x);
+}
+
 export function decodeConfigInvalidPayload(x: unknown): Result<T.ConfigInvalidPayload> {
   return run<T.ConfigInvalidPayload>({ $ref: "ConfigInvalidPayload" }, x);
 }
@@ -7612,6 +8027,10 @@ export function decodeConfigToolOutput(x: unknown): Result<T.ConfigToolOutput> {
 
 export function decodeConfigUpdatedPayload(x: unknown): Result<T.ConfigUpdatedPayload> {
   return run<T.ConfigUpdatedPayload>({ $ref: "ConfigUpdatedPayload" }, x);
+}
+
+export function decodeConfigVuln(x: unknown): Result<T.ConfigVuln> {
+  return run<T.ConfigVuln>({ $ref: "ConfigVuln" }, x);
 }
 
 export function decodeContextUsagePart(x: unknown): Result<T.ContextUsagePart> {
@@ -7694,12 +8113,24 @@ export function decodeDataListStatus(x: unknown): Result<T.DataListStatus> {
   return run<T.DataListStatus>({ $ref: "DataListStatus" }, x);
 }
 
+export function decodeDataListVulnGap(x: unknown): Result<T.DataListVulnGap> {
+  return run<T.DataListVulnGap>({ $ref: "DataListVulnGap" }, x);
+}
+
 export function decodeDataListWorktree(x: unknown): Result<T.DataListWorktree> {
   return run<T.DataListWorktree>({ $ref: "DataListWorktree" }, x);
 }
 
 export function decodeDefaultModel(x: unknown): Result<T.DefaultModel> {
   return run<T.DefaultModel>({ $ref: "DefaultModel" }, x);
+}
+
+export function decodeDevicePoll(x: unknown): Result<T.DevicePoll> {
+  return run<T.DevicePoll>({ $ref: "DevicePoll" }, x);
+}
+
+export function decodeDeviceStart(x: unknown): Result<T.DeviceStart> {
+  return run<T.DeviceStart>({ $ref: "DeviceStart" }, x);
 }
 
 export function decodeDirEntry(x: unknown): Result<T.DirEntry> {
@@ -7752,6 +8183,10 @@ export function decodeEventConfigInvalid(x: unknown): Result<T.EventConfigInvali
 
 export function decodeEventConfigUpdated(x: unknown): Result<T.EventConfigUpdated> {
   return run<T.EventConfigUpdated>({ $ref: "EventConfigUpdated" }, x);
+}
+
+export function decodeEventFindingUpdated(x: unknown): Result<T.EventFindingUpdated> {
+  return run<T.EventFindingUpdated>({ $ref: "EventFindingUpdated" }, x);
 }
 
 export function decodeEventInboxAdded(x: unknown): Result<T.EventInboxAdded> {
@@ -7946,6 +8381,10 @@ export function decodeFileRef(x: unknown): Result<T.FileRef> {
   return run<T.FileRef>({ $ref: "FileRef" }, x);
 }
 
+export function decodeFindingUpdatedData(x: unknown): Result<T.FindingUpdatedData> {
+  return run<T.FindingUpdatedData>({ $ref: "FindingUpdatedData" }, x);
+}
+
 export function decodeFsDirs(x: unknown): Result<T.FsDirs> {
   return run<T.FsDirs>({ $ref: "FsDirs" }, x);
 }
@@ -8102,6 +8541,22 @@ export function decodeInboxUpdateRequest(x: unknown): Result<T.InboxUpdateReques
   return run<T.InboxUpdateRequest>({ $ref: "InboxUpdateRequest" }, x);
 }
 
+export function decodeIntelCallbackQuery(x: unknown): Result<T.IntelCallbackQuery> {
+  return run<T.IntelCallbackQuery>({ $ref: "IntelCallbackQuery" }, x);
+}
+
+export function decodeIntelConnectStart(x: unknown): Result<T.IntelConnectStart> {
+  return run<T.IntelConnectStart>({ $ref: "IntelConnectStart" }, x);
+}
+
+export function decodeIntelDisconnect(x: unknown): Result<T.IntelDisconnect> {
+  return run<T.IntelDisconnect>({ $ref: "IntelDisconnect" }, x);
+}
+
+export function decodeIntelloginStatus(x: unknown): Result<T.IntelloginStatus> {
+  return run<T.IntelloginStatus>({ $ref: "IntelloginStatus" }, x);
+}
+
 export function decodeInvalidRequestErrorEncoded(x: unknown): Result<T.InvalidRequestErrorEncoded> {
   return run<T.InvalidRequestErrorEncoded>({ $ref: "InvalidRequestErrorEncoded" }, x);
 }
@@ -8196,6 +8651,10 @@ export function decodeModelToolCall(x: unknown): Result<T.ModelToolCall> {
 
 export function decodeOption(x: unknown): Result<T.Option> {
   return run<T.Option>({ $ref: "Option" }, x);
+}
+
+export function decodeOwnGraphInput(x: unknown): Result<T.OwnGraphInput> {
+  return run<T.OwnGraphInput>({ $ref: "OwnGraphInput" }, x);
 }
 
 export function decodePart(x: unknown): Result<T.Part> {
@@ -8478,6 +8937,10 @@ export function decodeSessionUpdatedData(x: unknown): Result<T.SessionUpdatedDat
   return run<T.SessionUpdatedData>({ $ref: "SessionUpdatedData" }, x);
 }
 
+export function decodeSetupStatus(x: unknown): Result<T.SetupStatus> {
+  return run<T.SetupStatus>({ $ref: "SetupStatus" }, x);
+}
+
 export function decodeSkillActivateRequest(x: unknown): Result<T.SkillActivateRequest> {
   return run<T.SkillActivateRequest>({ $ref: "SkillActivateRequest" }, x);
 }
@@ -8522,6 +8985,10 @@ export function decodeSkippedFile(x: unknown): Result<T.SkippedFile> {
   return run<T.SkippedFile>({ $ref: "SkippedFile" }, x);
 }
 
+export function decodeState(x: unknown): Result<T.State> {
+  return run<T.State>({ $ref: "State" }, x);
+}
+
 export function decodeStatusItem(x: unknown): Result<T.StatusItem> {
   return run<T.StatusItem>({ $ref: "StatusItem" }, x);
 }
@@ -8536,6 +9003,10 @@ export function decodeStepStartedData(x: unknown): Result<T.StepStartedData> {
 
 export function decodeSubagentBackgroundData(x: unknown): Result<T.SubagentBackgroundData> {
   return run<T.SubagentBackgroundData>({ $ref: "SubagentBackgroundData" }, x);
+}
+
+export function decodeTestResult(x: unknown): Result<T.TestResult> {
+  return run<T.TestResult>({ $ref: "TestResult" }, x);
 }
 
 export function decodeToolInputDeltaData(x: unknown): Result<T.ToolInputDeltaData> {
@@ -8572,6 +9043,14 @@ export function decodeUploadRequest(x: unknown): Result<T.UploadRequest> {
 
 export function decodeUploadResponse(x: unknown): Result<T.UploadResponse> {
   return run<T.UploadResponse>({ $ref: "UploadResponse" }, x);
+}
+
+export function decodeVulnGap(x: unknown): Result<T.VulnGap> {
+  return run<T.VulnGap>({ $ref: "VulnGap" }, x);
+}
+
+export function decodeVulnGapsQuery(x: unknown): Result<T.VulnGapsQuery> {
+  return run<T.VulnGapsQuery>({ $ref: "VulnGapsQuery" }, x);
 }
 
 export function decodeWarning(x: unknown): Result<T.Warning> {

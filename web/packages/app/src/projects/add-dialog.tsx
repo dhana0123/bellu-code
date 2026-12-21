@@ -50,7 +50,7 @@ export function AddDialog(props: {
           <FolderBrowser onChange={setPath} />
         </Show>
         <Show when={error()}>
-          <p role="alert" data-slot="add-error" class="text-sm text-danger">
+          <p role="alert" data-slot="add-error" class="text-[12px] text-danger">
             {error()}
           </p>
         </Show>

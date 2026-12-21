@@ -27,7 +27,11 @@ const failure = (kind: "not_found" | "network", status: number) =>
 
 const CVE = { dbInstalled: true, dataAgeHours: 3, stale: false, staleLimitHours: 48 };
 
-function mount(over: Record<string, unknown> = {}, projects = [project("p1", "Shop", "/code/shop"), project("p2", "Api", "/code/api")]) {
+function mount(
+  over: Record<string, unknown> = {},
+  projects = [project("p1", "Shop", "/code/shop"), project("p2", "Api", "/code/api")],
+  vuln: { source(): Promise<{ kind: string; label: string }> } = { source: async () => ({ kind: "hosted", label: "Bellu Intel" }) },
+) {
   const api = {
     scanners: vi.fn(async () => ({ items: [{ name: "bellu-scan", kind: "scanner", version: "1.2.3", license: "MIT" }] })),
     roots: vi.fn(async () => ({ items: [root("/code/api"), root("/env/extra")] })),
@@ -44,7 +48,7 @@ function mount(over: Record<string, unknown> = {}, projects = [project("p1", "Sh
     <AppEventsProvider client={client}>
       <ShellDataProvider>
         <MemoryRouter>
-          <Route path="/" component={() => <ScannersPage api={api as never} listen={() => () => {}} />} />
+          <Route path="/" component={() => <ScannersPage api={api as never} vulnApi={vuln} listen={() => () => {}} />} />
         </MemoryRouter>
       </ShellDataProvider>
     </AppEventsProvider>
@@ -124,12 +128,19 @@ describe("Scanners page CVE status", () => {
     expect(api.cveStatus).toHaveBeenCalledTimes(1);
   });
 
-  it("warns when the database is not installed", async () => {
-    mount({ cveStatus: async () => ({ ...CVE, dbInstalled: false }) });
-    const warning = await screen.findAllByText("No CVE database installed");
-    expect(warning.length).toBeGreaterThan(0);
+  it("shows the Basic label and banner on the basic source, with no database text", async () => {
+    mount({ cveStatus: async () => ({ ...CVE, dbInstalled: false }) }, undefined, { source: async () => ({ kind: "basic", label: "Basic · OSV" }) });
+    expect(await screen.findByText("Basic · OSV")).toBeTruthy();
+    expect(document.querySelector("[data-part='basic-banner']")).toBeTruthy();
+    expect(document.querySelector("[data-part='basic-summary']")).toBeTruthy();
+    expect(screen.queryByText(/No CVE database installed/)).toBeNull();
   });
-
+  it("hides the Basic label and banner on the hosted source", async () => {
+    mount({}, undefined, { source: async () => ({ kind: "hosted", label: "Bellu Intel" }) });
+    await screen.findByText("CVE data is current (3 h old)");
+    expect(document.querySelector("[data-part='basic-banner']")).toBeNull();
+    expect(screen.queryByText("Basic · OSV")).toBeNull();
+  });
   it("notes that the status is unavailable when the request fails", async () => {
     mount({ cveStatus: async () => { throw new Error("down"); } });
     expect(await screen.findByText("CVE data status is unavailable")).toBeTruthy();

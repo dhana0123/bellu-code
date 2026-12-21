@@ -8,6 +8,7 @@ import { defaultSettingsApi, type SettingsApi } from "./api";
 import { createConfigEditor } from "./config-patch";
 import { modelOptions } from "./general";
 import { SettingSelect, SettingsGroup, SettingsPage, SettingsRow } from "./ui";
+import { agentLabel } from "../composer/agent-icon";
 
 export interface ModelRow {
   provider_id: string;
@@ -93,7 +94,7 @@ export function ModelsPage(props: { api?: SettingsApi }) {
               {(a) => (
                 <SettingsRow
                   id={`agents.${a.name}.model`}
-                  title={`${a.name[0]!.toUpperCase()}${a.name.slice(1)} subagent model`}
+                  title={`${agentLabel(a)} subagent model`}
                   description={a.description || "Choose a model, or let the subagent use the parent session's model."}
                   control={
                     <SettingSelect

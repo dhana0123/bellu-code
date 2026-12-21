@@ -47,6 +47,18 @@ describe("dictation in the composer", () => {
     expect(screen.queryByRole("button", { name: "Dictate" })).toBeNull();
   });
 
+  it("offers no voice input in the desktop app, even when speech is supported", () => {
+    w.SpeechRecognition = FakeRec;
+    w.belluDesktop = { platform: "win32" };
+    try {
+      render(() => <PromptComposer />);
+      expect(screen.queryByRole("button", { name: "Dictate" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Voice mode" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+    } finally {
+      delete w.belluDesktop;
+    }
+  });
   it("toggles aria-pressed", () => {
     w.SpeechRecognition = FakeRec;
     render(() => <PromptComposer />);

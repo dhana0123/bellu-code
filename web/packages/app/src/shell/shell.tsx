@@ -22,7 +22,7 @@ export function isSidebarShortcut(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "me
 }
 
 /** Routes whose top bar has no IDE, More or dock button; their content opens the dock itself. */
-const BARE_HEADER = ["/security/findings"];
+const BARE_HEADER = ["/security/findings", "/security/scanners", "/security/bom"];
 const HEADER_ICON =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 " +
   "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";

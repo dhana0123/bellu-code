@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	apiscans "github.com/dhana0123/bellu-code/internal/api/scans"
 	"github.com/dhana0123/bellu-code/internal/bskg"
@@ -24,6 +25,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/scanners/sbomstore"
 	"github.com/dhana0123/bellu-code/internal/securitymcp"
 	"github.com/dhana0123/bellu-code/internal/store/sqlite"
+	"github.com/dhana0123/bellu-code/internal/vulnsource"
 	sqlitemigrations "github.com/dhana0123/bellu-code/migrations/sqlite"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -58,7 +60,14 @@ type findingsWiring struct {
 	belluBinary binaryStatus
 	cve         *cvesource.DB    // set by attachScanners; serves /api/experimental/cve
 	bskgKeys    *bskgkey.Manager // set by attachScanners when Graph_Mode is configured
+	// hostedClient builds the hosted Graph client from the Intel sign-in;
+	// bound before attachScanners. Nil means no hosted source.
+	hostedClient func() *bskg.Client
+	cveSel       cveClientSel // picks the CVE detail client by vulnerability source
 
+	// vulnPlan decides the vulnerability source of each bellu-scan run; set by
+	// setVulnPlan after the Intel sign-in and credential store exist.
+	vulnPlan func(ctx context.Context) vulnsource.Plan
 	// Posture hooks, set late by openPosture; nil until then.
 	onBatch func(ctx context.Context, b graph.Batch) error
 	onScan  func(ctx context.Context, j scanners.Job)
@@ -190,20 +199,18 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 	opts := cvesource.Options{Store: is, Audit: w.db}
 	var (
 		bskgMgr *bskgkey.Manager
-		srcRef  *cvesource.DB
+		timeout time.Duration
 	)
 	if config.FeatureEnabled(getenv, cveGraphFlag, graph.IsRelease()) {
 		if cc, cerr := config.LoadCVE(lookup); cerr != nil {
 			logger.Println("warning: cve graph mode unavailable:", cerr)
 		} else {
-			// The key manager owns the BSKG key: environment key, vault entry
-			// cve/bskg_api_key, or a self-service registration (see finishBSKGKey).
-			bskgMgr = bskgkey.New(cc, func(c *bskg.Client) {
-				if srcRef != nil {
-					srcRef.SetBSKG(c)
-				}
-			})
-			opts.Mode, opts.GraphCacheTTL, opts.StaleLimit, opts.BSKG = cc.Mode, cc.GraphCacheTTL, cc.StaleLimit, cvesource.NewBSKGClient(cc)
+			// The key manager keeps a user-supplied key (environment or vault
+			// entry cve/bskg_api_key). The hosted client comes from the Intel
+			// sign-in instead, so the manager does not install clients.
+			bskgMgr = bskgkey.New(cc, nil)
+			timeout = cc.BSKGTimeout
+			opts.Mode, opts.GraphCacheTTL, opts.StaleLimit, opts.BSKG = cc.Mode, cc.GraphCacheTTL, cc.StaleLimit, w.hostedClientNow()
 		}
 	}
 	src, err := cvesource.New(opts)
@@ -217,9 +224,9 @@ func (w *findingsWiring) attachScanners(logger interface{ Println(...any) }, get
 	}
 	w.adapters = nil
 	w.cve = src
-	srcRef = src
 	w.bskgKeys = bskgMgr
 	w.mu.Unlock()
+	w.cveSel.bindTarget(opts.BSKG, timeout, src.SetBSKG)
 	w.attachBelluScan(logger, lookup)
 }
 

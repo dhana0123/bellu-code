@@ -56,6 +56,8 @@ type Config struct {
 	Paths          *Paths               `json:"paths,omitempty" description:"Filesystem access settings for tools"`
 	Scanner        *Scanner             `json:"scanner,omitempty" description:"Bellu_Scan settings"`
 	BSKG           *BSKG                `json:"bskg,omitempty" description:"Bellu Security Knowledge Graph lookup settings"`
+	Intel          *Intel               `json:"intel,omitempty" description:"Bellu Intel sign-in settings"`
+	Vuln           *Vuln                `json:"vuln,omitempty" description:"Vulnerability source settings: own Bellu Graph URL and network lookups"`
 	Snapshot       *SnapshotSettings    `json:"snapshot,omitempty" description:"Workspace snapshots for undoing the agent's file changes"`
 	ToolOutput     *ToolOutput          `json:"tool_output,omitempty" description:"Size limits of the tool output sent to the model; longer output is cut and saved to a file"`
 	Codemode       *Codemode            `json:"codemode,omitempty" description:"Codemode: the model writes one JavaScript program that calls tools and gets back only its result"`
@@ -210,6 +212,7 @@ func (c Config) SnapshotsEnabled() bool {
 
 // Agent configures a built-in or custom agent.
 type Agent struct {
+	Label       string          `json:"label,omitempty" description:"Name the UI shows for the agent; the agent id stays the same"`
 	Model       string          `json:"model,omitempty" jsonschema:"pattern=^[^/#]+/[^#]+(#[^#]+)?$"`
 	Prompt      string          `json:"prompt,omitempty" description:"System prompt of the agent"`
 	Description string          `json:"description,omitempty"`
@@ -422,9 +425,20 @@ type Scanner struct {
 	JobTimeout    string `json:"job_timeout,omitempty" jsonschema:"pattern=^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$;default=1h" description:"Duration after which a scan job is cancelled"`
 }
 
+// Intel configures the Bellu Intel service used to sign in.
+type Intel struct {
+	URL string `json:"url,omitempty" jsonschema:"pattern=^https?://;default=https://intel.belluai.com" description:"Bellu Intel base URL; https, or http for a loopback host"`
+}
+
+// Vuln configures where vulnerability data comes from.
+type Vuln struct {
+	GraphURL      string `json:"graph_url,omitempty" jsonschema:"pattern=^https?://" description:"Own Bellu Graph base URL, at most 2048 characters; https, or http for a loopback host"`
+	OnlineLookups *bool  `json:"online_lookups,omitempty" description:"Allow network vulnerability lookups; unset means on"`
+}
+
 // BSKG configures lookups against the Bellu Security Knowledge Graph.
 type BSKG struct {
-	URL               string `json:"url,omitempty" jsonschema:"pattern=^https?://;default=https://graph.belluai.com"`
+	URL               string `json:"url,omitempty" jsonschema:"pattern=^https?://"`
 	APIKey            string `json:"api_key,omitempty" description:"Bearer key; never printed in logs or API responses"`
 	TTLHours          int    `json:"ttl_hours,omitempty" jsonschema:"minimum=1;maximum=720;default=24" description:"Hours before a cached lookup is stale"`
 	BatchSize         int    `json:"batch_size,omitempty" jsonschema:"minimum=1;maximum=1000;default=100"`

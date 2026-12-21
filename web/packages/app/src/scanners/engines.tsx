@@ -1,5 +1,5 @@
 import { Icon, cn, type IconName } from "@bellucode/ui";
-import { Check } from "lucide-solid";
+import { Check, Timer } from "lucide-solid";
 import { For, Show } from "solid-js";
 import {
   ENGINES,
@@ -66,8 +66,8 @@ export interface EngineListProps {
 
 const STATE_TONE: Record<Exclude<EngineState, "idle">, string> = {
   waiting: "bg-fg-faint",
-  running: "bg-info animate-pulse",
-  ran: "bg-success",
+  running: "bg-foreground animate-pulse",
+  ran: "bg-foreground/70",
   skipped: "bg-fg-faint",
   failed: "bg-danger",
 };
@@ -102,7 +102,7 @@ export function EngineList(props: EngineListProps) {
                 aria-hidden="true"
                 class={cn(
                   "flex size-8 shrink-0 items-center justify-center rounded-md border border-hairline bg-layer-2",
-                  isOn(engine) ? "text-primary" : "text-icon-muted",
+                  isOn(engine) ? "text-foreground" : "text-icon-muted",
                 )}
               >
                 <Icon name={ENGINE_ICON[engine]} size={15} />
@@ -121,7 +121,14 @@ export function EngineList(props: EngineListProps) {
                   if (!can(engine)) return <span data-state="unavailable">Not installed</span>;
                   const current = state(engine);
                   return current === "idle" ? (
-                    <span>~{formatDuration(estimateMs(engine, props.root))}</span>
+                    <span
+                      data-part="estimate"
+                      title="Estimated time for this engine"
+                      class="inline-flex items-center gap-1 rounded-md border border-hairline bg-layer-2 px-1.5 py-0.5 text-[12px] font-medium text-foreground"
+                    >
+                      <Timer size={11} class="text-icon-muted" aria-hidden="true" />
+                      <span class="sr-only">Estimated </span>~{formatDuration(estimateMs(engine, props.root))}
+                    </span>
                   ) : (
                     <span data-state={current} role="status" class="flex items-center gap-1.5">
                       <span aria-hidden="true" class={cn("size-1.5 rounded-full", STATE_TONE[current])} />
@@ -134,7 +141,7 @@ export function EngineList(props: EngineListProps) {
                 aria-hidden="true"
                 class={cn(
                   "flex size-4 shrink-0 items-center justify-center rounded border transition-colors duration-120",
-                  isOn(engine) ? "border-primary bg-primary text-primary-foreground" : "border-hairline-strong",
+                  isOn(engine) ? "border-foreground bg-foreground text-background" : "border-hairline-strong",
                 )}
               >
                 <Show when={isOn(engine)}>

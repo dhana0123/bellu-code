@@ -93,7 +93,7 @@ describe("starting a scan", () => {
 });
 describe("CVE state", () => {
   it("words stale and missing data", () => {
-    expect(describeCve({ mode: "db", dbInstalled: false, dataAgeHours: 0, stale: false, staleLimitHours: 72 })).toMatch(/No CVE/);
+    expect(describeCve({ mode: "db", dbInstalled: false, dataAgeHours: 0, stale: false, staleLimitHours: 72 })).not.toMatch(/No CVE/);
     expect(describeCve({ mode: "db", dbInstalled: true, dataAgeHours: 100, stale: true, staleLimitHours: 72 })).toMatch(/stale/);
   });
 });

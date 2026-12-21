@@ -8,7 +8,7 @@
     "email": "hello@bellu.ai"
   },
   "license": "MIT",
-  "homepage": "https://github.com/dhana0123/bellu-code",
+  "homepage": "https://belluai.com",
   "desktopName": "bellu-code.desktop",
   "main": "./out/main/index.js",
   "engines": {

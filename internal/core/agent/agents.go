@@ -41,6 +41,7 @@ var DefaultTools = []string{
 	"read", "list", "glob", "grep",
 	"write", "edit", "patch",
 	"shell", "webfetch", "websearch", "seek",
+	"findings", "sbom", "graph",
 	"todo", "question", "skill", "subagent", "worktree", "schedule", "artifact", "codemode",
 }
 
@@ -50,34 +51,54 @@ var planDenied = []string{"write", "edit", "patch", "shell"}
 func deny() config.PermissionRule  { return config.PermissionRule{Action: config.ActionDeny} }
 func allow() config.PermissionRule { return config.PermissionRule{Action: config.ActionAllow} }
 
-// askUserRules let the build and plan agents ask the user questions without
-// a permission prompt first.
+// securityReadRules give an agent the read side of the security tools: the
+// sbom and graph tools, and findings list and get.
+func securityReadRules(m config.Permissions, writes string) config.Permissions {
+	m["sbom"], m["graph"] = allow(), allow()
+	// The last matching pattern wins: the catch-all first, then read.
+	m["findings"] = config.PermissionRule{Patterns: []config.PatternRule{
+		{Pattern: "*", Action: writes},
+		{Pattern: "read", Action: config.ActionAllow},
+	}}
+	return m
+}
+
+// askUserRules let the build agent ask the user questions without a
+// permission prompt first. It reads findings, the SBOM and the graph freely and
+// asks before it changes a finding or starts a rescan.
 func askUserRules() config.Permissions {
-	return config.Permissions{"question": allow()}
+	return securityReadRules(config.Permissions{"question": allow()}, config.ActionAsk)
+}
+
+// planRules let the plan agent ask questions and read the security tools; it
+// never gets findings update or rescan.
+func planRules() config.Permissions {
+	return securityReadRules(config.Permissions{"question": allow()}, config.ActionDeny)
 }
 
 // generalRules keep the general subagent from asking the user questions and
-// from starting subagents of its own.
+// from starting subagents of its own. It reads the security tools and asks
+// before it changes a finding.
 func generalRules() config.Permissions {
-	return config.Permissions{
+	return securityReadRules(config.Permissions{
 		"question": deny(),
 		"subagent": deny(),
-	}
+	}, config.ActionAsk)
 }
 
-// seekRules allow the seek tool only: no files, no shell, no questions and
-// no subagents of its own.
+// seekRules allow the seek tool and the read side of the security tools: no
+// files, no shell, no questions and no subagents of its own.
 func seekRules() config.Permissions {
-	return config.Permissions{
+	return securityReadRules(config.Permissions{
 		permission.WildcardTool: deny(),
 		"seek":                  allow(),
-	}
+	}, config.ActionDeny)
 }
 
 // exploreRules deny every tool, then open the read-only search tools and
 // paths outside the project. Reading an env file asks, except for examples.
 func exploreRules() config.Permissions {
-	return config.Permissions{
+	return securityReadRules(config.Permissions{
 		permission.WildcardTool: deny(),
 		"shell":                 allow(),
 		"grep":                  allow(),
@@ -93,7 +114,7 @@ func exploreRules() config.Permissions {
 		}},
 		"subagent":                   deny(),
 		permission.ExternalDirectory: allow(),
-	}
+	}, config.ActionDeny)
 }
 
 // ErrUnknownAgent is returned when an agent name is not defined or is disabled.
@@ -101,7 +122,9 @@ var ErrUnknownAgent = errors.New("agent: unknown agent")
 
 // Agent is a resolved agent definition.
 type Agent struct {
-	Name        string
+	Name string
+	// Label is the name the UI shows; the Name stays the id.
+	Label       string
 	Description string
 	Mode        string
 	Prompt      string
@@ -173,6 +196,7 @@ func builtins() map[string]Agent {
 	return map[string]Agent{
 		Build: {
 			Name:        Build,
+			Label:       "Secure Build",
 			Description: "Default agent with all tools enabled",
 			Mode:        ModePrimary,
 			Prompt:      prompt(Build),
@@ -183,13 +207,14 @@ func builtins() map[string]Agent {
 		},
 		Plan: {
 			Name:        Plan,
+			Label:       "Secure Plan",
 			Description: "Read-only agent that studies the project and writes a plan",
 			Mode:        ModePrimary,
 			Prompt:      prompt(Plan),
 			PromptFile:  Plan,
 			Builtin:     true,
 			Tools:       plan,
-			Permissions: askUserRules(),
+			Permissions: planRules(),
 		},
 		General: {
 			Name:        General,
@@ -238,6 +263,9 @@ func Agents(cfg config.Config) map[string]Agent {
 		}
 		if c.Prompt != "" {
 			a.Prompt, a.PromptFile = c.Prompt, ""
+		}
+		if c.Label != "" {
+			a.Label = c.Label
 		}
 		if c.Description != "" {
 			a.Description = c.Description

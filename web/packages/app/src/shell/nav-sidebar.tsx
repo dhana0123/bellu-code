@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   FolderPlus,
+  House,
   ListFilter,
   Package,
   PanelLeft,
@@ -18,7 +19,11 @@ import {
   SlidersHorizontal,
   SquarePen,
 } from "lucide-solid";
-import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { createScansApi, createRequester } from "@bellucode/client";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
+import { createIntelState, type IntelState } from "../scanners/intel";
+import { useSetupOptional } from "../setup/gate";
+import { cardVisible, nextStep, progress } from "../setup/logic";
 import { CloseProjectDialog } from "../projects/close-dialog";
 import { EditProjectDialog } from "../projects/edit-dialog";
 import { localSelection } from "../projects/logic/selection";
@@ -101,6 +106,9 @@ export function NavSidebar(props: { onCollapse: () => void }) {
         </IconButton>
         <IconButton label="Search sessions" onClick={() => focusHomeSearch(navigate, location.pathname)}>
           <Search size={16} />
+        </IconButton>
+        <IconButton label="Projects" onClick={() => navigate("/projects")}>
+          <House size={16} />
         </IconButton>
         <span class="flex-1" />
         <IconButton label="Back" onClick={() => history.back()}>
@@ -334,37 +342,132 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
   );
 }
 
-/** Onboarding card above the account row. */
-function GettingStarted() {
+const RING_LENGTH = 37.7;
+const CARD_BUTTON =
+  "flex h-7 w-full items-center justify-center gap-2 rounded-md bg-layer-3 text-[13px] leading-4 font-medium text-foreground transition-colors duration-120 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Subset of the Intel sign-in controller the card uses. */
+export type CardIntel = Pick<ReturnType<typeof createIntelState>, "state" | "signIn" | "dispose">;
+
+/** Dasharray offset of the progress ring for `done` of 3 steps. */
+export const ringOffset = (done: number) => RING_LENGTH * (1 - done / 3);
+
+/**
+ * Onboarding card above the account row. Shows the first unfinished setup step.
+ * Hidden until the setup status is loaded, and once every step is done.
+ */
+export function GettingStarted(props: { createIntel?: () => CardIntel; onAddProject?: () => void }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const setup = useSetupOptional();
+  const status = () => {
+    const s = setup?.state();
+    return s?.type === "ready" ? s.status : null;
+  };
+  const visible = () => cardVisible(status());
+  const prog = () => progress(status()?.steps ?? { provider: false, intel: false, project: false });
+  const step = () => (status() ? nextStep(status()!.steps) : null);
+  createEffect(() => setup?.poll(visible()));
+  onCleanup(() => setup?.poll(false));
+
+  // Created on the first click so no window listener exists until the user signs in.
+  const [intel, setIntel] = createSignal<CardIntel>();
+  const intelState = (): IntelState => intel()?.state() ?? { type: "disconnected" };
+  const signIn = () => {
+    let ctl = intel();
+    if (!ctl) {
+      ctl = props.createIntel ? props.createIntel() : createIntelState(createScansApi(createRequester({ baseUrl: "" })));
+      setIntel(ctl);
+    }
+    void ctl.signIn();
+  };
+  onCleanup(() => intel()?.dispose());
+  const device = () => {
+    const s = intelState();
+    return s.type === "device" ? s : null;
+  };
+
   return (
-    <div class="flex flex-col gap-2 rounded-lg border border-hairline bg-layer-1 p-2">
-      <div class="flex items-center gap-2 px-1">
-        <span class="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground">Getting started</span>
-        <span class="text-[12px] leading-4 tabular-nums text-muted-foreground">1/3</span>
-        <svg viewBox="0 0 16 16" class="size-3.5 -rotate-90 text-icon-muted" aria-hidden="true">
-          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="2" />
-          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="37.7" stroke-dashoffset="25.1" />
-        </svg>
+    <Show when={visible()}>
+      <div data-getting-started class="flex flex-col gap-2 rounded-lg border border-hairline bg-layer-1 p-2">
+        <div class="flex items-center gap-2 px-1">
+          <span class="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground">Getting started</span>
+          <span data-slot="progress" class="text-[12px] leading-4 tabular-nums text-muted-foreground">{prog().label}</span>
+          <svg viewBox="0 0 16 16" class="size-3.5 -rotate-90 text-icon-muted" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="2" />
+            <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray={String(RING_LENGTH)} stroke-dashoffset={String(ringOffset(prog().done))} />
+          </svg>
+        </div>
+        <Show when={step() === "provider"}>
+          <button type="button" data-step="provider" class={CARD_BUTTON} onClick={() => navigate("/settings/providers")}>
+            Connect a provider
+          </button>
+        </Show>
+        <Show when={step() === "intel"}>
+          <div data-step="intel" class="flex flex-col gap-2">
+            <div class="flex flex-col px-1">
+              <span class="text-[13px] leading-4 text-foreground">Bellu Intel</span>
+              <span class="text-[12px] leading-4 text-muted-foreground">Security knowledge graph</span>
+            </div>
+            <Show
+              when={device()}
+              fallback={
+                <button type="button" class={CARD_BUTTON} disabled={intelState().type === "popup"} onClick={signIn}>
+                  Sign in
+                </button>
+              }
+            >
+              {(d) => (
+                <div data-slot="device-code" class="flex flex-col gap-1 px-1 text-[12px] leading-4 text-muted-foreground">
+                  <span>
+                    Enter <span class="font-mono text-foreground">{d().userCode}</span> at
+                  </span>
+                  <a href={d().uri} target="_blank" rel="noreferrer" class="truncate text-foreground underline">
+                    {d().uri}
+                  </a>
+                </div>
+              )}
+            </Show>
+          </div>
+        </Show>
+        <Show when={step() === "project"}>
+          <button
+            type="button"
+            data-step="project"
+            class={CARD_BUTTON}
+            onClick={() => (props.onAddProject ? props.onAddProject() : focusHomeSearch(navigate, location.pathname))}
+          >
+            Open a project
+          </button>
+        </Show>
       </div>
-      <button
-        type="button"
-        class="flex h-7 w-full items-center justify-center gap-2 rounded-md bg-layer-3 text-[13px] leading-4 font-medium text-foreground transition-colors duration-120 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => navigate("/settings/providers")}
-      >
-        Connect a provider
-      </button>
-    </div>
+    </Show>
   );
 }
 
-/** Account row: avatar, name and settings. */
-function AccountRow() {
+/** Two characters for the avatar from an email's local part. */
+export const emailInitials = (email: string): string => {
+  const letters = email.split("@")[0]!.replace(/[^A-Za-z0-9]/g, "");
+  return (letters.slice(0, 2) || "BC").toUpperCase();
+};
+
+/** Account row: avatar, Intel email (or the product name) and settings. */
+export function AccountRow() {
   const navigate = useNavigate();
+  const setup = useSetupOptional();
+  const email = () => {
+    const s = setup?.state();
+    if (s?.type !== "ready" || s.status.intel.state !== "connected") return undefined;
+    return s.status.intel.email || undefined;
+  };
   return (
     <div class="flex h-9 items-center gap-2 px-1">
-      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">BC</span>
-      <span class="min-w-0 flex-1 truncate text-[13px] leading-4 text-foreground">Bellu Code</span>
+      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
+        {email() ? emailInitials(email()!) : "BC"}
+      </span>
+      <span data-slot="account-name" title={email()} class="min-w-0 flex-1 truncate text-[13px] leading-4 text-foreground">
+        {email() ?? "Bellu Code"}
+      </span>
       <span data-nav="/settings/general" class="contents">
         <IconButton label="Settings" onClick={() => navigate("/settings/general")}>
           <Settings size={16} />

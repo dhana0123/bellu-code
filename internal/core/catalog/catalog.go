@@ -118,7 +118,12 @@ func Parse(data []byte) (Snapshot, error) {
 		return nil, fmt.Errorf("catalog is not valid JSON: %w", err)
 	}
 	if w.Providers == nil {
-		return nil, errors.New("catalog has no providers object")
+		// No providers object: the models.dev layout, one key per provider.
+		var top map[string]json.RawMessage
+		if json.Unmarshal(data, &top) != nil || len(top) == 0 {
+			return nil, errors.New("catalog has no providers object")
+		}
+		return parseModelsDev(top)
 	}
 	snap := Snapshot{}
 	n := 0
