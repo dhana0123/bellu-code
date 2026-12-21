@@ -74,54 +74,28 @@ describe("GettingStarted", () => {
   it("shows only the provider step first, with the real count", async () => {
     mount(status({ provider: false, intel: false, project: false }), () => <GettingStarted />);
     await waitFor(() => expect(screen.getByText("Connect a provider")).toBeTruthy());
-    expect(screen.getByText("0 of 3")).toBeTruthy();
-    expect(screen.queryByText("Sign in")).toBeNull();
+    expect(screen.getByText("0 of 2")).toBeTruthy();
     expect(screen.queryByText("Select a project")).toBeNull();
   });
-
-  it("shows Bellu Intel sign-in as the second step and starts the flow", async () => {
-    const signIn = vi.fn(async () => undefined);
-    const [state] = createSignal<IntelState>({ type: "disconnected" });
-    mount(status({ provider: true, intel: false, project: false }), () => (
-      <GettingStarted createIntel={() => ({ state, signIn, dispose: () => undefined })} />
-    ));
-    await waitFor(() => expect(screen.getByText("Connect Bellu Intel")).toBeTruthy());
-    expect(screen.getByText("Security knowledge graph")).toBeTruthy();
-    expect(screen.getByText("1 of 3")).toBeTruthy();
-    fireEvent.click(screen.getByText("Sign in"));
-    expect(signIn).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the device code when the sign-in falls back to it", async () => {
-    const [state] = createSignal<IntelState>({ type: "device", userCode: "ABCD-1234", uri: "https://x.test/d", expiresAt: 1 });
-    mount(status({ provider: true, intel: false, project: false }), () => (
-      <GettingStarted createIntel={() => ({ state, signIn: async () => undefined, dispose: () => undefined })} />
-    ));
-    await waitFor(() => screen.getByText("Sign in"));
-    fireEvent.click(screen.getByText("Sign in"));
-    await waitFor(() => expect(screen.getByText("ABCD-1234")).toBeTruthy());
-  });
-
-  it("shows Select a project third and calls the add action", async () => {
-    const add = vi.fn();
-    mount(status({ provider: true, intel: true, project: false }, { state: "connected", skipped: false }), () => <GettingStarted onAddProject={add} />);
+  it("never shows a Bellu Intel step, since Sign in lives in the account row", async () => {
+    mount(status({ provider: true, intel: false, project: false }), () => <GettingStarted />);
     await waitFor(() => screen.getByText("Select a project"));
-    expect(screen.getByText("2 of 3")).toBeTruthy();
+    expect(screen.queryByText("Connect Bellu Intel")).toBeNull();
+    expect(screen.queryByText("Sign in")).toBeNull();
+  });
+  it("shows Select a project second and calls the add action", async () => {
+    const add = vi.fn();
+    mount(status({ provider: true, intel: false, project: false }), () => <GettingStarted onAddProject={add} />);
+    await waitFor(() => screen.getByText("Select a project"));
+    expect(screen.getByText("1 of 2")).toBeTruthy();
     fireEvent.click(screen.getByText("Select a project"));
     expect(add).toHaveBeenCalled();
   });
-
-  it("keeps offering Bellu Intel after it was skipped", async () => {
-    mount(status({ provider: true, intel: true, project: false }, { state: "signed_out", skipped: true }), () => <GettingStarted />);
-    await waitFor(() => screen.getByText("Connect Bellu Intel"));
-    expect(screen.getByText("1 of 3")).toBeTruthy();
-  });
-  it("is hidden when all steps are done", async () => {
-    mount(status({ provider: true, intel: true, project: true }, { state: "connected", skipped: false }), () => <GettingStarted />);
+  it("is hidden once a provider and a project exist, signed in or not", async () => {
+    mount(status({ provider: true, intel: false, project: true }), () => <GettingStarted />);
     await new Promise((r) => setTimeout(r, 20));
     expect(document.querySelector("[data-getting-started]")).toBeNull();
   });
-
   it("is hidden when loading the setup state failed", async () => {
     const failing: SetupApi = { ...api(status({ provider: false, intel: false, project: false })), status: async () => Promise.reject(new Error("boom")) };
     const Loader = () => {
@@ -147,15 +121,27 @@ describe("GettingStarted", () => {
 
   it("computes the ring offset from the done count", () => {
     expect(ringOffset(0)).toBeCloseTo(37.7);
-    expect(ringOffset(3)).toBeCloseTo(0);
-    expect(ringOffset(1)).toBeCloseTo(25.13, 1);
+    expect(ringOffset(2)).toBeCloseTo(0);
+    expect(ringOffset(1)).toBeCloseTo(18.85, 1);
+    expect(ringOffset(1, 3)).toBeCloseTo(25.13, 1);
   });
 });
 
 describe("AccountRow", () => {
-  it("shows Bellu Code without setup state", () => {
-    mount(null, () => <AccountRow />);
-    expect(screen.getByText("Bellu Code")).toBeTruthy();
+  it("shows Sign in instead of a name when not signed in, and starts the Intel sign-in", () => {
+    const signIn = vi.fn(async () => undefined);
+    const [state] = createSignal<IntelState>({ type: "disconnected" });
+    mount(null, () => <AccountRow createIntel={() => ({ state, signIn, dispose: () => undefined })} />);
+    expect(screen.queryByText("Bellu Code")).toBeNull();
+    expect(document.querySelector("[data-slot=account-name]")).toBeNull();
+    fireEvent.click(screen.getByText("Sign in"));
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+  it("shows the device code above the row when the sign-in falls back to it", async () => {
+    const [state] = createSignal<IntelState>({ type: "device", userCode: "QRST-5678", uri: "https://x.test/d", expiresAt: 1 });
+    mount(null, () => <AccountRow createIntel={() => ({ state, signIn: async () => undefined, dispose: () => undefined })} />);
+    fireEvent.click(screen.getByText("Sign in"));
+    await waitFor(() => expect(screen.getByText("QRST-5678")).toBeTruthy());
   });
 
   it("shows the Intel email, truncated with a title, and its initials", async () => {

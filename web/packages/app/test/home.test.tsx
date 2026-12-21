@@ -27,12 +27,14 @@ function fake(session: Record<string, unknown>, projects: ProjectInfo[] = []): B
     agent: { list: async () => ({ data: [] }) },
   } as unknown as BelluClient;
 }
-function mount(client: BelluClient) {
+type Source = { source: () => Promise<{ kind: string; label: string }> };
+const hosted: Source = { source: async () => ({ kind: "hosted", label: "Bellu Intel" }) };
+function mount(client: BelluClient, vulnApi: Source = hosted) {
   return render(() => (
     <AppEventsProvider client={client}>
       <ShellDataProvider>
         <Router>
-          <Route path="/" component={Home} />
+          <Route path="/" component={() => <Home vulnApi={vulnApi} />} />
           <Route path="/new-session" component={NewSession} />
           <Route path="/session/:id" component={() => <p>opened</p>} />
         </Router>
@@ -55,6 +57,26 @@ describe("formatRelative", () => {
   });
 });
 describe("Home", () => {
+  it("shows the Basic-source strip below the composer on the basic source", async () => {
+    window.history.pushState({}, "", "/");
+    mount(fake({ list: async () => ({ data: [] }) }), { source: async () => ({ kind: "basic", label: "Basic · OSV" }) });
+    const strip = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>("[data-part='basic-strip']");
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    // The strip follows the composer in the page.
+    const composer = document.querySelector("textarea")!;
+    expect(composer.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    screen.getByRole("button", { name: "Sign in" });
+    screen.getByRole("button", { name: "Host your own graph" });
+  });
+  it("shows no strip once Bellu Intel is the source", async () => {
+    window.history.pushState({}, "", "/");
+    mount(fake({ list: async () => ({ data: [] }) }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(document.querySelector("[data-part='basic-strip']")).toBeNull();
+  });
   it("shows the brand, the location chip and the composer", async () => {
     window.history.pushState({}, "", "/");
     mount(fake({ list: async () => ({ data: [] }) }));

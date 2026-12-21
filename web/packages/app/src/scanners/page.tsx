@@ -4,7 +4,6 @@ import { RotateCw } from "lucide-solid";
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
 import { useEvents, type EventListener } from "../events/provider";
 import { ScreenError } from "../shell/errors";
-import { HeaderContent, useHeaderSlot } from "../shell/header-slot";
 import { useDock } from "../shell/right-dock";
 import { useShellData } from "../shell/shell-data";
 import { describeCve } from "./cve";
@@ -160,20 +159,8 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
     });
   };
 
-  const header = () => (
-    <Show
-      when={useHeaderSlot()}
-      fallback={
-        <header class="sticky top-0 z-10 flex h-11 shrink-0 items-center border-b border-hairline bg-background px-4">
-          <h1 class="m-0 text-[13px] font-semibold text-foreground">Scanners</h1>
-        </header>
-      }
-    >
-      <HeaderContent>
-        <h1 class="m-0 px-1 text-[13px] font-semibold text-foreground">Scanners</h1>
-      </HeaderContent>
-    </Show>
-  );
+  // The top bar shows no page title; the heading is for screen readers.
+  const header = () => <h1 class="sr-only">Scanners</h1>;
 
   const content = (ctx: { selected: string | undefined; select: (id: string) => void }): JSX.Element => {
     const list = (rows: Row[]) => (
@@ -251,7 +238,7 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
                   when={intel.state().type === "unsupported" || intel.state().type === "loading"}
                   fallback={<IntelBanner intel={intel} basic={vuln.kind() === "basic"} />}
                 >
-                  <BasicStrip kind={vuln.kind()} dismissed={vuln.dismissed()} onDismiss={vuln.dismiss} />
+                  <BasicStrip kind={vuln.kind()} />
                 </Show>
                 <Show when={store.belluScan()?.available === false}>
                   <NotFound status={store.belluScan()!} />

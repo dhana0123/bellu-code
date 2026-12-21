@@ -106,6 +106,8 @@ function ShellBody(props: ParentProps) {
       </div>
       <main ref={dockWidth.bind} class="relative flex min-h-0 min-w-0 flex-1">
         <div class={cn("flex min-h-0 min-w-0 flex-1 flex-col", dock?.expanded() && "hidden")}>
+          {/* On bare pages with the sidebar open the bar would be empty, so it is left out. */}
+          <Show when={!bare() || motion().phase === "closed" || slot?.content()}>
           <header
             data-titlebar="main"
             data-sidebar-closed={motion().phase === "closed" ? "" : undefined}
@@ -138,6 +140,7 @@ function ShellBody(props: ParentProps) {
               </Show>
             </Show>
           </header>
+          </Show>
           <div class="relative min-h-0 flex-1 overflow-y-auto [&:has(>[data-self-scroll])]:overflow-hidden">{props.children}</div>
         </div>
         <Show when={dock?.open()}>

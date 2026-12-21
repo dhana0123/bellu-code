@@ -39,7 +39,7 @@ describe("shell", () => {
     expect(document.querySelector('[data-nav="/settings/general"]')).toBeTruthy();
     expect(await screen.findByText("First chat")).toBeTruthy();
     expect(screen.getByText("Alpha")).toBeTruthy();
-    expect(screen.getByText("Bellu Code").textContent).toBe("Bellu Code");
+    expect(document.querySelector("[data-slot=account-sign-in]")?.textContent).toBe("Sign in");
     expect(screen.getByText("home screen")).toBeTruthy();
     expect(subscribe).toHaveBeenCalledTimes(1);
     unmount();

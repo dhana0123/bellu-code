@@ -24,7 +24,11 @@ function mount(url: string, fetcher: BomFetch = get) {
 
 describe("BOM page", () => {
   afterEach(cleanup);
-
+  it("shows no Bellu Intel strip; it appears only on Findings and Scanners", async () => {
+    mount("/security/bom");
+    await new Promise((r) => setTimeout(r, 20));
+    expect(document.querySelector("[data-part='basic-strip'], [data-part='intel']")).toBeNull();
+  });
   it("parses the tab parameter, defaulting to sbom", () => {
     expect(parseTab("cloudbom")).toBe("cloudbom");
     expect(parseTab("nope")).toBe("sbom");

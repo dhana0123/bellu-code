@@ -18,7 +18,8 @@ export function ComponentList(props: {
 }) {
   const loading = () => props.tabState.status === "loading" && props.tabState.data.items.length === 0;
   return (
-    <div data-component="bom-document" data-tab={props.tab} class="flex flex-col">
+    // The table container's overflow-x would trap the sticky header; the list region scrolls both ways instead.
+    <div data-component="bom-document" data-tab={props.tab} class="flex flex-col [&_[data-slot=table-container]]:overflow-visible">
       <Show when={props.tabState.data.incomplete.length > 0}>
         <ul data-region="incomplete" aria-label="Incomplete providers" class="m-0 list-none border-b border-hairline px-4 py-2 text-[12px] text-warning-foreground">
           <For each={props.tabState.data.incomplete}>

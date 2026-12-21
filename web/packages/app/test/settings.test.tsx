@@ -18,7 +18,7 @@ const api = (parts: Record<string, unknown>) => parts as unknown as SettingsApi;
 
 describe("settings shell", () => {
   it("lists every section in order, finds pages by keyword and defaults unknown pages to general", () => {
-    expect(SETTINGS_PAGES.map((p) => p.id)).toEqual(["general", "appearance", "models", "providers", "projects", "mcp", "plugins", "skills", "approvals"]);
+    expect(SETTINGS_PAGES.map((p) => p.id)).toEqual(["general", "appearance", "models", "providers", "knowledge-graph", "projects", "mcp", "plugins", "skills", "approvals"]);
     expect(parsePage("nope")).toBe("general");
     expect(parsePage("skills")).toBe("skills");
     expect(filterPages("theme").map((p) => p.id)).toEqual(["appearance"]);

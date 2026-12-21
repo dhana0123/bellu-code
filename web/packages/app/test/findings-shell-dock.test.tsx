@@ -82,13 +82,15 @@ describe("Findings in the shell", () => {
     history.set({ value: "/security/findings", replace: true });
     mount(history);
     await screen.findByText("Prototype pollution");
-    const bar = document.querySelector<HTMLElement>('[data-titlebar="main"]')!;
-    expect(within(bar).queryByText("IDE")).toBeNull();
-    expect(within(bar).queryByLabelText("More")).toBeNull();
-    expect(within(bar).queryByLabelText("Open tools")).toBeNull();
-    // The page title sits in the top bar; the page has no second title row.
-    expect(within(bar).getByRole("heading", { name: "Findings" })).toBeTruthy();
-    expect(screen.getAllByRole("heading", { name: "Findings" })).toHaveLength(1);
+    // With the sidebar open the bar would be empty, so the page starts directly with its content.
+    expect(document.querySelector('[data-titlebar="main"]')).toBeNull();
+    expect(screen.queryByText("IDE")).toBeNull();
+    expect(screen.queryByLabelText("More")).toBeNull();
+    expect(screen.queryByLabelText("Open tools")).toBeNull();
+    // No visible title; one heading for screen readers.
+    const headings = screen.getAllByRole("heading", { name: "Findings" });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]!.className).toContain("sr-only");
   });
 
   it("opens the finding in the session right dock and clears the selection when the dock closes", async () => {

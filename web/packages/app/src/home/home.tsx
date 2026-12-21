@@ -1,6 +1,6 @@
 import type { SessionInfo } from "@bellucode/client";
 import { Alert, AlertDescription, cn, Logo } from "@bellucode/ui";
-import { useNavigate, useSearchParams } from "@solidjs/router";
+import { useNavigate, useSearchParams, type RouteSectionProps } from "@solidjs/router";
 import { Bug, ListChecks, ShieldCheck } from "lucide-solid";
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
@@ -9,6 +9,9 @@ import { PromptComposer } from "../composer/prompt-composer";
 import { uploadAll } from "../composer/upload";
 import { useClient } from "../events/provider";
 import { AddProviderKey } from "../session/composer";
+import { BasicStrip } from "../scanners/basic-banner";
+import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "../scanners/source";
+import { OwnGraphButton } from "../setup/own-graph-button";
 import { describeError } from "../shell/errors";
 import { addUsed } from "../projects/logic/used-set";
 import { resolveSelection, type Selection } from "../projects/logic/selection";
@@ -63,9 +66,10 @@ const SUGGESTIONS: Suggestion[] = [
  * Home: an empty workspace with the prompt composer in the middle. Sending a prompt creates a session
  * (titled from the prompt), sends the prompt with the chosen model and agent, and opens the session.
  */
-export function Home() {
+export function Home(props: Partial<RouteSectionProps> & { /** Active vulnerability source; the server's by default. */ vulnApi?: VulnSourceApi }) {
   const client = useClient();
   const navigate = useNavigate();
+  const vuln = createVulnSource(props.vulnApi ?? defaultVulnSourceApi());
   const options = createComposerOptions(client);
   const [error, setError] = createSignal<string | null>(null);
   const [starting, setStarting] = createSignal(false);
@@ -179,13 +183,15 @@ export function Home() {
             <PlusMenu client={client} options={options} close={close} onInsert={insert} onFiles={attach} />
           )}
         />
+        {/* Basic-source notice under the composer, while Bellu Intel is not in use. */}
+        <Show when={vuln.summaryVisible()}>
+          <BasicStrip
+            kind={vuln.kind()}
+            onSignIn={() => navigate("/settings/knowledge-graph")}
+            actions={<OwnGraphButton />}
+          />
+        </Show>
 
-        {/* Mode chip */}
-        <div>
-          <button type="button" class={cn(CHIP, "h-7 rounded-full border border-hairline px-2.5")}>
-            Plan new idea <span class="text-fg-faint">⇧Tab</span>
-          </button>
-        </div>
 
         {/* Suggestions */}
         <ul class="mt-2 flex flex-col">

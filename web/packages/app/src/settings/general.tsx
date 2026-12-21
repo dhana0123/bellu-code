@@ -5,8 +5,6 @@ import { groupModels, modelKey, pickableAgents } from "../composer/options";
 import { ScreenError } from "../shell/errors";
 import { defaultSettingsApi, type SettingsApi } from "./api";
 import { createConfigEditor, webSearchChoice, webSearchPatch } from "./config-patch";
-import type { OwnGraphApi } from "../setup/own-graph-logic";
-import { OwnGraphRow } from "./own-graph-row";
 import { SettingSelect, SettingsGroup, SettingsPage, SettingsRow, type SelectOption } from "./ui";
 
 /** Options of a model select: automatic first, then the usable models. */
@@ -18,7 +16,7 @@ export function modelOptions(models: readonly ModelEntry[], automatic: string): 
 const on = (v: boolean | undefined, dflt: boolean) => (v === undefined ? dflt : v);
 
 /** General settings: default model and agent, conversation behaviour and web search. Changes save at once. */
-export function GeneralPage(props: { api?: SettingsApi; ownGraph?: OwnGraphApi }) {
+export function GeneralPage(props: { api?: SettingsApi }) {
   const api = props.api ?? defaultSettingsApi();
   const { config, loader, patch } = createConfigEditor(api);
   const [models, setModels] = createSignal<ModelEntry[]>([]);
@@ -139,7 +137,19 @@ export function GeneralPage(props: { api?: SettingsApi; ownGraph?: OwnGraphApi }
               description="Checks your project's packages against a vulnerability database. Only package names, versions and ecosystems are sent; source code and file paths are never sent."
               control={toggle("vuln.online_lookups", "Online vulnerability lookups", (c) => on(c.vuln?.online_lookups, true), (v) => ({ vuln: { online_lookups: v } }))}
             />
-            <OwnGraphRow api={props.ownGraph} />
+            <SettingsRow
+              id="vuln.knowledge_graph"
+              title="Security knowledge graph"
+              description="Bellu Intel and your own Bellu Graph server."
+              control={
+                <a
+                  href="/settings/knowledge-graph"
+                  class="inline-flex h-7 items-center rounded-md border border-hairline px-2.5 text-[12px] font-medium text-foreground transition-colors duration-120 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Open
+                </a>
+              }
+            />
           </SettingsGroup>
           <SettingsGroup label="Web search">
             <SettingsRow

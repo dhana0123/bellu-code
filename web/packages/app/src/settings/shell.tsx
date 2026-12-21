@@ -1,11 +1,12 @@
 import { cn } from "@bellucode/ui";
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
-import { ArrowLeft, Blocks, Boxes, Cable, FolderGit2, KeyRound, Palette, Puzzle, Search, Settings2, ShieldCheck, Sparkles } from "lucide-solid";
+import { ArrowLeft, Blocks, Boxes, Cable, FolderGit2, KeyRound, Network, Palette, Puzzle, Search, Settings2, ShieldCheck, Sparkles } from "lucide-solid";
 import { createSignal, For, Match, Switch, type Component } from "solid-js";
 import type { SettingsApi } from "./api";
 import { AppearancePage } from "./appearance";
 import { ApprovalsPage } from "./approvals";
 import { GeneralPage } from "./general";
+import { KnowledgeGraphPage } from "./knowledge-graph";
 import { McpPage } from "./mcp";
 import { ModelsPage } from "./models";
 import { PluginsPage } from "./plugins";
@@ -20,6 +21,7 @@ export const SETTINGS_PAGES = [
   { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light" },
   { id: "models", label: "Models", icon: Boxes, keywords: "model picker subagent" },
   { id: "providers", label: "Providers", icon: KeyRound, keywords: "api key credentials" },
+  { id: "knowledge-graph", label: "Security knowledge graph", icon: Network, keywords: "bellu intel graph own server self-hosted vulnerabilities cve sign in" },
   { id: "projects", label: "Projects", icon: FolderGit2, keywords: "folders repositories workspaces" },
   { id: "mcp", label: "MCP", icon: Cable, keywords: "servers tools" },
   { id: "plugins", label: "Plugins", icon: Puzzle, keywords: "extensions hooks" },
@@ -115,6 +117,9 @@ export function SettingsShell(props: { api?: SettingsApi; page?: string }) {
           </Match>
           <Match when={page() === "providers"}>
             <ProvidersPage api={props.api} />
+          </Match>
+          <Match when={page() === "knowledge-graph"}>
+            <KnowledgeGraphPage />
           </Match>
           <Match when={page() === "projects"}>
             <ProjectsPage />

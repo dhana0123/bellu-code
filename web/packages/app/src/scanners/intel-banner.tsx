@@ -36,7 +36,7 @@ function SignInActions(props: { intel: IntelController }) {
   );
 }
 
-function DeviceView(props: { intel: IntelController; userCode: string; uri: string }) {
+export function DeviceView(props: { intel: IntelController; userCode: string; uri: string }) {
   const [copied, setCopied] = createSignal(false);
   let reset: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(reset));
@@ -87,22 +87,28 @@ export const STRIP =
 export function IntelMark() {
   return <Logo variant="mark" title="Bellu Intel" class="size-5" />;
 }
-/** Bold product name followed by a muted note, truncated to one line. */
-export function StripText(props: { children: JSX.Element; danger?: boolean }) {
-  let el: HTMLParagraphElement | undefined;
-  // The line truncates on narrow windows; the tooltip shows the whole sentence.
-  const tip = () => {
-    if (el) el.title = el.textContent ?? "";
-  };
+/** Bold lead (the product name by default) followed by a muted note, always shown in full. */
+export function StripText(props: { children: JSX.Element; danger?: boolean; /** Replaces "Bellu Intel ·". */ lead?: string }) {
   return (
-    <p ref={el} onMouseEnter={tip} class={cn("min-w-0 flex-1 truncate", props.danger ? "text-danger" : "text-muted-foreground")}>
-      <span class="font-medium text-foreground">Bellu Intel</span>
-      <span aria-hidden="true"> · </span>
+    <p class={cn("min-w-0 flex-1 leading-5", props.danger ? "text-danger" : "text-muted-foreground")}>
+      <Show
+        when={props.lead}
+        fallback={
+          <>
+            <span class="font-medium text-foreground">Bellu Intel</span>
+            <span aria-hidden="true"> · </span>
+          </>
+        }
+      >
+        {(lead) => <span class="font-medium text-foreground">{lead()} </span>}
+      </Show>
       {props.children}
     </p>
   );
 }
-export const BASIC_NOTE = "Basic scan, only known OSV package warnings. Sign in for exploited CVEs, risk ranking and fixes.";
+/** Basic-source strip text: what runs now, then what Bellu Intel adds. */
+export const BASIC_LEAD = "Running a basic OSV scan.";
+export const BASIC_NOTE = "Switch to the Bellu Intel security knowledge graph for exploited CVEs, risk ranking and fixes.";
 const PITCH = "Exploited CVEs, risk ranking and fix guidance.";
 /**
  * Bellu Intel sign-in strip for the Scanners page and onboarding. The page owns the controller so it can
@@ -121,7 +127,7 @@ export function IntelBanner(props: { intel: IntelController; basic?: boolean }) 
       <Match when={state().type === "disconnected"}>
         <div role="status" data-part="intel" data-state="disconnected" class={STRIP}>
           <IntelMark />
-          <StripText>
+          <StripText lead={props.basic && !(state() as { revoked?: boolean }).revoked ? BASIC_LEAD : undefined}>
             <Show when={(state() as { revoked?: boolean }).revoked} fallback={signedOutText()}>
               {REVOKED_MESSAGE}
             </Show>

@@ -1,8 +1,7 @@
-import { useNavigate, useSearchParams } from "@solidjs/router";
+import { useSearchParams } from "@solidjs/router";
 import { createRequester, createScansApi, type FindingDetail, type FindingsApi, type ScansApi } from "@bellucode/client";
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from "solid-js";
 import { ListDock, RequestError, toast, useSelectedItem } from "@bellucode/ui";
-import { HeaderContent, useHeaderSlot } from "../shell/header-slot";
 import { useEvents, type EventListener } from "../events/provider";
 import { useDock } from "../shell/right-dock";
 import { useShellData } from "../shell/shell-data";
@@ -32,8 +31,6 @@ import {
   type PageFetcher,
 } from "./store";
 import { Toolbar } from "./toolbar";
-import { BasicStrip } from "../scanners/basic-banner";
-import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "../scanners/source";
 
 const STATUS_DONE = { ignored: "Finding ignored.", resolved: "Finding closed.", open: "Finding reopened." } as const;
 
@@ -67,17 +64,13 @@ export function FindingsPage(props: {
   api?: FindingsApi;
   projects?: () => readonly SwitcherProject[];
   scans?: Pick<ScansApi, "roots">;
-  /** Source of the active vulnerability database kind; the server's by default. */
-  vulnApi?: VulnSourceApi;
   /** Registers a listener for server events; the app's event stream by default. */
   listen?: (listener: EventListener) => () => void;
 }) {
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const store = createFindingsStore(props.fetcher ?? httpFetcher());
   onCleanup(store.dispose);
   const projects = props.projects ?? shellProjects();
-  const vuln = createVulnSource(props.vulnApi ?? defaultVulnSourceApi());
 
   const filters = createMemo(() => filtersFromQuery(params as Record<string, string | string[] | undefined>));
   // A filter change replaces the history entry, so Back leaves the page instead of stepping through filters.
@@ -211,24 +204,8 @@ export function FindingsPage(props: {
 
   return (
     <section data-screen="Findings" data-component="findings" class="flex h-full min-h-0 flex-col text-[13px]">
-      {/* Inside the shell the title sits in its top bar, so the page starts with the toolbar. */}
-      <Show
-        when={useHeaderSlot()}
-        fallback={
-          <header class="flex h-11 shrink-0 items-center border-b border-hairline px-4">
-            <h1 class="m-0 text-[13px] font-semibold text-foreground">Findings</h1>
-          </header>
-        }
-      >
-        <HeaderContent>
-          <h1 class="m-0 px-1 text-[13px] font-semibold text-foreground">Findings</h1>
-        </HeaderContent>
-      </Show>
-      <Show when={vuln.summaryVisible()}>
-        <div class="shrink-0 px-3 pt-2">
-          <BasicStrip kind={vuln.kind()} dismissed={vuln.dismissed()} onDismiss={vuln.dismiss} onSignIn={() => navigate("/security/scanners")} />
-        </div>
-      </Show>
+      {/* The top bar shows no page title; the heading is for screen readers. */}
+      <h1 class="sr-only">Findings</h1>
       <Toolbar
         filters={filters()}
         options={options()}

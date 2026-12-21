@@ -3,7 +3,6 @@ import { useSearchParams } from "@solidjs/router";
 import { Search } from "lucide-solid";
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { ScreenError } from "../shell/errors";
-import { HeaderContent, useHeaderSlot } from "../shell/header-slot";
 import { useDock } from "../shell/right-dock";
 import { BomDock } from "./dock";
 import { ComponentList } from "./document";
@@ -71,19 +70,8 @@ export function BomPage(props: { store?: BomStore }) {
   );
   return (
     <section data-screen="BOM" aria-label="BOM" class="flex h-full min-h-0 flex-col text-[13px]">
-      {/* Inside the shell the title sits in its top bar, so the page starts with the toolbar. */}
-      <Show
-        when={useHeaderSlot()}
-        fallback={
-          <header class="flex h-11 shrink-0 items-center border-b border-hairline px-4">
-            <h1 class="m-0 text-[13px] font-semibold text-foreground">BOM</h1>
-          </header>
-        }
-      >
-        <HeaderContent>
-          <h1 class="m-0 px-1 text-[13px] font-semibold text-foreground">BOM</h1>
-        </HeaderContent>
-      </Show>
+      {/* The top bar shows no page title; the heading is for screen readers. */}
+      <h1 class="sr-only">BOM</h1>
       <TabsRoot value={tab()} onChange={switchTab} aria-label="BOM documents" class="min-h-0 flex-1 gap-0">
         <div data-slot="toolbar" role="toolbar" aria-label="BOM filters" class="flex h-11 shrink-0 items-center gap-2 border-b border-hairline px-3">
           <TabsList aria-label="BOM documents" class="h-7 gap-0.5 bg-layer-2 p-0.5">
@@ -107,11 +95,15 @@ export function BomPage(props: { store?: BomStore }) {
             />
           </label>
         </div>
-        <div class="min-h-0 flex-1">
+        {/*
+          Only the list scrolls; the toolbar above stays in place. ScreenError wraps the list in a plain div,
+          so that div is stretched here, which gives the list's h-full a real height to fill.
+        */}
+        <div class="flex min-h-0 flex-1 flex-col [&>[data-component=request-error]]:flex [&>[data-component=request-error]]:min-h-0 [&>[data-component=request-error]]:flex-1 [&>[data-component=request-error]]:flex-col">
           <ScreenError error={tabState().error} onRetry={() => void store.load(tab())}>
             <Show
               when={!dock}
-              fallback={<div class="h-full overflow-auto">{list(showsComponent() ? selection.selected() : undefined, (id) => selection.select(id))}</div>}
+              fallback={<div class="min-h-0 flex-1 overflow-auto">{list(showsComponent() ? selection.selected() : undefined, (id) => selection.select(id))}</div>}
             >
               <ListDock
                 aria-label="Component details"

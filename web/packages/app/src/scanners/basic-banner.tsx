@@ -1,7 +1,6 @@
 import { Alert, AlertDescription, Button } from "@bellucode/ui";
-import { X } from "lucide-solid";
-import { Show } from "solid-js";
-import { BASIC_NOTE, IntelMark, STRIP, StripText } from "./intel-banner";
+import { Show, type JSX } from "solid-js";
+import { BASIC_LEAD, BASIC_NOTE, IntelMark, STRIP, StripText } from "./intel-banner";
 import { BASIC_BANNER_TEXT, BASIC_SUMMARY_TEXT, type VulnKind } from "./source";
 import { bannerVisible, summaryVisible } from "./source";
 
@@ -40,18 +39,16 @@ export function BasicSummary(props: SourceProps) {
   );
 }
 /**
- * One-row Basic-source strip with the Bellu Intel logo, for pages without the sign-in controller
- * (Findings). Dismissing shortens it to the summary line; it stays while the source is basic.
+ * Basic-source strip with the Bellu Intel logo: what runs now and what Bellu Intel adds, always in full.
+ * It has no dismiss; it goes away once Bellu Intel or an own graph is the source.
  */
-export function BasicStrip(props: SourceProps & { dismissed: boolean; onDismiss: () => void; onSignIn?: () => void }) {
+export function BasicStrip(props: SourceProps & { onSignIn?: () => void; /** Extra actions after Sign in. */ actions?: JSX.Element }) {
   return (
     <Show when={summaryVisible(props.kind)}>
-      <div role="status" data-part="basic-strip" data-dismissed={props.dismissed} class={STRIP}>
+      <div role="status" data-part="basic-strip" class={STRIP}>
         <IntelMark />
-        <StripText>
-          <Show when={bannerVisible(props.kind, props.dismissed)} fallback={<span data-part="basic-summary">{BASIC_SUMMARY_TEXT}</span>}>
-            <span data-part="basic-banner">{BASIC_NOTE}</span>
-          </Show>
+        <StripText lead={BASIC_LEAD}>
+          <span data-part="basic-banner">{BASIC_NOTE}</span>
         </StripText>
         <Show when={props.onSignIn}>
           {(signIn) => (
@@ -60,16 +57,7 @@ export function BasicStrip(props: SourceProps & { dismissed: boolean; onDismiss:
             </Button>
           )}
         </Show>
-        <Show when={bannerVisible(props.kind, props.dismissed)}>
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={() => props.onDismiss()}
-            class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X size={14} />
-          </button>
-        </Show>
+        {props.actions}
       </div>
     </Show>
   );

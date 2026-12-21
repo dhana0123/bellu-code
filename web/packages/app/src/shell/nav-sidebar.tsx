@@ -9,6 +9,7 @@ import {
   FolderPlus,
   House,
   ListFilter,
+  LogIn,
   Package,
   PanelLeft,
   ScanSearch,
@@ -20,7 +21,7 @@ import {
   SquarePen,
 } from "lucide-solid";
 import { createScansApi, createRequester } from "@bellucode/client";
-import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
 import { createIntelState, type IntelState } from "../scanners/intel";
 import { useSetupOptional } from "../setup/gate";
 import type { SetupStatus, StepKey } from "../setup/logic";
@@ -349,24 +350,23 @@ const CARD_BUTTON =
 /** Subset of the Intel sign-in controller the card uses. */
 export type CardIntel = Pick<ReturnType<typeof createIntelState>, "state" | "signIn" | "dispose">;
 
-/** Dasharray offset of the progress ring for `done` of 3 steps. */
-export const ringOffset = (done: number) => RING_LENGTH * (1 - done / 3);
+/** Steps the card offers. Bellu Intel sign-in lives in the account row, so the card leaves it out. */
+export const CARD_STEPS = ["provider", "project"] as const;
+/** Dasharray offset of the progress ring for `done` of `total` steps. */
+export const ringOffset = (done: number, total: number = CARD_STEPS.length) => RING_LENGTH * (1 - done / total);
 
-/**
- * Steps the card still offers. Unlike onboarding, a skipped Bellu Intel step stays open here
- * until the user is signed in, so the option is always available to come back to.
- */
+/** Next card step and how many card steps are done. */
 export function cardState(status: SetupStatus | null): { next: StepKey | null; done: number } {
   if (!status) return { next: null, done: 0 };
-  const checks = { provider: status.steps.provider, intel: status.intel.state === "connected", project: status.steps.project };
-  const next = (["provider", "intel", "project"] as const).find((k) => !checks[k]) ?? null;
-  return { next, done: Object.values(checks).filter(Boolean).length };
+  const checks = { provider: status.steps.provider, project: status.steps.project };
+  const next = CARD_STEPS.find((k) => !checks[k]) ?? null;
+  return { next, done: CARD_STEPS.filter((k) => checks[k]).length };
 }
 /**
  * Onboarding card above the account row. Shows the first unfinished setup step.
  * Hidden until the setup status is loaded, and once every step is done.
  */
-export function GettingStarted(props: { createIntel?: () => CardIntel; onAddProject?: () => void }) {
+export function GettingStarted(props: { onAddProject?: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
   const setup = useSetupOptional();
@@ -376,27 +376,10 @@ export function GettingStarted(props: { createIntel?: () => CardIntel; onAddProj
   };
   const card = () => cardState(status());
   const visible = () => card().next !== null;
-  const prog = () => ({ done: card().done, label: `${card().done} of 3` });
+  const prog = () => ({ done: card().done, label: `${card().done} of ${CARD_STEPS.length}` });
   const step = () => card().next;
   createEffect(() => setup?.poll(visible()));
   onCleanup(() => setup?.poll(false));
-
-  // Created on the first click so no window listener exists until the user signs in.
-  const [intel, setIntel] = createSignal<CardIntel>();
-  const intelState = (): IntelState => intel()?.state() ?? { type: "disconnected" };
-  const signIn = () => {
-    let ctl = intel();
-    if (!ctl) {
-      ctl = props.createIntel ? props.createIntel() : createIntelState(createScansApi(createRequester({ baseUrl: "" })));
-      setIntel(ctl);
-    }
-    void ctl.signIn();
-  };
-  onCleanup(() => intel()?.dispose());
-  const device = () => {
-    const s = intelState();
-    return s.type === "device" ? s : null;
-  };
 
   return (
     <Show when={visible()}>
@@ -413,33 +396,6 @@ export function GettingStarted(props: { createIntel?: () => CardIntel; onAddProj
           <button type="button" data-step="provider" class={CARD_BUTTON} onClick={() => navigate("/settings/providers")}>
             Connect a provider
           </button>
-        </Show>
-        <Show when={step() === "intel"}>
-          <div data-step="intel" class="flex flex-col gap-2">
-            <div class="flex flex-col px-1">
-              <span class="text-[13px] leading-4 text-foreground">Connect Bellu Intel</span>
-              <span class="text-[12px] leading-4 text-muted-foreground">Security knowledge graph</span>
-            </div>
-            <Show
-              when={device()}
-              fallback={
-                <button type="button" class={CARD_BUTTON} disabled={intelState().type === "popup"} onClick={signIn}>
-                  Sign in
-                </button>
-              }
-            >
-              {(d) => (
-                <div data-slot="device-code" class="flex flex-col gap-1 px-1 text-[12px] leading-4 text-muted-foreground">
-                  <span>
-                    Enter <span class="font-mono text-foreground">{d().userCode}</span> at
-                  </span>
-                  <a href={d().uri} target="_blank" rel="noreferrer" class="truncate text-foreground underline">
-                    {d().uri}
-                  </a>
-                </div>
-              )}
-            </Show>
-          </div>
         </Show>
         <Show when={step() === "project"}>
           <button
@@ -462,8 +418,11 @@ export const emailInitials = (email: string): string => {
   return (letters.slice(0, 2) || "BC").toUpperCase();
 };
 
-/** Account row: avatar, Intel email (or the product name) and settings. */
-export function AccountRow() {
+/**
+ * Account row. Signed in: avatar and the Bellu Intel email. Signed out: a Sign in button that starts the
+ * Bellu Intel sign-in (popup, or a device code shown above the row when the popup is blocked).
+ */
+export function AccountRow(props: { createIntel?: () => CardIntel }) {
   const navigate = useNavigate();
   const setup = useSetupOptional();
   const email = () => {
@@ -471,19 +430,73 @@ export function AccountRow() {
     if (s?.type !== "ready" || s.status.intel.state !== "connected") return undefined;
     return s.status.intel.email || undefined;
   };
+  // Created on the first click, as in the Getting started card.
+  const [intel, setIntel] = createSignal<CardIntel>();
+  const intelState = (): IntelState => intel()?.state() ?? { type: "disconnected" };
+  const signIn = () => {
+    let ctl = intel();
+    if (!ctl) {
+      ctl = props.createIntel ? props.createIntel() : createIntelState(createScansApi(createRequester({ baseUrl: "" })));
+      setIntel(ctl);
+    }
+    void ctl.signIn();
+  };
+  onCleanup(() => intel()?.dispose());
+  // The email comes from the setup status, so refresh it once the sign-in completes.
+  createEffect(on(() => intelState().type, (t) => t === "connected" && void setup?.refetch()));
+  const device = () => {
+    const s = intelState();
+    return s.type === "device" ? s : null;
+  };
   return (
-    <div class="flex h-9 items-center gap-2 px-1">
-      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
-        {email() ? emailInitials(email()!) : "BC"}
-      </span>
-      <span data-slot="account-name" title={email()} class="min-w-0 flex-1 truncate text-[13px] leading-4 text-foreground">
-        {email() ?? "Bellu Code"}
-      </span>
-      <span data-nav="/settings/general" class="contents">
-        <IconButton label="Settings" onClick={() => navigate("/settings/general")}>
-          <Settings size={16} />
-        </IconButton>
-      </span>
+    <div class="flex flex-col gap-1">
+      <Show when={!email() && device()}>
+        {(d) => (
+          <div data-slot="device-code" class="flex flex-col gap-1 px-1 text-[12px] leading-4 text-muted-foreground">
+            <span>
+              Enter <span class="font-mono text-foreground">{d().userCode}</span> at
+            </span>
+            <a href={d().uri} target="_blank" rel="noreferrer" class="truncate text-foreground underline">
+              {d().uri}
+            </a>
+          </div>
+        )}
+      </Show>
+      <div class="flex h-9 items-center gap-2 px-1">
+        <Show
+          when={email()}
+          fallback={
+            <button
+              type="button"
+              data-slot="account-sign-in"
+              disabled={intelState().type === "popup"}
+              onClick={signIn}
+              class="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-1 text-[13px] leading-4 text-foreground transition-colors duration-120 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            >
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-hairline text-icon-muted">
+                <LogIn size={13} />
+              </span>
+              <span class="truncate">{intelState().type === "popup" ? "Signing in…" : "Sign in"}</span>
+            </button>
+          }
+        >
+          {(mail) => (
+            <>
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
+                {emailInitials(mail())}
+              </span>
+              <span data-slot="account-name" title={mail()} class="min-w-0 flex-1 truncate text-[13px] leading-4 text-foreground">
+                {mail()}
+              </span>
+            </>
+          )}
+        </Show>
+        <span data-nav="/settings/general" class="contents">
+          <IconButton label="Settings" onClick={() => navigate("/settings/general")}>
+            <Settings size={16} />
+          </IconButton>
+        </span>
+      </div>
     </div>
   );
 }
