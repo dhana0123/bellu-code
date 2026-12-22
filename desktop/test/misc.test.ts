@@ -5,7 +5,7 @@ import fc from "fast-check"
 import { afterAll, describe, expect, it } from "vitest"
 import { redact } from "../src/main/redact.ts"
 import { DEFAULT_SIZE, loadSaved, parseSaved, resolveBounds, writeSaved } from "../src/main/windows/state.ts"
-import { updatesEnabled } from "../src/main/updater-policy.ts"
+import { releasePage, updateMode, updatesEnabled } from "../src/main/updater-policy.ts"
 import { assertBinary, inspectHeader, parseTarget } from "../scripts/check-binary.mts"
 import { basicAuthHeader, generatePassword } from "../src/main/server/credentials.ts"
 
@@ -74,6 +74,22 @@ describe("updatesEnabled", () => {
     expect(updatesEnabled({}, false, true)).toBe(false)
     expect(updatesEnabled({}, true, false)).toBe(false)
     expect(updatesEnabled({ BELLU_DESKTOP_NO_UPDATE: "1" }, true, true)).toBe(false)
+  })
+})
+
+describe("updateMode", () => {
+  it("installs everywhere except on unsigned macOS builds", () => {
+    expect(updateMode("win32", undefined)).toBe("auto")
+    expect(updateMode("linux", false)).toBe("auto")
+    expect(updateMode("darwin", true)).toBe("auto")
+    expect(updateMode("darwin", "true")).toBe("auto")
+    expect(updateMode("darwin", false)).toBe("notify")
+    expect(updateMode("darwin", "false")).toBe("notify")
+    expect(updateMode("darwin", undefined)).toBe("notify")
+  })
+  it("links to the release page of the version", () => {
+    expect(releasePage("0.2.0")).toBe("https://github.com/dhana0123/bellu-code/releases/tag/v0.2.0")
+    expect(releasePage("v0.2.0-beta.1")).toBe("https://github.com/dhana0123/bellu-code/releases/tag/v0.2.0-beta.1")
   })
 })
 

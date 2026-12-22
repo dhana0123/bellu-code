@@ -4,7 +4,11 @@ export type UpdateStatus =
   | { state: "checking" }
   | { state: "available"; version: string }
   | { state: "downloaded"; version: string }
+  /** A newer version exists but this build cannot install it (unsigned macOS): download it from `url`. */
+  | { state: "manual"; version: string; url: string }
   | { state: "none" }
+  /** This build does not check for updates (development run, no feed, or turned off). */
+  | { state: "disabled" }
   | { state: "error"; message: string }
 
 /** How the app menu is shown: a hamburger in the page header, or the native menu bar. */
@@ -45,6 +49,8 @@ export interface BelluDesktop {
   showItemInFolder(path: string): Promise<void>
   onUpdateStatus(cb: (status: UpdateStatus) => void): () => void
   installUpdate(): Promise<void>
+  /** Checks for an update now; the outcome arrives through onUpdateStatus. */
+  checkUpdate(): Promise<void>
   /** Called when a bellu://open?path=<dir> link is opened. */
   onOpenProject(cb: (path: string) => void): () => void
   /** Runs a menu item that the main process owns (reload, zoom, quit, ...). */
@@ -61,6 +67,7 @@ export const Channels = {
   openExternal: "desktop:open-external",
   showItemInFolder: "desktop:show-item-in-folder",
   installUpdate: "desktop:install-update",
+  checkUpdate: "desktop:check-update",
   runAction: "desktop:run-action",
   getMenuStyle: "desktop:get-menu-style",
   setMenuStyle: "desktop:set-menu-style",

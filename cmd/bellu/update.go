@@ -60,6 +60,9 @@ func updateCommand(args []string, env cliEnv) error {
 	if p, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = p
 	}
+	if bundledWithDesktop(filepath.Dir(exe)) {
+		return errors.New("this bellu ships inside the Bellu Code desktop app, which updates it; restart the app to get " + check.Latest)
+	}
 	if err := selfupdate.Install(ctx, selfupdate.InstallOptions{
 		Release: release,
 		Version: check.Latest,
@@ -69,6 +72,16 @@ func updateCommand(args []string, env cliEnv) error {
 	}
 	fmt.Fprintf(env.stdout, "updated to %s\n", check.Latest)
 	return nil
+}
+
+// bundledWithDesktop reports whether dir is the desktop app's resources/bin folder (the app's
+// app.asar sits one level up). Replacing that binary would leave it out of step with the app.
+func bundledWithDesktop(dir string) bool {
+	if filepath.Base(dir) != "bin" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(filepath.Dir(dir), "app.asar"))
+	return err == nil
 }
 
 // cleanupOldBinary deletes the bellu.old a previous update left behind.

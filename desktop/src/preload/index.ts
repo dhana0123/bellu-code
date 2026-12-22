@@ -20,6 +20,7 @@ if (info) {
     showItemInFolder: (path) => ipcRenderer.invoke(Channels.showItemInFolder, path),
     onUpdateStatus: (cb) => subscribe<UpdateStatus>(Events.updateStatus, cb),
     installUpdate: () => ipcRenderer.invoke(Channels.installUpdate),
+    checkUpdate: () => ipcRenderer.invoke(Channels.checkUpdate),
     onOpenProject: (cb) => subscribe<string>(Events.openProject, cb),
     runAction: (action) => ipcRenderer.invoke(Channels.runAction, action),
     onWebAction: (cb) => subscribe<WebAction>(Events.webAction, cb),

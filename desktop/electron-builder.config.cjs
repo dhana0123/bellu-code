@@ -40,6 +40,15 @@ module.exports = {
     maintainer: "Bellu Technologies Pvt Ltd <hello@bellu.ai>",
     desktop: { entry: { MimeType: "x-scheme-handler/bellu;" } },
   },
-  // No feed means no app-update.yml, and the app does not check for updates.
-  ...(process.env.BELLU_UPDATE_URL ? { publish: [{ provider: "generic", url: process.env.BELLU_UPDATE_URL }] } : { publish: null }),
+  // Update feed baked into app-update.yml. The default reads the latest*.yml files attached to the
+  // GitHub releases of the public repo; BELLU_DESKTOP_UPDATE_URL switches to a generic host and
+  // BELLU_DESKTOP_UPDATE_URL=none builds an app that never checks. electron-builder never uploads
+  // anything itself (scripts/build.mts passes --publish never); the release workflow does.
+  publish: feed(process.env.BELLU_DESKTOP_UPDATE_URL),
+}
+
+function feed(url) {
+  if (url === "none") return null
+  if (url) return [{ provider: "generic", url }]
+  return [{ provider: "github", owner: "dhana0123", repo: "bellu-code", releaseType: "release" }]
 }

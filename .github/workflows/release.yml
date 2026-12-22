@@ -274,7 +274,9 @@ jobs:
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             flags=""
             case "$VERSION" in *-*) flags="--prerelease" ;; esac
+            # The install guide goes first; GitHub's generated change list follows it.
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --draft \
+              --notes-file "$GITHUB_WORKSPACE/.github/release-notes.md" \
               --generate-notes --target "$GITHUB_SHA" $flags
             created=1
           fi

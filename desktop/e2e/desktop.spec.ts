@@ -67,7 +67,10 @@ test("shows the app, sends a message, rejects unauthenticated requests and leave
       return b ? Object.keys(b).sort() : null
     })
     expect(bridge).toEqual(
-      ["installUpdate", "onOpenProject", "onUpdateStatus", "openDirectory", "openExternal", "platform", "showItemInFolder", "version"].sort(),
+      [
+        "checkUpdate", "getMenuStyle", "installUpdate", "onOpenProject", "onUpdateStatus", "onWebAction", "openDirectory",
+        "openExternal", "platform", "runAction", "setMenuStyle", "showItemInFolder", "version",
+      ].sort(),
     )
     // Node and Electron objects stay out of the page.
     expect(await page.evaluate(() => typeof (window as unknown as { require?: unknown }).require)).toBe("undefined")

@@ -22,7 +22,7 @@ const PROTOCOL = "bellu"
 let serverUrl = ""
 let password: string | undefined
 let supervisor: Supervisor | undefined
-let updater: Updater = { install: () => {} }
+let updater: Updater = { install: () => {}, check: () => {} }
 let splash: BrowserWindow | undefined
 let quitting = false
 let serverStopped = false
@@ -234,6 +234,7 @@ async function main(): Promise<void> {
   registerIpc({
     serverOrigin: () => (serverUrl ? new URL(serverUrl).origin : ""),
     installUpdate: () => updater.install(),
+    checkUpdate: () => updater.check(),
     actions: actionDeps,
     getMenuStyle: () => menuStyle,
     setMenuStyle: changeMenuStyle,

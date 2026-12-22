@@ -396,11 +396,11 @@ type Server struct {
 	CORS     string `json:"cors,omitempty" description:"Allowed CORS origin"`
 }
 
-// Endpoints are the Bellu service URLs. Only Release has a built-in default.
+// Endpoints are the Bellu service URLs. Only Update and Release have built-in defaults.
 type Endpoints struct {
 	Inference string `json:"inference,omitempty" jsonschema:"pattern=^https?://" description:"Inference endpoint of the Bellu-hosted provider"`
 	Catalog   string `json:"catalog,omitempty" jsonschema:"pattern=^https?://" description:"Model_Catalog source URL"`
-	Update    string `json:"update,omitempty" jsonschema:"pattern=^https?://" description:"Update API endpoint"`
+	Update    string `json:"update,omitempty" jsonschema:"pattern=^https?://;default=https://api.github.com/repos/dhana0123/bellu-code/releases/latest" description:"Update API endpoint: JSON with a version (or a GitHub release with tag_name)"`
 	Install   string `json:"install,omitempty" jsonschema:"pattern=^https?://" description:"Install script URL"`
 	Release   string `json:"release,omitempty" jsonschema:"pattern=^https?://;default=https://github.com/dhana0123/bellu-code/releases" description:"Release location"`
 	Console   string `json:"console,omitempty" jsonschema:"pattern=^https?://" description:"Console link target shown in the app"`

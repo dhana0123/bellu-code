@@ -10,14 +10,25 @@ export type NativeAction =
   | "reload" | "force-reload" | "zoom-in" | "zoom-out" | "zoom-reset" | "fullscreen" | "devtools"
   | "minimize" | "close-window" | "quit" | "docs" | "logs";
 
+/** What the desktop updater reports. "manual" means this build cannot install it (unsigned macOS). */
+export type UpdateStatus =
+  | { state: "checking" }
+  | { state: "available"; version: string }
+  | { state: "downloaded"; version: string }
+  | { state: "manual"; version: string; url: string }
+  | { state: "none" }
+  | { state: "disabled" }
+  | { state: "error"; message: string };
 export interface BelluDesktop {
   readonly platform: "darwin" | "win32" | "linux";
   readonly version: string;
   openDirectory(): Promise<string | null>;
   openExternal(url: string): Promise<void>;
   showItemInFolder(path: string): Promise<void>;
-  onUpdateStatus(cb: (status: { state: string; version?: string; message?: string }) => void): () => void;
+  onUpdateStatus(cb: (status: UpdateStatus) => void): () => void;
   installUpdate(): Promise<void>;
+  /** Older desktop builds lack it. */
+  checkUpdate?(): Promise<void>;
   onOpenProject(cb: (path: string) => void): () => void;
   runAction(action: NativeAction): Promise<void>;
   onWebAction(cb: (action: WebAction) => void): () => void;

@@ -7,6 +7,7 @@ import { isTrustedSender, isValidPath, parseExternalUrl } from "./policy.ts"
 export interface IpcDeps {
   serverOrigin: () => string
   installUpdate: () => void
+  checkUpdate: () => void
   actions: ActionDeps
   getMenuStyle: () => MenuStyle
   setMenuStyle: (style: MenuStyle) => void
@@ -45,6 +46,10 @@ export function registerIpc(deps: IpcDeps): void {
   ipcMain.handle(Channels.installUpdate, (e) => {
     if (!trusted(e)) throw new Error("untrusted sender")
     deps.installUpdate()
+  })
+  ipcMain.handle(Channels.checkUpdate, (e) => {
+    if (!trusted(e)) throw new Error("untrusted sender")
+    deps.checkUpdate()
   })
 
   ipcMain.handle(Channels.runAction, (e, action: unknown) => {

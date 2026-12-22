@@ -86,10 +86,16 @@ if (args.has("--package")) {
   }
   if (target.os === "darwin" && !signing.mac) console.warn("skipped: macOS signing and notarization (CSC_LINK, APPLE_TEAM_ID not set)")
   if (target.os === "windows" && !signing.win) console.warn("skipped: Windows signing (CSC_LINK / WIN_CSC_LINK not set)")
-  if (!process.env.BELLU_UPDATE_URL) console.warn("skipped: update feed (BELLU_UPDATE_URL not set), so the app will not self-update")
+  if (process.env.BELLU_DESKTOP_UPDATE_URL === "none") console.warn("skipped: update feed (BELLU_DESKTOP_UPDATE_URL=none), so the app will not self-update")
+  if (target.os === "darwin" && !signing.mac) console.warn("unsigned macOS build: the app will notify about updates instead of installing them")
   run(
     "npx",
-    ["electron-builder", flag, `--${target.arch}`, "--config", "electron-builder.config.cjs", `-c.extraMetadata.version=${version}`],
+    [
+      "electron-builder", flag, `--${target.arch}`, "--config", "electron-builder.config.cjs", "--publish", "never",
+      `-c.extraMetadata.version=${version}`,
+      // Read by the updater: an unsigned Mac app cannot install updates (Squirrel.Mac checks the signature).
+      `-c.extraMetadata.belluMacSigned=${target.os === "darwin" && signing.mac}`,
+    ],
     desktop,
     signing.mac || signing.win ? {} : { CSC_IDENTITY_AUTO_DISCOVERY: "false" },
   )

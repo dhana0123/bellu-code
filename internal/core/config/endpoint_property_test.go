@@ -71,11 +71,13 @@ func TestEndpointResolutionProperty(t *testing.T) {
 		envKind, envVal := drawSource(t, "env", 1)
 		cfgKind, cfgVal := drawSource(t, "cfg", 1)
 
-		// Build default: only the release endpoint has a valid one.
+		// Build default: only the release and update endpoints have one.
 		var defVal string
 		switch name {
 		case EndpointRelease:
 			defVal = DefaultReleaseURL
+		case EndpointUpdate:
+			defVal = DefaultUpdateURL
 		}
 
 		home, err := os.MkdirTemp("", "endpoint-prop")

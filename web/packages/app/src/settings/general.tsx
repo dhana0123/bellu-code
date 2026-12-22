@@ -1,11 +1,13 @@
 import type { AgentEntry, Config, ModelEntry } from "@bellucode/client";
-import { Skeleton, Switch } from "@bellucode/ui";
+import { Button, Skeleton, Switch } from "@bellucode/ui";
 import { createSignal, onMount, Show } from "solid-js";
 import { groupModels, modelKey, pickableAgents } from "../composer/options";
 import { ScreenError } from "../shell/errors";
 import { defaultSettingsApi, type SettingsApi } from "./api";
 import { createConfigEditor, webSearchChoice, webSearchPatch } from "./config-patch";
 import { SettingSelect, SettingsGroup, SettingsPage, SettingsRow, type SelectOption } from "./ui";
+import { desktop } from "../desktop";
+import { statusText, updates as desktopUpdates } from "../shell/logic/updates";
 
 /** Options of a model select: automatic first, then the usable models. */
 export function modelOptions(models: readonly ModelEntry[], automatic: string): SelectOption[] {
@@ -19,6 +21,7 @@ const on = (v: boolean | undefined, dflt: boolean) => (v === undefined ? dflt : 
 export function GeneralPage(props: { api?: SettingsApi }) {
   const api = props.api ?? defaultSettingsApi();
   const { config, loader, patch } = createConfigEditor(api);
+  const updates = desktopUpdates();
   const [models, setModels] = createSignal<ModelEntry[]>([]);
   const [agents, setAgents] = createSignal<AgentEntry[]>([]);
   onMount(() => {
@@ -171,6 +174,20 @@ export function GeneralPage(props: { api?: SettingsApi }) {
               }
             />
           </SettingsGroup>
+          <Show when={updates.canCheck()}>
+            <SettingsGroup label="Updates">
+              <SettingsRow
+                id="updates"
+                title={`Bellu Code ${desktop()?.version ?? ""}`}
+                description={statusText(updates.status()) || "Checks for a new version at start and every six hours."}
+                control={
+                  <Button size="sm" variant="outline" onClick={updates.check} disabled={updates.status()?.state === "checking"}>
+                    Check for updates
+                  </Button>
+                }
+              />
+            </SettingsGroup>
+          </Show>
         </Show>
       </ScreenError>
     </SettingsPage>

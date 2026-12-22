@@ -37,6 +37,7 @@ import { projectGroups, readView, toggleIn, writeView, type ProjectView } from "
 import { securityOpen } from "./logic/security-group";
 import { readSecurityOpen, writeHomeProject, writeSecurityOpen, writeSelection } from "./logic/storage";
 import { SECURITY_NAV_ITEMS, sessionPath } from "./nav";
+import { UpdateBanner } from "./update-banner";
 import type { ProjectEntry } from "./logic/projects";
 import { ProjectIcon } from "../projects/project-icon";
 import { useShellData, type ShellData } from "./shell-data";
@@ -179,6 +180,7 @@ export function NavSidebar(props: { onCollapse: () => void; hideToolRow?: boolea
       <div class="mt-2 flex shrink-0 flex-col gap-2">
         <GettingStarted />
         <AccountRow />
+        <UpdateBanner />
       </div>
     </div>
   );

@@ -45,11 +45,19 @@ Output goes to `desktop/dist/`: `.dmg` and `.zip` on macOS, an NSIS `.exe` on Wi
 | `BELLU_TARGET` | `linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`, `windows-x64`, `windows-arm64`. Default: this machine. Installers for macOS must be built on macOS. |
 | `BELLU_VERSION` | Version stamped into the binary and the app. Default: `package.json`. |
 | `BELLU_SCAN_BIN` | Prebuilt `bellu-scan` for the target. Default: `bellu-scan/target/release/bellu-scan` for host builds; otherwise skipped. |
-| `BELLU_UPDATE_URL` | Generic update feed. Without it the app does not self-update. |
+| `BELLU_DESKTOP_UPDATE_URL` | Update feed. Default: the GitHub releases of `dhana0123/bellu-code`. A URL switches to a generic host; `none` builds an app that never checks. |
 | `CSC_LINK`, `CSC_KEY_PASSWORD` | Signing certificate (macOS and Windows). |
 | `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | macOS notarization. |
 
 Without signing variables the build produces unsigned packages and prints which steps it skipped.
+
+### Updates
+
+Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which attaches the installers and the update feed
+(`latest*.yml`, `*.blockmap`, macOS `.zip`) to the GitHub release. Installed apps check at start and every six hours.
+Windows, Linux and signed macOS builds download the update and show "Restart to update". Unsigned macOS builds
+cannot install updates (macOS checks the signature), so they show "Download", which opens the release page.
+Settings > General > Updates checks on demand. `BELLU_DESKTOP_NO_UPDATE=1` turns checks off at run time.
 
 ### Windows installer from Linux
 

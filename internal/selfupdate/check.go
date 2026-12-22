@@ -146,6 +146,9 @@ func Check(ctx context.Context, o CheckOptions) (CheckResult, error) {
 		return res, classify(err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return res, &CheckError{Reason: ReasonInvalid, Detail: "no published release found (HTTP 404)"}
+	}
 	if resp.StatusCode != http.StatusOK {
 		return res, &CheckError{Reason: ReasonInvalid, Detail: fmt.Sprintf("HTTP %d", resp.StatusCode)}
 	}
@@ -153,11 +156,16 @@ func Check(ctx context.Context, o CheckOptions) (CheckResult, error) {
 	if err != nil {
 		return res, classify(err)
 	}
+	// Either {"version": "x.y.z"} or a GitHub release object, whose tag is "vX.Y.Z".
 	var payload struct {
 		Version string `json:"version"`
+		TagName string `json:"tag_name"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
 		return res, &CheckError{Reason: ReasonInvalid, Detail: "response is not JSON with a version"}
+	}
+	if payload.Version == "" {
+		payload.Version = payload.TagName
 	}
 	latest, ok := Canonical(payload.Version)
 	if !ok {
