@@ -75,7 +75,7 @@ jobs:
           - { target: linux-x64, os: ubuntu-latest }
           - { target: linux-arm64, os: ubuntu-24.04-arm }
           - { target: darwin-x64, os: macos-15-intel }
-          - { target: darwin-arm64, os: macos-14 }
+          - { target: darwin-arm64, os: macos-15 }
           - { target: windows-x64, os: windows-latest }
     defaults:
       run:
@@ -146,7 +146,7 @@ jobs:
           - { target: linux-x64, os: ubuntu-latest }
           - { target: linux-arm64, os: ubuntu-24.04-arm }
           - { target: darwin-x64, os: macos-15-intel }
-          - { target: darwin-arm64, os: macos-14 }
+          - { target: darwin-arm64, os: macos-15 }
           - { target: windows-x64, os: windows-latest }
     defaults:
       run:
@@ -154,7 +154,8 @@ jobs:
     env:
       BELLU_TARGET: ${{ matrix.target }}
       BELLU_VERSION: ${{ needs.version.outputs.version }}
-      BELLU_UPDATE_URL: ${{ vars.BELLU_DESKTOP_UPDATE_URL }}
+      # Empty: the app reads its update feed from this repo's GitHub releases.
+      BELLU_DESKTOP_UPDATE_URL: ${{ vars.BELLU_DESKTOP_UPDATE_URL }}
       CSC_LINK: ${{ secrets.CSC_LINK }}
       CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
       APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -185,15 +186,21 @@ jobs:
       - name: Build and package
         working-directory: desktop
         run: pnpm run pack
+      # Both macOS runners write latest-mac.yml; keep them apart so publish can merge them.
+      - name: Name the macOS update feed after the target
+        if: startsWith(matrix.target, 'darwin-')
+        run: mv desktop/dist/latest-mac.yml "desktop/dist/latest-mac-$BELLU_TARGET.yml"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.target }}
+          # latest*.yml and *.blockmap are the update feed and the delta-download maps.
           path: |
             desktop/dist/*.dmg
             desktop/dist/*.zip
             desktop/dist/*.exe
             desktop/dist/*.AppImage
             desktop/dist/*.deb
+            desktop/dist/*.blockmap
             desktop/dist/latest*.yml
           if-no-files-found: error
           retention-days: 1
@@ -247,15 +254,33 @@ jobs:
           sha256sum ./*.dmg ./*.exe ./*.AppImage ./*.deb | sed "s# \./# #" > SHA256SUMS-desktop
           cat SHA256SUMS-desktop
 
+      - name: Build the desktop update feed
+        working-directory: out
+        run: |
+          node "$GITHUB_WORKSPACE/script/merge-mac-yml.mjs" latest-mac.yml latest-mac-darwin-x64.yml latest-mac-darwin-arm64.yml
+          rm latest-mac-darwin-*.yml
+          for f in latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do
+            [ -f "$f" ] || { echo "::error::missing update feed $f"; exit 1; }
+            grep -q "^version: $VERSION\$" "$f" || { echo "::error::$f is not for $VERSION"; exit 1; }
+          done
+
       - name: Publish
         working-directory: out
         run: |
           tag="v$VERSION"
+          # A new release stays a draft until every file is attached, so installed apps never see
+          # a release whose update feed is missing.
+          created=""
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             flags=""
             case "$VERSION" in *-*) flags="--prerelease" ;; esac
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" \
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --draft \
               --generate-notes --target "$GITHUB_SHA" $flags
+            created=1
           fi
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
-            bellu-"$VERSION"-* SHA256SUMS ./*.dmg ./*.exe ./*.AppImage ./*.deb SHA256SUMS-desktop
+            bellu-"$VERSION"-* SHA256SUMS ./*.dmg ./*.exe ./*.AppImage ./*.deb SHA256SUMS-desktop \
+            bellu-code-"$VERSION"-mac-*.zip ./*.blockmap latest*.yml
+          if [ -n "$created" ]; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi
