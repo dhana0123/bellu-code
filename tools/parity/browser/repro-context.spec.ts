@@ -7,7 +7,7 @@ test("context meter", async ({ page, request }) => {
   for (const f of ["operations", "decode"]) {
     await page.route(`**/client/src/gen/${f}.ts*`, (r) => {
       const js = transformSync(readFileSync(gen + f + ".ts", "utf8"), { loader: "ts", format: "esm" }).code
-        .replace(/from "\.\/(\w+)(\.ts)?"/g, (_m, n) => `from "/@fs${gen}${n}.ts"`);
+        .replace(/from "\.\/(\w+)(\.ts)?"/g, (_m: string, n: string) => `from "/@fs${gen}${n}.ts"`);
       return r.fulfill({ body: js, contentType: "application/javascript" });
     });
   }
