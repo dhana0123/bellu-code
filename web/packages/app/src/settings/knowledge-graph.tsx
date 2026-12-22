@@ -1,6 +1,6 @@
 import { createRequester, createScansApi, type State } from "@bellucode/client";
 import { Button, Logo } from "@bellucode/ui";
-import { Plus, Server } from "lucide-solid";
+import { LogOut, Plus, Server } from "lucide-solid";
 import { createEffect, createSignal, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
 import { createIntelState } from "../scanners/intel";
 import { describeIntelFailure, DeviceView, REVOKED_MESSAGE, type IntelController } from "../scanners/intel-banner";
@@ -49,7 +49,8 @@ function IntelCard(props: { intel: IntelController }) {
         </div>
         <Show when={connected()}>
           <Button variant="outline" size="sm" onClick={() => void props.intel.disconnect()}>
-            Disconnect
+            <LogOut size={14} />
+            Log out
           </Button>
         </Show>
       </div>

@@ -43,7 +43,7 @@ describe("KnowledgeGraphPage", () => {
     expect(card.querySelector("[data-part='connected-badge']")).toBeTruthy();
     screen.getByText("Signed in as ana@example.com");
     await screen.findByText("Bellu Intel", { selector: "[data-part='active-source'] span" });
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(ctl.disconnect).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByRole("button", { name: "Sign in to Bellu Intel" })).toBeTruthy());
   });

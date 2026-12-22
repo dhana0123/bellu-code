@@ -141,11 +141,11 @@ describe("IntelBanner", () => {
     await waitFor(() => expect(banner().getAttribute("data-state")).toBe("disconnected"));
   });
 
-  it("shows the email and Disconnect while connected, and returns to sign-in after Disconnect", async () => {
+  it("shows the email and Log out while connected, and returns to sign-in after Disconnect", async () => {
     const { api } = await mountBanner({ status: async () => status("connected", true) });
     expect(screen.getByText("Connected to Bellu Intel as ana@example.com")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sign in to Bellu Intel" })).toBeNull();
-    click("Disconnect");
+    click("Log out");
     await waitFor(() => expect(banner().getAttribute("data-state")).toBe("disconnected"));
     expect(api.disconnect).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Sign in to Bellu Intel" })).toBeTruthy();

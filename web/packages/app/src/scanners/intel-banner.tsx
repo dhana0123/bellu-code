@@ -163,7 +163,7 @@ export function IntelBanner(props: { intel: IntelController; basic?: boolean }) 
             <IntelMark />
             <p class="min-w-0 flex-1 truncate text-muted-foreground">Connected to Bellu Intel as {connected().email}</p>
             <Button variant="outline" size="sm" onClick={() => void props.intel.disconnect()}>
-              Disconnect
+              Log out
             </Button>
           </div>
         )}

@@ -8,12 +8,12 @@ import { describeError } from "../shell/errors";
 import type { SettingsApi } from "../settings/api";
 import { ProvidersPanel } from "../settings/providers-panel";
 import { createIntelState } from "../scanners/intel";
-import { IntelBanner } from "../scanners/intel-banner";
 import { classifyTrigger } from "../scanners/outcome";
 import { useSetup } from "./gate";
 import { finishEnabled, progress, scanOnFinish } from "./logic";
 import { defaultOwnGraphApi, type OwnGraphApi } from "./own-graph-logic";
 import { OwnGraphDialog } from "./own-graph-dialog";
+import { IntelStepPanel } from "./intel-step";
 import { SkipWarning } from "./skip-warning";
 type ScansApi = ReturnType<typeof createScansApi>;
 export const FINISH_FAILED = "Could not finish setup. Try again.";
@@ -187,8 +187,7 @@ export function OnboardingPage(props: OnboardingPageProps) {
       <>
         <header
           data-part="topbar"
-          data-raised={moreAbove()}
-          class="flex shrink-0 items-center justify-between gap-3 px-6 py-3 transition-shadow duration-150 data-[raised=true]:shadow-[0_8px_20px_-10px_rgb(0_0_0/0.3)]"
+          class="flex shrink-0 items-center justify-between gap-3 px-6 py-3"
         >
           <Show when={page() > 0} fallback={<span />}>
             <Logo variant="mark" class="size-6" />
@@ -212,13 +211,12 @@ export function OnboardingPage(props: OnboardingPageProps) {
             </div>
           </Show>
         </header>
-        <div ref={scroller} onScroll={measure} class="min-h-0 flex-1 overflow-y-auto">
-          <div class="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-6 py-6">
+        <div class="relative min-h-0 flex-1">
+        <div ref={scroller} onScroll={measure} class="h-full overflow-y-auto">
+          <div class={`mx-auto flex w-full max-w-[560px] flex-col gap-4 px-6 py-6 ${page() === 0 ? "min-h-full justify-center" : ""}`}>
             <Show when={page() === 0}>
-              <div data-part="welcome" class="flex flex-col items-center gap-3 py-10 text-center">
-                <div class="rounded-[28%] shadow-[0_16px_48px_-8px_rgb(255_74_35/0.45)]">
-                  <Logo variant="mark" class="size-20" />
-                </div>
+              <div data-part="welcome" class="flex flex-col items-center gap-3 text-center">
+                <Logo variant="mark" class="size-20" />
                 <h1 class="mt-4 text-[24px] font-semibold text-foreground">Build Secure Projects</h1>
                 <p class="text-[14px] text-muted-foreground">Security-first code generation AI agent</p>
               </div>
@@ -232,14 +230,14 @@ export function OnboardingPage(props: OnboardingPageProps) {
             <Show when={page() === 2}>
               <section class={CARD} data-part="step-intel">
                 <StepHeader n={2} title="Sign in to Bellu Intel" done={done().intel} label="Optional" />
-                <p class="text-[13px] text-muted-foreground">Exploited CVEs, risk ranking and fix guidance for your dependencies.</p>
-                <IntelBanner intel={intel} />
+                <IntelStepPanel intel={intel} />
                 <Show when={!done().intel}>
-                  <div class="flex flex-wrap items-center gap-3">
+                  <p class="text-center text-[12px] leading-4 text-muted-foreground">
+                    Running your own server?{" "}
                     <button type="button" class={LINK} onClick={() => void openGraph()}>
                       Use your own graph
                     </button>
-                  </div>
+                  </p>
                 </Show>
                 <Show when={skipOpen() && !done().intel}>
                   <SkipWarning
@@ -294,11 +292,19 @@ export function OnboardingPage(props: OnboardingPageProps) {
             </Show>
           </div>
         </div>
-        <footer
-          data-part="footer"
-          data-raised={moreBelow()}
-          class="flex shrink-0 items-center gap-2 bg-background px-6 py-4 transition-shadow duration-150 data-[raised=true]:shadow-[0_-10px_24px_-10px_rgb(0_0_0/0.3)]"
-        >
+        {/* Same fades as the session timeline: content melts into the background instead of ending in a hard cut. */}
+        <div
+          aria-hidden="true"
+          data-fade="top"
+          class={`pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-background to-transparent transition-opacity duration-150 ${moreAbove() ? "opacity-100" : "opacity-0"}`}
+        />
+        <div
+          aria-hidden="true"
+          data-fade="bottom"
+          class={`pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent transition-opacity duration-150 ${moreBelow() ? "opacity-100" : "opacity-0"}`}
+        />
+        </div>
+        <footer data-part="footer" class="flex shrink-0 items-center gap-2 bg-background px-6 py-4">
           <div class="mx-auto flex w-full max-w-[560px] items-center gap-2">
             <Show when={page() > 0}>
               <Button variant="ghost" size="sm" onClick={back}>

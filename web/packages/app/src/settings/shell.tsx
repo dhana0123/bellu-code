@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { ArrowLeft, Blocks, Boxes, Cable, FolderGit2, KeyRound, Network, Palette, Puzzle, Search, Settings2, ShieldCheck, Sparkles } from "lucide-solid";
 import { createSignal, For, Match, Switch, type Component } from "solid-js";
 import type { SettingsApi } from "./api";
+import { SettingsAccount } from "./account";
 import { AppearancePage } from "./appearance";
 import { ApprovalsPage } from "./approvals";
 import { GeneralPage } from "./general";
@@ -91,6 +92,7 @@ export function SettingsNav() {
         </For>
       </ul>
       <span class="flex-1" />
+      <SettingsAccount />
       <p class="flex items-center gap-1.5 px-2 text-[11px] leading-4 text-fg-faint">
         <Blocks size={12} /> Changes are saved to the project's config file.
       </p>

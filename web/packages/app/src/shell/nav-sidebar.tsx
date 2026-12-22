@@ -52,7 +52,7 @@ const SECURITY_ICONS: Record<string, typeof Shield> = {
   "/security/findings": ShieldAlert,
   "/security/bom": Package,
 };
-const SECURITY_ORDER = ["/security/scanners", "/security/findings", "/security/bom"];
+const SECURITY_ORDER = ["/security/scanners", "/security/bom"];
 
 const ICON_BUTTON =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 " +
@@ -148,6 +148,7 @@ export function NavSidebar(props: { onCollapse: () => void }) {
             }}
           </For>
         </Show>
+        <NavLink href="/security/findings" label="Findings" icon={<ShieldAlert size={15} />} current={at("/security/findings")} />
         <NavLink href="/customize" label="Customize" icon={<SlidersHorizontal size={15} />} current={location.pathname === "/customize"} />
       </nav>
 

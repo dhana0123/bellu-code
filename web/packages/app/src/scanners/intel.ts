@@ -1,5 +1,6 @@
 import type { DeviceStart, IntelApi, IntelloginStatus } from "@bellucode/client";
 import { createSignal } from "solid-js";
+import { desktop } from "../desktop";
 
 export type IntelState =
   | { type: "loading" }
@@ -44,8 +45,23 @@ const defaultTimers: IntelTimers = {
   clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
 
-/** Opens `url` in a centred popup. Returns null when the browser blocks it. */
+/**
+ * Opens `url` in a centred popup. Returns null when the browser blocks it.
+ * In the desktop app a popup window is not possible (the shell sends every outside URL to the system
+ * browser and denies window.open, which returns null), so the URL goes to the system browser and a
+ * handle with nothing to close is returned. The status poll then finishes the flow once the loopback
+ * callback has connected the account.
+ */
 export function openIntelPopup(url: string, open: typeof window.open = window.open.bind(window)): PopupHandle | null {
+  const bridge = desktop();
+  if (bridge) {
+    try {
+      void bridge.openExternal(url).catch(() => {});
+    } catch {
+      return null;
+    }
+    return {};
+  }
   try {
     return open(url, "bellu-intel-login", "popup=yes,width=520,height=720");
   } catch {
