@@ -16,7 +16,7 @@ Order: asset staging script, desktop workflow publish job, release workflow race
     - **Validates: Requirements 2.1, 2.2**
 
 - [ ] 2. Desktop workflow publish job
-  - [ ] 2.1 Update the build matrix in `.github/workflows/desktop-release.yml`
+  - [ ] 2.1 Update the build matrix in `.github/workflows/release.yml`
     - Replace the retiring `macos-13` runner after checking current GitHub runner docs; keep upload artifact names `desktop-<target>`
     - _Requirements: 1.2_
   - [ ] 2.2 Add the `publish` job
@@ -26,7 +26,7 @@ Order: asset staging script, desktop workflow publish job, release workflow race
     - **Property 3: Missing target publishes nothing**
     - **Validates: Requirements 1.2, 2.3**
 
-- [ ] 3. Release race between workflows
+- [ ] 3. Merge desktop-release into release (single workflow, single publish)
   - [ ] 3.1 Change the `publish` step in `.github/workflows/release.yml`
     - Create the release if missing, otherwise `gh release upload --clobber`; never delete assets it did not add
     - _Requirements: 1.3, 1.4_
@@ -39,7 +39,7 @@ Order: asset staging script, desktop workflow publish job, release workflow race
     - **Validates: Requirements 4.3**
 
 - [ ] 5. Checkpoint
-  - Run the shell tests and `actionlint` on both workflows; ask the user if anything fails
+  - Run the shell tests and `actionlint` on the workflow; ask the user if anything fails
 
 - [ ] 6. Landing page
   - [ ] 6.1 Update the Download section in `index.html`
@@ -63,7 +63,7 @@ Order: asset staging script, desktop workflow publish job, release workflow race
     - _Requirements: 3.2_
 
 - [ ] 8. Test release
-  - [ ] 8.1 Run `desktop-release` and `release` with `workflow_dispatch` version `0.0.1-rc1`
+  - [ ] 8.1 Run `release` and `release` with `workflow_dispatch` version `0.0.1-rc1`
     - Confirm all ten build jobs pass, run `script/check-release-assets 0.0.1-rc1`, install on Windows and Linux, then delete the test release and tag
     - **Validates: Requirements 1.1 to 1.7, 2.1 to 2.4, 4.1 to 4.3**
   - [ ] 8.2 Confirm the real versioned file names match the mapping table in `script/stage-desktop-assets`; fix the script if they do not

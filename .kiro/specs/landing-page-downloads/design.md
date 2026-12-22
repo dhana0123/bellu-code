@@ -2,12 +2,12 @@
 
 ## Overview
 
-A `v*` tag starts two workflows in `dhana0123/bellu-code`. `release.yml` already publishes the CLI archives. `desktop-release.yml` is extended with a `publish` job that attaches the installers, under both versioned and stable names, to the same Release. The landing page links to `releases/latest/download/<stable name>`. GitHub resolves `latest` to the newest non-prerelease Release, so a new tag changes the download with no website change.
+A `v*` tag starts one workflow, `.github/workflows/release.yml`. It builds the CLI archives and the desktop installers in parallel, and a single `publish` job attaches everything, under versioned and stable names, to one Release. The landing page links to `releases/latest/download/<stable name>`. GitHub resolves `latest` to the newest non-prerelease Release, so a new tag changes the download with no website change.
 
 ```mermaid
 flowchart LR
   T[push tag vX.Y.Z] --> C[release.yml: CLI archives]
-  T --> D[desktop-release.yml: 5 builds]
+  T --> D[release.yml: 5 builds]
   D --> P[publish job]
   C --> R[(GitHub Release)]
   P --> R
@@ -17,7 +17,7 @@ flowchart LR
 
 ## Components
 
-### Desktop workflow (`.github/workflows/desktop-release.yml`)
+### Desktop workflow (`.github/workflows/release.yml`)
 
 - The `build` matrix keeps its five targets. Fix the Intel Mac runner: `macos-13` is being retired, so use a supported Intel runner (`macos-15-intel`) or cross-build x64 on `macos-14`. Confirm against current GitHub runner docs before editing.
 - Each build uploads its files as `desktop-<target>`. Only installers and `latest*.yml` are uploaded, not `.blockmap` files.
@@ -28,7 +28,7 @@ flowchart LR
   4. Write `SHA256SUMS-desktop` over the Versioned and Stable files.
   5. `gh release view "v$VERSION" || gh release create "v$VERSION" --title ... --generate-notes [--prerelease]`.
   6. `gh release upload "v$VERSION" out/* --clobber`.
-- The two workflows may race to create the release. Step 5 handles it: if `gh release create` fails because the release exists, the job retries `gh release view` and continues to upload. `release.yml` publish already uses `gh release create` and will be changed the same way (create if missing, otherwise upload with `--clobber`).
+- Desktop and CLI files are published by the same `publish` job, so there is no race to create the release. The former `desktop-release.yml` was merged into `release.yml` and removed.
 - A concurrency group per tag serialises the two publish jobs where possible.
 
 ### Asset naming (`script/stage-desktop-assets`)

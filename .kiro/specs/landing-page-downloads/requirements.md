@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The landing page (`/home/ubuntu/bellu-code-website`) has Download buttons that link to the generic GitHub Releases page or to the README. Visitors cannot download an installer. The `desktop-release` workflow builds desktop installers but only stores them as expiring workflow artifacts. This feature publishes the installers on each GitHub Release under fixed file names, so the landing page can always link to the latest release without edits.
+The landing page (`/home/ubuntu/bellu-code-website`) has Download buttons that link to the generic GitHub Releases page or to the README. Visitors cannot download an installer. The `release` workflow builds desktop installers but only stores them as expiring workflow artifacts. This feature publishes the installers on each GitHub Release under fixed file names, so the landing page can always link to the latest release without edits.
 
 The work spans two repositories:
 
@@ -13,7 +13,7 @@ The work spans two repositories:
 
 - **Release_Repo**: The GitHub repository `dhana0123/bellu-code`.
 - **Release**: A GitHub Release created from a tag `v<version>`.
-- **Desktop_Workflow**: `.github/workflows/desktop-release.yml`.
+- **Desktop_Workflow**: `.github/workflows/release.yml`.
 - **CLI_Workflow**: `.github/workflows/release.yml`.
 - **Versioned_Asset**: An installer named `bellu-code-<version>-<os>-<arch>.<ext>`, as produced by electron-builder.
 - **Stable_Asset**: A copy of a Versioned_Asset whose name has no version, for example `bellu-code-windows-x64.exe`.

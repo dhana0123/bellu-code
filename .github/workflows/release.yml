@@ -1,8 +1,8 @@
 name: release
 
-# Publishes <base>/download/v<version>/bellu-<version>-<target>.tar.gz (.zip on
-# Windows) plus SHA256SUMS, the layout install.sh and install.ps1 expect.
-# Nothing is published unless all five targets build.
+# Publishes one GitHub Release per tag: the CLI archives bellu-<version>-<target>.tar.gz (.zip on
+# Windows) plus SHA256SUMS (the layout install.sh and install.ps1 expect), and the desktop installers
+# under versioned and fixed names plus SHA256SUMS-desktop. Nothing is published unless every build passes.
 
 on:
   push:
@@ -134,8 +134,72 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  desktop:
+    name: desktop ${{ matrix.target }}
+    needs: [version]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, os: ubuntu-latest }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
+          - { target: darwin-x64, os: macos-15-intel }
+          - { target: darwin-arm64, os: macos-14 }
+          - { target: windows-x64, os: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      BELLU_TARGET: ${{ matrix.target }}
+      BELLU_VERSION: ${{ needs.version.outputs.version }}
+      BELLU_UPDATE_URL: ${{ vars.BELLU_DESKTOP_UPDATE_URL }}
+      CSC_LINK: ${{ secrets.CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.90.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bellu-scan
+      - name: Build bellu-scan
+        working-directory: bellu-scan
+        run: cargo build --release --locked -p bellu-scan-cli --bin bellu-scan
+      - name: Install
+        working-directory: desktop
+        run: pnpm install --frozen-lockfile --ignore-workspace
+      - name: Build and package
+        working-directory: desktop
+        run: pnpm run pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 1
+
   publish:
-    needs: [version, build]
+    needs: [version, build, desktop]
     if: ${{ always() && needs.version.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -145,20 +209,27 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
       BUILD_RESULT: ${{ needs.build.result }}
+      DESKTOP_RESULT: ${{ needs.desktop.result }}
     steps:
-      - name: Require all five targets
+      - uses: actions/checkout@v4
+      - name: Require all targets
         run: |
-          if [ "$BUILD_RESULT" != success ]; then
+          if [ "$BUILD_RESULT" != success ] || [ "$DESKTOP_RESULT" != success ]; then
             failed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-              --jq '.jobs[] | select(.name | startswith("build ")) | select(.conclusion != "success") | .name | sub("^build "; "")' \
+              --jq '.jobs[] | select(.name | startswith("build ") or startswith("desktop ")) | select(.conclusion != "success") | .name' \
               | paste -sd, -)
-            echo "::error::release not published; failed targets: ${failed:-unknown}"
+            echo "::error::nothing published; failed jobs: ${failed:-unknown}"
             exit 1
           fi
 
       - uses: actions/download-artifact@v4
         with:
           pattern: archive-*
+          path: out
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
           path: out
           merge-multiple: true
 
@@ -171,6 +242,10 @@ jobs:
           [ -f "bellu-$VERSION-windows-x64.zip" ] || { echo "::error::missing archive for windows-x64"; exit 1; }
           sha256sum bellu-"$VERSION"-* > SHA256SUMS
           cat SHA256SUMS
+          # Desktop installers: add version-free copies, then checksum everything.
+          sh "$GITHUB_WORKSPACE/script/stage-desktop-assets" . "$VERSION"
+          sha256sum ./*.dmg ./*.exe ./*.AppImage ./*.deb | sed "s# \./# #" > SHA256SUMS-desktop
+          cat SHA256SUMS-desktop
 
       - name: Publish
         working-directory: out
@@ -179,10 +254,8 @@ jobs:
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             flags=""
             case "$VERSION" in *-*) flags="--prerelease" ;; esac
-            # The desktop release workflow may create it at the same moment; fall through to upload if so.
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" \
-              --generate-notes --target "$GITHUB_SHA" $flags || \
-              gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null
+              --generate-notes --target "$GITHUB_SHA" $flags
           fi
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
-            bellu-"$VERSION"-* SHA256SUMS
+            bellu-"$VERSION"-* SHA256SUMS ./*.dmg ./*.exe ./*.AppImage ./*.deb SHA256SUMS-desktop
