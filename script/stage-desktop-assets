@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+# Copies desktop installers to version-free names so a fixed URL always serves the newest build.
+#   stage-desktop-assets <dir> <version>
+# <dir> holds the electron-builder output of every target (flat). The versioned files stay in place.
+# Exits non-zero, and writes nothing, when any expected installer is missing.
+set -eu
+[ $# -eq 2 ] || { echo "usage: stage-desktop-assets <dir> <version>" >&2; exit 2; }
+dir=$1
+v=$2
+[ -d "$dir" ] || { echo "stage-desktop-assets: no such directory: $dir" >&2; exit 2; }
+
+# versioned-suffix:stable-name
+map="win-x64.exe:bellu-code-windows-x64.exe
+mac-arm64.dmg:bellu-code-mac-arm64.dmg
+mac-x64.dmg:bellu-code-mac-x64.dmg
+linux-x86_64.AppImage:bellu-code-linux-x64.AppImage
+linux-amd64.deb:bellu-code-linux-x64.deb
+linux-arm64.AppImage:bellu-code-linux-arm64.AppImage
+linux-arm64.deb:bellu-code-linux-arm64.deb"
+
+missing=""
+for e in $map; do
+  src="$dir/bellu-code-$v-${e%%:*}"
+  [ -f "$src" ] || missing="$missing bellu-code-$v-${e%%:*}"
+done
+if [ -n "$missing" ]; then
+  echo "stage-desktop-assets: missing:$missing" >&2
+  exit 1
+fi
+for e in $map; do
+  cp "$dir/bellu-code-$v-${e%%:*}" "$dir/${e#*:}"
+done

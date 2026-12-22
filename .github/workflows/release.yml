@@ -74,7 +74,7 @@ jobs:
         include:
           - { target: linux-x64, os: ubuntu-latest }
           - { target: linux-arm64, os: ubuntu-24.04-arm }
-          - { target: darwin-x64, os: macos-13 }
+          - { target: darwin-x64, os: macos-15-intel }
           - { target: darwin-arm64, os: macos-14 }
           - { target: windows-x64, os: windows-latest }
     defaults:
@@ -176,8 +176,13 @@ jobs:
         working-directory: out
         run: |
           tag="v$VERSION"
-          flags=""
-          case "$VERSION" in *-*) flags="--prerelease" ;; esac
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" \
-            --generate-notes --target "$GITHUB_SHA" $flags \
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            flags=""
+            case "$VERSION" in *-*) flags="--prerelease" ;; esac
+            # The desktop release workflow may create it at the same moment; fall through to upload if so.
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" \
+              --generate-notes --target "$GITHUB_SHA" $flags || \
+              gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
             bellu-"$VERSION"-* SHA256SUMS

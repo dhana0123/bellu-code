@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# Checks that a GitHub Release carries every desktop installer under its stable name, and that each
+# stable file has the same checksum as its versioned original.
+#   check-release-assets <version> [owner/repo]
+# Needs the gh CLI. Exits non-zero and lists every problem found.
+set -eu
+[ $# -ge 1 ] || { echo "usage: check-release-assets <version> [owner/repo]" >&2; exit 2; }
+v=${1#v}
+repo=${2:-dhana0123/bellu-code}
+tag="v$v"
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+# versioned-suffix:stable-name (same table as stage-desktop-assets)
+map="win-x64.exe:bellu-code-windows-x64.exe
+mac-arm64.dmg:bellu-code-mac-arm64.dmg
+mac-x64.dmg:bellu-code-mac-x64.dmg
+linux-x86_64.AppImage:bellu-code-linux-x64.AppImage
+linux-amd64.deb:bellu-code-linux-x64.deb
+linux-arm64.AppImage:bellu-code-linux-arm64.AppImage
+linux-arm64.deb:bellu-code-linux-arm64.deb"
+
+gh release view "$tag" --repo "$repo" --json assets --jq '.assets[].name' > "$tmp/assets"
+problems=0
+bad() { echo "check-release-assets: $*" >&2; problems=$((problems + 1)); }
+
+has() { grep -Fxq -- "$1" "$tmp/assets"; }
+has SHA256SUMS-desktop || bad "missing SHA256SUMS-desktop"
+if has SHA256SUMS-desktop; then
+  gh release download "$tag" --repo "$repo" -p SHA256SUMS-desktop -D "$tmp" --clobber
+fi
+sum_of() { awk -v f="$1" '$2 == f { print $1 }' "$tmp/SHA256SUMS-desktop"; }
+
+for e in $map; do
+  versioned="bellu-code-$v-${e%%:*}"
+  stable=${e#*:}
+  has "$versioned" || bad "missing $versioned"
+  has "$stable" || bad "missing $stable"
+  [ -f "$tmp/SHA256SUMS-desktop" ] || continue
+  a=$(sum_of "$versioned"); b=$(sum_of "$stable")
+  [ -n "$a" ] || bad "no checksum for $versioned"
+  [ -n "$b" ] || bad "no checksum for $stable"
+  if [ -n "$a" ] && [ -n "$b" ] && [ "$a" != "$b" ]; then bad "checksum of $stable differs from $versioned"; fi
+done
+[ "$problems" -eq 0 ] || exit 1
+echo "ok: $tag has all desktop assets"
