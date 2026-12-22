@@ -254,7 +254,7 @@ func (c *Coordinator) Version() (tool, rulePack string, ok bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), versionTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "--version")
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "NO_COLOR=1"}
+	cmd.Env = sandbox.SystemEnv(nil)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", "", false
@@ -460,10 +460,23 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 		p.Diff = opts.Ref
 	}
 	p.Baseline = opts.Baseline
-	p.Progress = c.o.OnProgress != nil && c.supportsProgress(bin)
+	progressMode := progressNone
+	if c.o.OnProgress != nil {
+		progressMode = c.progressMode(bin)
+	}
+	p.Progress = progressMode == progressFD
+	if progressMode == progressFile {
+		p.ProgressFile = filepath.Join(home, "progress.ndjson")
+		_ = os.Remove(p.ProgressFile) // a file left by an earlier run
+	}
 	p.GitHistory = c.o.GitHistory && useSecrets && (opts.Mode == "" || opts.Mode == ModeFull || opts.Mode == ModeIncremental) && gitWorkTree(root)
 	var warns []string
-	if useVuln && !c.o.Offline {
+	// bellu-scan reaches the egress proxy over a Unix socket, which it does
+	// not support on Windows. Windows has no per-process network filter
+	// either, so there the child connects directly (egress is not enforced).
+	if useVuln && !c.o.Offline && runtime.GOOS == "windows" {
+		warns = append(warns, "egress_not_enforced: Windows has no per-process network filter")
+	} else if useVuln && !c.o.Offline {
 		sock, err := c.ensureProxy(vp.BSKGURL, !vp.NoOSVFallback)
 		if err != nil {
 			return nil, &RunError{Reason: ReasonScannerError, Msg: "egress proxy: " + err.Error()}
@@ -515,7 +528,16 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 	}
 
 	var progDone chan struct{}
-	if progressR != nil {
+	exited := make(chan struct{}) // closed once the child has exited
+	if p.ProgressFile != "" {
+		tail := newTailReader(p.ProgressFile, exited)
+		progDone = make(chan struct{})
+		go func() {
+			defer close(progDone)
+			defer tail.Close()
+			c.readProgress(tail, root)
+		}()
+	} else if progressR != nil {
 		_ = cmd.ExtraFiles[0].Close()
 		progDone = make(chan struct{})
 		go func() {
@@ -550,7 +572,13 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 		werr = <-waitDone
 	}
 	sandbox.KillGroup(cmd) // children that outlived the leader
-	if progDone != nil {
+	close(exited)
+	if p.ProgressFile != "" {
+		select {
+		case <-progDone:
+		case <-time.After(2 * time.Second):
+		}
+	} else if progDone != nil {
 		// EOF arrives once every holder of fd 3 is gone. A process that left
 		// the group could still hold it; closing the read end after a grace
 		// period then unblocks the reader so nothing leaks.
@@ -640,32 +668,47 @@ func (c *Coordinator) readProgress(r io.Reader, scanID string) {
 	}
 }
 
-// supportsProgress reports whether `bin scan --help` lists --progress. The
-// answer is cached per binary path once the probe ran successfully. Windows
-// cannot pass fd 3 to a child, so it never gets --progress.
-func (c *Coordinator) supportsProgress(bin string) bool {
+// How progress reaches the coordinator.
+const (
+	progressNone = iota
+	progressFD   // --progress: fd 3 through cmd.ExtraFiles (Linux, macOS)
+	progressFile // --progress-file: a file the coordinator tails (Windows)
+)
+
+// progressMode reports how bin can report progress, from `bin scan --help`.
+// Windows cannot pass fd 3 to a child, so there it needs --progress-file. The
+// answer is cached per binary path once the probe ran successfully.
+func (c *Coordinator) progressMode(bin string) int {
+	flag := []byte("--progress")
+	mode := progressFD
 	if runtime.GOOS == "windows" {
-		return false
+		flag, mode = []byte("--progress-file"), progressFile
 	}
 	c.capMu.Lock()
 	defer c.capMu.Unlock()
 	if v, ok := c.progCaps[bin]; ok {
-		return v
+		if v {
+			return mode
+		}
+		return progressNone
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), versionTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "scan", "--help")
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "NO_COLOR=1"}
+	cmd.Env = sandbox.SystemEnv(nil)
 	out, err := cmd.Output()
 	if err != nil {
-		return false // not cached: the binary may be fixed later
+		return progressNone // not cached: the binary may be fixed later
 	}
-	v := bytes.Contains(out, []byte("--progress"))
+	v := bytes.Contains(out, flag)
 	if c.progCaps == nil {
 		c.progCaps = map[string]bool{}
 	}
 	c.progCaps[bin] = v
-	return v
+	if v {
+		return mode
+	}
+	return progressNone
 }
 
 // cacheHome is the persistent HOME of bellu-scan runs for root, holding its

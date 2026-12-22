@@ -28,12 +28,13 @@ function mount(path = "/", extra: { projects?: ReturnType<typeof proj>[]; sessio
       <AppEventsProvider client={client}>
         <MemoryRouter root={Shell} history={history}>
           <Route path="/" component={() => <p>home</p>} />
+          <Route path="/projects" component={() => <p>projects page</p>} />
           <Route path="/session/:id" component={() => <p>session</p>} />
         </MemoryRouter>
       </AppEventsProvider>
     </ThemeProvider>
   ));
-  return { list };
+  return { list, history };
 }
 const toggle = () => document.querySelector("[data-project-toggle]") as HTMLButtonElement;
 
@@ -78,6 +79,45 @@ describe("sidebar projects", () => {
     });
     await screen.findByText("Kept chat");
     expect(screen.queryByText("Orphan chat")).toBeNull();
+  });
+  it("closes a session from the sidebar only and remembers it", async () => {
+    mount("/");
+    await screen.findByText("First chat");
+    fireEvent.click(screen.getByLabelText("Close First chat from the sidebar"));
+    await waitFor(() => expect(screen.queryByText("First chat")).toBeNull());
+    expect(screen.getByText("Second chat")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(PROJECT_VIEW_KEY)!).hiddenSessions).toEqual(["s1"]);
+  });
+  it("opens a new session in an empty project when its heading is clicked", async () => {
+    const { history } = mount("/session/x", { projects: [proj("prj_9", "Empty one")], sessions: [] });
+    await screen.findByText("Empty one");
+    expect(toggle().hasAttribute("aria-expanded")).toBe(false);
+    fireEvent.click(toggle());
+    await screen.findByText("home");
+    expect(history.get()).toBe("/");
+    expect(localStorage.getItem("bellu.home.project")).toBe("prj_9");
+  });
+  it("offers a New session button on each project heading", async () => {
+    const { history } = mount("/session/s1");
+    await screen.findByText("First chat");
+    fireEvent.click(screen.getByLabelText("New session in Alpha"));
+    await screen.findByText("home");
+    expect(history.get()).toBe("/");
+    expect(localStorage.getItem("bellu.home.project")).toBe("prj_1");
+    // A project with sessions still folds from its heading.
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+  });
+  it("Add repository opens the Projects page", async () => {
+    const { history } = mount("/");
+    await screen.findByText("First chat");
+    fireEvent.click(screen.getByLabelText("Add repository"));
+    await screen.findByText("projects page");
+    expect(history.get()).toBe("/projects");
+  });
+  it("does not open the Security group on Findings", async () => {
+    mount("/security/findings");
+    await screen.findByText("First chat");
+    expect(screen.getByRole("button", { name: "Security" }).getAttribute("aria-expanded")).toBe("false");
   });
   it("loads the sessions of every project", async () => {
     const { list } = mount("/");

@@ -5,8 +5,34 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 )
+
+// envGOOS is the platform BuildEnv targets; tests change it.
+var envGOOS = runtime.GOOS
+
+// windowsSystemEnv names the variables a Windows process needs to load system
+// DLLs, resolve hosts and start TLS (Winsock and crypto read SystemRoot), and
+// to run programs such as git. They hold no user secrets.
+var windowsSystemEnv = []string{"SystemRoot", "windir", "SystemDrive", "PATHEXT", "ComSpec", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE"}
+
+// SystemEnv returns PATH, NO_COLOR and, on Windows, the system variables above.
+// It is the environment of probes such as `bellu-scan --version`.
+func SystemEnv(get func(string) string) []string {
+	if get == nil {
+		get = os.Getenv
+	}
+	env := []string{"PATH=" + get("PATH"), "NO_COLOR=1"}
+	if envGOOS == "windows" {
+		for _, k := range windowsSystemEnv {
+			if v := get(k); v != "" {
+				env = append(env, k+"="+v)
+			}
+		}
+	}
+	return env
+}
 
 // Environment names passed to bellu-scan.
 const (
@@ -44,6 +70,9 @@ type Params struct {
 	// Progress passes --progress: bellu-scan writes NDJSON progress lines to
 	// fd 3, which the caller supplies through cmd.ExtraFiles.
 	Progress bool
+	// ProgressFile passes --progress-file=<path>: bellu-scan writes the same
+	// lines to that file. Used on Windows, which cannot pass fd 3.
+	ProgressFile string
 	// Getenv reads the parent environment (default os.Getenv).
 	Getenv func(string) string
 }
@@ -56,7 +85,7 @@ func BuildEnv(p Params) (env, warnings []string) {
 		get = os.Getenv
 	}
 	path := get("PATH")
-	if path == "" {
+	if path == "" && envGOOS != "windows" {
 		path = "/usr/local/bin:/usr/bin:/bin"
 	}
 	lang := get("LANG")
@@ -68,6 +97,16 @@ func BuildEnv(p Params) (env, warnings []string) {
 		home = p.CacheHome
 	}
 	env = []string{"PATH=" + path, "HOME=" + home, "TMPDIR=" + p.HomeDir, "LANG=" + lang, "NO_COLOR=1"}
+	if envGOOS == "windows" {
+		// Without SystemRoot the child cannot resolve hosts or start TLS.
+		// TEMP and TMP are the temp dir on Windows, USERPROFILE its home.
+		for _, k := range windowsSystemEnv {
+			if v := get(k); v != "" {
+				env = append(env, k+"="+v)
+			}
+		}
+		env = append(env, "TEMP="+p.HomeDir, "TMP="+p.HomeDir, "USERPROFILE="+home)
+	}
 	if p.BSKGURL != "" {
 		env = append(env, EnvBSKGURL+"="+p.BSKGURL)
 		if p.BSKGKey != "" {
@@ -122,8 +161,13 @@ func BuildArgs(p Params) ([]string, error) {
 	if p.GitHistory {
 		args = append(args, "--git-history")
 	}
-	if p.Progress {
+	switch {
+	case p.Progress && p.ProgressFile != "":
+		return nil, errors.New("sandbox: --progress and --progress-file exclude each other")
+	case p.Progress:
 		args = append(args, "--progress")
+	case p.ProgressFile != "":
+		args = append(args, "--progress-file="+p.ProgressFile)
 	}
 	args = append(args, "--", p.Target)
 	if p.BSKGKey != "" {

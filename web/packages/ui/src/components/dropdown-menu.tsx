@@ -40,3 +40,19 @@ export const DropdownMenuLabel = (props: ComponentProps<typeof K.GroupLabel>) =>
   const [l, rest] = splitProps(props, ["class"])
   return <K.GroupLabel class={cn("px-2 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground", l.class)} {...rest} />
 }
+
+export const DropdownMenuSub = K.Sub
+
+export const DropdownMenuSubTrigger = (props: ComponentProps<typeof K.SubTrigger>) => {
+  const [l, rest] = splitProps(props, ["class"])
+  return <K.SubTrigger class={cn(MENU_ITEM, "justify-between data-[expanded]:bg-hover", l.class)} {...rest} />
+}
+
+export const DropdownMenuSubContent = (props: ComponentProps<typeof K.SubContent>) => {
+  const [l, rest] = splitProps(props, ["class"])
+  return (
+    <K.Portal>
+      <K.SubContent class={cn(MENU_CONTENT, l.class)} {...rest} />
+    </K.Portal>
+  )
+}

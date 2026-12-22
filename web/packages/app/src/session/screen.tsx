@@ -317,10 +317,13 @@ export function SessionScreen() {
               busy={busy()}
               draftRef={(set) => (setDraft = set)}
               quoteRef={(add) => (addQuote = add)}
-              onSubmitted={() => {
+              onSubmitted={(sent) => {
                 setModelProblem(null);
-                setRunning(true);
+                if (sent.turn) setRunning(true);
               }}
+              // The server's session.busy flag still shows a turn that is winding down; this clears
+              // only the local flag, so Stop never leaves the screen stuck when no turn was running.
+              onStopped={() => setRunning(false)}
             />
           </div>
         </div>

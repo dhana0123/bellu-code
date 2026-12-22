@@ -119,7 +119,7 @@ func checkDir(dir string) error {
 		return err
 	case !fi.IsDir():
 		return fmt.Errorf("graph data path %s is not a directory", dir)
-	case fi.Mode().Perm()&0o077 != 0:
+	case openToOthers(fi.Mode()):
 		return fmt.Errorf("%w: %s has mode %04o, want 0700", ErrInsecurePermissions, dir, fi.Mode().Perm())
 	}
 	return nil
@@ -159,12 +159,12 @@ func tightenFiles(dir string) {
 			return nil
 		}
 		if d.IsDir() {
-			if fi, e := d.Info(); e == nil && fi.Mode().Perm()&0o077 != 0 {
+			if fi, e := d.Info(); e == nil && openToOthers(fi.Mode()) {
 				_ = os.Chmod(p, dirMode)
 			}
 			return nil
 		}
-		if fi, e := d.Info(); e == nil && fi.Mode().IsRegular() && fi.Mode().Perm()&0o077 != 0 {
+		if fi, e := d.Info(); e == nil && fi.Mode().IsRegular() && openToOthers(fi.Mode()) {
 			_ = os.Chmod(p, fileMode)
 		}
 		return nil

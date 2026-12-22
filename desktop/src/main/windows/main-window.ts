@@ -16,6 +16,8 @@ export interface MainWindowOptions {
   stateFile: string
   /** The first window restores the saved bounds; later ones let the OS place them. */
   restoreState: boolean
+  /** Windows and Linux modern menu: no native title bar, the page draws it and the OS draws only the window buttons. */
+  customChrome?: boolean
 }
 
 /** Applies the credential and permission rules to the session that every window shares. */
@@ -47,7 +49,16 @@ export function createMainWindow(opts: MainWindowOptions): BrowserWindow {
     show: false,
     title: "Bellu Code",
     backgroundColor: nativeTheme.shouldUseDarkColors ? BG_DARK : BG_LIGHT,
-    titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
+    titleBarStyle: process.platform === "darwin" ? "hiddenInset" : opts.customChrome ? "hidden" : "default",
+    ...(opts.customChrome && process.platform !== "darwin"
+      ? {
+          titleBarOverlay: {
+            color: nativeTheme.shouldUseDarkColors ? BG_DARK : BG_LIGHT,
+            symbolColor: nativeTheme.shouldUseDarkColors ? "#f4f4f4" : "#161616",
+            height: 44,
+          },
+        }
+      : {}),
     webPreferences: {
       preload: opts.preloadPath,
       contextIsolation: true,

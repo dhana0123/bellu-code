@@ -232,12 +232,17 @@ describe("Composer quote comments", () => {
     await waitFor(() => expect(comment(view).value.length).toBe(500));
     expect(view.container.querySelector("[data-quote-comment-count]")?.textContent).toBe("500/500");
   });
-  it("previews a long comment cut at 80 characters", async () => {
+  it("keeps the same comment input while typing and does not echo the text below it", async () => {
     const { view, add } = setupC(vi.fn(async () => ({})));
     add("q");
     await waitFor(() => expect(comment(view)).toBeTruthy());
-    fireEvent.input(comment(view), { target: { value: "y".repeat(200) } });
-    await waitFor(() => expect(view.container.querySelector("[data-quote-comment-preview]")?.textContent).toBe(`${"y".repeat(79)}…`));
+    const input = comment(view);
+    input.focus();
+    fireEvent.input(input, { target: { value: "abc" } });
+    await waitFor(() => expect(comment(view).value).toBe("abc"));
+    expect(comment(view)).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect(view.container.querySelector("[data-quote-comment-preview]")).toBeNull();
   });
   it("sends the quote and comment, then clears both", async () => {
     const prompt = vi.fn(async () => ({}));

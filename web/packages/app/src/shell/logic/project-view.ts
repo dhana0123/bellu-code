@@ -10,9 +10,11 @@ export interface ProjectView {
   collapsed: string[];
   /** Project keys left out of the sidebar */
   hidden: string[];
+  /** Session ids closed from the sidebar. Only the sidebar hides them; the sessions are not deleted. */
+  hiddenSessions: string[];
   order: ProjectOrder;
 }
-export const DEFAULT_VIEW: ProjectView = { collapsed: [], hidden: [], order: "recent" };
+export const DEFAULT_VIEW: ProjectView = { collapsed: [], hidden: [], hiddenSessions: [], order: "recent" };
 export const PROJECT_VIEW_KEY = "bellu.nav.projects";
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -20,7 +22,12 @@ export function parseView(raw: string | null): ProjectView {
   try {
     const v = JSON.parse(raw ?? "null") as Partial<ProjectView> | null;
     if (!v || typeof v !== "object") return DEFAULT_VIEW;
-    return { collapsed: strings(v.collapsed), hidden: strings(v.hidden), order: v.order === "name" ? "name" : "recent" };
+    return {
+      collapsed: strings(v.collapsed),
+      hidden: strings(v.hidden),
+      hiddenSessions: strings(v.hiddenSessions),
+      order: v.order === "name" ? "name" : "recent",
+    };
   } catch {
     return DEFAULT_VIEW;
   }
@@ -56,13 +63,14 @@ export interface ProjectGroup {
   collapsed: boolean;
   /** Sessions shown under the project: all of them when open, only the current one when collapsed */
   sessions: SessionInfo[];
-  /** Sessions in the project, shown or not */
+  /** Sessions in the project that the sidebar lists (closed ones left out), shown or not */
   total: number;
 }
 
 /**
  * The sidebar's project groups, in the chosen order: hidden projects are left out, unless the current session belongs to one
- * (the selection must stay reachable). A collapsed project keeps showing the current session.
+ * (the selection must stay reachable). A collapsed project keeps showing the current session. Sessions closed from the
+ * sidebar are left out everywhere in it.
  */
 export function projectGroups(
   projects: readonly ProjectEntry[],
@@ -71,7 +79,9 @@ export function projectGroups(
   currentId: string | null,
 ): ProjectGroup[] {
   const byProject = new Map<string, SessionInfo[]>();
+  const closed = new Set(view.hiddenSessions);
   for (const s of sessions) {
+    if (closed.has(s.id)) continue;
     const list = byProject.get(s.project_id) ?? [];
     list.push(s);
     byProject.set(s.project_id, list);

@@ -1,10 +1,11 @@
 import { join } from "node:path"
 import { homedir } from "node:os"
 import { app, BrowserWindow, dialog, Menu, shell } from "electron"
-import { Events, type UpdateStatus } from "../shared/bridge.ts"
+import { Events, type MenuStyle, type UpdateStatus } from "../shared/bridge.ts"
 import { registerIpc } from "./ipc.ts"
 import { addSecret, log, logDirectory, setupLogging } from "./logging.ts"
 import { buildMenu } from "./menu.ts"
+import { applyMenuStyle, readMenuStyle, runNativeAction, sendToWeb, writeMenuStyle, type ActionDeps } from "./actions.ts"
 import { parseOpenLink } from "./policy.ts"
 import { resolveBinaryPath } from "./server/binary.ts"
 import { generatePassword } from "./server/credentials.ts"
@@ -26,6 +27,41 @@ let splash: BrowserWindow | undefined
 let quitting = false
 let serverStopped = false
 let pendingOpen: string | undefined
+let menuStyle: MenuStyle = "modern"
+
+const actionDeps: ActionDeps = {
+  newWindow: () => {
+    if (serverUrl) openWindow()
+  },
+  openLogs: () => openLogs(),
+  isDev,
+}
+
+function menuStyleFile(): string {
+  return join(app.getPath("userData"), "menu-style.json")
+}
+
+function installMenu(): void {
+  Menu.setApplicationMenu(
+    buildMenu({
+      run: (action) => runNativeAction(action, actionDeps),
+      web: (action) => sendToWeb(action),
+      style: menuStyle,
+      setStyle: changeMenuStyle,
+      isDev,
+    }),
+  )
+}
+
+function changeMenuStyle(style: MenuStyle): void {
+  menuStyle = style
+  writeMenuStyle(menuStyleFile(), style)
+  installMenu()
+  for (const w of BrowserWindow.getAllWindows()) if (w !== splash) applyMenuStyle(w, style)
+  // The title bar type is fixed when a window is created, so the change takes effect after a restart.
+  app.relaunch()
+  app.quit()
+}
 
 // ---- single instance and deep links ------------------------------------------------------------------------------
 
@@ -169,7 +205,9 @@ function openWindow(): BrowserWindow {
     preloadPath: preloadPath(),
     stateFile: join(app.getPath("userData"), "window-state.json"),
     restoreState,
+    customChrome: process.platform !== "darwin" && menuStyle === "modern",
   })
+  applyMenuStyle(win, menuStyle)
   win.webContents.on("did-finish-load", () => {
     if (pendingOpen) {
       win.webContents.send(Events.openProject, pendingOpen)
@@ -191,10 +229,15 @@ function focusOrCreate(): void {
 
 async function main(): Promise<void> {
   await app.whenReady()
-  Menu.setApplicationMenu(
-    buildMenu({ newWindow: () => serverUrl && void openWindow(), openLogs, isDev }),
-  )
-  registerIpc({ serverOrigin: () => (serverUrl ? new URL(serverUrl).origin : ""), installUpdate: () => updater.install() })
+  menuStyle = readMenuStyle(menuStyleFile())
+  installMenu()
+  registerIpc({
+    serverOrigin: () => (serverUrl ? new URL(serverUrl).origin : ""),
+    installUpdate: () => updater.install(),
+    actions: actionDeps,
+    getMenuStyle: () => menuStyle,
+    setMenuStyle: changeMenuStyle,
+  })
 
   splash = showSplash()
   for (;;) {

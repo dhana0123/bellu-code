@@ -26,9 +26,20 @@ describe("project view", () => {
     expect(projectGroups(projects, sessions, view, null).map((g) => g.project.key)).toEqual(["b"]);
     expect(projectGroups(projects, sessions, view, "1").map((g) => g.project.key)).toEqual(["b", "a"]);
   });
+  it("leaves sessions closed from the sidebar out of the list and the count", () => {
+    const view = { ...DEFAULT_VIEW, hiddenSessions: ["1"] };
+    const a = projectGroups(projects, sessions, view, null).find((g) => g.project.key === "a")!;
+    expect(a.sessions.map((x) => (x as { id: string }).id)).toEqual(["2"]);
+    expect(a.total).toBe(1);
+    // The project stays listed with no sessions once every session is closed.
+    const empty = projectGroups(projects, sessions, { ...DEFAULT_VIEW, hiddenSessions: ["1", "2"] }, null).find((g) => g.project.key === "a")!;
+    expect(empty.sessions).toEqual([]);
+    expect(empty.total).toBe(0);
+  });
   it("reads bad stored values as the default", () => {
     expect(parseView("not json")).toEqual(DEFAULT_VIEW);
-    expect(parseView('{"collapsed":[1,"a"],"order":"x"}')).toEqual({ collapsed: ["a"], hidden: [], order: "recent" });
+    expect(parseView('{"collapsed":[1,"a"],"order":"x"}')).toEqual({ collapsed: ["a"], hidden: [], hiddenSessions: [], order: "recent" });
+    expect(parseView('{"hiddenSessions":["s1",2]}').hiddenSessions).toEqual(["s1"]);
   });
   it("toggles keys in a list without duplicates", () => {
     fc.assert(

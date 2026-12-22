@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron"
-import { Channels, Events, type BelluDesktop, type UpdateStatus } from "../shared/bridge.ts"
+import { Channels, Events, type BelluDesktop, type UpdateStatus, type WebAction } from "../shared/bridge.ts"
 
 // Sandboxed preload: this file is bundled to one CommonJS file and may import only "electron".
 
@@ -21,6 +21,10 @@ if (info) {
     onUpdateStatus: (cb) => subscribe<UpdateStatus>(Events.updateStatus, cb),
     installUpdate: () => ipcRenderer.invoke(Channels.installUpdate),
     onOpenProject: (cb) => subscribe<string>(Events.openProject, cb),
+    runAction: (action) => ipcRenderer.invoke(Channels.runAction, action),
+    onWebAction: (cb) => subscribe<WebAction>(Events.webAction, cb),
+    getMenuStyle: () => ipcRenderer.invoke(Channels.getMenuStyle),
+    setMenuStyle: (style) => ipcRenderer.invoke(Channels.setMenuStyle, style),
   }
   contextBridge.exposeInMainWorld("belluDesktop", api)
   // Lets the app keep its header clear of the macOS window buttons.

@@ -373,7 +373,18 @@ pub fn run(
         today: IgnoreDate::today_utc(),
     };
     let hash_max_size = request.settings.limits.file_size;
-    let progress_sink = if args.progress {
+    let progress_sink = if let Some(path) = &args.progress_file {
+        match std::fs::File::create(path) {
+            Ok(f) => Some(Arc::new(ProgressSink::new(Box::new(f)))),
+            Err(e) => {
+                return fail(
+                    err,
+                    format!("--progress-file cannot open {}: {e}", path.display()),
+                    ExitCode::Usage,
+                );
+            }
+        }
+    } else if args.progress {
         match open_progress_fd() {
             Ok(w) => Some(Arc::new(ProgressSink::new(w))),
             Err(e) => {

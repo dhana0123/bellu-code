@@ -2,7 +2,7 @@ import { RequestError } from "@bellucode/client";
 import { Alert, AlertDescription } from "@bellucode/ui";
 import { A } from "@solidjs/router";
 import { KeyRound, ListEnd, Zap } from "lucide-solid";
-import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, Index, on, onCleanup, Show } from "solid-js";
 import { loadDraft, saveDraft } from "../composer/logic/draft";
 import { debounce } from "./logic/debounce";
 import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
@@ -52,7 +52,10 @@ export const MAX_QUOTES = 5;
 export function Composer(props: {
   sessionId: string;
   busy: boolean;
-  onSubmitted?: () => void;
+  /** Called after a send is accepted. `turn` is false for a `!command`, which runs without a model turn. */
+  onSubmitted?: (sent: { turn: boolean }) => void;
+  /** Called after an interrupt request succeeds. */
+  onStopped?: () => void;
   /** Receives a function that puts text in the prompt box. */
   draftRef?: (set: (text: string) => void) => void;
   /** Receives a function that adds a quote. The sixth quote evicts the oldest. */
@@ -110,7 +113,8 @@ export function Composer(props: {
       try {
         await client.session.shell(props.sessionId, { command });
         setShellLine(false);
-        props.onSubmitted?.();
+        // The command already ran and no turn starts, so no session.idle event will follow.
+        props.onSubmitted?.({ turn: false });
         return true;
       } catch (e) {
         const status = e instanceof RequestError ? e.status : undefined;
@@ -135,7 +139,7 @@ export function Composer(props: {
           ...(slash.args ? { arguments: slash.args } : {}),
           ...(delivery ? { delivery } : {}),
         });
-        props.onSubmitted?.();
+        props.onSubmitted?.({ turn: true });
         return true;
       }
       if (slash) {
@@ -146,7 +150,7 @@ export function Composer(props: {
           ...(delivery ? { delivery } : {}),
           ...(ref ? { model: ref } : {}),
         });
-        props.onSubmitted?.();
+        props.onSubmitted?.({ turn: true });
         return true;
       }
       const plan = planMentions(value, picked);
@@ -159,7 +163,7 @@ export function Composer(props: {
         ...(ref ? { model: ref } : {}),
       });
       setQuotes([]);
-      props.onSubmitted?.();
+      props.onSubmitted?.({ turn: true });
       return true;
     } catch (e) {
       // The input stays so nothing typed is lost. A 409 means another process runs this session.
@@ -174,6 +178,7 @@ export function Composer(props: {
     try {
       await client.session.interrupt(props.sessionId);
       setError(null);
+      props.onStopped?.();
     } catch (e) {
       setError(describeError(e));
     }
@@ -196,16 +201,17 @@ export function Composer(props: {
       </Show>
       <Show when={quotes().length > 0}>
         <div data-quote-chips class="flex flex-col gap-1">
-          <For each={quotes()}>
+          {/* Index, not For: typing replaces the quote object, and For would remount the chip and drop input focus. */}
+          <Index each={quotes()}>
             {(q, i) => (
               <QuoteChip
-                text={q.text}
-                comment={q.comment}
-                onComment={(c) => setQuotes((all) => all.map((x, j) => (j === i() ? { ...x, comment: c } : x)))}
-                onRemove={() => setQuotes((all) => all.filter((_, j) => j !== i()))}
+                text={q().text}
+                comment={q().comment}
+                onComment={(c) => setQuotes((all) => all.map((x, j) => (j === i ? { ...x, comment: c } : x)))}
+                onRemove={() => setQuotes((all) => all.filter((_, j) => j !== i))}
               />
             )}
-          </For>
+          </Index>
         </div>
       </Show>
       <Show when={shellLine()}>

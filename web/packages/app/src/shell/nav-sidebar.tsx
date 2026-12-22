@@ -12,6 +12,7 @@ import {
   LogIn,
   Package,
   PanelLeft,
+  Plus,
   ScanSearch,
   Search,
   Settings,
@@ -19,6 +20,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
   SquarePen,
+  X,
 } from "lucide-solid";
 import { createScansApi, createRequester } from "@bellucode/client";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
@@ -85,7 +87,7 @@ function NavLink(props: { href: string; label: string; icon: JSX.Element; curren
 }
 
 /** Left column: tool row, primary links, repositories with their sessions, onboarding card and the account row. */
-export function NavSidebar(props: { onCollapse: () => void }) {
+export function NavSidebar(props: { onCollapse: () => void; hideToolRow?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [storedOpen, setStoredOpen] = createSignal(readSecurityOpen());
@@ -100,7 +102,8 @@ export function NavSidebar(props: { onCollapse: () => void }) {
   };
   return (
     <div class="flex h-full min-h-0 flex-col">
-      {/* Tool row */}
+      {/* Tool row. The desktop window bar carries these buttons when it is shown. */}
+      <Show when={!props.hideToolRow}>
       <div data-titlebar="sidebar" class="flex h-9 shrink-0 items-center gap-0.5">
         <IconButton label="Collapse sidebar" onClick={() => props.onCollapse()}>
           <PanelLeft size={16} />
@@ -119,9 +122,10 @@ export function NavSidebar(props: { onCollapse: () => void }) {
           <ArrowRight size={16} />
         </IconButton>
       </div>
+      </Show>
 
       {/* Primary links */}
-      <nav aria-label="Main" class="mt-2 flex shrink-0 flex-col gap-0.5">
+      <nav aria-label="Main" class={cn("flex shrink-0 flex-col gap-0.5", props.hideToolRow ? "mt-1" : "mt-2")}>
         {/* Home is the new-session screen: its composer starts a session on send. */}
         <NavLink href="/" label="New session" icon={<SquarePen size={15} />} current={location.pathname === "/"} />
         <button
@@ -165,7 +169,7 @@ export function NavSidebar(props: { onCollapse: () => void }) {
           </a>
         </h2>
         <ProjectsMenu data={data} view={view()} onChange={setView} />
-        <IconButton label="Add repository" onClick={() => focusHomeSearch(navigate, location.pathname)}>
+        <IconButton label="Add repository" onClick={() => navigate("/projects")}>
           <FolderPlus size={14} />
         </IconButton>
       </div>
@@ -226,6 +230,13 @@ function ProjectsMenu(props: { data: ShellData; view: ProjectView; onChange: (vi
             </DropdownMenuItem>
           </Show>
         </DropdownMenuGroup>
+        <Show when={props.view.hiddenSessions.length > 0}>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem data-menu="show-closed" class={MENU_ITEM} onSelect={() => set({ hiddenSessions: [] })}>
+            Show closed sessions
+            <span class="ms-auto text-[12px] tabular-nums text-muted-foreground">{props.view.hiddenSessions.length}</span>
+          </DropdownMenuItem>
+        </Show>
         <DropdownMenuSeparator />
         <DropdownMenuItem class={MENU_ITEM} onSelect={() => set({ collapsed: [] })}>
           Expand all
@@ -253,6 +264,8 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
   const [editing, setEditing] = createSignal<ProjectEntry>();
   const [closing, setClosing] = createSignal<ProjectEntry>();
   const toggle = (key: string, collapse: boolean) => props.onChange({ ...props.view, collapsed: toggleIn(props.view.collapsed, key, collapse) });
+  // Closing only hides the session in the sidebar; it stays on the Projects page and can be shown again from the filter menu.
+  const closeSession = (id: string) => props.onChange({ ...props.view, hiddenSessions: toggleIn(props.view.hiddenSessions, id, true) });
   const newSession = (project: ProjectEntry) => {
     writeSelection(localSelection(project.key));
     writeHomeProject(project.key);
@@ -260,7 +273,9 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
   };
 
   return (
-    <div data-repositories class="mt-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scrollbar-none pb-2">
+    // The list reaches into the sidebar's end padding (-me-3) so its scrollbar sits on the sidebar's edge; the
+    // stable gutter plus pe-0.5 keeps the rows as wide as the rest of the sidebar.
+    <div data-repositories class="-me-3 mt-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pe-0.5 pb-2">
       <Show
         when={groups().length > 0}
         fallback={
@@ -277,23 +292,33 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
                   <button
                     type="button"
                     data-project-toggle
-                    aria-expanded={!group.collapsed}
-                    title={group.collapsed ? `Show sessions of ${group.project.name}` : `Hide sessions of ${group.project.name}`}
-                    onClick={() => toggle(group.project.key, !group.collapsed)}
+                    aria-expanded={group.total > 0 ? !group.collapsed : undefined}
+                    title={
+                      group.total === 0
+                        ? `New session in ${group.project.name}`
+                        : group.collapsed
+                          ? `Show sessions of ${group.project.name}`
+                          : `Hide sessions of ${group.project.name}`
+                    }
+                    // A project with no sessions has nothing to fold, so it opens a new session in that project.
+                    onClick={() => (group.total === 0 ? newSession(group.project) : toggle(group.project.key, !group.collapsed))}
                     class={cn(ROW, "flex-1")}
                   >
                     <span class="relative flex size-4 shrink-0 items-center justify-center text-icon-muted">
-                      <span class="flex items-center justify-center group-hover:invisible group-focus-visible:invisible">
+                      {/* The icon turns into the fold chevron on hover, only when there are sessions to fold. */}
+                      <span class={cn("flex items-center justify-center", group.total > 0 && "group-hover:invisible group-focus-visible:invisible")}>
                         <ProjectIcon name={group.project.name} hue={group.project.hue} />
                       </span>
-                      <ChevronRight
-                        size={14}
-                        aria-hidden="true"
-                        class={cn(
-                          "invisible absolute transition-transform duration-150 group-hover:visible group-focus-visible:visible",
-                          !group.collapsed && "rotate-90",
-                        )}
-                      />
+                      <Show when={group.total > 0}>
+                        <ChevronRight
+                          size={14}
+                          aria-hidden="true"
+                          class={cn(
+                            "invisible absolute transition-transform duration-150 group-hover:visible group-focus-visible:visible",
+                            !group.collapsed && "rotate-90",
+                          )}
+                        />
+                      </Show>
                     </span>
                     <span class="min-w-0 flex-1 truncate">{group.project.name}</span>
                     <Show when={data.unread(group.project.key) > 0}>
@@ -302,6 +327,19 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
                     <Show when={group.collapsed && group.total > 0}>
                       <span data-slot="count" class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint">{group.total}</span>
                     </Show>
+                  </button>
+                  <button
+                    type="button"
+                    data-project-new={group.project.key}
+                    aria-label={`New session in ${group.project.name}`}
+                    title="New session"
+                    onClick={() => newSession(group.project)}
+                    class={cn(
+                      ICON_BUTTON,
+                      "opacity-0 focus-visible:opacity-100 group-hover/heading:opacity-100 group-focus-within/heading:opacity-100",
+                    )}
+                  >
+                    <Plus size={14} />
                   </button>
                   <ProjectMenu
                     project={group.project}
@@ -317,19 +355,41 @@ function Repositories(props: { view: ProjectView; onChange: (view: ProjectView) 
                 <For each={group.sessions}>
                   {(s) => {
                     const current = () => location.pathname === sessionPath(s.id);
+                    const title = () => s.title?.trim() || "Untitled";
                     return (
-                      <a
-                        href={sessionPath(s.id)}
-                        data-nav={sessionPath(s.id)}
-                        aria-current={current() ? "page" : undefined}
-                        class={cn(ROW, current() && ROW_CURRENT)}
-                      >
-                        <span class="flex size-4 shrink-0 items-center justify-center">
-                          <span class={cn("size-1.5 rounded-full", s.busy ? "bg-info" : "bg-icon-muted")} />
-                        </span>
-                        <span class="min-w-0 flex-1 truncate">{s.title?.trim() || "Untitled"}</span>
-                        <span data-slot="age" class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint">{compactAge(s.time_updated, data.now())}</span>
-                      </a>
+                      <div data-session-row={s.id} class="group/session relative">
+                        <a
+                          href={sessionPath(s.id)}
+                          data-nav={sessionPath(s.id)}
+                          aria-current={current() ? "page" : undefined}
+                          class={cn(ROW, current() && ROW_CURRENT)}
+                        >
+                          <span class="flex size-4 shrink-0 items-center justify-center">
+                            <span class={cn("size-1.5 rounded-full", s.busy ? "bg-info" : "bg-icon-muted")} />
+                          </span>
+                          <span class="min-w-0 flex-1 truncate">{title()}</span>
+                          {/* The age gives way to the close button on hover. */}
+                          <span
+                            data-slot="age"
+                            class="shrink-0 text-[12px] leading-4 tabular-nums text-fg-faint group-hover/session:invisible group-focus-within/session:invisible"
+                          >
+                            {compactAge(s.time_updated, data.now())}
+                          </span>
+                        </a>
+                        <button
+                          type="button"
+                          data-session-close={s.id}
+                          aria-label={`Close ${title()} from the sidebar`}
+                          title="Close from sidebar"
+                          onClick={() => closeSession(s.id)}
+                          class={cn(
+                            ICON_BUTTON,
+                            "absolute end-0.5 top-1/2 size-6 -translate-y-1/2 opacity-0 focus-visible:opacity-100 group-hover/session:opacity-100",
+                          )}
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
                     );
                   }}
                 </For>

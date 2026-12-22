@@ -1,7 +1,7 @@
 import { Input } from "@bellucode/ui";
 import { Quote, X } from "lucide-solid";
 import { Show } from "solid-js";
-import { clampComment, COMMENT_LIMIT, commentPreview } from "./logic/comments";
+import { clampComment, COMMENT_LIMIT } from "./logic/comments";
 export const QUOTE_PREVIEW = 120;
 /** Single-line preview of a quote, cut at 120 characters. */
 export function quotePreview(text: string): string {
@@ -36,6 +36,7 @@ export function QuoteChip(props: {
             aria-label="Quote comment"
             placeholder="Add a comment"
             maxLength={COMMENT_LIMIT}
+            class="h-7 min-w-0 flex-1 text-[13px]"
             value={comment()}
             onInput={(e) => props.onComment?.(clampComment(e.currentTarget.value))}
           />
@@ -43,11 +44,6 @@ export function QuoteChip(props: {
             {comment().length}/{COMMENT_LIMIT}
           </span>
         </div>
-        <Show when={comment().trim() !== ""}>
-          <span data-quote-comment-preview class="min-w-0 truncate text-foreground">
-            {commentPreview(comment())}
-          </span>
-        </Show>
       </Show>
     </div>
   );

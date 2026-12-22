@@ -12,7 +12,9 @@ import { HeaderSlotProvider, useHeaderSlot } from "./header-slot";
 import { DockProvider, RightDock, sessionIdOf, useDock } from "./right-dock";
 import { createDockWidth, DockResizeHandle } from "./dock-resize";
 import { createShellOpenScan } from "../scanners/shell-open-scan";
-import { ShellDataProvider } from "./shell-data";
+import { ShellDataProvider, useShellData } from "./shell-data";
+import { createModernMenu, WindowBar } from "./app-menu";
+import { desktop, type WebAction } from "../desktop";
 
 const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -33,6 +35,8 @@ function ShellBody(props: ParentProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const dockWidth = createDockWidth();
+  const shellData = useShellData();
+  const appMenu = createModernMenu();
   // Pages whose top bar shows no IDE, More or dock button.
   const bare = () => BARE_HEADER.some((prefix) => location.pathname.startsWith(prefix));
   // A preview or page panel belongs to the page that opened it (e.g. a skill on Customize): leaving the page closes it.
@@ -72,6 +76,21 @@ function ShellBody(props: ParentProps) {
     writeCollapsed(closing);
   };
   const toggle = () => run({ type: "toggle", reduced: reducedMotion() });
+  // Menu items that live in the page. Both the hamburger menu and the native menu bar end up here.
+  const webAction = (action: WebAction) => {
+    if (action === "new-session" || action === "home") navigate("/");
+    else if (action === "settings") navigate("/settings/general");
+    else if (action === "back") history.back();
+    else if (action === "forward") history.forward();
+    else if (action === "toggle-sidebar") toggle();
+    else if (action === "search") focusHomeSearch(navigate, location.pathname);
+    else if (action === "open-folder") {
+      void desktop()
+        ?.openDirectory()
+        .then((path) => (path ? shellData.projectStore.add(path) : undefined))
+        .catch(() => undefined);
+    }
+  };
 
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -83,14 +102,20 @@ function ShellBody(props: ParentProps) {
       else focusHomeSearch(navigate, location.pathname);
     };
     window.addEventListener("keydown", onKey);
+    const offWeb = desktop()?.onWebAction(webAction);
     onCleanup(() => {
+      offWeb?.();
       window.removeEventListener("keydown", onKey);
       if (timeout) clearTimeout(timeout);
     });
   });
 
   return (
-    <div data-shell class="flex h-screen overflow-hidden bg-background text-foreground">
+    <div data-shell class="flex h-screen flex-col overflow-hidden bg-background text-foreground">
+      <Show when={appMenu.visible()}>
+        <WindowBar onWebAction={webAction} onUseClassic={appMenu.useClassic} sidebarClosed={motion().phase === "closed"} />
+      </Show>
+      <div class="flex min-h-0 min-w-0 flex-1">
       <div ref={panel} class="contents">
         <NavPanel
           label="Sidebar"
@@ -99,7 +124,7 @@ function ShellBody(props: ParentProps) {
           onLanded={(attempt) => run({ type: "landed", attempt })}
           class="border-e border-hairline bg-background"
         >
-          <Show when={location.pathname.startsWith("/settings")} fallback={<NavSidebar onCollapse={toggle} />}>
+          <Show when={location.pathname.startsWith("/settings")} fallback={<NavSidebar onCollapse={toggle} hideToolRow={appMenu.visible()} />}>
             <SettingsNav />
           </Show>
         </NavPanel>
@@ -113,7 +138,7 @@ function ShellBody(props: ParentProps) {
             data-sidebar-closed={motion().phase === "closed" ? "" : undefined}
             class="flex h-11 shrink-0 items-center gap-1 px-3"
           >
-            <Show when={motion().phase === "closed"}>
+            <Show when={motion().phase === "closed" && !appMenu.visible()}>
               <button
                 ref={toggleButton}
                 type="button"
@@ -150,6 +175,7 @@ function ShellBody(props: ParentProps) {
           <RightDock class={dock?.expanded() ? "flex-1" : "w-[var(--dock-width,50%)] max-w-[calc(100%-360px)] min-w-80 shrink-0"} />
         </Show>
       </main>
+      </div>
       <Toaster />
     </div>
   );

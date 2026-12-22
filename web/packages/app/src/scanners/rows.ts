@@ -90,7 +90,7 @@ export function rowSummary(root: ScanRoot | undefined): RowSummary {
     status,
     label: STATUS_LABEL[status],
     lastScanAt: finished ? root?.endedAt || root?.startedAt || undefined : undefined,
-    error: status === "failed" ? root?.error || undefined : undefined,
+    error: status === "failed" ? failureText(root?.error) : undefined,
     total: Object.values(sev).reduce<number>((sum, n) => sum + count(n), 0),
     chips,
     percent,
@@ -111,4 +111,11 @@ export function lastWorkedPath(rows: readonly Row[]): string | undefined {
     if (!best || row.project.lastActivity > best.at) best = { path: row.project.root, at: row.project.lastActivity };
   }
   return best?.path;
+}
+
+/** The server marks a scan "restarted" when Bellu Code stopped while it ran (app closed or restarted). */
+function failureText(error: string | undefined): string | undefined {
+  if (!error) return undefined;
+  if (error === "restarted") return "Stopped because Bellu Code closed or restarted during the scan. Scan again.";
+  return error;
 }

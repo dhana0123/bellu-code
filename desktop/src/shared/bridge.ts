@@ -7,6 +7,34 @@ export type UpdateStatus =
   | { state: "none" }
   | { state: "error"; message: string }
 
+/** How the app menu is shown: a hamburger in the page header, or the native menu bar. */
+export type MenuStyle = "modern" | "classic"
+
+/** Menu items the page carries out itself (navigation and dialogs). */
+export type WebAction = "new-session" | "open-folder" | "settings" | "home" | "back" | "forward" | "toggle-sidebar" | "search"
+
+/** Menu items the main process carries out on the window that asked. */
+export type NativeAction =
+  | "new-window"
+  | "undo"
+  | "redo"
+  | "cut"
+  | "copy"
+  | "paste"
+  | "select-all"
+  | "reload"
+  | "force-reload"
+  | "zoom-in"
+  | "zoom-out"
+  | "zoom-reset"
+  | "fullscreen"
+  | "devtools"
+  | "minimize"
+  | "close-window"
+  | "quit"
+  | "docs"
+  | "logs"
+
 export interface BelluDesktop {
   readonly platform: "darwin" | "win32" | "linux"
   readonly version: string
@@ -19,6 +47,12 @@ export interface BelluDesktop {
   installUpdate(): Promise<void>
   /** Called when a bellu://open?path=<dir> link is opened. */
   onOpenProject(cb: (path: string) => void): () => void
+  /** Runs a menu item that the main process owns (reload, zoom, quit, ...). */
+  runAction(action: NativeAction): Promise<void>
+  /** Called when the native menu bar picks an item that the page owns. */
+  onWebAction(cb: (action: WebAction) => void): () => void
+  getMenuStyle(): Promise<MenuStyle>
+  setMenuStyle(style: MenuStyle): Promise<void>
 }
 
 /** Request/response channels (ipcRenderer.invoke). */
@@ -27,6 +61,9 @@ export const Channels = {
   openExternal: "desktop:open-external",
   showItemInFolder: "desktop:show-item-in-folder",
   installUpdate: "desktop:install-update",
+  runAction: "desktop:run-action",
+  getMenuStyle: "desktop:get-menu-style",
+  setMenuStyle: "desktop:set-menu-style",
   /** Synchronous, read once by the preload at start. */
   getInfo: "desktop:get-info",
 } as const
@@ -35,4 +72,5 @@ export const Channels = {
 export const Events = {
   updateStatus: "desktop:update-status",
   openProject: "desktop:open-project",
+  webAction: "desktop:web-action",
 } as const

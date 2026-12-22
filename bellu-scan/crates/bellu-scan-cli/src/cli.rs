@@ -177,6 +177,11 @@ pub struct ScanArgs {
     /// open. Standard output, standard error and the exit code are unchanged.
     #[arg(long)]
     pub progress: bool,
+    /// Write NDJSON progress events to this file instead of file descriptor 3.
+    /// It works on every platform, including Windows, which cannot hand a
+    /// child process descriptor 3. Each line is flushed when it is written.
+    #[arg(long, value_name = "FILE", conflicts_with = "progress")]
+    pub progress_file: Option<PathBuf>,
     /// Omit findings whose stable_id is listed in this baseline file.
     #[arg(long, value_name = "FILE")]
     pub baseline: Option<PathBuf>,

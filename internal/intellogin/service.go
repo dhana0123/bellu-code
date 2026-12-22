@@ -83,7 +83,8 @@ type Options struct {
 	Vault Vault
 	// OnChange is called after the stored tokens change (connect, refresh,
 	// disconnect, revoke) so that caches built from AccessToken refresh.
-	// Optional. It must not call Status, Disconnect or MarkRevoked.
+	// Optional. It runs after the Service lock is released, so it may call
+	// Status (the CVE source resolver does, through IntelValid).
 	OnChange func(ctx context.Context)
 	// ClearLegacyKey deletes the per-install Graph key that older sign-ins
 	// wrote (cve/bskg_api_key), when its URL setting is the hosted default.
@@ -108,6 +109,19 @@ type Service struct {
 	mu          sync.Mutex // serializes Connection changes
 	revoked     bool
 	lastAttempt time.Time
+	dirty       bool // a change happened under mu; OnChange runs in unlock
+}
+
+// unlock releases s.mu and then runs OnChange when a change was recorded.
+// OnChange must run outside the lock: it reaches Status through the CVE source
+// resolver, and sync.Mutex is not reentrant.
+func (s *Service) unlock(ctx context.Context) {
+	fire := s.dirty
+	s.dirty = false
+	s.mu.Unlock()
+	if fire && s.o.OnChange != nil {
+		s.o.OnChange(context.WithoutCancel(ctx))
+	}
 }
 
 // NewService validates o and returns a Service.
@@ -248,8 +262,19 @@ func (s *Service) finish(ctx context.Context, t Tokens) error {
 	if t.AccessToken == "" || t.RefreshToken == "" {
 		return ErrBadResponse
 	}
+	if err := s.save(ctx, t); err != nil {
+		return err
+	}
+	if s.o.SwitchMode != nil {
+		_ = s.o.SwitchMode(ctx)
+	}
+	return nil
+}
+
+// save stores the tokens under s.mu. OnChange runs after the lock is released.
+func (s *Service) save(ctx context.Context, t Tokens) error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock(ctx)
 	now := s.o.Now()
 	conn := Connection{
 		Email: t.Account.Email, Name: t.Account.Name, IntelURL: s.client.base,
@@ -260,17 +285,13 @@ func (s *Service) finish(ctx context.Context, t Tokens) error {
 		return err
 	}
 	s.revoked = false
-	s.changed(ctx)
-	if s.o.SwitchMode != nil {
-		_ = s.o.SwitchMode(ctx)
-	}
+	s.changed()
 	return nil
 }
 
-func (s *Service) changed(ctx context.Context) {
-	if s.o.OnChange != nil {
-		s.o.OnChange(context.WithoutCancel(ctx))
-	}
+// changed records that OnChange is due. Caller holds s.mu; unlock fires it.
+func (s *Service) changed() {
+	s.dirty = true
 }
 
 // AccessToken returns the stored access token, or "" when not connected.
@@ -286,7 +307,7 @@ func (s *Service) AccessToken(ctx context.Context) string {
 // called when the gateway rejects the access token.
 func (s *Service) MarkRevoked(ctx context.Context) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock(ctx)
 	s.markRevoked(ctx)
 }
 
@@ -309,7 +330,7 @@ func last4(k string) string {
 // Connection and is retried after a minute.
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock(ctx)
 	c, ok, err := s.store.Connection(ctx)
 	if err != nil {
 		return Status{}, err
@@ -362,7 +383,7 @@ func (s *Service) verify(ctx context.Context, c Connection, now time.Time) Conne
 		if b, e := json.Marshal(c); e == nil {
 			_ = s.store.v.Put(ctx, EntryAccount, string(b))
 		}
-		s.changed(ctx)
+		s.changed()
 	}
 	return c
 }
@@ -384,14 +405,14 @@ func (s *Service) migrateLegacy(ctx context.Context) {
 	if s.o.ClearLegacyKey != nil {
 		_ = s.o.ClearLegacyKey(lc)
 	}
-	s.changed(ctx)
+	s.changed()
 }
 
 func (s *Service) markRevoked(ctx context.Context) {
 	lc := context.WithoutCancel(ctx)
 	_ = s.store.Clear(lc)
 	s.revoked = true
-	s.changed(ctx)
+	s.changed()
 }
 
 // Disconnect revokes the refresh token at Intel, then clears the three Vault
@@ -400,13 +421,13 @@ func (s *Service) markRevoked(ctx context.Context) {
 // returned as the error after all clearing steps were tried.
 func (s *Service) Disconnect(ctx context.Context) (upstreamRevoked bool, err error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock(ctx)
 	if rt, ok, gerr := s.store.RefreshToken(ctx); gerr == nil && ok && rt != "" {
 		upstreamRevoked = s.client.Revoke(ctx, rt) == nil
 	}
 	lc := context.WithoutCancel(ctx)
 	e1 := s.store.Clear(lc)
-	s.changed(ctx)
+	s.changed()
 	s.flows.ClearDevice()
 	s.revoked = false
 	s.lastAttempt = time.Time{}
