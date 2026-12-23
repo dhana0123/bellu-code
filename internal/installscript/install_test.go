@@ -325,8 +325,11 @@ func TestInstallPs1Parses(t *testing.T) {
 		t.Skip("PowerShell (pwsh) is not installed; install.ps1 was not tested")
 	}
 	script, _ := filepath.Abs("../../install.ps1")
+	// With -Command, trailing arguments are appended to the command text and never reach $args, so the path
+	// travels in an environment variable instead.
 	cmd := exec.Command(ps, "-NoProfile", "-Command",
-		"$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$null,[ref]$e); if($e.Count){$e|Out-String; exit 1}", script)
+		"$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile($env:BELLU_INSTALL_PS1,[ref]$null,[ref]$e); if($e.Count){$e|Out-String; exit 1}")
+	cmd.Env = append(os.Environ(), "BELLU_INSTALL_PS1="+script)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("parse errors: %s", out)
 	}

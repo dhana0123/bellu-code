@@ -28,11 +28,11 @@ describe("OnboardingPage", () => {
       project: { create: async () => ({}) },
       fs: { dirs: async () => ({ path: "/", dirs: [] }) },
       provider: { list: async () => ({ data: [] }) },
-    } as any;
+    } as never;
     render(() => (
       <AppEventsProvider client={client}>
         <SetupProvider api={api(status())}>
-          <SetupGate onboarding={() => <OnboardingPage scans={{} as any} ownGraph={{} as any} settings={{ provider: { list: async () => ({ data: [] }) } } as any} />}>
+          <SetupGate onboarding={() => <OnboardingPage scans={{} as never} ownGraph={{} as never} settings={{ provider: { list: async () => ({ data: [] }) } } as never} />}>
             <div>app</div>
           </SetupGate>
         </SetupProvider>
@@ -69,13 +69,13 @@ describe("OnboardingPage", () => {
       project: { create: vi.fn(async ({ path }: { path: string }) => ({ root: path })) },
       fs: { dirs: async () => ({ path: "/proj", dirs: [] }) },
       provider: { list: async () => ({ data: [] }) },
-    } as any;
+    };
     const setupApi = { ...api(status({ providers: 1, steps: { provider: true, intel: false, project: false }, ...opts.status })), ...opts.api };
-    const scans = { intel: intelApi(), startProject: vi.fn(async () => ({ type: "started" })), ...opts.scans } as any;
+    const scans = { intel: intelApi(), startProject: vi.fn(async () => ({ type: "started" })), ...opts.scans };
     render(() => (
-      <AppEventsProvider client={client}>
+      <AppEventsProvider client={client as never}>
         <SetupProvider api={setupApi}>
-          <SetupGate onboarding={() => <OnboardingPage scans={scans} ownGraph={{} as any} settings={{ provider: { list: async () => ({ data: [] }) } } as any} />}>
+          <SetupGate onboarding={() => <OnboardingPage scans={scans as never} ownGraph={{} as never} settings={{ provider: { list: async () => ({ data: [] }) } } as never} />}>
             <div>app</div>
           </SetupGate>
         </SetupProvider>
@@ -151,7 +151,7 @@ describe("OnboardingPage", () => {
     screen.getByText("1 of 3");
   });
   it("Sign in in the warning starts the Intel sign-in", async () => {
-    const popup = vi.spyOn(window, "open").mockReturnValue({ close() {} } as any);
+    const popup = vi.spyOn(window, "open").mockReturnValue({ close() {} } as never);
     const { scans } = await mount();
     toIntel();
     fireEvent.click(screen.getByText("Skip"));

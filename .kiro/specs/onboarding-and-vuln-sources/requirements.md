@@ -240,4 +240,4 @@ Out of scope: "Used in your code" reachability, Bellu Graph production deploy, e
 3. WHEN an API route, request schema or response schema changes, THE build SHALL regenerate the files under `web/packages/client/src/gen` by running `go run ./tools/openapigen` and then `go run ./tools/clientgen`, and both commands SHALL exit with status 0.
 4. IF regenerating `web/packages/client/src/gen` produces a diff against the committed files, or any committed file under `gen` was changed by hand, THEN THE CI SHALL fail the build and report the differing files.
 5. WHEN the change is complete, THE CI SHALL run `go run ./tools/namecheck`, and the command SHALL exit with status 0.
-6. THE implementation SHALL NOT copy code from `/home/ubuntu/bellucode`, and no build file, import or reference SHALL point to that path.
+6. THE implementation SHALL NOT copy code from the old Bellu Code checkout, and no build file, import or reference SHALL point to that path.

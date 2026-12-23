@@ -44,7 +44,7 @@ describe("home composer", () => {
     await waitFor(() => expect(window.location.search).toBe(""));
     await waitFor(() => expect(screen.getByText("Default · Model One")).toBeTruthy());
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("ses_new", { text: "Help me create a new Bellu Code skill." }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("ses_new", { agent: "build", text: "Help me create a new Bellu Code skill." }));
   });
   it("creates a session, sends the prompt and opens the session", async () => {
     const { create, prompt } = mount();
@@ -54,7 +54,7 @@ describe("home composer", () => {
     fireEvent.keyDown(box, { key: "Enter" });
     await waitFor(() => expect(document.querySelector("[data-opened]")).toBeTruthy());
     expect(create).toHaveBeenCalledWith({});
-    expect(prompt).toHaveBeenCalledWith("ses_new", { text: "fix the login bug" });
+    expect(prompt).toHaveBeenCalledWith("ses_new", { agent: "build", text: "fix the login bug" });
   });
 
   it("keeps the prompt and shows the error when the session cannot be made", async () => {

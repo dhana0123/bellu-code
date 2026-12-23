@@ -14,6 +14,8 @@ package main
 //   - BELLU_PARITY_SEED_DIR is read for findings.json, bom.cdx.json and
 //     scanners.json, which are written to the findings store, the SBOM store
 //     and the scan root set.
+//   - A placeholder key is stored for the "fake" provider and first-run setup
+//     is marked finished, so the app opens on Home instead of onboarding.
 //
 // With the hook off nothing here reads a file, registers a provider or writes
 // data.
@@ -28,8 +30,10 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/bom"
+	"github.com/dhana0123/bellu-code/internal/core/credential"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 	"github.com/dhana0123/bellu-code/internal/core/provider/fake"
+	"github.com/dhana0123/bellu-code/internal/core/session"
 	"github.com/dhana0123/bellu-code/internal/findings"
 	"github.com/dhana0123/bellu-code/internal/graph/identity"
 	"github.com/dhana0123/bellu-code/internal/graph/schema"
@@ -80,6 +84,24 @@ func (h *parityHook) registerProvider(reg *provider.Registry) error {
 	return reg.Register(p)
 }
 
+// finishSetup connects the "fake" provider with a placeholder key (it never
+// sends one anywhere) and records first-run setup as finished. Safe on nil.
+func (h *parityHook) finishSetup(ctx context.Context, creds interface {
+	Set(string, credential.Credential) error
+}, store interface {
+	Finish(context.Context) (session.SetupState, error)
+}) error {
+	if h == nil {
+		return nil
+	}
+	if err := creds.Set("fake", credential.Credential{Type: credential.TypeKey, Key: credential.Secret("parity")}); err != nil {
+		return fmt.Errorf("parity: provider credential: %w", err)
+	}
+	if _, err := store.Finish(ctx); err != nil {
+		return fmt.Errorf("parity: setup: %w", err)
+	}
+	return nil
+}
 // seed writes the seed findings, the BOM components and the scan roots.
 // Repeated calls leave the same data. Safe on nil.
 func (h *parityHook) seed(ctx context.Context, fnd *findingsWiring) error {

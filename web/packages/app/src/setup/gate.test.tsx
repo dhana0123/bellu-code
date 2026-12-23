@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SetupGate, SetupProvider } from "./gate";
 import type { SetupStatus } from "./logic";
 import type { SetupApi } from "./state";
+import type { JSX } from "solid-js";
 
 const status = (over: Partial<SetupStatus> = {}): SetupStatus => ({
   steps: { provider: true, intel: false, project: false },
@@ -23,7 +24,7 @@ function api(status: () => Promise<SetupStatus>): SetupApi {
   return { status, finish: ok, skipIntel: ok, dismiss: ok };
 }
 
-const mount = (a: SetupApi, onboarding?: () => any) =>
+const mount = (a: SetupApi, onboarding?: () => JSX.Element) =>
   render(() => (
     <SetupProvider api={a}>
       <SetupGate onboarding={onboarding}>

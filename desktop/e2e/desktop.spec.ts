@@ -33,6 +33,36 @@ async function appWindow(app: ElectronApplication): Promise<Page> {
   throw new Error(`the main window did not open; windows: ${JSON.stringify(app.windows().map((w) => w.url()))}`)
 }
 
+// A screenshot of the Home column (brand, location, composer, Basic strip, suggestions), with the composer's action
+// group on the right blanked to white.
+async function homeShot(p: Page): Promise<{ png: PNG }> {
+  const box = await p.evaluate(() => {
+    const col = document.querySelector('[data-screen="Home"] > div') as HTMLElement
+    const kids = Array.from(col.children).map((k) => k.getBoundingClientRect()).filter((r) => r.height > 0)
+    const composer = document.querySelector('[data-component="prompt-composer"]')!.getBoundingClientRect()
+    const send = (document.querySelector('[data-component="prompt-composer"] [aria-label="Send"], [data-component="prompt-composer"] [aria-label="Voice mode"]') as HTMLElement).getBoundingClientRect()
+    const c = col.getBoundingClientRect()
+    const top = Math.floor(Math.min(...kids.map((r) => r.top)))
+    const bottom = Math.ceil(Math.max(...kids.map((r) => r.bottom)))
+    return {
+      clip: { x: Math.floor(c.left), y: top, width: Math.ceil(c.width), height: bottom - top },
+      blank: {
+        x: Math.floor(composer.left + composer.width / 2 - c.left),
+        y: Math.floor(send.top - 4 - top),
+        w: Math.ceil(composer.width / 2),
+        h: Math.ceil(send.height + 8),
+      },
+    }
+  })
+  const png = PNG.sync.read(await p.screenshot({ animations: "disabled", clip: box.clip }))
+  for (let y = Math.max(0, box.blank.y); y < Math.min(png.height, box.blank.y + box.blank.h); y++) {
+    for (let x = Math.max(0, box.blank.x); x < Math.min(png.width, box.blank.x + box.blank.w); x++) {
+      png.data.fill(255, (y * png.width + x) * 4, (y * png.width + x) * 4 + 4)
+    }
+  }
+  return { png }
+}
+
 test("shows the app, sends a message, rejects unauthenticated requests and leaves no server behind", async () => {
   const home = mkdtempSync(join(tmpdir(), "bellu-desktop-e2e-"))
   // BELLU_DESKTOP_EXECUTABLE runs a packaged app (for example dist/linux-unpacked/bellu-code), which then uses
@@ -82,9 +112,11 @@ test("shows the app, sends a message, rejects unauthenticated requests and leave
     const inPage = await page.evaluate(async () => (await fetch("/api/info")).status)
     expect(inPage).toBe(200)
 
-    // Same UI as the browser: Home in the desktop window matches Home in a plain Chromium window (no preload, no
-    // bridge) at the same size. Playwright's own Chromium build is not available on every Linux release, so the
-    // plain window is opened by Electron, which ships the same Chromium engine.
+    // Same UI as the browser: the Home content in the desktop window matches Home in a plain Chromium window (no
+    // preload, no bridge) at the same size. Only the Home column is compared: the desktop app adds its own window bar
+    // above the page, and it offers no voice input (no speech service), so the composer's action group on the right
+    // (model, mic, send) is blanked in both shots. Playwright's own Chromium build is not available on every Linux
+    // release, so the plain window is opened by Electron, which ships the same Chromium engine.
     await page.getByLabel("Prompt").waitFor()
     const plainUrl = page.url()
     const plainPromise = app.waitForEvent("window", (w) => w !== page)
@@ -100,17 +132,17 @@ test("shows the app, sends a message, rejects unauthenticated requests and leave
       await p.mouse.move(0, 0)
     }
     await new Promise((r) => setTimeout(r, 500))
-    const [shotDesktop, shotPlain] = await Promise.all([page.screenshot({ animations: "disabled" }), plain.screenshot({ animations: "disabled" })])
-    const a = PNG.sync.read(shotDesktop)
-    const b = PNG.sync.read(shotPlain)
+    const [shotDesktop, shotPlain] = await Promise.all([homeShot(page), homeShot(plain)])
+    const a = shotDesktop.png
+    const b = shotPlain.png
     expect([a.width, a.height]).toEqual([b.width, b.height])
     const diff = new PNG({ width: a.width, height: a.height })
     const changed = pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.1 })
     const ratio = changed / (a.width * a.height)
     // Kept for review on every run (test-results/ is git-ignored).
     mkdirSync(join(desktop, "test-results"), { recursive: true })
-    writeFileSync(join(desktop, "test-results", "home-desktop.png"), shotDesktop)
-    writeFileSync(join(desktop, "test-results", "home-browser.png"), shotPlain)
+    writeFileSync(join(desktop, "test-results", "home-desktop.png"), PNG.sync.write(a))
+    writeFileSync(join(desktop, "test-results", "home-browser.png"), PNG.sync.write(b))
     writeFileSync(join(desktop, "test-results", "home-diff.png"), PNG.sync.write(diff))
     console.log(`home screenshot: ${a.width}x${a.height}, ${changed} pixels differ (${(ratio * 100).toFixed(3)}%)`)
     expect(ratio, `${changed} of ${a.width * a.height} pixels differ`).toBeLessThanOrEqual(0.001)

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Order: server foundations (setup state, config, resolver), the basic OSV source, scan pipeline integration, Own_Graph and setup HTTP ops with contract generation, removal of the `cve.bellu.dev` default, then the web app. Go property tests use `pgregory.net/rapid`; web property tests use `fast-check`. Every property test runs at least 100 iterations, lives in its own file, and carries the comment `Feature: onboarding-and-vuln-sources, Property N: <title>`. Tasks marked `*` are optional. All paths are relative to `/home/ubuntu/bellu-code-next`. Do not copy code from `/home/ubuntu/bellucode` and do not reference that path from any build file, import or comment. Never edit `web/packages/client/src/gen` by hand. New or modified UI uses theme tokens only (no `style=`, no hex literals) and reuses the shared hover class (`hover:bg-hover transition-colors duration-120`, as in `HEADER_ICON` in `shell/shell.tsx`).
+Order: server foundations (setup state, config, resolver), the basic OSV source, scan pipeline integration, Own_Graph and setup HTTP ops with contract generation, removal of the `cve.bellu.dev` default, then the web app. Go property tests use `pgregory.net/rapid`; web property tests use `fast-check`. Every property test runs at least 100 iterations, lives in its own file, and carries the comment `Feature: onboarding-and-vuln-sources, Property N: <title>`. Tasks marked `*` are optional. All paths are relative to `/home/ubuntu/bellu-code-next`. Do not copy code from the old Bellu Code checkout and do not reference that path from any build file, import or comment. Never edit `web/packages/client/src/gen` by hand. New or modified UI uses theme tokens only (no `style=`, no hex literals) and reuses the shared hover class (`hover:bg-hover transition-colors duration-120`, as in `HEADER_ICON` in `shell/shell.tsx`).
 
 ## Tasks
 
@@ -253,7 +253,7 @@ Order: server foundations (setup state, config, resolver), the basic OSV source,
 
 - [x] 15. Repository guard tests
   - [x] 15.1 Add guard tests
-    - No `style=` attribute or hex colour literal in new or modified TSX and CSS files of this feature; no file references `/home/ubuntu/bellucode`; `No CVE database installed` and `cve.bellu.dev` absent from `web/` and non-test Go code; `git diff` under `web/packages/client/src/gen` is empty after regeneration
+    - No `style=` attribute or hex colour literal in new or modified TSX and CSS files of this feature; no file references the old Bellu Code checkout; `No CVE database installed` and `cve.bellu.dev` absent from `web/` and non-test Go code; `git diff` under `web/packages/client/src/gen` is empty after regeneration
     - _Requirements: 14.1, 14.2, 15.1, 15.3, 15.4, 15.6_
 
 - [x] 16. Checkpoint - web side

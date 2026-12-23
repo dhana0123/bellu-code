@@ -433,7 +433,6 @@ export function cardState(status: SetupStatus | null): { next: StepKey | null; d
  */
 export function GettingStarted(props: { onAddProject?: () => void }) {
   const navigate = useNavigate();
-  const location = useLocation();
   const setup = useSetupOptional();
   const status = () => {
     const s = setup?.state();

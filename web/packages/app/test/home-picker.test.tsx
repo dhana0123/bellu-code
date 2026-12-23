@@ -67,7 +67,7 @@ describe("Home with the location picker", () => {
     await send("hello");
     await waitFor(() => expect(document.querySelector("[data-opened]")).toBeTruthy());
     expect(create).toHaveBeenCalledWith({ project_id: "prj_b" });
-    expect(prompt).toHaveBeenCalledWith("ses_new", { text: "hello" });
+    expect(prompt).toHaveBeenCalledWith("ses_new", { agent: "build", text: "hello" });
   });
 
   it("creates a worktree for the selected new worktree before the prompt", async () => {

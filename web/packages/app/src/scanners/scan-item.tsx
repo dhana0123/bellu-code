@@ -1,4 +1,4 @@
-import { Badge, Button, HoverCard, HoverCardContent, HoverCardTrigger, Icon, Progress, Switch, Tooltip, TooltipContent, TooltipTrigger, cn } from "@bellucode/ui";
+import { Badge, Button, HoverCard, HoverCardContent, HoverCardTrigger, Icon, Progress, Switch, cn } from "@bellucode/ui";
 import { A } from "@solidjs/router";
 import { LoaderCircle, Play } from "lucide-solid";
 import { For, Show } from "solid-js";
@@ -128,13 +128,6 @@ export function StatusLine(props: { item: ScanItem }) {
   );
 }
 
-const SQUARE_TONE: Record<string, string> = {
-  critical: "bg-sev-critical text-sev-critical-foreground",
-  high: "bg-sev-high text-sev-high-foreground",
-  medium: "bg-sev-medium text-sev-medium-foreground",
-  low: "bg-sev-low text-sev-low-foreground",
-  info: "bg-sev-info text-sev-info-foreground",
-};
 
 const ORDER = ["critical", "high", "medium", "low", "info"] as const;
 /**

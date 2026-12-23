@@ -40,9 +40,6 @@ export function formatRelative(ms: number, now: number = Date.now()): string {
   return new Date(ms).toLocaleDateString();
 }
 
-const CHIP =
-  "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 " +
-  "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 interface Suggestion {
   icon: JSX.Element;

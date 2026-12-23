@@ -22,6 +22,8 @@ const STYLE_ALLOWED: Record<string, string[]> = {
   "ui/src/components/progress.tsx": ["style={{ width: `${pct()}%` }}"],
   // Exit animation duration comes from a TS constant; this is timing, not layout.
   "ui/src/components/toast.tsx": ['style={{ "transition-duration": `${TOAST_EXIT_MS}ms` }}'],
+  // The loader's size and each cell's animation step are CSS custom properties set from props.
+  "ui/src/components/iso-loader.tsx": ['style={{ "--iso-size": `${local.size ?? 16}px`', 'style={{ "--iso-step": c.row + c.col }}'],
 };
 
 // Hex colour exemption: the Logo SVG brand fills in logo.tsx are fixed brand

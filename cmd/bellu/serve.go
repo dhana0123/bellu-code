@@ -455,7 +455,11 @@ func serve(args []string, stdout io.Writer) error {
 	} else {
 		fnd = openFindings(logger, os.Getenv, os.LookupEnv, dd, roots)
 	}
-	if err := parity.seed(context.Background(), fnd); err != nil {
+	err = parity.seed(context.Background(), fnd)
+	if err == nil {
+		err = parity.finishSetup(context.Background(), creds, store)
+	}
+	if err != nil {
 		if fnd != nil {
 			fnd.stop()
 			fnd.release()

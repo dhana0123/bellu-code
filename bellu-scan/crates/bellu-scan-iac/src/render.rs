@@ -229,18 +229,20 @@ impl Renderer {
                 dir.as_os_str().to_owned(),
                 OsString::from("--load-restrictor=LoadRestrictionsRootOnly"),
             ];
+            // Warnings name the kustomization file, which the Walker scans; the dir itself is never a scanned file.
+            let kfile = kustomization_file(root, dir);
             match run_tool(&bin, &args, dir, false, self.timeout).map_err(|e| e.to_string()) {
                 Ok(text) => match kustomize_external_docs(root, dir, &text, &built) {
                     Ok(docs) => out.docs.extend(docs),
                     Err(e) => out.warn(
                         WARN_ERROR,
-                        &shown,
+                        &kfile,
                         format!("kustomize build output for {shown}: {e}"),
                     ),
                 },
                 Err(e) => out.warn(
                     WARN_ERROR,
-                    &shown,
+                    &kfile,
                     format!("kustomize build failed for {shown}: {e}"),
                 ),
             }
