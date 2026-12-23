@@ -18,7 +18,11 @@ const exe = target.os === "windows" ? "bellu.exe" : "bellu"
 
 function run(cmd: string, argv: string[], cwd: string, env: Record<string, string> = {}): void {
   console.log(`\n$ ${cmd} ${argv.join(" ")}   (in ${cwd})`)
-  const r = spawnSync(cmd, argv, { cwd, stdio: "inherit", env: { ...process.env, ...env }, shell: process.platform === "win32" })
+  // On Windows the command runs through cmd.exe, which joins argv with spaces and loses the boundaries,
+  // so an argument containing whitespace (like -ldflags "-s -w ...") must be quoted explicitly.
+  const win = process.platform === "win32"
+  const spawnArgs = win ? argv.map((a) => (/\s/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)) : argv
+  const r = spawnSync(cmd, spawnArgs, { cwd, stdio: "inherit", env: { ...process.env, ...env }, shell: win })
   if (r.status !== 0) {
     console.error(`\nbuild failed: ${cmd} ${argv.join(" ")}`)
     process.exit(r.status ?? 1)
