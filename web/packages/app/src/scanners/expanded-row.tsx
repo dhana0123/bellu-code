@@ -14,7 +14,7 @@ const STATE_LABEL: Record<Exclude<EngineState, "idle">, string> = {
 const STATE_TONE: Record<Exclude<EngineState, "idle">, string> = {
   waiting: "bg-fg-faint",
   running: "bg-foreground animate-pulse",
-  ran: "bg-foreground/70",
+  ran: "bg-success-foreground",
   skipped: "bg-fg-faint",
   failed: "bg-danger",
 };
@@ -90,30 +90,49 @@ export function ExpandedRow(props: ExpandedRowProps) {
         when={lines().length > 0}
         fallback={<p class="text-[12px] text-muted-foreground">No engine results yet.</p>}
       >
-        <ul aria-label="Engine results" class="flex flex-col gap-1.5">
-          <For each={lines()}>
-            {(line) => (
-              <li data-engine={line.name} data-state={line.state} class="flex min-w-0 items-baseline gap-2">
-                <span aria-hidden="true" class={cn("size-1.5 shrink-0 translate-y-[-1px] rounded-full", STATE_TONE[line.state])} />
-                <span class="shrink-0 text-foreground">{nameOf(line.name)}</span>
-                <span class="shrink-0 text-muted-foreground">{STATE_LABEL[line.state]}</span>
-                <Show when={line.reason}>
-                  <span class="min-w-0 truncate text-[12px] text-muted-foreground" title={line.reason}>
-                    {line.reason}
+        <section class="flex flex-col gap-1.5">
+          <h3 class="text-[11px] font-medium uppercase tracking-wide text-fg-faint">Engines</h3>
+          <ul aria-label="Engine results" class="flex flex-col">
+            <For each={lines()}>
+              {(line) => (
+                <li
+                  data-engine={line.name}
+                  data-state={line.state}
+                  class="flex min-w-0 flex-col gap-0.5 border-b border-hairline py-1.5 last:border-b-0"
+                >
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span aria-hidden="true" class={cn("size-1.5 shrink-0 rounded-full", STATE_TONE[line.state])} />
+                    <span class="min-w-0 flex-1 truncate text-foreground">{nameOf(line.name)}</span>
+                    <span class="shrink-0 text-[12px] text-muted-foreground">{STATE_LABEL[line.state]}</span>
                   </span>
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
+                  <Show when={line.reason}>
+                    <span class="break-words pl-3.5 text-[12px] text-muted-foreground">{line.reason}</span>
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
       </Show>
       <Show when={warnings().length > 0}>
-        <ul aria-label="Warnings" class="flex flex-col gap-1 text-[12px] text-warning">
-          <For each={warnings()}>{(warning) => <li class="break-words">{warning}</li>}</For>
-        </ul>
+        <section class="flex flex-col gap-1.5">
+          <h3 class="text-[11px] font-medium uppercase tracking-wide text-fg-faint">Warnings</h3>
+          <ul
+            aria-label="Warnings"
+            class="flex flex-col divide-y divide-hairline overflow-hidden rounded-md bg-warning text-warning-foreground"
+          >
+            <For each={warnings()}>
+              {(warning) => (
+                <li class="break-words px-2.5 py-1.5 font-mono text-[11.5px] leading-snug">
+                  {warning.replace(/^bellu-scan warning /, "")}
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
       </Show>
       <Show when={meta().length > 0}>
-        <p data-part="meta" class="text-[12px] text-muted-foreground">
+        <p data-part="meta" class="border-t border-hairline pt-3 text-[11.5px] text-fg-faint">
           {meta().join(" · ")}
         </p>
       </Show>

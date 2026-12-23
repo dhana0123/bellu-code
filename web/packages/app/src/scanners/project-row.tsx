@@ -1,24 +1,24 @@
 import { Button, cn } from "@bellucode/ui";
-import { ChevronRight, ScrollText, Timer } from "lucide-solid";
+import { ChevronRight, PanelRight, Timer } from "lucide-solid";
 import { Show, createSignal, createUniqueId } from "solid-js";
 import { formatDuration, totalMs } from "./engine-logic";
 import { EngineList } from "./engines";
 import { RowIcon, ScanBar, ScanControls, SeverityChips, StatusLine, scanItem, type ScanItemProps } from "./scan-item";
 
 export interface ProjectRowProps extends ScanItemProps {
-  /** This row's logs are open in the dock. */
+  /** This row's details are open in the dock. */
   active?: boolean;
-  /** Opens the row's logs in the right dock. */
-  onLogs: (path: string) => void;
-  /** Whether the row is expanded. Without it the row keeps its own state, closed at first. */
+  /** Opens the row's scan details in the right dock (the Details button). */
+  onOpen: (path: string) => void;
+  /** Whether the engine picker is expanded. Without it the row keeps its own state, closed at first. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 /**
  * One line of the Scanners list: icon, name, status, severity chips, the auto-scan switch and the Scan button.
- * Clicking the line expands it to the progress bar and every engine with its check and live state; the Logs button
- * opens the scan log in the right dock.
+ * Clicking the line expands the progress bar and engine picker in place. The Details button opens the project's
+ * findings, engines and log in the right dock.
  */
 export function ProjectRow(props: ProjectRowProps) {
   const [ownOpen, setOwnOpen] = createSignal(false);
@@ -29,19 +29,23 @@ export function ProjectRow(props: ProjectRowProps) {
   };
   const detailId = createUniqueId();
   const item = scanItem(props);
-  const toggle = () => setOpen(!open());
   /** The engine list needs a scan root; a project that was never scanned gets an empty placeholder. */
   const listRoot = () => item.root() ?? { path: item.path(), status: "never", engines: [] };
   return (
-    <li data-row={item.path()} data-status={item.summary().status} data-active={props.active ? "true" : undefined} class="border-b border-hairline last:border-b-0">
+    <li
+      data-row={item.path()}
+      data-status={item.summary().status}
+      data-active={props.active ? "true" : undefined}
+      class="border-b border-hairline transition-colors duration-120 last:border-b-0 data-[active=true]:bg-layer-2"
+    >
       <div class="flex min-h-14 items-center gap-2 px-3 py-2 text-[13px]">
         <button
           type="button"
           aria-expanded={open()}
           aria-controls={detailId}
           aria-label={`${open() ? "Hide" : "Show"} engines of ${item.name()}`}
-          onClick={toggle}
-          class="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setOpen(!open())}
+          class="-my-1 -ml-1.5 flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors duration-120 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronRight size={14} class={cn("shrink-0 text-icon-muted transition-transform duration-120", open() && "rotate-90")} />
           <RowIcon row={props.row} />
@@ -53,6 +57,20 @@ export function ProjectRow(props: ProjectRowProps) {
           </span>
         </button>
         <SeverityChips summary={item.summary()} assetId={item.root()?.assetId} />
+        <Button
+          variant="ghost"
+          size="sm"
+          data-part="details"
+          data-selected={props.active ? "true" : undefined}
+          aria-pressed={props.active === true}
+          aria-label={`Details of ${item.name()}`}
+          title="Show findings, engines and the log in the side panel"
+          onClick={() => props.onOpen(item.path())}
+          class="shrink-0 text-muted-foreground hover:text-foreground data-[selected=true]:bg-hover data-[selected=true]:text-foreground"
+        >
+          <PanelRight size={13} />
+          Details
+        </Button>
         <ScanControls {...props} item={item} />
       </div>
       <Show when={item.busy() && !open()}>
@@ -93,18 +111,6 @@ export function ProjectRow(props: ProjectRowProps) {
             progress={props.run}
             onToggle={(engine, on) => props.onToggleEngine(item.path(), engine, on)}
           />
-          <div class="flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              data-selected={props.active ? "true" : undefined}
-              aria-label={`Logs of ${item.name()}`}
-              onClick={() => props.onLogs(item.path())}
-            >
-              <ScrollText size={13} />
-              Logs
-            </Button>
-          </div>
         </div>
       </Show>
     </li>

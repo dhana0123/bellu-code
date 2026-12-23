@@ -12,7 +12,7 @@ import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "./so
 import { ProjectRow } from "./project-row";
 import { rowName, rowPath, type ScanItemProps } from "./scan-item";
 import { lastWorkedPath, type Row } from "./rows";
-import { ScanDock } from "./scan-dock";
+import { ScanDock, type ScanDockTab } from "./scan-dock";
 import { createScannersStore, type BelluScanStatus, type ScannersApi } from "./store";
 
 const defaultApi = () => createScansApi(createRequester({ baseUrl: "" }));
@@ -24,8 +24,8 @@ const CARD = "flex flex-col overflow-hidden rounded-lg border border-hairline bg
 const ICON_BUTTON =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-icon-muted transition-colors duration-120 " +
   "hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-/** Dock tab key of one project's scan log. */
-const logPanel = (path: string) => `scan-log:${path}`;
+/** Dock tab key of one project's scan details. */
+const scanPanel = (path: string) => `scan:${path}`;
 const UNAVAILABLE = "Scanners are not available on this server.";
 const CVE_FAILED = "CVE data status is unavailable";
 
@@ -60,7 +60,8 @@ function NotFound(props: { status: BelluScanStatus }) {
 
 /**
  * Scanners screen: one row per project, an "Other folders" group for scan roots that match no project, and the CVE
- * data status. A row expands to its progress bar and engine list; its Logs button opens the scan log in the right dock.
+ * data status. Clicking a row expands its engine picker; its Details button opens the scan details in the right dock,
+ * and Scan starts a scan and opens the dock on its log.
  */
 export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi; listen?: (listener: EventListener) => () => void }) {
   const api = props.api ?? defaultApi();
@@ -140,20 +141,33 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
   const rowFor = (path: string) => store.rows().find((row) => rowPath(row) === path);
   const gone = () => <p class="p-4 text-[13px] text-muted-foreground">This project is no longer in the scan list.</p>;
 
-  // Inside the shell the logs open as a tab of its right dock, the same dock sessions and findings use. Outside it
+  // The dock tab of each project: Overview when the row is opened, Log when a scan is started from it.
+  const [tabs, setTabs] = createSignal<Readonly<Record<string, ScanDockTab>>>({});
+  const tabFor = (path: string): ScanDockTab => tabs()[path] ?? "overview";
+  const setTabFor = (path: string, tab: ScanDockTab) => setTabs((all) => ({ ...all, [path]: tab }));
+  const dockFor = (row: Row, embedded: boolean) => (
+    <ScanDock
+      {...itemProps(row)}
+      row={row}
+      embedded={embedded}
+      tab={tabFor(rowPath(row))}
+      onTabChange={(tab) => setTabFor(rowPath(row), tab)}
+    />
+  );
+
+  // Inside the shell the details open as a tab of its right dock, the same dock sessions and findings use. Outside it
   // (no dock provider) the page keeps its own list/dock layout.
   const dock = useDock();
-  const logOpen = (path: string) => dock?.open() === true && dock.tool() === "panel" && dock.panel()?.key === logPanel(path);
-  const openLogs = (path: string) => {
+  const panelOpen = (path: string) => dock?.open() === true && dock.tool() === "panel" && dock.panel()?.key === scanPanel(path);
+  const openPanel = (path: string) => {
     if (!dock) return;
-    void store.loadLog(path);
     dock.openPanel({
-      key: logPanel(path),
+      key: scanPanel(path),
       title: () => {
         const current = rowFor(path);
-        return current ? `${rowName(current)} logs` : "Scan logs";
+        return current ? `${rowName(current)} scan` : "Scan";
       },
-      render: () => <Show when={rowFor(path)} fallback={gone()}>{(current) => <ScanDock {...itemProps(current())} row={current()} embedded />}</Show>,
+      render: () => <Show when={rowFor(path)} fallback={gone()}>{(current) => dockFor(current(), true)}</Show>,
     });
   };
 
@@ -161,6 +175,12 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
   const header = () => <h1 class="sr-only">Scanners</h1>;
 
   const content = (ctx: { selected: string | undefined; select: (id: string) => void }): JSX.Element => {
+    /** Shows one project in the dock on the given tab. */
+    const show = (path: string, tab: ScanDockTab) => {
+      setTabFor(path, tab);
+      if (dock) openPanel(path);
+      else ctx.select(path);
+    };
     const list = (rows: Row[]) => (
       <ul class={LIST}>
         <For each={rows}>
@@ -170,8 +190,12 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
               row={row}
               open={isOpen(rowPath(row))}
               onOpenChange={(next) => setChosen((all) => ({ ...all, [rowPath(row)]: next }))}
-              active={dock ? logOpen(rowPath(row)) : ctx.selected === rowPath(row)}
-              onLogs={(path) => (dock ? openLogs(path) : ctx.select(path))}
+              active={dock ? panelOpen(rowPath(row)) : ctx.selected === rowPath(row)}
+              onOpen={(path) => show(path, "overview")}
+              onScan={(path) => {
+                void store.startRow(path);
+                show(path, "log");
+              }}
             />
           )}
         </For>
@@ -258,7 +282,20 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
 
   return (
     <section data-screen="Scanners" aria-label="Scanners" class="h-full min-h-0">
-      <Show when={dock} fallback={<ListDock aria-label="Scan logs" list={content} dock={(path) => <Show when={rowFor(path)} fallback={<p class="p-4 pr-12 text-[13px] text-muted-foreground">This project is no longer in the scan list.</p>}>{(row) => <ScanDock {...itemProps(row())} row={row()} />}</Show>} />}>
+      <Show
+        when={dock}
+        fallback={
+          <ListDock
+            aria-label="Scan details"
+            list={content}
+            dock={(path) => (
+              <Show when={rowFor(path)} fallback={<p class="p-4 pr-12 text-[13px] text-muted-foreground">This project is no longer in the scan list.</p>}>
+                {(row) => dockFor(row(), false)}
+              </Show>
+            )}
+          />
+        }
+      >
         {content({ selected: undefined, select: () => {} })}
       </Show>
     </section>

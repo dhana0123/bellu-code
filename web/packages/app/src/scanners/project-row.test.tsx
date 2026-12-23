@@ -8,7 +8,7 @@ import { ExpandedRow } from "./expanded-row";
 import { ProjectRow, type ProjectRowProps } from "./project-row";
 import { barValue, findingsHref, relativeTime } from "./scan-item";
 import { rowSummary } from "./rows";
-import { ScanDock } from "./scan-dock";
+import { ScanDock, parseWarning, scanDuration } from "./scan-dock";
 import type { RunState } from "./run-state";
 afterEach(cleanup);
 const project = (over: Partial<ProjectEntry> = {}): ProjectEntry => ({
@@ -42,7 +42,7 @@ const mount = (over: Partial<ProjectRowProps> = {}) => {
     onScan: vi.fn(),
     onToggleEngine: vi.fn(),
     onAutoScan: vi.fn(),
-    onLogs: vi.fn(),
+    onOpen: vi.fn(),
     ...over,
   };
   render(() => (
@@ -119,11 +119,23 @@ describe("ProjectRow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Include Code analysis" }));
     expect(props.onToggleEngine).toHaveBeenCalledWith("/work/alpha", "code", true);
   });
-  it("opens the logs dock from the Logs button", () => {
+  it("expands the engines on row click without opening the dock", () => {
     const props = mount();
     fireEvent.click(screen.getByRole("button", { name: "Show engines of Alpha" }));
-    fireEvent.click(screen.getByRole("button", { name: "Logs of Alpha" }));
-    expect(props.onLogs).toHaveBeenCalledWith("/work/alpha");
+    expect(screen.getByRole("list", { name: "Scan engines" })).toBeTruthy();
+    expect(props.onOpen).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Hide engines of Alpha" }));
+    expect(screen.queryByRole("list", { name: "Scan engines" })).toBeNull();
+  });
+  it("opens the dock from the Details button, shown on the collapsed row", () => {
+    const props = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Details of Alpha" }));
+    expect(props.onOpen).toHaveBeenCalledWith("/work/alpha");
+    expect(screen.queryByRole("list", { name: "Scan engines" })).toBeNull();
+  });
+  it("marks the Details button of the row shown in the dock", () => {
+    mount({ active: true });
+    expect(screen.getByRole("button", { name: "Details of Alpha" }).getAttribute("aria-pressed")).toBe("true");
   });
   it("shows a slim progress bar on a collapsed running row", () => {
     mount({
@@ -150,32 +162,80 @@ describe("barValue", () => {
     expect(barValue(rowSummary(undefined), undefined)).toBe(0);
   });
 });
+const mountDock = (over: Partial<Parameters<typeof ScanDock>[0]> = {}) => {
+  const props = {
+    row: { kind: "project", project: project(), root: scanRoot() },
+    engines: ENGINES,
+    selected: ["secrets"],
+    onScan: vi.fn(),
+    onToggleEngine: vi.fn(),
+    onAutoScan: vi.fn(),
+    onOpenLog: vi.fn(),
+    ...over,
+  } as Parameters<typeof ScanDock>[0];
+  render(() => (
+    <MemoryRouter>
+      <Route path="/" component={() => <ScanDock {...props} />} />
+    </MemoryRouter>
+  ));
+  return props;
+};
 describe("ScanDock", () => {
-  it("shows the path, progress bar, engine states and the full event log", () => {
-    const events = Array.from({ length: 6 }, (_, i) => ({ seq: i, ts: "t", kind: "file", engine: "secrets", file: `f${i}.ts` }));
-    render(() => (
-      <MemoryRouter>
-        <Route
-          path="/"
-          component={() => (
-            <ScanDock
-              row={{ kind: "project", project: project(), root: scanRoot({ status: "running", endedAt: undefined }) }}
-              engines={ENGINES}
-              selected={["secrets"]}
-              run={{ started: ["secrets"], ended: {}, events }}
-              onScan={vi.fn()}
-              onToggleEngine={vi.fn()}
-              onAutoScan={vi.fn()}
-            />
-          )}
-        />
-      </MemoryRouter>
-    ));
-    expect(screen.getByRole("heading", { name: "Alpha logs" })).toBeTruthy();
+  const running = { kind: "project", project: project(), root: scanRoot({ status: "running", endedAt: undefined }) } as const;
+  const events = Array.from({ length: 6 }, (_, i) => ({ seq: i, ts: "t", kind: "file" as const, engine: "secrets", file: `f${i}.ts` }));
+  it("shows the name, path and engine states on the Overview tab, without a progress bar", () => {
+    mountDock({ row: running, run: { started: ["secrets"], ended: {}, events } });
+    expect(screen.getByRole("heading", { name: "Alpha" })).toBeTruthy();
     expect(screen.getByText("/work/alpha")).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Scan progress of Alpha" })).toBeTruthy();
-    expect(screen.getByRole("log", { name: "Scan events" }).querySelectorAll("li")).toHaveLength(6);
+    // Progress shows in the row only.
+    expect(screen.queryByRole("progressbar")).toBeNull();
     expect(document.querySelector('[data-engine="secrets"]')!.getAttribute("data-state")).toBe("running");
+    expect(screen.queryByRole("log")).toBeNull();
+  });
+  it("shows the full event log on the Log tab and loads the stored log", () => {
+    const props = mountDock({ row: running, run: { started: ["secrets"], ended: {}, events }, tab: "log" });
+    expect(screen.getByRole("log", { name: "Scan events" }).querySelectorAll("li")).toHaveLength(6);
+    expect(props.onOpenLog).toHaveBeenCalledWith("/work/alpha");
+  });
+  it("has no Scan button of its own; the row's Scan starts scans", () => {
+    mountDock();
+    expect(screen.queryByRole("button", { name: /^Scan/ })).toBeNull();
+  });
+  it("shows findings by severity, readable warnings and the scan details", () => {
+    mountDock({
+      row: {
+        kind: "project",
+        project: project(),
+        root: scanRoot({
+          severity: { high: 2, low: 1 },
+          startedAt: new Date(Date.now() - 6 * 60_000 - 30_000).toISOString(),
+          warnings: ["bellu-scan warning parse_error (3)", "egress_not_enforced: Windows has no per-process network filter"],
+          toolVersion: "0.1.0",
+          rulePackVersion: "2025.1.0",
+          dataSource: "bskg",
+        }),
+      },
+    });
+    expect(document.querySelector('[data-part="total"]')!.textContent).toContain("3");
+    expect(document.querySelector('[data-severity="high"]')!.textContent).toContain("2");
+    expect(screen.getByRole("link", { name: /View findings/ }).getAttribute("href")).toBe(findingsHref("asset-1"));
+    expect(screen.getByText("Some files could not be parsed")).toBeTruthy();
+    expect(screen.getByText("Windows has no per-process network filter")).toBeTruthy();
+    expect(screen.getByText("1m 30s")).toBeTruthy();
+    expect(screen.getByText("2025.1.0")).toBeTruthy();
+  });
+});
+describe("parseWarning and scanDuration", () => {
+  it("reads codes, counts and details, and keeps free text", () => {
+    expect(parseWarning("bellu-scan warning taint_cap (2)")).toMatchObject({ code: "taint_cap", count: 2 });
+    expect(parseWarning("egress_not_enforced: why")).toMatchObject({ code: "egress_not_enforced", detail: "why" });
+    expect(parseWarning("Lockfile missing")).toEqual({ code: "", label: "Lockfile missing" });
+    expect(parseWarning("bellu-scan warning new_thing (1)").label).toBe("New thing");
+  });
+  it("formats durations and ignores missing stamps", () => {
+    expect(scanDuration("2024-01-01T00:00:00Z", "2024-01-01T00:00:42Z")).toBe("42s");
+    expect(scanDuration("2024-01-01T00:00:00Z", "2024-01-01T01:05:00Z")).toBe("1h 5m");
+    expect(scanDuration(undefined, "2024-01-01T00:00:00Z")).toBe("");
   });
 });
 describe("relativeTime", () => {
@@ -239,6 +299,7 @@ describe("ScanDock without a log", () => {
               row={{ kind: "project", project: project(), root: scanRoot() }}
               engines={ENGINES}
               selected={[]}
+              tab="log"
               onScan={vi.fn()}
               onToggleEngine={vi.fn()}
               onAutoScan={vi.fn()}

@@ -76,18 +76,31 @@ describe("Scanners page rows", () => {
     await waitFor(() => expect(api.startProject).toHaveBeenCalledWith(expect.objectContaining({ directory: "/code/shop" })));
   });
 
-  it("expands a row and opens its logs in the right dock, then closes it", async () => {
+  it("expands a row in place, opens its details from the Details button, then closes the dock", async () => {
     mount();
     await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(3));
-    expect(screen.queryByRole("complementary", { name: "Scan logs" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Scan details" })).toBeNull();
+    const row = document.querySelector('[data-row="/code/api"]') as HTMLElement;
+    // Expanding a row shows its engines in place and leaves the dock closed.
     fireEvent.click(screen.getByRole("button", { name: "Show engines of Api" }));
-    fireEvent.click(screen.getByRole("button", { name: "Logs of Api" }));
-    const dock = await screen.findByRole("complementary", { name: "Scan logs" });
-    expect(within(dock).getByRole("heading", { name: "Api logs" })).toBeTruthy();
+    expect(within(row).getByRole("list", { name: "Scan engines" })).toBeTruthy();
+    expect(screen.queryByRole("complementary", { name: "Scan details" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Details of Api" }));
+    const dock = await screen.findByRole("complementary", { name: "Scan details" });
+    expect(within(dock).getByRole("heading", { name: "Api" })).toBeTruthy();
     expect(within(dock).getByText("/code/api")).toBeTruthy();
-    expect(document.querySelector('[data-row="/code/api"]')!.getAttribute("data-active")).toBe("true");
+    expect(within(dock).getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
+    expect(row.getAttribute("data-active")).toBe("true");
     fireEvent.click(within(dock).getByRole("button", { name: "Close details" }));
-    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Scan logs" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Scan details" })).toBeNull());
+  });
+  it("opens the dock on the log when a scan starts from a row", async () => {
+    mount();
+    await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(3));
+    const row = document.querySelector('[data-row="/code/shop"]') as HTMLElement;
+    fireEvent.click(within(row).getByText("Scan").closest("button") as HTMLElement);
+    const dock = await screen.findByRole("complementary", { name: "Scan details" });
+    expect(within(dock).getByRole("tab", { name: /Log/ }).getAttribute("aria-selected")).toBe("true");
   });
 });
 describe("Scanners page states", () => {
