@@ -10,6 +10,7 @@ import (
 	"errors"
 	"io"
 	"iter"
+	"log/slog"
 	"net"
 	"net/http"
 	"regexp"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 )
 
 const (
@@ -96,6 +98,9 @@ func (p *Provider) invalid(req provider.Request, msg string) error {
 }
 
 func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(provider.Part, error) bool) {
+	if reasoningOpts(req) != nil {
+		yield = markReasoningSent(yield)
+	}
 	body, err := json.Marshal(p.buildBody(req))
 	if err != nil {
 		yield(nil, p.invalid(req, err.Error()))
@@ -195,16 +200,18 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 	for k, v := range req.Options {
 		body[k] = v
 	}
-	maxTokens := req.MaxOut
-	if maxTokens <= 0 {
-		maxTokens = DefaultMaxTokens
-	}
+	maxTokens := maxTokensOf(req)
+	reasoning.Merge(body, reasoningOpts(req))
 	body["model"] = req.Model
 	body["stream"] = true
 	body["max_tokens"] = maxTokens
 	if t, ok := body["thinking"]; ok {
 		body["thinking"] = fitThinking(t, maxTokens)
 	}
+
+	// Stored thinking blocks are replayed only when this request sends
+	// thinking from the mapped effort (Req 6.6).
+	thinkingOn := reasoningOpts(req) != nil && isThinkingOn(body["thinking"])
 
 	var system []block
 	for _, s := range req.System {
@@ -221,18 +228,15 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 		switch m.Role {
 		case provider.RoleAssistant:
 			var content []block
-			if strings.TrimSpace(m.Text) != "" {
-				content = append(content, block{"type": "text", "text": m.Text})
-			}
-			for _, tc := range m.ToolCalls {
-				var input any = map[string]any{}
-				if len(bytes.TrimSpace(tc.Arguments)) > 0 {
-					var v any
-					if json.Unmarshal(tc.Arguments, &v) == nil && v != nil {
-						input = v
-					}
+			if thinkingOn && hasReasoningBlocks(m.Blocks) {
+				content = replayBlocks(m.Blocks)
+			} else {
+				if strings.TrimSpace(m.Text) != "" {
+					content = append(content, block{"type": "text", "text": m.Text})
 				}
-				content = append(content, block{"type": "tool_use", "id": scrubID(tc.ID), "name": tc.Name, "input": input})
+				for _, tc := range m.ToolCalls {
+					content = append(content, toolUse(tc))
+				}
 			}
 			if len(content) > 0 {
 				msgs = append(msgs, wireMessage{Role: "assistant", Content: content})
@@ -270,8 +274,14 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 		system[i]["cache_control"] = cacheControl(req.Cache)
 	}
 	for _, i := range marks.Messages {
+		// Thinking blocks cannot carry cache_control.
 		c := msgs[i].Content
-		c[len(c)-1]["cache_control"] = cacheControl(req.Cache)
+		for j := len(c) - 1; j >= 0; j-- {
+			if t := c[j]["type"]; t != "thinking" && t != "redacted_thinking" {
+				c[j]["cache_control"] = cacheControl(req.Cache)
+				break
+			}
+		}
 	}
 
 	if len(req.Tools) > 0 {
@@ -294,6 +304,68 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 	return body
 }
 
+func toolUse(tc provider.ToolCall) block {
+	var input any = map[string]any{}
+	if len(bytes.TrimSpace(tc.Arguments)) > 0 {
+		var v any
+		if json.Unmarshal(tc.Arguments, &v) == nil && v != nil {
+			input = v
+		}
+	}
+	return block{"type": "tool_use", "id": scrubID(tc.ID), "name": tc.Name, "input": input}
+}
+
+// isThinkingOn reports a thinking option of type enabled or adaptive.
+func isThinkingOn(t any) bool {
+	m, ok := t.(map[string]any)
+	return ok && (m["type"] == "enabled" || m["type"] == "adaptive")
+}
+
+// hasReasoningBlocks reports whether bs holds a thinking or redacted block.
+func hasReasoningBlocks(bs []provider.Block) bool {
+	for _, b := range bs {
+		if b.Kind == provider.BlockThinking || b.Kind == provider.BlockRedacted {
+			return true
+		}
+	}
+	return false
+}
+
+// replayBlocks is the assistant content from bs in stored order, thinking
+// and redacted blocks byte for byte (Req 6.1-6.3). Unsigned thinking and
+// blank text are left out; content with no text or tool_use block is nil,
+// so the message is dropped (Req 6.4, 6.8).
+func replayBlocks(bs []provider.Block) []block {
+	var content []block
+	visible := false
+	for _, b := range bs {
+		switch b.Kind {
+		case provider.BlockThinking:
+			if b.Signature != "" {
+				content = append(content, block{"type": "thinking", "thinking": b.Text, "signature": b.Signature})
+			}
+		case provider.BlockRedacted:
+			if b.Data != "" {
+				content = append(content, block{"type": "redacted_thinking", "data": b.Data})
+			}
+		case provider.BlockText:
+			if strings.TrimSpace(b.Text) != "" {
+				content = append(content, block{"type": "text", "text": b.Text})
+				visible = true
+			}
+		case provider.BlockToolUse:
+			if b.Call != nil {
+				content = append(content, toolUse(*b.Call))
+				visible = true
+			}
+		}
+	}
+	if !visible {
+		return nil
+	}
+	return content
+}
+
 // cacheControl is the ephemeral cache mark, with the plan's lifetime when set.
 func cacheControl(c provider.CachePlan) map[string]any {
 	m := map[string]any{"type": "ephemeral"}
@@ -310,6 +382,32 @@ func allToolResults(bs []block) bool {
 		}
 	}
 	return len(bs) > 0
+}
+
+// maxTokensOf is req.MaxOut, or DefaultMaxTokens when unset.
+func maxTokensOf(req provider.Request) int {
+	if req.MaxOut > 0 {
+		return req.MaxOut
+	}
+	return DefaultMaxTokens
+}
+
+// reasoningOpts is the thinking option mapped from req.Reasoning, or nil when
+// the effort is inactive or max_tokens leaves no room for a budget (Req 3.3, 3.4).
+func reasoningOpts(req provider.Request) map[string]any {
+	return reasoning.Anthropic(req.Reasoning, maxTokensOf(req))
+}
+
+// markReasoningSent sets ReasoningSent on every *provider.Error passed to
+// yield, for requests whose body carried mapped reasoning options (Req 4.1).
+func markReasoningSent(yield func(provider.Part, error) bool) func(provider.Part, error) bool {
+	return func(pt provider.Part, err error) bool {
+		var pe *provider.Error
+		if errors.As(err, &pe) {
+			pe.ReasoningSent = true
+		}
+		return yield(pt, err)
+	}
 }
 
 // fitThinking accepts budgetTokens or budget_tokens, writes the wire name, and
@@ -362,14 +460,16 @@ type event struct {
 		Name     string          `json:"name"`
 		Text     string          `json:"text"`
 		Thinking string          `json:"thinking"`
+		Data     string          `json:"data"`
 		Input    json.RawMessage `json:"input"`
 	} `json:"content_block"`
 	Delta *struct {
-		Type        string `json:"type"`
-		Text        string `json:"text"`
-		Thinking    string `json:"thinking"`
-		PartialJSON string `json:"partial_json"`
-		StopReason  string `json:"stop_reason"`
+		Type        string  `json:"type"`
+		Text        string  `json:"text"`
+		Thinking    *string `json:"thinking"`
+		Signature   *string `json:"signature"`
+		PartialJSON string  `json:"partial_json"`
+		StopReason  string  `json:"stop_reason"`
 	} `json:"delta"`
 	Usage *usage `json:"usage"`
 	Error *struct {
@@ -422,7 +522,8 @@ type pendingTool struct {
 func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader, yield func(provider.Part, error) bool) {
 	var (
 		tools        = map[int]*pendingTool{}
-		skip         = map[int]bool{} // server_tool_use and other provider-run blocks
+		skip         = map[int]bool{}             // server_tool_use and other provider-run blocks
+		thinking     = map[int]*strings.Builder{} // signature of each open thinking block
 		us           usageState
 		stopReason   string
 		sawToolCalls bool
@@ -452,6 +553,9 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		}
 		var ev event
 		if json.Unmarshal([]byte(data), &ev) != nil {
+			if t := reasoningEventType(data); t != "" {
+				warnSkipped(t)
+			}
 			continue
 		}
 		switch ev.Type {
@@ -485,7 +589,17 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 					return
 				}
 			case "thinking":
+				thinking[*ev.Index] = &strings.Builder{}
 				if cb.Thinking != "" && !yield(provider.ReasoningDelta{Text: cb.Thinking}, nil) {
+					return
+				}
+			case "redacted_thinking":
+				skip[*ev.Index] = true
+				if cb.Data == "" {
+					warnSkipped(cb.Type)
+					continue
+				}
+				if !yield(provider.RedactedReasoning{Data: cb.Data}, nil) {
 					return
 				}
 			default:
@@ -502,9 +616,20 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 					return
 				}
 			case "thinking_delta":
-				if d.Thinking != "" && !yield(provider.ReasoningDelta{Text: d.Thinking}, nil) {
+				if d.Thinking == nil {
+					warnSkipped(d.Type)
+					continue
+				}
+				if *d.Thinking != "" && !yield(provider.ReasoningDelta{Text: *d.Thinking}, nil) {
 					return
 				}
+			case "signature_delta":
+				sb := thinking[*ev.Index]
+				if sb == nil || d.Signature == nil {
+					warnSkipped(d.Type)
+					continue
+				}
+				sb.WriteString(*d.Signature)
 			case "input_json_delta":
 				if pt := tools[*ev.Index]; pt != nil && d.PartialJSON != "" {
 					pt.args.WriteString(d.PartialJSON)
@@ -518,6 +643,12 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 				continue
 			}
 			delete(skip, *ev.Index)
+			if sb := thinking[*ev.Index]; sb != nil {
+				delete(thinking, *ev.Index)
+				if !yield(provider.ReasoningEnd{Signature: sb.String()}, nil) {
+					return
+				}
+			}
 			if pt := tools[*ev.Index]; pt != nil {
 				delete(tools, *ev.Index)
 				sawToolCalls = true
@@ -566,6 +697,22 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 	}
 	yield(provider.Finish{Reason: mapReason(stopReason, sawToolCalls), InputTokens: us.in(), OutputTokens: us.out,
 		CacheReadTokens: us.cacheRead, CacheWriteTokens: us.cacheWrite}, nil)
+}
+
+// reasoningEventType names the reasoning type an undecodable event line
+// mentions, or "" when it is not a reasoning event.
+func reasoningEventType(data string) string {
+	for _, t := range []string{"signature_delta", "thinking_delta", "redacted_thinking", "thinking"} {
+		if strings.Contains(data, `"`+t+`"`) {
+			return t
+		}
+	}
+	return ""
+}
+
+// warnSkipped logs a reasoning event that was skipped (Req 4.6).
+func warnSkipped(typ string) {
+	slog.Warn("anthropic: skipped reasoning event", "type", typ)
 }
 
 func finishTool(pt *pendingTool) provider.ToolCall {

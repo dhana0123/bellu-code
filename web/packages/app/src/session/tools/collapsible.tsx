@@ -1,10 +1,29 @@
-import { cn } from "@bellucode/ui";
-import { AlertCircle, CheckCircle2, ChevronRight, CircleDashed, Loader2 } from "lucide-solid";
+import { cn, IsoLoader } from "@bellucode/ui";
+import { AlertCircle, CheckCircle2, ChevronRight, CircleDashed } from "lucide-solid";
 import { createSignal, type JSX, Match, Switch } from "solid-js";
+import { useExpansion } from "../logic/expansion";
 
-/** Disclosure card: the body height animates through a grid-rows transition, the chevron rotates. */
-export function Collapsible(props: { open?: boolean; header: JSX.Element; aside?: JSX.Element; children: JSX.Element; part: string; status?: string }) {
-  const [open, setOpen] = createSignal(props.open ?? false);
+/**
+ * Disclosure card: the body height animates through a grid-rows transition, the chevron rotates.
+ * `open` is the initial state, read once on mount. With a `memoryKey` the user's choice is kept in the session
+ * view's expansion memory and wins over `open` when the card remounts (Req 10.14).
+ */
+export function Collapsible(props: {
+  open?: boolean;
+  memoryKey?: string;
+  header: JSX.Element;
+  aside?: JSX.Element;
+  children: JSX.Element;
+  part: string;
+  status?: string;
+}) {
+  const memory = useExpansion();
+  const remembered = props.memoryKey !== undefined ? memory?.get(props.memoryKey) : undefined;
+  const [open, setOpenSignal] = createSignal(remembered ?? props.open ?? false);
+  const setOpen = (value: boolean) => {
+    setOpenSignal(value);
+    if (props.memoryKey !== undefined) memory?.set(props.memoryKey, value);
+  };
   return (
     <div data-part={props.part} data-status={props.status} data-state={open() ? "open" : "closed"} class="rounded-lg border border-hairline bg-layer-1 text-foreground">
       <div class="flex items-center">
@@ -38,7 +57,7 @@ export function StatusIcon(props: { status: string }) {
         <AlertCircle class="size-4 text-danger" data-icon="error" />
       </Match>
       <Match when={props.status === "running"}>
-        <Loader2 class="size-4 animate-spin text-muted-foreground" data-icon="running" />
+        <IsoLoader size={16} class="text-muted-foreground" data-icon="running" />
       </Match>
     </Switch>
   );

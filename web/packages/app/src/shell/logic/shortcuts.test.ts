@@ -10,6 +10,8 @@ describe("matchShortcut", () => {
     expect(matchShortcut(ev("b", { ctrlKey: true }), "Linux")).toBe("home");
     expect(matchShortcut(ev("B", { ctrlKey: true, shiftKey: true }), "Linux")).toBe("sidebar");
     expect(matchShortcut(ev("F", { ctrlKey: true, shiftKey: true }), "Linux")).toBe("search");
+    expect(matchShortcut(ev("k", { ctrlKey: true }), "Linux")).toBe("search");
+    expect(matchShortcut(ev("k", { metaKey: true }), "MacIntel")).toBe("search");
   });
   it("maps Meta on macOS and ignores Ctrl there", () => {
     expect(matchShortcut(ev("b", { metaKey: true }), "MacIntel")).toBe("home");

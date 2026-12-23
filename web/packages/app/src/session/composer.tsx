@@ -1,15 +1,16 @@
-import { RequestError } from "@bellucode/client";
+import { RequestError, type SessionInfo } from "@bellucode/client";
 import { Alert, AlertDescription } from "@bellucode/ui";
 import { A } from "@solidjs/router";
 import { KeyRound, ListEnd, Zap } from "lucide-solid";
 import { createEffect, createSignal, For, Index, on, onCleanup, Show } from "solid-js";
 import { loadDraft, saveDraft } from "../composer/logic/draft";
 import { debounce } from "./logic/debounce";
-import { AgentPicker, createComposerOptions, modelRef, ModelPicker } from "../composer/options";
+import { AgentPicker, createComposerOptions, EffortPicker, modelRef, ModelPicker } from "../composer/options";
 import { PlusMenu } from "../composer/plus-menu";
 import { uploadAll } from "../composer/upload";
 import { ContextMeter } from "./context-meter";
 import { createLocation, LocationChip, LocationNotice } from "./location-chip";
+import { createWorktree, WorktreeBar, WorktreeButton } from "./worktree-panel";
 import { QuoteChip } from "../composer/quote-chip";
 import { PromptComposer } from "../composer/prompt-composer";
 import { matchCommand, planMentions } from "../composer/send-plan";
@@ -51,6 +52,8 @@ export function AddProviderKey(props: { class?: string }) {
 export const MAX_QUOTES = 5;
 export function Composer(props: {
   sessionId: string;
+  /** The session's info; its stored model and agent seed the pickers when this session has no own pick. */
+  session?: SessionInfo;
   busy: boolean;
   /** Called after a send is accepted. `turn` is false for a `!command`, which runs without a model turn. */
   onSubmitted?: (sent: { turn: boolean }) => void;
@@ -62,8 +65,9 @@ export function Composer(props: {
   quoteRef?: (add: (text: string) => void) => void;
 }) {
   const client = useClient();
-  const options = createComposerOptions(client);
+  const options = createComposerOptions(client, { sessionId: () => props.sessionId, session: () => props.session });
   const location = createLocation(client, () => props.sessionId, () => props.busy);
+  const worktree = createWorktree({ get session() { return props.session; }, get busy() { return props.busy; } });
   const status = createComposerStatus(client, useEvents(), () => props.sessionId, () => location.info()?.directory);
   const [sending, setSending] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
@@ -127,6 +131,8 @@ export function Composer(props: {
     if (noModel()) return false;
     const ref = modelRef(model());
     const delivery = deliveryFor(props.busy, opts.queue || mode() === "queue");
+    // Only reasoning models get an effort; for others the field is left out (Req 2.1, 2.2).
+    const reasoning = options.reasoningCapable() ? { reasoning_effort: options.effort() } : {};
     setSending(true);
     setError(null);
     try {
@@ -138,6 +144,7 @@ export function Composer(props: {
           name: slash.command.name,
           ...(slash.args ? { arguments: slash.args } : {}),
           ...(delivery ? { delivery } : {}),
+          ...reasoning,
         });
         props.onSubmitted?.({ turn: true });
         return true;
@@ -149,6 +156,7 @@ export function Composer(props: {
           ...(agent() ? { agent: agent() } : {}),
           ...(delivery ? { delivery } : {}),
           ...(ref ? { model: ref } : {}),
+          ...reasoning,
         });
         props.onSubmitted?.({ turn: true });
         return true;
@@ -161,6 +169,7 @@ export function Composer(props: {
         ...(agent() ? { agent: agent() } : {}),
         ...(delivery ? { delivery } : {}),
         ...(ref ? { model: ref } : {}),
+        ...reasoning,
       });
       setQuotes([]);
       props.onSubmitted?.({ turn: true });
@@ -220,6 +229,7 @@ export function Composer(props: {
         </span>
       </Show>
       <LocationNotice state={location} />
+      <WorktreeBar wt={worktree} />
       <PromptComposer
         placeholder="Send follow-up"
         compact
@@ -232,7 +242,7 @@ export function Composer(props: {
             onFiles={attach}
           />
         )}
-        modelSlot={noModel() ? <AddProviderKey /> : <ModelPicker options={options} />}
+        hideModel
         agentSlot={<AgentPicker options={options} />}
         sendDisabled={noModel()}
         busy={props.busy}
@@ -259,8 +269,9 @@ export function Composer(props: {
         }}
         suggest={suggestWithPicks}
       />
-      <div class="flex items-center gap-1 px-1">
+      <div class="flex min-w-0 flex-wrap items-center gap-1 px-1">
         <LocationChip state={location} />
+        <WorktreeButton wt={worktree} />
         <For each={status()}>
           {(item) => (
             <span data-composer-status={item.severity} title={item.plugin} class={statusTone(item.severity)}>
@@ -269,6 +280,12 @@ export function Composer(props: {
           )}
         </For>
         <span class="flex-1" />
+        <Show when={!noModel()} fallback={<AddProviderKey />}>
+          <ModelPicker options={options} />
+          <Show when={options.reasoningCapable()}>
+            <EffortPicker options={options} />
+          </Show>
+        </Show>
         <Show when={props.busy}>
           <button
             type="button"

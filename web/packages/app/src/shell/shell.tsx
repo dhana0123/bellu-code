@@ -5,7 +5,11 @@ import { createComputed, createEffect, createSignal, on, onCleanup, onMount, Sho
 import { matchShortcut } from "./logic/shortcuts";
 import { navMotion, type NavMotion } from "./logic/nav-motion";
 import { readCollapsed, writeCollapsed } from "./logic/storage";
-import { focusHomeSearch, NavSidebar } from "./nav-sidebar";
+import { NavSidebar } from "./nav-sidebar";
+import { SearchProvider, useSearch } from "./search/context";
+import { SearchModal } from "./search/search-modal";
+import { searchActions } from "./search/actions";
+import { useClient } from "../events/provider";
 import { SettingsNav } from "../settings/shell";
 import { rememberReturn } from "../settings/return-to";
 import { HeaderSlotProvider, useHeaderSlot } from "./header-slot";
@@ -37,6 +41,9 @@ function ShellBody(props: ParentProps) {
   const dockWidth = createDockWidth();
   const shellData = useShellData();
   const appMenu = createModernMenu();
+  const search = useSearch();
+  const client = useClient();
+  const mac = /mac/i.test(globalThis.navigator?.platform ?? "");
   // Pages whose top bar shows no IDE, More or dock button.
   const bare = () => BARE_HEADER.some((prefix) => location.pathname.startsWith(prefix));
   // A preview or page panel belongs to the page that opened it (e.g. a skill on Customize): leaving the page closes it.
@@ -78,12 +85,13 @@ function ShellBody(props: ParentProps) {
   const toggle = () => run({ type: "toggle", reduced: reducedMotion() });
   // Menu items that live in the page. Both the hamburger menu and the native menu bar end up here.
   const webAction = (action: WebAction) => {
-    if (action === "new-session" || action === "home") navigate("/");
+    if (action === "new-session") navigate("/");
+    else if (action === "home") navigate("/projects");
     else if (action === "settings") navigate("/settings/general");
     else if (action === "back") history.back();
     else if (action === "forward") history.forward();
     else if (action === "toggle-sidebar") toggle();
-    else if (action === "search") focusHomeSearch(navigate, location.pathname);
+    else if (action === "search") search?.open();
     else if (action === "open-folder") {
       void desktop()
         ?.openDirectory()
@@ -98,8 +106,8 @@ function ShellBody(props: ParentProps) {
       if (!action) return;
       e.preventDefault();
       if (action === "sidebar") toggle();
-      else if (action === "home") navigate("/");
-      else focusHomeSearch(navigate, location.pathname);
+      else if (action === "home") navigate("/projects");
+      else search?.open();
     };
     window.addEventListener("keydown", onKey);
     const offWeb = desktop()?.onWebAction(webAction);
@@ -113,7 +121,7 @@ function ShellBody(props: ParentProps) {
   return (
     <div data-shell class="flex h-screen flex-col overflow-hidden bg-background text-foreground">
       <Show when={appMenu.visible()}>
-        <WindowBar onWebAction={webAction} onUseClassic={appMenu.useClassic} sidebarClosed={motion().phase === "closed"} />
+        <WindowBar onWebAction={webAction} onUseClassic={appMenu.useClassic} sidebarClosed={motion().phase === "closed"} projectsActive={location.pathname === "/projects"} />
       </Show>
       <div class="flex min-h-0 min-w-0 flex-1">
       <div ref={panel} class="contents">
@@ -176,6 +184,11 @@ function ShellBody(props: ParentProps) {
         </Show>
       </main>
       </div>
+      <SearchModal
+        client={client}
+        mac={mac}
+        actions={() => searchActions({ run: webAction, navigate, native: desktop() ? (a) => void desktop()?.runAction(a) : undefined, mac })}
+      />
       <Toaster />
     </div>
   );
@@ -195,7 +208,9 @@ export function Shell(props: ParentProps) {
     <ShellDataProvider openScan={openScan}>
       <HeaderSlotProvider>
         <DockProvider scope={dockScope}>
-          <ShellBody>{props.children}</ShellBody>
+          <SearchProvider>
+            <ShellBody>{props.children}</ShellBody>
+          </SearchProvider>
         </DockProvider>
       </HeaderSlotProvider>
     </ShellDataProvider>

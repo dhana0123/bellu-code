@@ -118,7 +118,7 @@ describe("composer error banner", () => {
     const box = screen.getByLabelText("Prompt") as HTMLTextAreaElement;
     fireEvent.input(box, { target: { value: "also check tests" } });
     fireEvent.click(screen.getByLabelText("Send"));
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s", { text: "also check tests" }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s", { agent: "build", text: "also check tests" }));
     await waitFor(() => expect(box.value).toBe(""));
   });
   it("clears the input after a successful send", async () => {
@@ -128,7 +128,7 @@ describe("composer error banner", () => {
     fireEvent.input(box, { target: { value: "hi" } });
     fireEvent.click(screen.getByLabelText("Send"));
     await waitFor(() => expect(box.value).toBe(""));
-    expect(prompt).toHaveBeenCalledWith("s", { text: "hi" });
+    expect(prompt).toHaveBeenCalledWith("s", { agent: "build", text: "hi" });
   });
 });
 

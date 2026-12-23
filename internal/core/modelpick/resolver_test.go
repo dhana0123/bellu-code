@@ -287,6 +287,22 @@ func TestPricesFromCatalog(t *testing.T) {
 	}
 }
 
+func TestSupportsReasoningFromCatalog(t *testing.T) {
+	think := model("anthropic", "claude-think", "")
+	think.Capabilities.Reasoning = true
+	plain := model("openai", "gpt-plain", "")
+	r := fixture{models: []catalog.Model{think, plain}}.resolver(t)
+	if !r.SupportsReasoning("anthropic", "claude-think") {
+		t.Fatal("reasoning model not reported as capable")
+	}
+	if r.SupportsReasoning("openai", "gpt-plain") {
+		t.Fatal("plain model reported as capable")
+	}
+	if r.SupportsReasoning("openai", "missing") {
+		t.Fatal("unknown model reported as capable")
+	}
+}
+
 // setup is a keyed provider that also needs a setting (provider.Configured).
 type setup struct {
 	stub

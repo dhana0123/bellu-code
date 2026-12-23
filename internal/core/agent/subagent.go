@@ -49,7 +49,8 @@ type SubagentHost struct {
 	Hooks *hook.Runner
 	// Notify delivers the result of a background run to the parent
 	// session's Inbox. Nil drops it; the parent can still read the child.
-	Notify func(ctx context.Context, parentID, text string) error
+	// notice describes the outcome for the timeline.
+	Notify func(ctx context.Context, parentID, text string, notice session.Notice) error
 	// Instance is the claim id of this process. A background child takes
 	// claims with it, so a restart resumes its turn like a top-level one.
 	Instance string
@@ -267,6 +268,9 @@ func (s *SubagentHost) RunSubagent(ctx context.Context, req tool.SubagentRequest
 	if s.Models != nil {
 		pin.Resolve = TurnResolve(s.Models, s.Store, child.ID, ag.Model)
 	}
+	scope := ScopeFrom(ctx)
+	childModel, capable := s.childModel(child.Model, ag.Model)
+	pin.Reasoning = SubagentEffort(scope.Reasoning, scope.Model, childModel, capable)
 	if req.Background {
 		// The child's turn is not bound to the call: it runs on after the
 		// call returns.
@@ -302,6 +306,33 @@ func (s *SubagentHost) RunSubagent(ctx context.Context, req tool.SubagentRequest
 		return tool.SubagentResult{SessionID: child.ID}, errors.New("subagent turn failed")
 	}
 	return tool.SubagentResult{SessionID: child.ID, Text: out}, nil
+}
+
+// childModel returns the "provider/model" a child's first step runs on (the
+// stored model, else what the resolver picks for the agent) and whether that
+// model is reasoning capable. Without a resolver it falls back to the stored
+// or agent model and counts it as not capable.
+func (s *SubagentHost) childModel(stored *session.ModelRef, agentModel string) (string, bool) {
+	ref := refString(stored)
+	if s.Models == nil {
+		if ref == "" {
+			ref = agentModel
+		}
+		return ref, false
+	}
+	if ref == "" {
+		c, err := s.Models.Turn(nil, agentModel)
+		if err != nil {
+			return "", false
+		}
+		stored = &session.ModelRef{ProviderID: c.ProviderID, ModelID: c.ModelID}
+		ref = refString(stored)
+	}
+	rr, ok := s.Models.(ReasoningResolver)
+	if !ok || stored == nil {
+		return ref, false
+	}
+	return ref, rr.SupportsReasoning(stored.ProviderID, stored.ModelID)
 }
 
 // finalText returns the text of the last assistant message that has any, and
@@ -404,7 +435,8 @@ func (s *SubagentHost) deliver(parentID, childID, agentName string, stopped bool
 	if err != nil || !owed || stopped || s.Notify == nil {
 		return
 	}
-	_ = s.Notify(ctx, parentID, backgroundNotice(agentName, childID, outcome, text))
+	_ = s.Notify(ctx, parentID, backgroundNotice(agentName, childID, outcome, text),
+		session.Notice{Source: "subagent", State: outcome, SessionID: childID})
 }
 
 // IsBackground reports whether a background result of session id is still

@@ -4,7 +4,7 @@ import { useNavigate } from "@solidjs/router";
 export const OWN_GRAPH_LABEL = "Host your own graph";
 export const KNOWLEDGE_GRAPH_SETTINGS = "/settings/knowledge-graph";
 
-/** Small button in the Basic strips on Findings and BOM; opens the Security knowledge graph settings. */
+/** Small button in the Basic strip under the Home composer; opens the Security knowledge graph settings. */
 export function OwnGraphButton() {
   const navigate = useNavigate();
   return (

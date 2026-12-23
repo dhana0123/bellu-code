@@ -13,9 +13,9 @@ import { createSessionActions, messageText, turnStart } from "./actions";
 import { revertSummary } from "./logic/diff";
 import { AddProviderKey, Composer } from "./composer";
 import { createSessionInbox } from "./inbox-strip";
-import { WorktreePanel } from "./worktree-panel";
 import { StatusStrip } from "./status-strip";
 import { queueParked } from "./logic/inbox";
+import { timelineSettings } from "./logic/timeline-settings";
 import { QueuePanel } from "./queue-panel";
 import { PermissionDock, requestsForSession } from "./permission-dock";
 import { createSessionQuestions, QuestionDock } from "./question-dock";
@@ -48,6 +48,17 @@ export function SessionScreen() {
   const questions = createSessionQuestions(() => params.id);
   const live = createSessionLive(() => params.id);
   const feedback = createSessionFeedback(() => params.id);
+  // Tool calls waiting on the user show in the timeline even when their category is hidden (Req 10.11).
+  // Permission requests carry a call id only when the server sends one; questions always may.
+  const openCallIds = createMemo(() => {
+    const ids = new Set<string>();
+    for (const q of questions.items()) if (q.call_id) ids.add(q.call_id);
+    for (const r of requestsForSession(store.state.permissions, params.id)) {
+      const id = (r as { call_id?: unknown }).call_id;
+      if (typeof id === "string" && id) ids.add(id);
+    }
+    return ids;
+  });
   const actions = createSessionActions(client);
   let setDraft: ((text: string) => void) | undefined;
   // Adds a quote to the composer; the Quote action and selection popover call it.
@@ -217,7 +228,7 @@ export function SessionScreen() {
             }
           >
             <Timeline
-              contentClass="mx-auto w-full max-w-[688px] px-6 lg:pe-12"
+              contentClass="mx-auto w-full max-w-(--container-session) px-6 lg:pe-12"
               messages={messages()}
               parts={store.state.parts}
               onFollowingChange={setFollowing}
@@ -231,6 +242,8 @@ export function SessionScreen() {
               feedback={feedback}
               onQuote={(text) => addQuote?.(text)}
               live={live()}
+              openCallIds={openCallIds()}
+              busy={busy()}
             />
           </Show>
           {/* Prompt strips float over the timeline's right side, so its scrollbar sits after them at the pane edge. */}
@@ -241,30 +254,30 @@ export function SessionScreen() {
             class="pointer-events-none absolute inset-y-0 right-3 z-10 [&_button]:pointer-events-auto"
           />
           </div>
-          <div class="mx-auto flex w-full max-w-[688px] flex-col gap-2 px-6 pt-2 pb-3">
-            <Show when={canResume() || !following()}>
+          <div class="relative mx-auto flex w-full max-w-(--container-session) flex-col gap-2 px-6 pt-2 pb-3">
+            {/* Floats centred just above the column, over the end of the timeline. */}
+            <Show when={!following()}>
+              <button
+                type="button"
+                aria-label="Jump to latest"
+                data-jump-latest
+                onClick={() => jump?.()}
+                class="absolute -top-10 left-1/2 z-10 inline-flex size-8 -translate-x-1/2 items-center justify-center rounded-full border border-hairline bg-layer-1 text-icon-muted shadow-float transition-colors duration-120 hover:bg-layer-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ArrowDown size={15} />
+              </button>
+            </Show>
+            <Show when={canResume()}>
               <div class="flex items-center gap-1.5">
-                <Show when={canResume()}>
-                  <button
-                    type="button"
-                    data-resume
-                    disabled={resuming()}
-                    onClick={() => void resume()}
-                    class="inline-flex h-7 items-center rounded-full border border-hairline bg-layer-1 px-3 text-[12px] leading-4 text-foreground transition-colors duration-120 hover:bg-layer-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    Resume
-                  </button>
-                </Show>
-                <Show when={!following()}>
-                  <button
-                    type="button"
-                    aria-label="Jump to latest"
-                    onClick={() => jump?.()}
-                    class="inline-flex size-7 items-center justify-center rounded-full border border-hairline bg-layer-1 text-icon-muted transition-colors duration-120 hover:bg-layer-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <ArrowDown size={14} />
-                  </button>
-                </Show>
+                <button
+                  type="button"
+                  data-resume
+                  disabled={resuming()}
+                  onClick={() => void resume()}
+                  class="inline-flex h-7 items-center rounded-full border border-hairline bg-layer-1 px-3 text-[12px] leading-4 text-foreground transition-colors duration-120 hover:bg-layer-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                >
+                  Resume
+                </button>
               </div>
             </Show>
             <Show when={session()?.revert}>
@@ -306,14 +319,15 @@ export function SessionScreen() {
               parts={messages().flatMap((m) => store.state.parts[m.id] ?? [])}
               live={live()}
               busy={busy()}
+              align={timelineSettings().backgroundActivity}
             />
-            <WorktreePanel session={session()} busy={busy()} />
             <QueuePanel sessionId={params.id} inbox={inbox} />
             <PermissionDock sessionId={params.id} requests={requestsForSession(store.state.permissions, params.id)} />
             <QuestionDock sessionId={params.id} questions={questions} />
             <UsageWarning sessionId={params.id} />
             <Composer
               sessionId={params.id}
+              session={session()}
               busy={busy()}
               draftRef={(set) => (setDraft = set)}
               quoteRef={(add) => (addQuote = add)}

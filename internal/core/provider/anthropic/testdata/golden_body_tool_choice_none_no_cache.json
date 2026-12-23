@@ -1,0 +1,32 @@
+{
+  "max_tokens": 32000,
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "text": "wrap up",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "user_id": "u1"
+  },
+  "model": "claude-sonnet-4-5",
+  "stream": true,
+  "tool_choice": {
+    "type": "none"
+  },
+  "tools": [
+    {
+      "description": "Read a file",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "read"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+# 2026/12/22 11:40:23.715748 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cfg.options.nil: 0
+# 2026/12/22 11:40:23.715755 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw model: "claude-sonnet-4-5"
+# 2026/12/22 11:40:23.715758 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw nsys: 0
+# 2026/12/22 11:40:23.715759 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw nmsg: 1
+# 2026/12/22 11:40:23.715760 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].role: "assistant"
+# 2026/12/22 11:40:23.715768 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].text: ""
+# 2026/12/22 11:40:23.715770 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].ncall: 1
+# 2026/12/22 11:40:23.715771 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].call[0].hasArg: false
+# 2026/12/22 11:40:23.715773 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].call[0].emptyArgs: 0
+# 2026/12/22 11:40:23.715777 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].call[0].name: "read"
+# 2026/12/22 11:40:23.715779 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].blocks.n: 1
+# 2026/12/22 11:40:23.715780 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].blocks[0].kind: "thinking"
+# 2026/12/22 11:40:23.715782 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].blocks[0].text: ""
+# 2026/12/22 11:40:23.715785 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].blocks[0].sig: ""
+# 2026/12/22 11:40:23.715786 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw ntool: 0
+# 2026/12/22 11:40:23.715787 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw toolChoiceNone: false
+# 2026/12/22 11:40:23.715788 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw maxOut: 0
+# 2026/12/22 11:40:23.715791 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cache.off: false
+# 2026/12/22 11:40:23.715792 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cache.key: ""
+# 2026/12/22 11:40:23.715793 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cache.tail: 0
+# 2026/12/22 11:40:23.715794 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw req.options.nil: 0
+# 2026/12/22 11:40:23.715878 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw effort: "low"
+# 2026/12/22 11:40:23.715918 [TestPropertyReasoningTouchesOnlyReasoningKeys] non-reasoning fields changed:
+# base   map[max_tokens:32000 messages:[map[content:[map[cache_control:map[type:ephemeral] id:call_0 input:map[] name:read type:tool_use]] role:assistant]] model:claude-sonnet-4-5 stream:true]
+# active map[max_tokens:32000 messages:<nil> model:claude-sonnet-4-5 stream:true]
+# 
+v0.4.8#11540824788286365499
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

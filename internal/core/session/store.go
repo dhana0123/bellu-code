@@ -570,7 +570,7 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 
 const messageCols = `id, session_id, seq, role, turn_id, agent, provider_id, model_id, outcome, error,
   tokens_input, tokens_output, finish_reason, time_created, time_completed, snapshot_start, snapshot_end, changed_files,
-  synthetic, tokens_cache_read, tokens_cache_write, cost, tokens_reasoning`
+  synthetic, tokens_cache_read, tokens_cache_write, cost, tokens_reasoning, reasoning_effort, notice`
 
 func scanMessage(r scanner) (Message, error) {
 	var (
@@ -578,12 +578,17 @@ func scanMessage(r scanner) (Message, error) {
 		turn, agent, prov, model, outcome, errj, finish sql.NullString
 		tin, tout, done, cread, cwrite, treason         sql.NullInt64
 		snapStart, snapEnd, changed                     sql.NullString
+		effort, notice                                  sql.NullString
 		cost                                            sql.NullFloat64
 	)
 	if err := r.Scan(&m.ID, &m.SessionID, &m.Seq, &m.Role, &turn, &agent, &prov, &model, &outcome, &errj,
 		&tin, &tout, &finish, &m.TimeCreated, &done, &snapStart, &snapEnd, &changed, &m.Synthetic,
-		&cread, &cwrite, &cost, &treason); err != nil {
+		&cread, &cwrite, &cost, &treason, &effort, &notice); err != nil {
 		return Message{}, err
+	}
+	m.ReasoningEffort = effort.String
+	if err := decodeJSONCol(notice, &m.Notice); err != nil {
+		return Message{}, fmt.Errorf("decode notice: %w", err)
 	}
 	m.SnapshotStart, m.SnapshotEnd = snapStart.String, snapEnd.String
 	if changed.Valid && changed.String != "" {
@@ -638,17 +643,20 @@ func loadMessages(ctx context.Context, q querier, sessionID, extra string, args 
 	return out, rows.Err()
 }
 
-const partCols = `id, message_id, session_id, ordinal, type, call_id, data, time_created, time_updated`
+const partCols = `id, message_id, session_id, ordinal, type, call_id, data, time_created, time_updated, secret`
 
 func scanPart(r scanner) (Part, error) {
 	var (
-		p    Part
-		call sql.NullString
-		data string
+		p            Part
+		call, secret sql.NullString
+		data         string
 	)
 	if err := r.Scan(&p.ID, &p.MessageID, &p.SessionID, &p.Ordinal, &p.Type, &call, &data,
-		&p.TimeCreated, &p.TimeUpdated); err != nil {
+		&p.TimeCreated, &p.TimeUpdated, &secret); err != nil {
 		return Part{}, err
+	}
+	if err := decodeJSONCol(secret, &p.Secret); err != nil {
+		return Part{}, fmt.Errorf("decode part secret: %w", err)
 	}
 	p.CallID = call.String
 	p.Data = json.RawMessage(data)
@@ -687,19 +695,78 @@ func insertMessage(ctx context.Context, q querier, m Message) error {
 		}
 		changed = string(b)
 	}
-	_, err := q.ExecContext(ctx, `INSERT INTO message (`+messageCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	notice, err := jsonArg(m.Notice)
+	if err != nil {
+		return err
+	}
+	_, err = q.ExecContext(ctx, `INSERT INTO message (`+messageCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		m.ID, m.SessionID, m.Seq, m.Role, nullStr(m.TurnID), nullStr(m.Agent), nullStr(m.ProviderID),
 		nullStr(m.ModelID), nullStr(m.Outcome), errj, m.TokensInput, m.TokensOutput, nullStr(m.FinishReason),
 		m.TimeCreated, m.TimeCompleted, nullStr(m.SnapshotStart), nullStr(m.SnapshotEnd), changed, m.Synthetic,
-		m.TokensCacheRead, m.TokensCacheWrite, m.Cost, m.TokensReasoning)
+		m.TokensCacheRead, m.TokensCacheWrite, m.Cost, m.TokensReasoning, nullStr(m.ReasoningEffort), notice)
 	return err
 }
 
 func insertPart(ctx context.Context, q querier, p Part) error {
-	_, err := q.ExecContext(ctx, `INSERT INTO part (`+partCols+`) VALUES (?,?,?,?,?,?,?,?,?)`,
+	secret, err := secretArg(p.Secret)
+	if err != nil {
+		return err
+	}
+	_, err = q.ExecContext(ctx, `INSERT INTO part (`+partCols+`) VALUES (?,?,?,?,?,?,?,?,?,?)`,
 		p.ID, p.MessageID, p.SessionID, p.Ordinal, p.Type, nullStr(p.CallID), string(p.Data),
-		p.TimeCreated, p.TimeUpdated)
+		p.TimeCreated, p.TimeUpdated, secret)
 	return err
+}
+
+// secretArg is the column value of a part secret: NULL for nil or empty.
+func secretArg(sec *PartSecret) (any, error) {
+	if sec == nil || *sec == (PartSecret{}) {
+		return nil, nil
+	}
+	return jsonArg(sec)
+}
+
+// jsonArg is the JSON text of v, or NULL when v is a nil pointer.
+func jsonArg[T any](v *T) (any, error) {
+	if v == nil {
+		return nil, nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return string(b), nil
+}
+
+// decodeJSONCol decodes a nullable JSON column into *dst; NULL or empty
+// leaves *dst nil.
+func decodeJSONCol[T any](col sql.NullString, dst **T) error {
+	if !col.Valid || col.String == "" {
+		return nil
+	}
+	v := new(T)
+	if err := json.Unmarshal([]byte(col.String), v); err != nil {
+		return err
+	}
+	*dst = v
+	return nil
+}
+
+// LatestReasoningEffort returns the reasoning effort of the newest
+// non-synthetic user message of the session that has one, or "" when none
+// does.
+func (s *Store) LatestReasoningEffort(ctx context.Context, sessionID string) (string, error) {
+	var effort string
+	err := s.db.QueryRowContext(ctx, `SELECT reasoning_effort FROM message
+		WHERE session_id = ? AND role = 'user' AND synthetic = 0 AND reasoning_effort IS NOT NULL
+		ORDER BY seq DESC LIMIT 1`, sessionID).Scan(&effort)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", wrapStorage(err)
+	}
+	return effort, nil
 }
 
 // AppendMessage stores m at the next sequence number of its session and bumps
@@ -756,16 +823,16 @@ func (s *Store) appendMessage(ctx context.Context, tx *sql.Tx, m *Message, ev *[
 	return nil
 }
 
-// UpsertPart inserts the part, or updates type, call id, data and update time
-// of the existing part with the same id (keeping its ordinal and creation
-// time). A new part gets the next free ordinal of its message. The message
+// UpsertPart inserts the part, or updates type, call id, data, update time
+// and secret of the existing part with the same id (keeping its ordinal and
+// creation time, and the stored secret when p.Secret is nil). A new part gets the next free ordinal of its message. The message
 // must exist; the part's SessionID is taken from the message.
 func (s *Store) UpsertPart(ctx context.Context, p Part) error {
 	if p.ID == "" || p.MessageID == "" {
 		return fmt.Errorf("%w: part id and message id are required", ErrInvalid)
 	}
 	switch p.Type {
-	case PartText, PartReasoning, PartTool, PartAttachment, PartCompaction, PartFinish:
+	case PartText, PartReasoning, PartTool, PartAttachment, PartCompaction, PartFinish, PartNotice:
 	default:
 		return fmt.Errorf("%w: unknown part type %q", ErrInvalid, p.Type)
 	}
@@ -795,8 +862,21 @@ func (s *Store) UpsertPart(ctx context.Context, p Part) error {
 				return fmt.Errorf("%w: part %s belongs to another message", ErrInvalid, p.ID)
 			}
 			p.Ordinal, p.TimeCreated, p.SessionID = ord, created, sessionID
-			if _, err := tx.ExecContext(ctx, `UPDATE part SET type = ?, call_id = ?, data = ?, time_updated = ? WHERE id = ?`,
-				p.Type, nullStr(p.CallID), string(p.Data), p.TimeUpdated, p.ID); err != nil {
+			if p.Secret == nil {
+				// Keep the stored secret: a commit before the signature
+				// arrives must not clear it.
+				if _, err := tx.ExecContext(ctx, `UPDATE part SET type = ?, call_id = ?, data = ?, time_updated = ? WHERE id = ?`,
+					p.Type, nullStr(p.CallID), string(p.Data), p.TimeUpdated, p.ID); err != nil {
+					return err
+				}
+				break
+			}
+			secret, err := secretArg(p.Secret)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE part SET type = ?, call_id = ?, data = ?, time_updated = ?, secret = ? WHERE id = ?`,
+				p.Type, nullStr(p.CallID), string(p.Data), p.TimeUpdated, secret, p.ID); err != nil {
 				return err
 			}
 		case errors.Is(err, sql.ErrNoRows):

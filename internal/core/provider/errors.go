@@ -60,6 +60,9 @@ type Error struct {
 	// lookup failure, network or host unreachable, network down). Such
 	// failures are retried on their own budget.
 	Unreachable bool `json:"-"`
+	// ReasoningSent marks a failure of a request whose body carried
+	// reasoning options mapped by the adapter. It is not stored.
+	ReasoningSent bool `json:"-"`
 }
 
 func (e *Error) Error() string {

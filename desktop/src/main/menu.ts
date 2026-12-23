@@ -67,7 +67,7 @@ export function buildMenu(a: MenuActions): Menu {
     },
     {
       label: "Go",
-      submenu: [web("Home", "home"), web("Back", "back", "Alt+Left"), web("Forward", "forward", "Alt+Right"), { type: "separator" }, web("Search", "search")],
+      submenu: [web("Projects", "home"), web("Back", "back", "Alt+Left"), web("Forward", "forward", "Alt+Right"), { type: "separator" }, web("Search", "search")],
     },
     { role: "windowMenu" },
     {

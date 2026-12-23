@@ -226,6 +226,13 @@ func (r *Resolver) AcceptsImages(pid, mid string) bool {
 	return slices.Contains(m.Capabilities.Input, "image")
 }
 
+// SupportsReasoning reports whether the catalog marks a model as reasoning
+// capable. A model the catalog does not list is not.
+func (r *Resolver) SupportsReasoning(pid, mid string) bool {
+	m, ok := lookup(r.models(r.cfg()), pid, mid)
+	return ok && m.Capabilities.Reasoning
+}
+
 // Prices returns the catalog prices of a model; false when the catalog does
 // not list it.
 func (r *Resolver) Prices(pid, mid string) (session.Prices, bool) {

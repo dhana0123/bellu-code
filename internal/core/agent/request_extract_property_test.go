@@ -96,7 +96,8 @@ func TestProperty25ModelMessagesMatchRequest(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := ModelMessages(in.History, in.Images)
+		prov, model := splitModel(in.Model)
+		got := ModelMessages(in.History, in.Images, prov, model)
 		if !reflect.DeepEqual(req.Messages, got) {
 			t.Fatalf("Messages %+v != ModelMessages %+v", req.Messages, got)
 		}

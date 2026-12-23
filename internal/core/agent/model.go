@@ -25,6 +25,13 @@ type ImageResolver interface {
 	AcceptsImages(providerID, modelID string) bool
 }
 
+// ReasoningResolver is an optional ModelResolver extension that reports
+// whether a model is reasoning capable. *modelpick.Resolver implements it; a
+// resolver without it counts every model as not reasoning capable.
+type ReasoningResolver interface {
+	SupportsReasoning(providerID, modelID string) bool
+}
+
 // TurnResolve returns a PromptInput.Resolve that reads the session's stored
 // model before every step, so a model switch or a new provider key applies
 // at the next step. agentModel is the agent's configured "provider/model".
@@ -46,6 +53,9 @@ func TurnResolve(res ModelResolver, store *session.Store, sessionID, agentModel 
 		rm := ResolvedModel{Model: c.Ref(), ContextLimit: cl, OutputLimit: ol}
 		if ir, ok := res.(ImageResolver); ok {
 			rm.Images = ir.AcceptsImages(c.ProviderID, c.ModelID)
+		}
+		if rr, ok := res.(ReasoningResolver); ok {
+			rm.Reasoning = rr.SupportsReasoning(c.ProviderID, c.ModelID)
 		}
 		if p, ok := res.Prices(c.ProviderID, c.ModelID); ok {
 			rm.Prices = &p

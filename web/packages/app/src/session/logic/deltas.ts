@@ -67,6 +67,24 @@ export function withText(part: Part, text: string): Part {
   return { ...part, data: { ...data, text } };
 }
 
+/**
+ * Applies a `text.delta` or `reasoning.delta` to the part with id `partId` in a message's part list (Req 7.3, 7.4).
+ * Returns null when no streamed part has that id: the delta is dropped, and the part's next
+ * `message.part.updated` brings its stored text. `streamed` is the part's joined deltas so far.
+ */
+export function applyPartDelta(
+  parts: readonly Part[] | undefined,
+  streamed: string | undefined,
+  partId: string,
+  delta: string,
+): { parts: readonly Part[]; streamed?: string } | null {
+  const part = parts?.find((p) => p.id === partId);
+  if (!parts || !part || !STREAMED_TYPES.has(part.type)) return null;
+  const next = applyTextDelta(partText(part), streamed, delta);
+  const updated = withText(part, next.text);
+  const list = updated === part ? parts : parts.map((p) => (p.id === partId ? updated : p));
+  return next.streamed !== undefined ? { parts: list, streamed: next.streamed } : { parts: list };
+}
 /*
  * Per-session transient state of the session screen: tool calls whose input is still
  * streaming, the pending retry and the compaction status. None of it is stored by the server

@@ -1,0 +1,116 @@
+# 2026/12/22 11:40:24.259775 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cfg.options.nil: 0
+# 2026/12/22 11:40:24.259781 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw model: "anthropic.claude-sonnet-4-5-20250929-v1:0"
+# 2026/12/22 11:40:24.259783 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw nsys: 0
+# 2026/12/22 11:40:24.259784 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw nmsg: 3
+# 2026/12/22 11:40:24.259785 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].role: "tool_result"
+# 2026/12/22 11:40:24.259789 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].text: ""
+# 2026/12/22 11:40:24.259790 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[0].isError: false
+# 2026/12/22 11:40:24.259791 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].role: "assistant"
+# 2026/12/22 11:40:24.259792 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].text: ""
+# 2026/12/22 11:40:24.259793 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].ncall: 1
+# 2026/12/22 11:40:24.259794 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].call[0].hasArg: false
+# 2026/12/22 11:40:24.259797 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].call[0].emptyArgs: 0
+# 2026/12/22 11:40:24.259798 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].call[0].name: "read"
+# 2026/12/22 11:40:24.259799 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks.n: 4
+# 2026/12/22 11:40:24.259800 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[0].kind: "thinking"
+# 2026/12/22 11:40:24.259801 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[0].text: ""
+# 2026/12/22 11:40:24.259803 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[0].sig: ""
+# 2026/12/22 11:40:24.259804 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[1].kind: "thinking"
+# 2026/12/22 11:40:24.259805 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[1].text: ""
+# 2026/12/22 11:40:24.259807 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[1].sig: ""
+# 2026/12/22 11:40:24.259808 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[2].kind: "thinking"
+# 2026/12/22 11:40:24.259809 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[2].text: ""
+# 2026/12/22 11:40:24.259810 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[2].sig: ""
+# 2026/12/22 11:40:24.259811 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[3].kind: "thinking"
+# 2026/12/22 11:40:24.259812 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[3].text: ""
+# 2026/12/22 11:40:24.259812 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[1].blocks[3].sig: ""
+# 2026/12/22 11:40:24.259813 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[2].role: "user"
+# 2026/12/22 11:40:24.259814 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[2].text: ""
+# 2026/12/22 11:40:24.259815 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw msg[2].hasImage: 0
+# 2026/12/22 11:40:24.259816 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw ntool: 0
+# 2026/12/22 11:40:24.259817 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw toolChoiceNone: false
+# 2026/12/22 11:40:24.259818 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw maxOut: 1025
+# 2026/12/22 11:40:24.259818 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cache.off: false
+# 2026/12/22 11:40:24.259819 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cache.key: ""
+# 2026/12/22 11:40:24.259820 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw cache.tail: 0
+# 2026/12/22 11:40:24.259821 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw req.options.nil: 0
+# 2026/12/22 11:40:24.259852 [TestPropertyReasoningTouchesOnlyReasoningKeys] [rapid] draw effort: "low"
+# 2026/12/22 11:40:24.259875 [TestPropertyReasoningTouchesOnlyReasoningKeys] effort changed fields outside additionalModelRequestFields
+# 
+v0.4.8#17995595444905675443
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x38e38e38e38e4
+0x3
+0x38e38e38e38e4
+0x2
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1f2b5a0e61c3a6
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x5
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

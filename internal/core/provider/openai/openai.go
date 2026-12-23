@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	reasoningpkg "github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 )
 
 // ID is the provider id.
@@ -81,7 +82,11 @@ func (p *Provider) fail(req provider.Request, err error) error {
 }
 
 func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(provider.Part, error) bool) {
-	body, err := json.Marshal(p.buildBody(req))
+	b, sent := p.body(req)
+	if sent {
+		yield = markReasoningSent(yield)
+	}
+	body, err := json.Marshal(b)
 	if err != nil {
 		yield(nil, provider.NewError(ID, req.Model, 0, provider.KindInvalidRequest, err.Error()))
 		return
@@ -148,7 +153,26 @@ func errorMessage(raw []byte) string {
 
 // ---- request ----
 
+// markReasoningSent wraps yield so every *provider.Error it passes on has
+// ReasoningSent set (Req 4.1).
+func markReasoningSent(yield func(provider.Part, error) bool) func(provider.Part, error) bool {
+	return func(part provider.Part, err error) bool {
+		var pe *provider.Error
+		if errors.As(err, &pe) {
+			pe.ReasoningSent = true
+		}
+		return yield(part, err)
+	}
+}
+
 func (p *Provider) buildBody(req provider.Request) map[string]any {
+	body, _ := p.body(req)
+	return body
+}
+
+// body builds the request body and reports whether reasoning options mapped
+// from req.Reasoning were written into it.
+func (p *Provider) body(req provider.Request) (map[string]any, bool) {
 	body := map[string]any{
 		// Stateless replay, as in the reference route defaults.
 		"store":   false,
@@ -178,6 +202,8 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 	if len(reasoning) > 0 {
 		body["reasoning"] = reasoning
 	}
+	// The selected effort replaces the reasoning object (Req 3.5).
+	sent := reasoningpkg.Merge(body, reasoningpkg.OpenAIResponses(req.Reasoning))
 
 	input := make([]map[string]any, 0, len(req.Messages))
 	for _, m := range req.Messages {
@@ -248,7 +274,7 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			body["tool_choice"] = "none"
 		}
 	}
-	return body
+	return body, sent
 }
 
 // ---- response ----

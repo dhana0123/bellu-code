@@ -7,6 +7,7 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/hook"
+	"github.com/dhana0123/bellu-code/internal/core/provider"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 )
 
@@ -55,7 +56,8 @@ func (r *Runner) Submit(ctx context.Context, in PromptInput, delivery string) (S
 	}
 	it, err := r.d.Store.AddInbox(ctx, session.InboxItem{
 		SessionID: r.d.SessionID, Kind: session.InboxPrompt, Delivery: delivery, Synthetic: in.Synthetic,
-		Text: in.Text, Agent: in.Agent.Name, Refs: in.Refs,
+		Text: in.Text, Agent: in.Agent.Name, Refs: in.Refs, ReasoningEffort: string(in.Reasoning),
+		Notice: in.Notice,
 	})
 	if err != nil {
 		return Submitted{}, err
@@ -219,6 +221,10 @@ func (r *Runner) beginLocked(items []session.InboxItem, fallback *PromptInput) (
 		in = r.last
 	default:
 		return nil, "", nil
+	}
+	if len(items) > 0 && !hasInput(r.inputs, items[0].ID) {
+		// The settings come from elsewhere; the effort is the item's own.
+		in.Reasoning = provider.Effort(items[0].ReasoningEffort)
 	}
 	ctx := context.Background()
 	t := &turn{r: r, id: newTurnID(), in: in, done: make(chan struct{})}
@@ -421,7 +427,7 @@ func (r *Runner) userMessage(it session.InboxItem, msgID, turnID, agentName stri
 		text = session.Part{ID: session.NewPartID(), Type: session.PartText, Data: mustJSON(map[string]any{"text": it.Text})}
 	}
 	return session.Message{ID: msgID, SessionID: r.d.SessionID, Role: session.RoleUser, TurnID: turnID, Agent: agentName,
-		Synthetic: it.Synthetic}, text
+		Synthetic: it.Synthetic, ReasoningEffort: it.ReasoningEffort, Notice: it.Notice}, text
 }
 
 // deliverSteer delivers the pending steer items of a running turn as user

@@ -35,6 +35,8 @@ export interface PromptComposerProps {
   onStop?: () => void;
   /** Replaces the model chip, e.g. with a model picker, or a link when no model is available. */
   modelSlot?: JSX.Element;
+  /** Leaves the model chip out of the box; the caller shows its pickers under the box. */
+  hideModel?: boolean;
   /** Shown after the attach button, e.g. an agent picker. */
   agentSlot?: JSX.Element;
   /** Disables sending (Enter and the send button) while true. */
@@ -127,6 +129,30 @@ export function PromptComposer(props: PromptComposerProps) {
     setListening(dictation.active());
   };
   const rows = () => Math.min(props.maxRows ?? 8, Math.max(1, text().split("\n").length));
+  // The box grows with its content, wrapped lines included, up to the max-h of the textarea, then scrolls.
+  // Compact box: one row while the text fits on one line. Once it wraps or has a newline the text
+  // takes the full width on top and the buttons move to a row under it. It goes back to one row only
+  // when the text is clearly shorter again, so the layout does not flip back and forth at the edge.
+  const [stacked, setStacked] = createSignal(false);
+  let stackedAt = 0;
+  const fit = () => {
+    if (!area) return;
+    const t = text();
+    if (props.compact) {
+      if (!stacked() && (t.includes("\n") || (area.scrollHeight > 0 && area.scrollHeight > area.clientHeight + 4))) {
+        stackedAt = t.length;
+        setStacked(true);
+      } else if (stacked() && !t.includes("\n") && (t.length === 0 || t.length < stackedAt * 0.8)) {
+        setStacked(false);
+      }
+    }
+    if (!area.scrollHeight) return;
+    area.style.height = "auto";
+    area.style.height = `${Math.min(area.scrollHeight, 200)}px`;
+  };
+  createEffect(on(text, () => queueMicrotask(fit)));
+  // The width changes with the layout, so the height is measured again.
+  createEffect(on(stacked, () => queueMicrotask(fit), { defer: true }));
   const hasText = () => text().trim().length > 0;
   const submit = async (queue = false) => {
     if (!props.onSubmit || !hasText() || props.sendDisabled) return;
@@ -189,7 +215,7 @@ export function PromptComposer(props: PromptComposerProps) {
         placeholder={props.placeholder ?? "Plan, build, / for skills, @ for context"}
         class={cn(
           "max-h-[200px] w-full resize-none bg-transparent text-[13px] leading-5 text-foreground outline-none placeholder:text-muted-foreground",
-          props.compact ? "min-h-[28px] min-w-0 flex-1 px-1 py-1" : "min-h-[44px] px-3 pt-3 pb-2",
+          props.compact ? cn("min-h-[36px] min-w-0 py-2", stacked() ? "order-first basis-full px-2.5" : "flex-1 px-2") : "min-h-[44px] px-3 pt-3 pb-2",
         )}
       />
   );
@@ -210,6 +236,7 @@ export function PromptComposer(props: PromptComposerProps) {
   );
   const actions = () => (
     <>
+        <Show when={!props.hideModel}>
         <Show
           when={props.modelSlot}
           fallback={
@@ -220,6 +247,7 @@ export function PromptComposer(props: PromptComposerProps) {
           }
         >
           {props.modelSlot}
+        </Show>
         </Show>
         <Show when={dictation}>
           <Show when={dictError()}>
@@ -276,7 +304,7 @@ export function PromptComposer(props: PromptComposerProps) {
       data-compact={props.compact ? "" : undefined}
       class={cn(
         "rounded-lg border border-hairline bg-layer-1 transition-colors duration-120 focus-within:border-hairline-strong",
-        props.compact ? "flex items-end gap-1 p-1.5 shadow-float" : "flex flex-col",
+        props.compact ? "flex flex-wrap items-end gap-1 px-1.5 py-1 shadow-float" : "flex flex-col",
         props.class,
       )}
     >
@@ -298,12 +326,16 @@ export function PromptComposer(props: PromptComposerProps) {
           </>
         }
       >
-        <div class="flex shrink-0 items-center gap-0.5 py-0.5">
+        {/* One row: attach, the text (grows upward), voice and send; buttons stay on the last line. */}
+        <div class="flex shrink-0 items-center gap-0.5 py-1.5">
           {attach()}
           {props.agentSlot}
         </div>
         {input()}
-        <div class="flex shrink-0 items-center gap-1 py-0.5">{actions()}</div>
+        <Show when={stacked()}>
+          <span class="flex-1" />
+        </Show>
+        <div class="flex shrink-0 items-center gap-1 py-1">{actions()}</div>
       </Show>
     </div>
     </DropZone>

@@ -65,7 +65,7 @@ export function arbCommandListQuery(): fc.Arbitrary<T.CommandListQuery> {
 }
 
 export function arbCommandRunRequest(): fc.Arbitrary<T.CommandRunRequest> {
-  return fc.record({ "agent": fc.string({ minLength: 1 }), "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "model": arbModelRef(), "name": fc.string({ minLength: 1 }) }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.CommandRunRequest>;
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "model": arbModelRef(), "name": fc.string({ minLength: 1 }), "reasoning_effort": fc.string() }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.CommandRunRequest>;
 }
 
 export function arbCompactAccepted(): fc.Arbitrary<T.CompactAccepted> {
@@ -677,7 +677,7 @@ export function arbHttpapiInfo(): fc.Arbitrary<T.HttpapiInfo> {
 }
 
 export function arbInboxItem(): fc.Arbitrary<T.InboxItem> {
-  return fc.record({ "agent": fc.string({ minLength: 1 }), "delivery": fc.string(), "id": fc.string(), "kind": fc.string(), "message_id": fc.string({ minLength: 1 }), "refs": fc.jsonValue(), "seq": fc.integer(), "session_id": fc.string(), "status": fc.string(), "synthetic": fc.constant(true), "text": fc.string({ minLength: 1 }), "time_created": fc.integer(), "time_updated": fc.integer() }, { requiredKeys: ["delivery", "id", "kind", "seq", "session_id", "status", "time_created", "time_updated"] }) as unknown as fc.Arbitrary<T.InboxItem>;
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "delivery": fc.string(), "id": fc.string(), "kind": fc.string(), "message_id": fc.string({ minLength: 1 }), "notice": arbNotice(), "reasoning_effort": fc.string({ minLength: 1 }), "refs": fc.jsonValue(), "seq": fc.integer(), "session_id": fc.string(), "status": fc.string(), "synthetic": fc.constant(true), "text": fc.string({ minLength: 1 }), "time_created": fc.integer(), "time_updated": fc.integer() }, { requiredKeys: ["delivery", "id", "kind", "seq", "session_id", "status", "time_created", "time_updated"] }) as unknown as fc.Arbitrary<T.InboxItem>;
 }
 
 export function arbInboxItemData(): fc.Arbitrary<T.InboxItemData> {
@@ -749,7 +749,7 @@ export function arbMcpStatus(): fc.Arbitrary<T.McpStatus> {
 }
 
 export function arbMessage(): fc.Arbitrary<T.Message> {
-  return fc.record({ "agent": fc.string({ minLength: 1 }), "changed_files": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "error": fc.jsonValue(), "finish_reason": fc.string({ minLength: 1 }), "id": fc.string(), "model_id": fc.string({ minLength: 1 }), "outcome": fc.string({ minLength: 1 }), "provider_id": fc.string({ minLength: 1 }), "role": fc.string(), "seq": fc.integer(), "session_id": fc.string(), "snapshot_end": fc.string({ minLength: 1 }), "snapshot_start": fc.string({ minLength: 1 }), "synthetic": fc.constant(true), "time_completed": fc.integer(), "time_created": fc.integer(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer(), "tokens_reasoning": fc.integer(), "turn_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["id", "role", "seq", "session_id", "time_created"] }) as unknown as fc.Arbitrary<T.Message>;
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "changed_files": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "cost": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "error": fc.jsonValue(), "finish_reason": fc.string({ minLength: 1 }), "id": fc.string(), "model_id": fc.string({ minLength: 1 }), "notice": arbNotice(), "outcome": fc.string({ minLength: 1 }), "provider_id": fc.string({ minLength: 1 }), "reasoning_effort": fc.string({ minLength: 1 }), "role": fc.string(), "seq": fc.integer(), "session_id": fc.string(), "snapshot_end": fc.string({ minLength: 1 }), "snapshot_start": fc.string({ minLength: 1 }), "synthetic": fc.constant(true), "time_completed": fc.integer(), "time_created": fc.integer(), "tokens_cache_read": fc.integer(), "tokens_cache_write": fc.integer(), "tokens_input": fc.integer(), "tokens_output": fc.integer(), "tokens_reasoning": fc.integer(), "turn_id": fc.string({ minLength: 1 }) }, { requiredKeys: ["id", "role", "seq", "session_id", "time_created"] }) as unknown as fc.Arbitrary<T.Message>;
 }
 
 export function arbMessageListQuery(): fc.Arbitrary<T.MessageListQuery> {
@@ -794,6 +794,10 @@ export function arbModelRef(): fc.Arbitrary<T.ModelRef> {
 
 export function arbModelToolCall(): fc.Arbitrary<T.ModelToolCall> {
   return fc.record({ "arguments": fc.string(), "id": fc.string(), "name": fc.string() }) as unknown as fc.Arbitrary<T.ModelToolCall>;
+}
+
+export function arbNotice(): fc.Arbitrary<T.Notice> {
+  return fc.record({ "session_id": fc.string({ minLength: 1 }), "source": fc.string(), "state": fc.string({ minLength: 1 }) }, { requiredKeys: ["source"] }) as unknown as fc.Arbitrary<T.Notice>;
 }
 
 export function arbOption(): fc.Arbitrary<T.Option> {
@@ -861,7 +865,7 @@ export function arbPromptAccepted(): fc.Arbitrary<T.PromptAccepted> {
 }
 
 export function arbPromptRequest(): fc.Arbitrary<T.PromptRequest> {
-  return fc.record({ "agent": fc.string({ minLength: 1 }), "agents": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "delivery": fc.constantFrom("steer", "queue"), "files": fc.array(arbFileRef(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "model": arbModelRef(), "skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "text": fc.string({ minLength: 1 }) }, { requiredKeys: ["text"] }) as unknown as fc.Arbitrary<T.PromptRequest>;
+  return fc.record({ "agent": fc.string({ minLength: 1 }), "agents": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "delivery": fc.constantFrom("steer", "queue"), "files": fc.array(arbFileRef(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "model": arbModelRef(), "reasoning_effort": fc.string(), "skills": fc.array(fc.string(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "text": fc.string({ minLength: 1 }) }, { requiredKeys: ["text"] }) as unknown as fc.Arbitrary<T.PromptRequest>;
 }
 
 export function arbProviderEntry(): fc.Arbitrary<T.ProviderEntry> {
@@ -1089,7 +1093,7 @@ export function arbSetupStatus(): fc.Arbitrary<T.SetupStatus> {
 }
 
 export function arbSkillActivateRequest(): fc.Arbitrary<T.SkillActivateRequest> {
-  return fc.record({ "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "name": fc.string({ minLength: 1 }) }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.SkillActivateRequest>;
+  return fc.record({ "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "name": fc.string({ minLength: 1 }), "reasoning_effort": fc.string() }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.SkillActivateRequest>;
 }
 
 export function arbSkillCreateRequest(): fc.Arbitrary<T.SkillCreateRequest> {
@@ -1424,6 +1428,7 @@ export const arbitraries = {
   "ModelMessage": arbModelMessage,
   "ModelRef": arbModelRef,
   "ModelToolCall": arbModelToolCall,
+  "Notice": arbNotice,
   "Option": arbOption,
   "OwnGraphInput": arbOwnGraphInput,
   "Part": arbPart,

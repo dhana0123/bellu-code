@@ -192,7 +192,6 @@ export function Home(props: Partial<RouteSectionProps> & { /** Active vulnerabil
           />
         </Show>
 
-
         {/* Suggestions */}
         <ul class="mt-2 flex flex-col">
           <For each={SUGGESTIONS}>

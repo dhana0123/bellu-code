@@ -20,8 +20,43 @@ import (
 // Unicode text, large tool output), writing it, closing and reopening the
 // database, then reading it returns equal messages and parts, field by field,
 // in the written order.
+//
+// Feature: reasoning-timeline-parity, Property 6: Reasoning data round trip in the store
+//
+// **Validates: Requirements 2.6, 5.6**
+//
+// The same test also draws random reasoning_effort and notice values for
+// messages, and reasoning parts with arbitrary text, signature and redacted
+// data (empty, long and non-ASCII strings included); all of them, Secret
+// included, come back equal after a reopen. An update of a part with
+// Secret == nil keeps the stored secret.
 
-var rtPartTypes = []string{PartText, PartReasoning, PartTool, PartAttachment, PartCompaction, PartFinish}
+var rtPartTypes = []string{PartText, PartReasoning, PartTool, PartAttachment, PartCompaction, PartFinish, PartNotice}
+
+// rtNotice draws an optional message notice.
+func rtNotice(t *rapid.T) *Notice {
+	if !rapid.Bool().Draw(t, "hasNotice") {
+		return nil
+	}
+	return &Notice{
+		Source:    rapid.SampledFrom([]string{"subagent", "shell", "", "源"}).Draw(t, "nsource"),
+		State:     rapid.SampledFrom([]string{"", OutcomeCompleted, OutcomeAborted, OutcomeFailed}).Draw(t, "nstate"),
+		SessionID: rapid.SampledFrom([]string{"", "ses_kid", "ses_é"}).Draw(t, "nsession"),
+	}
+}
+
+// rtSecret draws an optional part secret. An all-empty secret is stored as
+// none, so the expected value for it is nil.
+func rtSecret(t *rapid.T) (drawn, want *PartSecret) {
+	if !rapid.Bool().Draw(t, "hasSecret") {
+		return nil, nil
+	}
+	sec := &PartSecret{Signature: rtText(t, "sig"), RedactedData: rtText(t, "redacted")}
+	if *sec == (PartSecret{}) {
+		return sec, nil
+	}
+	return sec, sec
+}
 
 // rtText draws Unicode text, occasionally very large (tool output).
 func rtText(t *rapid.T, label string) string {
@@ -93,18 +128,20 @@ func TestPropertySessionStorageRoundTrip(t *testing.T) {
 		nMsgs := rapid.IntRange(0, 6).Draw(rt, "messages")
 		for i := 0; i < nMsgs; i++ {
 			m := Message{
-				ID:           NewMessageID(),
-				SessionID:    ses.ID,
-				Role:         rapid.SampledFrom([]string{RoleUser, RoleAssistant}).Draw(rt, "role"),
-				TurnID:       rapid.SampledFrom([]string{"", "turn_1", "turn_é"}).Draw(rt, "turn"),
-				Agent:        rapid.SampledFrom([]string{"", "build", "plan"}).Draw(rt, "agent"),
-				ProviderID:   rapid.SampledFrom([]string{"", "anthropic", "openai"}).Draw(rt, "prov"),
-				ModelID:      rapid.SampledFrom([]string{"", "m-1", "模型"}).Draw(rt, "model"),
-				Outcome:      rapid.SampledFrom([]string{"", OutcomeCompleted, OutcomeAborted, OutcomeFailed}).Draw(rt, "outcome"),
-				TokensInput:  rtOptInt(rt, "tin"),
-				TokensOutput: rtOptInt(rt, "tout"),
-				FinishReason: rapid.SampledFrom([]string{"", "stop", "length"}).Draw(rt, "finish"),
-				TimeCreated:  rapid.Int64Range(1, 1<<41).Draw(rt, "created"),
+				ID:              NewMessageID(),
+				SessionID:       ses.ID,
+				Role:            rapid.SampledFrom([]string{RoleUser, RoleAssistant}).Draw(rt, "role"),
+				TurnID:          rapid.SampledFrom([]string{"", "turn_1", "turn_é"}).Draw(rt, "turn"),
+				Agent:           rapid.SampledFrom([]string{"", "build", "plan"}).Draw(rt, "agent"),
+				ProviderID:      rapid.SampledFrom([]string{"", "anthropic", "openai"}).Draw(rt, "prov"),
+				ModelID:         rapid.SampledFrom([]string{"", "m-1", "模型"}).Draw(rt, "model"),
+				Outcome:         rapid.SampledFrom([]string{"", OutcomeCompleted, OutcomeAborted, OutcomeFailed}).Draw(rt, "outcome"),
+				TokensInput:     rtOptInt(rt, "tin"),
+				TokensOutput:    rtOptInt(rt, "tout"),
+				FinishReason:    rapid.SampledFrom([]string{"", "stop", "length"}).Draw(rt, "finish"),
+				TimeCreated:     rapid.Int64Range(1, 1<<41).Draw(rt, "created"),
+				ReasoningEffort: rapid.SampledFrom([]string{"", "none", "low", "medium", "high", "max", "ünï"}).Draw(rt, "effort"),
+				Notice:          rtNotice(rt),
 			}
 			if rapid.Bool().Draw(rt, "hasError") {
 				b, _ := json.Marshal(map[string]any{"message": rapid.String().Draw(rt, "errmsg")})
@@ -131,9 +168,23 @@ func TestPropertySessionStorageRoundTrip(t *testing.T) {
 				if typ == PartTool {
 					p.CallID = rapid.StringMatching(`call_[0-9a-z]{1,10}`).Draw(rt, "call")
 				}
+				var wantSecret *PartSecret
+				if typ == PartReasoning {
+					p.Secret, wantSecret = rtSecret(rt)
+				}
 				if err := st.UpsertPart(ctx, p); err != nil {
 					rt.Fatal(err)
 				}
+				if typ == PartReasoning && rapid.Bool().Draw(rt, "update") {
+					// A later commit without a secret keeps the stored one.
+					p.Secret = nil
+					p.Data = rtData(rt, typ)
+					p.TimeUpdated = rapid.Int64Range(1, 1<<41).Draw(rt, "pupdated2")
+					if err := st.UpsertPart(ctx, p); err != nil {
+						rt.Fatal(err)
+					}
+				}
+				p.Secret = wantSecret
 				p.SessionID, p.Ordinal = ses.ID, int64(j)
 				mw.Parts = append(mw.Parts, p)
 			}
@@ -171,8 +222,9 @@ func TestPropertySessionStorageRoundTrip(t *testing.T) {
 			for j := range want[i].Parts {
 				g, w := got[i].Parts[j], want[i].Parts[j]
 				if !reflect.DeepEqual(g, w) {
-					rt.Fatalf("message %d part %d differs: id %s/%s type %s/%s ordinal %d/%d data equal=%v",
-						i, j, g.ID, w.ID, g.Type, w.Type, g.Ordinal, w.Ordinal, string(g.Data) == string(w.Data))
+					rt.Fatalf("message %d part %d differs: id %s/%s type %s/%s ordinal %d/%d data equal=%v secret equal=%v",
+						i, j, g.ID, w.ID, g.Type, w.Type, g.Ordinal, w.Ordinal, string(g.Data) == string(w.Data),
+						reflect.DeepEqual(g.Secret, w.Secret))
 				}
 			}
 		}

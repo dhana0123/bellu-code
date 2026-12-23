@@ -179,7 +179,7 @@ export function PlusMenu(props: {
                       data-plus-agent={a.name}
                       class={ROW}
                       onClick={() => {
-                        props.options.setAgent(props.options.agent() === a.name ? "" : a.name);
+                        props.options.setAgent(a.name);
                         props.close();
                       }}
                     >

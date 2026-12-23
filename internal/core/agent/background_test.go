@@ -11,6 +11,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/agent"
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/session"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
 )
 
@@ -39,7 +40,7 @@ type notices struct {
 	seen chan struct{}
 }
 
-func (n *notices) notify(_ context.Context, parentID, text string) error {
+func (n *notices) notify(_ context.Context, parentID, text string, _ session.Notice) error {
 	n.mu.Lock()
 	n.got = append(n.got, parentID+": "+text)
 	n.mu.Unlock()

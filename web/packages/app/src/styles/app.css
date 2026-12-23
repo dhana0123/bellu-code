@@ -30,6 +30,10 @@
   background-color: var(--bellu-primary);
   color: var(--bellu-primary-fg);
 }
+/* Session column width shared by the Timeline and the Composer; session/logic/timeline-settings.ts sets the attribute. */
+:root { --container-session: 688px; }
+:root[data-timeline-width="focused"] { --container-session: 560px; }
+:root[data-timeline-width="wide"] { --container-session: 960px; }
 /* ANSI palette for shell output: oklch values tuned for contrast on the layer-2 surface. */
 :root {
   --ansi-black: oklch(0.25 0 0);

@@ -85,6 +85,8 @@ func TestMigrateUpgradesExistingDatabase(t *testing.T) {
 		`DROP INDEX project_open_recent`, `ALTER TABLE project DROP COLUMN color`,
 		`ALTER TABLE project DROP COLUMN last_used`, `ALTER TABLE project DROP COLUMN time_closed`,
 		`DROP TABLE setup_state`, `DROP TABLE vuln_lookup_cache`, `DROP TABLE vuln_gap`,
+		`ALTER TABLE message DROP COLUMN reasoning_effort`, `ALTER TABLE message DROP COLUMN notice`,
+		`ALTER TABLE part DROP COLUMN secret`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_old','prj_1','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,parent_id,title,agent,time_created,time_updated) VALUES ('ses_kid','prj_1','ses_old','New session – 2024-01-02T03:04:05Z','a',1,1)`,
 		`INSERT INTO session (id,project_id,title,agent,time_created,time_updated) VALUES ('ses_named','prj_1','Named','a',1,1)`,

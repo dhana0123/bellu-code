@@ -53,9 +53,10 @@ type Manager struct {
 	running map[string]*runState
 	forced  sync.Map // job id -> struct{}: jobs that skip the unchanged check
 
-	wake   chan struct{}
-	cancel context.CancelFunc
-	wg     sync.WaitGroup
+	wake     chan struct{}
+	wakeCode chan struct{} // wakes the code lane, which runs apart from the other kinds
+	cancel   context.CancelFunc
+	wg       sync.WaitGroup
 }
 
 type runState struct {
@@ -85,6 +86,7 @@ func New(cfg Config) (*Manager, error) {
 		ws:       cfg.Store.WorkspaceID(),
 		running:  map[string]*runState{},
 		wake:     make(chan struct{}, cfg.Settings.Parallel),
+		wakeCode: make(chan struct{}, 1),
 	}
 	m.Register(cfg.Adapters...)
 	return m, nil
@@ -159,8 +161,12 @@ func (m *Manager) Start(ctx context.Context) error {
 	ctx, m.cancel = context.WithCancel(ctx)
 	for i := 0; i < m.cfg.Settings.Parallel; i++ {
 		m.wg.Add(1)
-		go m.worker(ctx)
+		go m.worker(ctx, false)
 	}
+	// One extra worker serves code scans only. A long code scan then never
+	// holds a slot the other kinds need, and the other kinds never delay it.
+	m.wg.Add(1)
+	go m.worker(ctx, true)
 	return nil
 }
 
@@ -220,8 +226,12 @@ func (m *Manager) enqueue(ctx context.Context, k Kind, t Target, force bool) (Jo
 		m.forced.Delete(j.ID)
 		return Job{}, err
 	}
+	wake := m.wake
+	if k == KindCode {
+		wake = m.wakeCode
+	}
 	select {
-	case m.wake <- struct{}{}:
+	case wake <- struct{}{}:
 	default:
 	}
 	return j, nil
@@ -348,8 +358,9 @@ func (m *Manager) List(ctx context.Context, q JobQuery) ([]Job, error) {
 	return out, rows.Err()
 }
 
-// claim moves the oldest queued job to running. ok is false when none is queued.
-func (m *Manager) claim(ctx context.Context, runCtx context.Context) (Job, *runState, context.Context, bool, error) {
+// claim moves the oldest queued job of the lane to running. The code lane
+// takes only kind code; the general lane takes every other kind. ok is false when none is queued.
+func (m *Manager) claim(ctx context.Context, runCtx context.Context, codeLane bool) (Job, *runState, context.Context, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var j Job
@@ -357,7 +368,7 @@ func (m *Manager) claim(ctx context.Context, runCtx context.Context) (Job, *runS
 	err := m.cfg.Store.Write(ctx, m.ws, func(tx *sql.Tx) error {
 		var err error
 		j, err = scanJob(tx.QueryRowContext(ctx, `SELECT `+jobCols+` FROM scan_job
-			WHERE workspace_id=? AND status='queued' ORDER BY queued_at, rowid LIMIT 1`, m.ws))
+			WHERE workspace_id=? AND status='queued' AND (kind='code')=? ORDER BY queued_at, rowid LIMIT 1`, m.ws, codeLane))
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		} else if err != nil {
@@ -378,19 +389,23 @@ func (m *Manager) claim(ctx context.Context, runCtx context.Context) (Job, *runS
 	return j, rs, jobCtx, true, nil
 }
 
-func (m *Manager) worker(ctx context.Context) {
+func (m *Manager) worker(ctx context.Context, codeLane bool) {
 	defer m.wg.Done()
+	wake := m.wake
+	if codeLane {
+		wake = m.wakeCode
+	}
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	for ctx.Err() == nil {
-		j, rs, jobCtx, ok, err := m.claim(ctx, ctx)
+		j, rs, jobCtx, ok, err := m.claim(ctx, ctx, codeLane)
 		if err == nil && ok {
 			m.run(ctx, j, rs, jobCtx)
 			continue
 		}
 		select {
 		case <-ctx.Done():
-		case <-m.wake:
+		case <-wake:
 		case <-tick.C:
 		}
 	}
@@ -479,7 +494,14 @@ func (m *Manager) finish(base context.Context, j Job, status Status, reason, dig
 	delete(m.running, j.ID)
 	m.mu.Unlock()
 	if status == StatusSucceeded && m.cfg.OnSucceeded != nil {
-		m.cfg.OnSucceeded(ctx, j)
+		// Run the hook apart from the worker so findings and posture update
+		// at once and the next job (including a code scan) starts without
+		// waiting for it.
+		m.wg.Add(1)
+		go func() {
+			defer m.wg.Done()
+			m.cfg.OnSucceeded(ctx, j)
+		}()
 	}
 }
 

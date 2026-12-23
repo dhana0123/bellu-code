@@ -69,7 +69,7 @@ export function QuestionDock(props: { sessionId: string; questions: SessionQuest
 }
 
 const FIELD =
-  "w-full rounded-md border border-hairline bg-background px-2 py-1.5 text-[13px] leading-5 text-foreground outline-none placeholder:text-fg-faint focus:border-hairline-strong";
+  "w-full rounded-md border border-hairline bg-layer-1 px-2 py-1.5 text-[13px] leading-5 text-foreground outline-none placeholder:text-fg-faint focus:border-hairline-strong";
 
 function QuestionForm(props: { sessionId: string; request: QuestionRequest; waiting: number; onSettled: () => void }) {
   const client = useClient();
@@ -105,7 +105,7 @@ function QuestionForm(props: { sessionId: string; request: QuestionRequest; wait
 
   return (
     <div data-component="question-dock" data-kind={props.request.kind}>
-      <Alert role="dialog" aria-label={questionTitle(props.request.kind)} class="flex flex-col gap-3">
+      <Alert role="dialog" aria-label={questionTitle(props.request.kind)} class="flex flex-col gap-3 border-hairline bg-layer-2 text-foreground shadow-float">
         <p data-question-title class="flex items-center gap-2 text-sm font-medium">
           <Show when={websearch()} fallback={<MessageCircleQuestion class="size-4" />}>
             <Globe class="size-4" />

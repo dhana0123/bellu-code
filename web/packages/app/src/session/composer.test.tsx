@@ -1,7 +1,7 @@
 import { RequestError } from "@bellucode/client";
 import { MemoryRouter, Route } from "@solidjs/router";
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createSignal } from "solid-js";
 import { AppEventsProvider, type BelluClient } from "../events/provider";
 import { Composer, defaultModelLabel, groupModels, pickableAgents } from "./composer";
@@ -55,6 +55,8 @@ function setup(prompt: ReturnType<typeof vi.fn>, busy = false, fallback: Default
   return { view, client };
 }
 describe("Composer", () => {
+  // Drafts saved by earlier tests would put text in the box (session s1).
+  beforeEach(() => localStorage.clear());
   it("submits on Enter, but Shift+Enter does not submit", async () => {
     const prompt = vi.fn(async () => ({}));
     const { view } = setup(prompt);
@@ -63,7 +65,7 @@ describe("Composer", () => {
     fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
     expect(prompt).not.toHaveBeenCalled();
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "hello" }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { agent: "build", text: "hello" }));
     await waitFor(() => expect(box.value).toBe(""));
   });
   it("keeps the text and shows an alert when submit fails", async () => {
@@ -108,11 +110,11 @@ describe("Composer", () => {
     const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
     fireEvent.input(box, { target: { value: "steer me" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "steer me" }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { agent: "build", text: "steer me" }));
     await waitFor(() => expect(box.value).toBe(""));
     fireEvent.input(box, { target: { value: "later" } });
     fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "later", delivery: "queue" }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { agent: "build", text: "later", delivery: "queue" }));
   });
   it("the mode toggle makes Enter queue while busy", async () => {
     const prompt = vi.fn(async () => ({}));
@@ -124,7 +126,7 @@ describe("Composer", () => {
     const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
     fireEvent.input(box, { target: { value: "next" } });
     fireEvent.click(view.getByLabelText("Send"));
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "next", delivery: "queue" }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { agent: "build", text: "next", delivery: "queue" }));
   });
   it("hides the mode toggle while idle", async () => {
     const { view } = setup(vi.fn(async () => ({})));
@@ -170,7 +172,7 @@ describe("Composer quotes", () => {
     const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
     fireEvent.input(box, { target: { value: "answer" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "> hi\n\nanswer" }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { agent: "build", text: "> hi\n\nanswer" }));
     await waitFor(() => expect(chips(view).length).toBe(0));
   });
   it("a failed submit keeps the quotes and typed text", async () => {
@@ -253,7 +255,7 @@ describe("Composer quote comments", () => {
     const box = view.getByLabelText("Prompt") as HTMLTextAreaElement;
     fireEvent.input(box, { target: { value: "answer" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { text: "> hi\n\nwhy?\n\nanswer" }));
+    await waitFor(() => expect(prompt).toHaveBeenCalledWith("s1", { agent: "build", text: "> hi\n\nwhy?\n\nanswer" }));
     await waitFor(() => expect(view.container.querySelector("[data-quote-chip]")).toBeNull());
     add("again");
     await waitFor(() => expect(comment(view).value).toBe(""));

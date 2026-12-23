@@ -1,5 +1,15 @@
 /* Bellu Theme_Tokens. Hex values live only in this file. */
 :root {
+  /* Brand thinking cube (theme-independent): faces lit from above-front, and its glow. */
+  --bellu-think-front: #ff4a23;
+  --bellu-think-top: #ff8a6b;
+  --bellu-think-right: #d63a17;
+  --bellu-think-left: #c2340f;
+  --bellu-think-back: #b8300f;
+  --bellu-think-bottom: #8f240b;
+  --bellu-think-edge: rgb(255 214 200 / 0.35);
+  --bellu-think-glow: rgb(255 74 35 / 0.55);
+  --bellu-think-glow-wide: rgb(255 74 35 / 0.3);
   --bellu-radius: 0.25rem;
 
   --bellu-bg: #ffffff;

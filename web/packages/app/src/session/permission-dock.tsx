@@ -44,13 +44,14 @@ export function PermissionDock(props: { sessionId: string; requests: readonly Pe
     <Show when={props.requests[0]}>
       {(request) => (
         <div data-component="permission-dock">
-        <Alert role="alertdialog" aria-label="Permission request" class="flex flex-col gap-2">
-          <p data-permission-title class="flex items-center gap-2 text-sm font-medium"><ShieldAlert class="size-4" />Permission required</p>
+        {/* Same surface as the composer menus (agent and model pickers): layer-2, hairline border, float shadow. */}
+        <Alert role="alertdialog" aria-label="Permission request" class="flex flex-col gap-2 border-hairline bg-layer-2 text-foreground shadow-float">
+          <p data-permission-title class="flex items-center gap-2 text-sm font-medium"><ShieldAlert class="size-4 text-warning" />Permission required</p>
           <p>
             <code data-permission-tool class="text-sm">{request().tool}</code>
           </p>
           <Show when={request().target}>
-            <code data-permission-target class="break-all rounded bg-muted px-2 py-1 text-xs">{request().target}</code>
+            <code data-permission-target class="break-all rounded bg-layer-3 px-2 py-1 text-xs text-foreground">{request().target}</code>
           </Show>
           <Show when={props.requests.length > 1}>
             <p data-permission-more class="text-xs text-muted-foreground">{props.requests.length - 1} more waiting</p>
@@ -65,7 +66,7 @@ export function PermissionDock(props: { sessionId: string; requests: readonly Pe
                 rows={2}
                 value={note()}
                 onInput={(e) => setNote(e.currentTarget.value)}
-                class="w-full resize-none rounded-md border border-hairline bg-background px-2 py-1.5 text-[13px] leading-5 text-foreground outline-none placeholder:text-fg-faint focus:border-hairline-strong"
+                class="w-full resize-none rounded-md border border-hairline bg-layer-1 px-2 py-1.5 text-[13px] leading-5 text-foreground outline-none placeholder:text-fg-faint focus:border-hairline-strong"
               />
               <div class="flex justify-end gap-2">
                 <Button variant="ghost" size="sm" disabled={responding()} onClick={() => setNoting(false)}>Cancel</Button>

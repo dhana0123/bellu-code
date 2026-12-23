@@ -1,0 +1,535 @@
+# 2026/12/22 12:00:50.207687 [TestPropStreamCapturesThinking] [rapid] draw script: streamprop.Script{Items:[]streamprop.Item{streamprop.Item{Kind:3, Chunks:[]string(nil), Signature:"", Data:"a/FSf7=", ID:"", Name:"", Args:[]uint8(nil), Frags:[]string(nil)}, streamprop.Item{Kind:2, Chunks:[]string(nil), Signature:"", Data:"", ID:"call_1", Name:"n", Args:[]uint8{0x7b, 0x22, 0x6d, 0x30, 0x35, 0x75, 0x31, 0x33, 0x66, 0x22, 0x3a, 0x74, 0x72, 0x75, 0x65, 0x7d}, Frags:[]string{"{\"m05u1", "3", "f\":tr", "ue}"}}, streamprop.Item{Kind:0, Chunks:[]string{"_\v?;@\u0605 aÆ~!", "𖺗𑀀٨҈\r$⃢\x1bˍ"}, Signature:"", Data:"", ID:"", Name:"", Args:[]uint8(nil), Frags:[]string(nil)}, streamprop.Item{Kind:0, Chunks:[]string{"3~\ue003\\҉"}, Signature:"", Data:"", ID:"", Name:"", Args:[]uint8(nil), Frags:[]string(nil)}, streamprop.Item{Kind:2, Chunks:[]string(nil), Signature:"", Data:"", ID:"call_4", Name:"mg_bfn", Args:[]uint8{0x7b, 0x22, 0x61, 0x64, 0x30, 0x30, 0x22, 0x3a, 0x2d, 0x37, 0x7d}, Frags:[]string{"{\"", "ad00\":-7}"}}}, In:3, Out:19673, Thinking:true}
+# 2026/12/22 12:00:50.207741 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207742 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 1
+# 2026/12/22 12:00:50.207744 [TestPropStreamCapturesThinking] [rapid] draw badKind: 1
+# 2026/12/22 12:00:50.207745 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 3
+# 2026/12/22 12:00:50.207746 [TestPropStreamCapturesThinking] [rapid] draw badKind: 0
+# 2026/12/22 12:00:50.207748 [TestPropStreamCapturesThinking] [rapid] draw bad: 0
+# 2026/12/22 12:00:50.207749 [TestPropStreamCapturesThinking] [rapid] draw bad: 1
+# 2026/12/22 12:00:50.207749 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207750 [TestPropStreamCapturesThinking] [rapid] draw badKind: 0
+# 2026/12/22 12:00:50.207752 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207753 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207754 [TestPropStreamCapturesThinking] [rapid] draw badKind: 1
+# 2026/12/22 12:00:50.207755 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 1
+# 2026/12/22 12:00:50.207756 [TestPropStreamCapturesThinking] [rapid] draw badKind: 0
+# 2026/12/22 12:00:50.207758 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207760 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 2
+# 2026/12/22 12:00:50.207760 [TestPropStreamCapturesThinking] [rapid] draw badKind: 2
+# 2026/12/22 12:00:50.207762 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 2
+# 2026/12/22 12:00:50.207763 [TestPropStreamCapturesThinking] [rapid] draw badKind: 2
+# 2026/12/22 12:00:50.207764 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207765 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 4
+# 2026/12/22 12:00:50.207766 [TestPropStreamCapturesThinking] [rapid] draw badKind: 2
+# 2026/12/22 12:00:50.207767 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207768 [TestPropStreamCapturesThinking] [rapid] draw badKind: 2
+# 2026/12/22 12:00:50.207769 [TestPropStreamCapturesThinking] [rapid] draw bad: 0
+# 2026/12/22 12:00:50.207770 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207771 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 2
+# 2026/12/22 12:00:50.207772 [TestPropStreamCapturesThinking] [rapid] draw badKind: 2
+# 2026/12/22 12:00:50.207773 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 3
+# 2026/12/22 12:00:50.207774 [TestPropStreamCapturesThinking] [rapid] draw badKind: 1
+# 2026/12/22 12:00:50.207775 [TestPropStreamCapturesThinking] [rapid] draw bad: 0
+# 2026/12/22 12:00:50.207776 [TestPropStreamCapturesThinking] [rapid] draw bad: 1
+# 2026/12/22 12:00:50.207777 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207777 [TestPropStreamCapturesThinking] [rapid] draw badKind: 2
+# 2026/12/22 12:00:50.207779 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207780 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207780 [TestPropStreamCapturesThinking] [rapid] draw badKind: 0
+# 2026/12/22 12:00:50.207782 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 1
+# 2026/12/22 12:00:50.207782 [TestPropStreamCapturesThinking] [rapid] draw badKind: 1
+# 2026/12/22 12:00:50.207784 [TestPropStreamCapturesThinking] [rapid] draw bad: 0
+# 2026/12/22 12:00:50.207785 [TestPropStreamCapturesThinking] [rapid] draw bad: 1
+# 2026/12/22 12:00:50.207786 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 2
+# 2026/12/22 12:00:50.207786 [TestPropStreamCapturesThinking] [rapid] draw badKind: 0
+# 2026/12/22 12:00:50.207788 [TestPropStreamCapturesThinking] [rapid] draw bad: 0
+# 2026/12/22 12:00:50.207789 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207789 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207792 [TestPropStreamCapturesThinking] [rapid] draw badKind: 0
+# 2026/12/22 12:00:50.207794 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207794 [TestPropStreamCapturesThinking] [rapid] draw badKind: 2
+# 2026/12/22 12:00:50.207796 [TestPropStreamCapturesThinking] [rapid] draw bad: 2
+# 2026/12/22 12:00:50.207796 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 0
+# 2026/12/22 12:00:50.207797 [TestPropStreamCapturesThinking] [rapid] draw badKind: 1
+# 2026/12/22 12:00:50.207799 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 2
+# 2026/12/22 12:00:50.207799 [TestPropStreamCapturesThinking] [rapid] draw badKind: 1
+# 2026/12/22 12:00:50.207801 [TestPropStreamCapturesThinking] [rapid] draw bad: 1
+# 2026/12/22 12:00:50.207802 [TestPropStreamCapturesThinking] [rapid] draw badIndex: 3
+# 2026/12/22 12:00:50.207803 [TestPropStreamCapturesThinking] [rapid] draw badKind: 1
+# 
+v0.4.8#17437609893206696312
+0x1463154d820260
+0x787b1bd6b00a9
+0x5
+0x174c0da7f5f243
+0x3
+0x1f5aadc1ec06a0
+0x0
+0x1666d0722a93fd
+0x26
+0x1088f942a59ee9
+0x0
+0x11eda00de37ab
+0x1
+0x7b5b3d4e5559e
+0x0
+0x1b197ed74d6273
+0x11
+0x1d996a1d9501b7
+0x0
+0x1a27260a93f65a
+0x1e
+0x179e6da05000ff
+0x0
+0x1c529750cb50b6
+0x2b
+0x13bf6c6332535b
+0x0
+0x18f12b1c10805a
+0x9
+0x2a4bafe679aa2
+0x1ee4b1475e7f7d
+0x0
+0x40677e389c1cc
+0x1ecafb722e970e
+0x2
+0x17493dba2f84bd
+0x0
+0x1592ddeeea423f
+0xc
+0xfc6e49a7be2cb
+0x0
+0x936be9490d849
+0x0
+0xe82fd5487043b
+0x0
+0x1bddb6b427142c
+0x5
+0x1e244bc5e8cb08
+0x0
+0x1389af588e2f64
+0x1f
+0x10e4265b54e33a
+0x0
+0x95b940c4e372b
+0x1
+0x1b3e3a69e30519
+0x0
+0xb54d1070263ae
+0x3
+0x11103c5209f393
+0x0
+0x1541bb9944a772
+0x28
+0x32
+0x10
+0x118885fa754a03
+0x1feb2489badfdb
+0xffffffffffffffff
+0x1
+0x53d9ceafe60cc
+0x13bfcd73e9a92c
+0x12507a84c0cf68
+0xc57648f7d8117
+0xd
+0x124f3cee71de08
+0x1a2aa4ae5a637e
+0x1d2a15f41083d4
+0x1f
+0x18
+0x7
+0xda868ba20bbec
+0x1d226078b405f3
+0x9c3ba2392a912
+0x8
+0x2ae2ad6737a4b
+0x0
+0x19309ebeddc520
+0x1e
+0xd
+0x4916960b8aaee
+0x7196cdf836efe
+0x0
+0xb9af16e15ee34
+0x9cad91b2b9ff8
+0x30
+0x3a
+0x3d
+0x7
+0xd406b4de8a7d7
+0xc
+0xfcb23c27c384b
+0x8
+0x11b0db5aa263f1
+0x23
+0x1d5bbbc1ed9e0f
+0x3
+0x17f95c4a832d11
+0x2
+0x18354288b7aa52
+0x5
+0x1bd8e37dea78ff
+0x13
+0x11b44cdac58f25
+0xf
+0x71609b40a058f
+0x5
+0x717f4ce4860f9
+0x36
+0x35
+0x26
+0x1691e34103f8eb
+0x6
+0x1dd050f8bd3a6e
+0x39
+0x2a
+0x38
+0x9
+0xe27d832a5ec56
+0x14
+0x1761ac880997a6
+0x6
+0x1bc9067df3d182
+0x2e
+0x2a
+0x1
+0xc472f43282759
+0x14
+0xf60ae78ba7cf6
+0x20
+0x1263fe18c8b70a
+0x29
+0x10
+0x5fddebe0e7bc8
+0x3
+0x1ceddec8e0dcd8
+0x13
+0x9efee74163ff9
+0x4
+0xd19938c1a0a4
+0x1935185264ba7b
+0x1224843dcfaec
+0x1c
+0x1bc5a3d628aaa4
+0x34a
+0x1261ffca6a8ae8
+0x23
+0x13d41e54ecec65
+0x104
+0x127df849ecf907
+0x19
+0xcaecbc060359c
+0x12
+0x1e16dc19d8687b
+0x22
+0x1ee234cc549d3
+0x0
+0x1422e0cc44f9be
+0x2
+0xe21584851e3c4
+0x16
+0x1c4f951fac4598
+0x2b
+0x3c
+0x1e
+0x1663b309d46931
+0x0
+0x7eb1a7cbd9dab
+0x22
+0x156efb3f1928b0
+0xd
+0x7
+0xaef4f5dd7814d
+0x0
+0x107ce0d607f0d6
+0x24
+0x93468b6b00e41
+0x17
+0x1148d2b4082e72
+0x19
+0x3ed6c71b63bc0
+0x62f0be3607fd9
+0x11956daebebbee
+0x0
+0x1ff029e5a1af9c
+0x1452a91c590062
+0x28
+0x19
+0x4bc98dd0d2eea
+0x3
+0x837a182008fc3
+0x0
+0xbbd0437cf9d38
+0x3
+0x12b74e9c6ece04
+0x27
+0x3d2d36d025fea
+0x3
+0x1c733cd78a695f
+0x32
+0x2
+0x1edf978dbe19a5
+0x19
+0x1db323fb405866
+0x35
+0x32
+0x29
+0x22
+0x1bfe038de0055f
+0x1
+0x1c5889010365b
+0xcc48b68117d24
+0x17495ea6af0c27
+0x2
+0x12d60a9548bfdf
+0x0
+0xf10ebd6dbd34
+0x0
+0x855dde9020052
+0x0
+0xa0f0ddbb69e89
+0xe
+0x1b7389781c492f
+0x0
+0x60dccd85160e1
+0x0
+0xabb787c7cbddf
+0x0
+0x88b2394102324
+0x0
+0x37f084757e67c
+0x150bd5095816b1
+0x3
+0x1
+0x181c99138506be
+0x1801fb7c3ffa73
+0x3ff
+0x3ff
+0x6
+0x3cca28cbf18fc
+0xccc587944408a
+0x4e9f95a8d47fe
+0x195ff0b5f374ed
+0xc
+0x2
+0xda2e8e747ca2d
+0xebff902bde627
+0x14b2082531d29a
+0x2
+0x74e258f080d42
+0x0
+0x18e98cc17153d7
+0x1c
+0xc
+0x1d01db3b9bb0cc
+0x0
+0x1eaa2a032d6897
+0x7
+0x76e10f68509cb
+0x0
+0x1e604ff0a04fa
+0x0
+0x1c253e5c229cab
+0x0
+0x55d4d7b479c8c
+0x2
+0x1ff7d848284500
+0x0
+0xf32416307345e
+0x6
+0x1da1685849664c
+0x0
+0x1b74babf2e7c08
+0xe
+0x53ca05b805eb6
+0x6ae5476e0d0f3
+0xbbd3757db144e
+0x3
+0x1ea1836d857151
+0x19c6088a3d79de
+0x4cd9
+0x1fabd54da03933
+0x1ec9bdb4c3c25f
+0x2
+0x4150da93d7c9b
+0x2ea4cc25f3a1f
+0x1
+0x171a3ae4bce109
+0x17adf8d05c5aa3
+0x1
+0x199b4baf95d060
+0xc549ddd80d0de
+0x7
+0x3
+0x18f3b661d4bc5e
+0x16e3590e762f64
+0x3
+0x0
+0x8616bd8848345
+0x15ce5fb94d4df7
+0x0
+0x7e6398fcc1b48
+0x4c04a2be0ff93
+0x3
+0x1
+0x78f19900cd43f
+0x157c85687a8fa3
+0x6
+0x0
+0x74d97dfc4721f
+0x785da24dccaaa
+0x0
+0x1345987b6aa4ad
+0x613fab557fad4
+0x2
+0x10737a31a661f5
+0x3f5cbcb744bbc
+0x0
+0x107add09026558
+0x14d56426d29ea6
+0x1
+0x3ceb0a13f8e49
+0x11d00b59558f7d
+0x7
+0x1
+0x7ed0e8582bd11
+0x1e0c7cf74a30c1
+0x0
+0x9f3f8affa2614
+0x940cbd7000745
+0x2
+0xef305c05ea714
+0x1a2ff35faf5e4a
+0x6
+0x2
+0xa1e2ce578063f
+0xff35e230ee5c8
+0x2
+0x4a8ef9d2a4c21
+0x1233ff3a722806
+0x2
+0xdb11673e5ac3d
+0x13e4f1e55c9dc8
+0x2
+0x1e3d0f0d74dfa1
+0xd549b72ec9114
+0x3
+0x2
+0x1625bca43fe41e
+0x115218acd8aa32
+0x4
+0xebc39124c4d19
+0x11a45b436ba296
+0x3
+0x2
+0x2be76ce5bdf5d
+0x8b4310fd46a03
+0x0
+0x138ae804df27b4
+0xd8c2e7a1260af
+0x2
+0x7edd5ee2b91b
+0xa4ce4fd261388
+0x0
+0x3062c56c6e236
+0x1284f712344f21
+0x2
+0x102e9f46769286
+0x4aba689cd4bf4
+0x2
+0x1700c2f802bf68
+0xb03f94c16eab3
+0x2
+0x118d5dc47f9a52
+0x1b579cea012159
+0x3
+0x30527c33e7dfa
+0x1ca12d8b54837f
+0x1
+0x1089f350d063b0
+0x4c85c675f233d
+0x0
+0x172b4f90ab8309
+0x4c6e2d8b60595
+0x1
+0x1727bf3402b5ff
+0x12334b3a9a7bbb
+0x7
+0x0
+0x2bb931ed8b07b
+0xf29e03d8aeee9
+0x2
+0x1ef19b23c9dac3
+0x1407552310ca0a
+0x3
+0x2
+0x699156e71bb46
+0x19887415e13efa
+0x0
+0x7947cba3054fa
+0x18c8d5481d0120
+0x3
+0x0
+0x185f8615b3eb4
+0x1bfc00a24612fc
+0x1
+0x13d299771890ee
+0x1c37fb24bfe9d
+0x1
+0x183643c4710ff6
+0x15bc0c6d2fdfc1
+0x0
+0x1acd3f566a5025
+0xe7453302201df
+0x1
+0x1b0c55f34e8732
+0xe0a1a8abe718a
+0x2
+0xc3ff6c517224d
+0x1862df501540d7
+0x0
+0x99a6d44d0cbae
+0x12038ef4da7079
+0x0
+0xa5e8ac7e03954
+0x17a00d75632920
+0x2
+0x609bcfbc6a01a
+0x1066fb3a667c1a
+0x0
+0xee4096c3662e9
+0xfa9cd6ae4b536
+0x0
+0x520486671962e
+0x165d9ac48200d7
+0x6
+0x0
+0x35c485a3d9cca
+0x4ccdb93a9c6ae
+0x3
+0x2
+0x1b66b04c5b8156
+0x3ab036fe21d55
+0x2
+0x19c40c2335f7ea
+0xe439893975c08
+0x0
+0xa424293e35001
+0xd2152150d834
+0x1
+0x1e3ce1f6babac5
+0x57218c02a025a
+0x2
+0xb30b4f6d3308d
+0x1df9306b1a5a66
+0x1
+0x15a9146626136a
+0x7cbeaa5ac3f1e
+0x1
+0xea1f05d9cfac9
+0x10e3840b1acf0a
+0x3
+0x131972574bfd3c
+0x11c47f719969bf
+0x3
+0x1

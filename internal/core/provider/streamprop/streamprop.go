@@ -23,16 +23,22 @@ const (
 	Text Kind = iota
 	Reasoning
 	Tool
+	// Redacted is a redacted thinking block. Only GenThinking draws it.
+	Redacted
 )
 
 // Item is one logical element of a response.
 type Item struct {
 	Kind   Kind
 	Chunks []string // Text, Reasoning: the deltas, in order, all non-empty
-	ID     string   // Tool
-	Name   string   // Tool
-	Args   []byte   // Tool: complete JSON object
-	Frags  []string // Tool: Args split into fragments, in order
+	// Signature is the thinking signature of a Reasoning item, "" for none.
+	// Only GenThinking draws it.
+	Signature string
+	Data      string   // Redacted: the opaque block data
+	ID        string   // Tool
+	Name      string   // Tool
+	Args      []byte   // Tool: complete JSON object
+	Frags     []string // Tool: Args split into fragments, in order
 }
 
 // Script is a full response: items in order, then the token counts that the
@@ -40,6 +46,11 @@ type Item struct {
 type Script struct {
 	Items   []Item
 	In, Out int
+	// Thinking marks a script drawn by GenThinking: every Reasoning item is
+	// a thinking block that ends with a ReasoningEnd carrying its Signature,
+	// and Redacted items appear. Checks of other scripts ignore ReasoningEnd
+	// parts, so adapters that mark block ends still pass them.
+	Thinking bool
 }
 
 // HasTool reports whether the script calls a tool.
@@ -64,23 +75,46 @@ func (s Script) WantReason() provider.FinishReason {
 // before every Tool item, which is the order chat-completions streams use
 // (tool calls are only complete at the finish chunk).
 func Gen(toolsLast bool) *rapid.Generator[Script] {
+	return gen(toolsLast, false)
+}
+
+// GenThinking draws a Script whose alphabet adds thinking signatures and
+// Redacted items, for adapters that stream thinking blocks (Anthropic,
+// Bedrock). The expected parts include ReasoningEnd and RedactedReasoning.
+func GenThinking(toolsLast bool) *rapid.Generator[Script] {
+	return gen(toolsLast, true)
+}
+
+func gen(toolsLast, thinking bool) *rapid.Generator[Script] {
 	return rapid.Custom(func(t *rapid.T) Script {
-		var s Script
+		s := Script{Thinking: thinking}
 		n := rapid.IntRange(0, 6).Draw(t, "items")
 		seenTool := false
 		for i := 0; i < n; i++ {
 			kinds := []Kind{Text, Reasoning, Tool}
+			if thinking {
+				kinds = append(kinds, Redacted)
+			}
 			if toolsLast && seenTool {
 				kinds = []Kind{Tool}
 			}
 			k := rapid.SampledFrom(kinds).Draw(t, "kind")
-			if k == Tool {
+			switch k {
+			case Tool:
 				seenTool = true
 				s.Items = append(s.Items, drawTool(t, i))
 				continue
+			case Redacted:
+				data := rapid.StringMatching(`[A-Za-z0-9+/]{1,24}={0,2}`).Draw(t, "data")
+				s.Items = append(s.Items, Item{Kind: Redacted, Data: data})
+				continue
 			}
 			chunks := rapid.SliceOfN(rapid.StringN(1, 12, -1), 1, 4).Draw(t, "chunks")
-			s.Items = append(s.Items, Item{Kind: k, Chunks: chunks})
+			it := Item{Kind: k, Chunks: chunks}
+			if thinking && k == Reasoning {
+				it.Signature = rapid.StringMatching(`([A-Za-z0-9+/]{1,24}={0,2})?`).Draw(t, "signature")
+			}
+			s.Items = append(s.Items, it)
 		}
 		s.In = rapid.IntRange(0, 100000).Draw(t, "in")
 		s.Out = rapid.IntRange(0, 100000).Draw(t, "out")
@@ -178,6 +212,11 @@ func (s Script) Expected() []provider.Part {
 			for _, c := range it.Chunks {
 				raw = append(raw, provider.ReasoningDelta{Text: c})
 			}
+			if s.Thinking {
+				raw = append(raw, provider.ReasoningEnd{Signature: it.Signature})
+			}
+		case Redacted:
+			raw = append(raw, provider.RedactedReasoning{Data: it.Data})
 		case Tool:
 			raw = append(raw, provider.ToolCall{ID: it.ID, Name: it.Name, Arguments: it.Args})
 		}
@@ -205,7 +244,7 @@ func Check(t *rapid.T, s Script, parts []provider.Part, err error) {
 	if msg := checkToolInput(parts, nil); msg != "" {
 		t.Fatalf("%s: %#v", msg, parts)
 	}
-	got, want := Normalize(parts), s.Expected()
+	got, want := Normalize(s.visible(parts)), s.Expected()
 	if len(got) != len(want) {
 		t.Fatalf("got %d parts, want %d\ngot:  %#v\nwant: %#v", len(got), len(want), got, want)
 	}
@@ -293,6 +332,21 @@ func CheckTruncated(t *rapid.T, parts []provider.Part, err error) {
 	if !errors.As(err, &pe) || pe.Kind != provider.KindDropped || !provider.IsRetryable(err) {
 		t.Fatalf("truncated stream error = %v, want retryable dropped", err)
 	}
+}
+
+// visible drops ReasoningEnd parts unless s is a thinking script, so scripts
+// drawn by Gen do not depend on whether an adapter marks block ends.
+func (s Script) visible(parts []provider.Part) []provider.Part {
+	if s.Thinking {
+		return parts
+	}
+	var out []provider.Part
+	for _, p := range parts {
+		if _, ok := p.(provider.ReasoningEnd); !ok {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func samePart(a, b provider.Part) bool {

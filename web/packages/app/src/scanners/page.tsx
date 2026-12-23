@@ -8,8 +8,6 @@ import { useDock } from "../shell/right-dock";
 import { useShellData } from "../shell/shell-data";
 import { describeCve } from "./cve";
 import { createIntelState } from "./intel";
-import { IntelBanner } from "./intel-banner";
-import { BasicStrip } from "./basic-banner";
 import { createVulnSource, defaultVulnSourceApi, type VulnSourceApi } from "./source";
 import { ProjectRow } from "./project-row";
 import { rowName, rowPath, type ScanItemProps } from "./scan-item";
@@ -232,13 +230,6 @@ export function ScannersPage(props: { api?: ScannersApi; vulnApi?: VulnSourceApi
                   <p role="status" class="text-[13px] text-muted-foreground">
                     Loading scanners
                   </p>
-                </Show>
-                {/* One notice: the Intel strip, or the Basic strip when this server has no Intel sign-in. */}
-                <Show
-                  when={intel.state().type === "unsupported" || intel.state().type === "loading"}
-                  fallback={<IntelBanner intel={intel} basic={vuln.kind() === "basic"} />}
-                >
-                  <BasicStrip kind={vuln.kind()} />
                 </Show>
                 <Show when={store.belluScan()?.available === false}>
                   <NotFound status={store.belluScan()!} />

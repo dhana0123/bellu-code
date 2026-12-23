@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, Button } from "@bellucode/ui";
+import { Alert, AlertDescription, Button, Logo } from "@bellucode/ui";
 import { Show, type JSX } from "solid-js";
-import { BASIC_LEAD, BASIC_NOTE, IntelMark, STRIP, StripText } from "./intel-banner";
+import { BASIC_LEAD, BASIC_NOTE } from "./intel-banner";
 import { BASIC_BANNER_TEXT, BASIC_SUMMARY_TEXT, type VulnKind } from "./source";
 import { bannerVisible, summaryVisible } from "./source";
 
@@ -39,25 +39,36 @@ export function BasicSummary(props: SourceProps) {
   );
 }
 /**
- * Basic-source strip with the Bellu Intel logo: what runs now and what Bellu Intel adds, always in full.
- * It has no dismiss; it goes away once Bellu Intel or an own graph is the source.
+ * Basic-source strip under the Home composer: what runs now and what Bellu Intel adds, always in full.
+ * It uses the composer's card surface and the page's muted brand mark, with the lead and the note on
+ * their own lines so the text never wraps around the actions. It has no dismiss; it goes away once
+ * Bellu Intel or an own graph is the source.
  */
 export function BasicStrip(props: SourceProps & { onSignIn?: () => void; /** Extra actions after Sign in. */ actions?: JSX.Element }) {
   return (
     <Show when={summaryVisible(props.kind)}>
-      <div role="status" data-part="basic-strip" class={STRIP}>
-        <IntelMark />
-        <StripText lead={BASIC_LEAD}>
-          <span data-part="basic-banner">{BASIC_NOTE}</span>
-        </StripText>
-        <Show when={props.onSignIn}>
-          {(signIn) => (
-            <Button variant="outline" size="sm" onClick={() => signIn()()}>
-              Sign in
-            </Button>
-          )}
-        </Show>
-        {props.actions}
+      <div
+        role="status"
+        data-part="basic-strip"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-hairline bg-layer-1 px-3 py-2.5"
+      >
+        <Logo variant="mark" tone="muted" title="Bellu Intel" class="size-4 shrink-0" />
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p class="text-[13px] leading-4 font-medium text-foreground">{BASIC_LEAD}</p>
+          <p data-part="basic-banner" class="text-[12px] leading-4 text-muted-foreground">
+            {BASIC_NOTE}
+          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
+          <Show when={props.onSignIn}>
+            {(signIn) => (
+              <Button variant="outline" size="sm" onClick={() => signIn()()}>
+                Sign in
+              </Button>
+            )}
+          </Show>
+          {props.actions}
+        </div>
       </div>
     </Show>
   );

@@ -37,7 +37,7 @@ export function EditRenderer(props: ToolRendererProps) {
       {(list) => (
         <div class="space-y-2" data-edit-cards>
           <For each={list()}>
-            {(c) => <DiffCard tool={props.view.tool} path={c.path} lines={c.lines} status={props.view.status} sessionId={props.sessionId} messageId={props.part.message_id} />}
+            {(c) => <DiffCard memoryKey={`${props.part.id}:${c.path}`} tool={props.view.tool} path={c.path} lines={c.lines} status={props.view.status} sessionId={props.sessionId} messageId={props.part.message_id} />}
           </For>
         </div>
       )}

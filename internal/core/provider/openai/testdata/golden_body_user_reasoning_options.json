@@ -1,0 +1,26 @@
+{
+  "include": [
+    "reasoning.encrypted_content"
+  ],
+  "input": [
+    {
+      "content": [
+        {
+          "text": "think",
+          "type": "input_text"
+        }
+      ],
+      "role": "user",
+      "type": "message"
+    }
+  ],
+  "max_output_tokens": 16000,
+  "model": "gpt-5",
+  "reasoning": {
+    "effort": "high",
+    "summary": "detailed"
+  },
+  "service_tier": "flex",
+  "store": false,
+  "stream": true
+}

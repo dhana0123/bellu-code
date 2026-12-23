@@ -58,6 +58,13 @@ type turn struct {
 	// steps counts the model requests of the turn (retries included); it
 	// numbers the step.* events. Only the turn goroutine touches it.
 	steps int
+
+	// reasoningOff is set once a request was redone without reasoning: the
+	// rest of the turn is sent without it (Req 4.4).
+	reasoningOff bool
+	// effort is the effort sent on the current step; its tool calls carry
+	// it in their CallScope. Set before the step's tools start.
+	effort provider.Effort
 }
 
 func (t *turn) setStoreErr(err error) {
@@ -96,6 +103,10 @@ type stepResult struct {
 	overflow bool
 	estimate int
 	settle   func(stepResult)
+	// rejected: the provider rejected the request's reasoning options
+	// before any output (Req 4.1). The attempt msgID is completed without
+	// an error; the step is redone once without reasoning.
+	rejected bool
 }
 
 func (t *turn) run() {
@@ -109,6 +120,13 @@ func (t *turn) run() {
 		providerID = t.r.d.Provider.ID()
 	}
 	maxRetries := resolveMaxRetries(t.r.d.MaxRetries)
+	if t.in.Reasoning == provider.EffortNone {
+		// Resume, recover, continue: the effort recorded on the originating
+		// user message (Req 2.7).
+		if history, err := t.r.d.Store.Messages(context.Background(), t.r.d.SessionID); err == nil {
+			t.in.Reasoning = recordedEffort(history)
+		}
+	}
 	lengthRow := 0 // consecutive steps that finished with reason length
 	// n counts the steps of the turn from 1; delivered input starts it again.
 	for n := 1; ; n++ {
@@ -124,6 +142,7 @@ func (t *turn) run() {
 			t.in.Model, t.in.ContextLimit, t.in.OutputLimit = rm.Model, rm.ContextLimit, rm.OutputLimit
 			t.in.Prices = rm.Prices
 			t.in.Images = rm.Images
+			t.in.reasoningCapable = rm.Reasoning
 			providerID, model = splitModel(rm.Model)
 		}
 		// Inbox boundary: pending steer items join the turn here.
@@ -168,6 +187,15 @@ func (t *turn) run() {
 					continue // redo the step on the compacted history
 				}
 				break
+			}
+			if res.rejected {
+				// Redo once without reasoning; the retry budget is not used.
+				t.reasoningOff = true
+				if err := t.addReasoningNotice(res.msgID, res.err); err != nil {
+					res = stepResult{outcome: session.OutcomeFailed, err: err}
+					break
+				}
+				continue
 			}
 			if !res.retry {
 				break
@@ -303,6 +331,10 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		req.ToolChoice = provider.ToolChoiceNone
 		req.Messages = append(req.Messages, provider.Message{Role: provider.RoleAssistant, Text: textWrapUp})
 	}
+	// The wrap-up step ends with an assistant prefill, which Anthropic does
+	// not accept with thinking on: it is sent without reasoning (D6).
+	req.Reasoning = StepEffort(t.in.Reasoning, t.in.reasoningCapable, t.reasoningOff, wrapUp)
+	t.effort = req.Reasoning
 	if err := d.Store.AppendMessage(bg, session.Message{
 		ID: msgID, SessionID: d.SessionID, Role: session.RoleAssistant, TurnID: t.id,
 		Agent: t.in.Agent.Name, ProviderID: providerID, ModelID: model,
@@ -340,6 +372,12 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		case provider.ReasoningDelta:
 			output = output || p.Text != ""
 			sw.delta(session.PartReasoning, p.Text)
+		case provider.ReasoningEnd:
+			output = output || p.Signature != ""
+			sw.reasoningEnd(p.Signature)
+		case provider.RedactedReasoning:
+			output = output || p.Data != ""
+			sw.redacted(p.Data)
 		case provider.ToolInputStart:
 			sw.inputStart(p.ID, p.Name)
 		case provider.ToolInputDelta:
@@ -396,6 +434,12 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 			est := max(EstimateTokens(FromLastCompaction(history)), requestTokens(req))
 			return stepResult{outcome: res.outcome, err: res.err, overflow: true, estimate: est,
 				settle: func(r stepResult) { complete(r, "") }}
+		}
+		if res.outcome == session.OutcomeFailed && t.getStoreErr() == nil && fallbackApplies(res.err, output, t.reasoningOff) {
+			// The attempt shows only the reasoning-off notice: no error and
+			// no finish part.
+			complete(stepResult{outcome: session.OutcomeCompleted}, "")
+			return stepResult{outcome: res.outcome, err: res.err, rejected: true, msgID: msgID}
 		}
 		if res.outcome == session.OutcomeFailed && t.getStoreErr() == nil && retryable(res.err) {
 			if delay, ok := policy.Next(res.err); ok {
@@ -577,6 +621,20 @@ func (t *turn) publishError(providerID, model string, err error) {
 	_, _ = t.r.d.Bus.PublishJSON(event.TypeSessionError, payload)
 }
 
+// addReasoningNotice stores the reasoning-off notice part on the rejected
+// attempt msgID (Req 4.3).
+func (t *turn) addReasoningNotice(msgID string, err error) error {
+	msg := ""
+	var pe *provider.Error
+	if errors.As(err, &pe) {
+		msg = pe.Message
+	}
+	return t.r.d.Store.UpsertPart(context.Background(), session.Part{
+		ID: session.NewPartID(), MessageID: msgID, Type: session.PartNotice,
+		Data: mustJSON(map[string]string{"kind": "reasoning_off", "text": noticeText(msg)}),
+	})
+}
+
 func (t *turn) writeFinish(msgID, reason string) {
 	err := t.r.d.Store.UpsertPart(context.Background(), session.Part{
 		ID: session.NewPartID(), MessageID: msgID, Type: session.PartFinish,
@@ -611,6 +669,7 @@ func (t *turn) runTool(ctx context.Context, tp *liveTool, specs []provider.ToolS
 	tp.start(t)
 	scope := t.r.callScope(t.in.Agent.Permissions)
 	scope.Agent = t.in.Agent.Name
+	scope.Model, scope.Reasoning = t.in.Model, t.effort
 	ctx = WithCallScope(ctx, scope)
 	live := newDeltaCoalescer(outputDeltaInterval, func(d string) { tp.publishOutput(t, d) })
 	out, err := t.r.d.Tools.Run(ctx, c, func(meta map[string]any) {
@@ -703,8 +762,7 @@ func (w *streamWriter) delta(typ, text string) {
 	}
 	if w.cur == nil || w.cur.typ != typ {
 		w.cur.close() // a reasoning block ends where the next part begins
-		w.cur = &liveText{t: w.t, id: session.NewPartID(), msgID: w.msgID, typ: typ, interval: w.interval}
-		w.texts = append(w.texts, w.cur)
+		w.cur = w.newText(typ)
 	}
 	// The first append commits the part, so message.part.updated for a new
 	// part goes out before its first delta.
@@ -718,6 +776,58 @@ func (w *streamWriter) delta(typ, text string) {
 			"session_id": w.t.r.d.SessionID, "message_id": w.msgID, "part_id": w.cur.id, "delta": text,
 		})
 	}
+}
+
+// reasoningEnd stores sig on the open reasoning part, sets its time_end and
+// closes it, so the next ReasoningDelta opens a new part (Req 5.3, 5.8,
+// 5.9). A signed block that streamed no text still gets its own part, with
+// empty text, so the signature can be replayed.
+func (w *streamWriter) reasoningEnd(sig string) {
+	if w.cur == nil || w.cur.typ != session.PartReasoning {
+		if sig == "" {
+			return
+		}
+		w.cur.close()
+		w.cur = w.newText(session.PartReasoning)
+	}
+	p := w.cur
+	w.cur = nil
+	p.mu.Lock()
+	if p.startMs == 0 {
+		p.startMs = time.Now().UnixMilli()
+	}
+	p.signature = sig
+	if p.endMs == 0 {
+		p.endMs = max(time.Now().UnixMilli(), p.startMs)
+	}
+	p.dirty = true
+	p.mu.Unlock()
+	p.close()
+}
+
+// redacted stores one redacted Reasoning_Part: data {"text":"",
+// "redacted":true,"time_start":now,"time_end":now}, secret
+// {"redacted_data": data}. It closes the open part first (Req 5.5, 5.8).
+func (w *streamWriter) redacted(data string) {
+	w.cur.close()
+	w.cur = nil
+	if data == "" {
+		return
+	}
+	p := w.newText(session.PartReasoning)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	now := time.Now().UnixMilli()
+	p.startMs, p.endMs = now, now
+	p.redacted, p.redactedData = true, data
+	p.commitLocked()
+}
+
+// newText registers a new text or reasoning part in arrival order.
+func (w *streamWriter) newText(typ string) *liveText {
+	p := &liveText{t: w.t, id: session.NewPartID(), msgID: w.msgID, typ: typ, interval: w.interval}
+	w.texts = append(w.texts, p)
+	return p
 }
 
 // toolCall creates the pending part of a call in arrival order and returns
@@ -796,6 +906,12 @@ type liveText struct {
 	// startMs and endMs (ms epoch) are recorded for reasoning parts only;
 	// endMs is zero while the block is open.
 	startMs, endMs int64
+	// signature is the Thinking_Signature of a reasoning part; redacted and
+	// redactedData mark a redacted thinking block. They are stored in
+	// Part.Secret, which is never published.
+	signature    string
+	redacted     bool
+	redactedData string
 }
 
 func (p *liveText) append(s string) {
@@ -850,11 +966,20 @@ func (p *liveText) commitLocked() {
 		if p.endMs != 0 {
 			data["time_end"] = p.endMs
 		}
+		if p.redacted {
+			data["redacted"] = true
+		}
 	}
-	err := p.t.r.d.Store.UpsertPart(context.Background(), session.Part{
+	part := session.Part{
 		ID: p.id, MessageID: p.msgID, Type: p.typ,
 		Data: mustJSON(data),
-	})
+	}
+	// A nil Secret keeps the stored one, so a commit before the signature
+	// arrives never clears it.
+	if p.signature != "" || p.redactedData != "" {
+		part.Secret = &session.PartSecret{Signature: p.signature, RedactedData: p.redactedData}
+	}
+	err := p.t.r.d.Store.UpsertPart(context.Background(), part)
 	p.t.setStoreErr(err)
 	p.created, p.dirty, p.last = true, false, time.Now()
 }

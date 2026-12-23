@@ -5,6 +5,7 @@ import { useClient } from "../../events/provider";
 import { DiffView } from "../diff-view";
 import { type DiffLine, patchToViewLines } from "../logic/diff";
 import type { ReviewComment } from "../logic/review";
+import { timelineSettings } from "../logic/timeline-settings";
 import { reviewStoreFor } from "../review-store";
 import { Collapsible, StatusIcon } from "./collapsible";
 
@@ -25,6 +26,8 @@ export type DiffCardProps = DiffCardReviewProps & {
   sessionId?: string;
   /** Message the tool part belongs to; scopes the full-file diff request. */
   messageId?: string;
+  /** Key of the card's open state in the session view's expansion memory. */
+  memoryKey?: string;
 };
 
 type Full = { state: "idle" } | { state: "loading" } | { state: "ready"; lines: DiffLine[] } | { state: "unavailable" };
@@ -70,7 +73,8 @@ export function DiffCard(props: DiffCardProps) {
     <Collapsible
       part="diff"
       status={props.status}
-      open
+      memoryKey={props.memoryKey}
+      open={props.status === "error" || timelineSettings().detail.edit.details === "expanded"}
       header={
         <>
           <StatusIcon status={props.status} />

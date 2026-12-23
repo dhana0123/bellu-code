@@ -43,18 +43,20 @@ type CommandListQuery struct {
 
 // SkillActivateRequest is the body of POST /api/session/{id}/skill.
 type SkillActivateRequest struct {
-	Name      string `json:"name" jsonschema:"Name of an enabled skill"`
-	Arguments string `json:"arguments,omitempty" jsonschema:"Text added after the skill body"`
-	Delivery  string `json:"delivery,omitempty" jsonschema:"While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes"`
+	Name            string  `json:"name" jsonschema:"Name of an enabled skill"`
+	Arguments       string  `json:"arguments,omitempty" jsonschema:"Text added after the skill body"`
+	Delivery        string  `json:"delivery,omitempty" jsonschema:"While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes"`
+	ReasoningEffort *string `json:"reasoning_effort,omitempty" jsonschema:"Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models"`
 }
 
 // CommandRunRequest is the body of POST /api/session/{id}/command.
 type CommandRunRequest struct {
-	Name      string            `json:"name" jsonschema:"Command name from command.list"`
-	Arguments string            `json:"arguments,omitempty" jsonschema:"Text that replaces $ARGUMENTS in the template, or is appended"`
-	Delivery  string            `json:"delivery,omitempty" jsonschema:"While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes"`
-	Agent     string            `json:"agent,omitempty" jsonschema:"Agent for the turn; overrides the agent of the command"`
-	Model     *session.ModelRef `json:"model,omitempty" jsonschema:"Model for the turn; overrides the model of the command"`
+	Name            string            `json:"name" jsonschema:"Command name from command.list"`
+	Arguments       string            `json:"arguments,omitempty" jsonschema:"Text that replaces $ARGUMENTS in the template, or is appended"`
+	Delivery        string            `json:"delivery,omitempty" jsonschema:"While a turn runs: steer (default) joins it at its next step, queue starts a turn after it completes"`
+	Agent           string            `json:"agent,omitempty" jsonschema:"Agent for the turn; overrides the agent of the command"`
+	Model           *session.ModelRef `json:"model,omitempty" jsonschema:"Model for the turn; overrides the model of the command"`
+	ReasoningEffort *string           `json:"reasoning_effort,omitempty" jsonschema:"Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models"`
 }
 
 func init() {
@@ -160,7 +162,7 @@ func (c *Core) sessionSkill(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	acc, err := c.activateSkill(r.Context(), sess, req.Name, req.Arguments, PromptRequest{Delivery: req.Delivery})
+	acc, err := c.activateSkill(r.Context(), sess, req.Name, req.Arguments, PromptRequest{Delivery: req.Delivery, ReasoningEffort: req.ReasoningEffort})
 	if err != nil {
 		return err
 	}
@@ -188,7 +190,7 @@ func (c *Core) sessionCommand(w http.ResponseWriter, r *http.Request) error {
 	if entry == nil {
 		return &codedError{code: CodeNotFound, message: "command not found"}
 	}
-	pr := PromptRequest{Delivery: req.Delivery, Agent: req.Agent, Model: req.Model}
+	pr := PromptRequest{Delivery: req.Delivery, Agent: req.Agent, Model: req.Model, ReasoningEffort: req.ReasoningEffort}
 	if pr.Agent == "" {
 		pr.Agent = entry.Agent
 	}

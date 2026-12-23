@@ -119,3 +119,23 @@ func TestParsesToolInputParts(t *testing.T) {
 		t.Fatalf("%#v", d)
 	}
 }
+
+func TestScriptedErrorsCarryReasoningSent(t *testing.T) {
+	p, err := fake.Parse([]byte(`{"turns":[{"error":{"kind":"invalid_request","status":400,"message":"no","reasoning_sent":true}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, serr := run(p)
+	pe, ok := serr.(*provider.Error)
+	if !ok || pe.Kind != provider.KindInvalidRequest || !pe.ReasoningSent {
+		t.Fatalf("%#v", serr)
+	}
+	_, serr = run(fake.New(fake.Failed(provider.KindServer, "x", false, provider.TextDelta{Text: "a"})))
+	if pe, ok := serr.(*provider.Error); !ok || pe.Kind != provider.KindServer || pe.ReasoningSent {
+		t.Fatalf("%#v", serr)
+	}
+	_, serr = run(fake.New(fake.RejectsReasoning("bad")))
+	if pe, ok := serr.(*provider.Error); !ok || !pe.ReasoningSent || pe.Message != "bad" {
+		t.Fatalf("%#v", serr)
+	}
+}

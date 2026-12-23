@@ -1,8 +1,8 @@
 import type { Message, Part } from "@bellucode/client";
-import { cn } from "@bellucode/ui";
+import { cn, IsoLoader } from "@bellucode/ui";
 import { ArrowDown, Check, Copy, GitFork, Loader2, Quote, ThumbsDown, ThumbsUp, Undo2 } from "lucide-solid";
 import { compactAge } from "../shell/logic/age";
-import { createContext, createEffect, createMemo, createSignal, For, type JSX, useContext, Match, on, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import {
   compactionText,
   isSynthetic,
@@ -13,18 +13,15 @@ import {
   type PreparingTool,
   type RetryNote,
 } from "./logic/deltas";
-import { AttachmentView } from "./attachments";
-import { MarkdownView } from "./markdown-view";
-import { copyMarkdown, describePart, type PartView } from "./parts";
+import { copyMarkdown } from "./parts";
 import type { SessionFeedback } from "./feedback";
 import { LiveContext } from "./live-context";
 import { useCopy } from "./use-copy";
-import { Collapsible } from "./tools/collapsible";
-import type { ToolView } from "./tools/registry";
-import { ThoughtBlock } from "./tools/thought-block";
-import { ToolCall } from "./tools/tool-call";
 import { ToolGroup } from "./tools/tool-group";
-import { turnRows, turnsOf, type Row, type Turn } from "./logic/rows";
+import { noticePlacement, turnRows, turnsOf, type Row, type RowContext, type Turn } from "./logic/rows";
+import { timelineSettings } from "./logic/timeline-settings";
+import { createExpansionMemory, ExpansionContext } from "./logic/expansion";
+import { LinkTargets, Note, PartRow } from "./part-row";
 import { windowedTurns, windowToReveal, WINDOW_SIZE } from "./logic/render-window";
 import { QuotePopover, selectedTextWithin } from "./quote-popover";
 import { shouldFollow } from "./view-helpers";
@@ -34,16 +31,14 @@ import { useDock } from "../shell/right-dock";
 import { sessionPath } from "../shell/nav";
 import { useNavigate } from "@solidjs/router";
 import { agentLabel } from "../composer/agent-icon";
-
-/** Known file paths of the session, used to annotate links in text parts. */
-const LinkTargets = createContext<() => Set<string> | undefined>();
+import { ChangedFilesRow } from "./changed-files-row";
 
 /** A tool call whose input is still streaming: the tool name and the arguments so far. */
 function PreparingRow(props: { tool: PreparingTool }) {
   return (
     <div data-part="tool" data-status="preparing" data-preparing={props.tool.partId} class="rounded-lg border border-hairline bg-layer-1 text-foreground">
       <div class="flex items-center gap-2 px-3 py-2 text-[13px]">
-        <Loader2 class="size-4 shrink-0 animate-spin text-muted-foreground" data-icon="preparing" />
+        <IsoLoader size={16} class="text-muted-foreground" data-icon="preparing" />
         <span class="font-mono text-xs">{props.tool.tool}</span>
         <span class="text-xs text-muted-foreground" data-tool-status>preparing</span>
       </div>
@@ -51,20 +46,6 @@ function PreparingRow(props: { tool: PreparingTool }) {
         <pre data-tool-input class="mx-3 mb-3 max-h-40 overflow-auto rounded bg-layer-2 p-2 font-mono text-xs">{props.tool.input}</pre>
       </Show>
     </div>
-  );
-}
-
-/** Small muted status line of the timeline (synthetic messages, retries, compaction). */
-function Note(props: { kind: string; tone?: "danger"; title?: string; children: JSX.Element }) {
-  return (
-    <p
-      role="status"
-      data-note={props.kind}
-      title={props.title}
-      class={cn("w-full truncate text-[12px] leading-4", props.tone === "danger" ? "text-danger" : "text-fg-faint")}
-    >
-      {props.children}
-    </p>
   );
 }
 
@@ -83,38 +64,7 @@ function RetryNoteLine(props: { note: RetryNote }) {
   );
 }
 
-function ToolRow(props: { view: ToolView; part: Part }) {
-  return <ToolCall view={props.view} part={props.part} />;
-}
-
-function PartBlock(props: { part: Part; streaming?: boolean }) {
-  const targets = useContext(LinkTargets);
-  const view = () => describePart(props.part);
-  return (
-    <Switch>
-      <Match when={view().kind === "text" && view()}>{(v) => <MarkdownView text={(v() as Extract<PartView, { kind: "text" }>).text} targets={targets?.()} streaming={props.streaming} />}</Match>
-      <Match when={view().kind === "reasoning"}>
-        <ThoughtBlock part={props.part} streaming={props.streaming} />
-      </Match>
-      <Match when={view().kind === "tool" && view()}>{(v) => <ToolRow view={v() as ToolView} part={props.part} />}</Match>
-      <Match when={view().kind === "attachment" && view()}>
-        {(v) => <AttachmentView attachment={v() as Extract<PartView, { kind: "attachment" }>} />}
-      </Match>
-      <Match when={view().kind === "compaction" && view()}>
-        {(v) => (
-          <Collapsible part="compaction" header={<span class="text-xs text-muted-foreground">Conversation compacted</span>}>
-            <MarkdownView text={(v() as Extract<PartView, { kind: "compaction" }>).summary} />
-          </Collapsible>
-        )}
-      </Match>
-      <Match when={view().kind === "finish" && view()}>
-        {(v) => <small data-part="finish" class="text-xs text-muted-foreground">Finished: {(v() as Extract<PartView, { kind: "finish" }>).reason}</small>}
-      </Match>
-    </Switch>
-  );
-}
-
-const rowKey = (row: Row): string => (row.kind === "tool-group" ? row.parts[0]!.id : row.part.id);
+const rowKey = (row: Row): string => (row.kind === "group" ? row.parts[0]!.id : row.part.id);
 /** A message's parts as rows. Rows are keyed by their first part id so a row keeps its state (open groups, thoughts) while parts update. */
 function PartRows(props: { rows: Row[]; streaming?: boolean }) {
   const rows = () => props.rows;
@@ -125,8 +75,8 @@ function PartRows(props: { rows: Row[]; streaming?: boolean }) {
       {(key) => (
         <Show when={rowFor(key)}>
           {(row) => (
-            <Show when={row().kind === "tool-group"} fallback={<PartBlock part={(row() as Exclude<Row, { kind: "tool-group" }>).part} streaming={props.streaming} />}>
-              <ToolGroup parts={(row() as Extract<Row, { kind: "tool-group" }>).parts} />
+            <Show when={row().kind === "group"} fallback={<PartRow part={(row() as Exclude<Row, { kind: "group" }>).part} streaming={props.streaming} />}>
+              <ToolGroup parts={(row() as Extract<Row, { kind: "group" }>).parts} streaming={props.streaming} />
             </Show>
           )}
         </Show>
@@ -263,11 +213,24 @@ export function Timeline(props: {
    * full width (scrollbar at the pane edge) and centre the messages with this.
    */
   contentClass?: string;
+  /**
+   * Call ids of tool parts with an open permission request or open question. Such parts show as their own row even
+   * when their category is hidden or grouped (Req 10.11).
+   */
+  openCallIds?: ReadonlySet<string>;
+  /** True while a turn runs; the last assistant turn gets no changed-files row until it ends (Req 12.4). */
+  busy?: boolean;
 }) {
   const known = () => new Set(props.messages.map((m) => m.id));
   // Preparing calls of a message the timeline does not hold yet go at the end.
   const orphans = () => (props.live?.preparing ?? []).filter((p) => !known().has(p.messageId));
   const linkTargets = createMemo(() => fileLinkTargets([...props.messages], props.parts));
+  const detail = () => timelineSettings().detail;
+  const noOpenCalls: ReadonlySet<string> = new Set();
+  const rowContext = (): RowContext => ({ openCallIds: props.openCallIds ?? noOpenCalls });
+  // Open/closed choices the user made for rows of this session view (Req 10.14); a new session starts fresh.
+  const expansion = createExpansionMemory();
+  createEffect(on(() => props.messages[0]?.session_id, () => expansion.clear(), { defer: true }));
   const dock = useDock();
   let navigate: ((to: string) => void) | undefined;
   try {
@@ -356,16 +319,39 @@ export function Timeline(props: {
     return true;
   };
   props.revealRef?.(reveal);
+  /**
+   * Where a changed-files row goes after an assistant turn (Req 12.2, 12.4): the turn's messages are all completed,
+   * it is not the running turn, and no later message carries the same turn id (a steer splits one turn in two).
+   * The diff is scoped by the turn's user message, or by the turn's first message when there is none.
+   */
+  const changedFilesFor = (turn: Extract<Turn, { kind: "assistant" }>): { sessionId: string; userMessageId: string; ids: string[] } | undefined => {
+    if (!timelineSettings().showTurnDiffs) return undefined;
+    const first = turn.messages[0];
+    const lastMsg = turn.messages[turn.messages.length - 1];
+    if (!first || !lastMsg || turn.messages.some((m) => !m.time_completed)) return undefined;
+    const all = props.messages;
+    const end = all.findIndex((m) => m.id === lastMsg.id);
+    const later = all.slice(end + 1);
+    if (props.busy && !later.some((m) => m.role === "assistant")) return undefined;
+    const turnId = first.turn_id;
+    if (turnId && later.some((m) => m.turn_id === turnId)) return undefined;
+    const user = turnId ? all.find((m) => m.role === "user" && m.turn_id === turnId) : undefined;
+    return { sessionId: first.session_id, userMessageId: user?.id ?? first.id, ids: all.filter((m) => (turnId ? m.turn_id === turnId : m.id === first.id)).map((m) => m.id) };
+  };
   /** One message as an article. For an assistant turn, rows are built over the whole turn (so tool groups span steps); a row sits in the article of its first part, and only the last message carries the actions. */
   const MessageArticle = (p: { message: Message; messages: readonly Message[] }) => {
     const message = p.message;
     const user = () => message.role === "user";
     if (isSynthetic(message)) {
+      // Subagent and background-shell outcomes follow their Placement; failures always show (Req 10.12, 10.13).
+      const shown = () => noticePlacement(message, detail()) !== "hidden";
       return (
-        <article data-message-id={message.id} data-role="user" data-synthetic class="flex flex-col">
-          <Note kind="synthetic" title={syntheticLine(props.parts[message.id])}>
-            {syntheticLine(props.parts[message.id])}
-          </Note>
+        <article data-message-id={message.id} data-role="user" data-synthetic class={cn("flex flex-col", !shown() && "hidden")}>
+          <Show when={shown()}>
+            <Note kind="synthetic" title={syntheticLine(props.parts[message.id])}>
+              {syntheticLine(props.parts[message.id])}
+            </Note>
+          </Show>
         </article>
       );
     }
@@ -373,10 +359,10 @@ export function Timeline(props: {
     const last = () => inTurn()[inTurn().length - 1]!;
     const isLast = () => last().id === message.id;
     const rows = createMemo(() => {
-      if (p.messages.length === 0) return turnRows([message], props.parts);
+      if (p.messages.length === 0) return turnRows([message], props.parts, detail(), rowContext());
       const owner = new Map<string, string>();
       for (const m of p.messages) for (const part of props.parts[m.id] ?? []) owner.set(part.id, m.id);
-      return turnRows(p.messages, props.parts).filter((r) => owner.get(r.kind === "tool-group" ? r.parts[0]!.id : r.part.id) === message.id);
+      return turnRows(p.messages, props.parts, detail(), rowContext()).filter((r) => owner.get(r.kind === "group" ? r.parts[0]!.id : r.part.id) === message.id);
     });
     const preparing = () => preparingFor(props.live?.preparing ?? [], message.id, props.parts[message.id]);
     const empty = () => !isLast() && rows().length === 0 && preparing().length === 0 && !message.error;
@@ -432,6 +418,7 @@ export function Timeline(props: {
   );
   return (
     <LiveContext.Provider value={() => props.live}>
+    <ExpansionContext.Provider value={expansion}>
     <LinkTargets.Provider value={linkTargets}>
     <div ref={frame} class="relative min-h-0 flex-1">
       <Show when={props.onQuote}>
@@ -473,7 +460,12 @@ export function Timeline(props: {
                       fallback={<MessageArticle message={(turn() as Extract<Turn, { kind: "user" }>).message} messages={[]} />}
                     >
                       {(assistant) => (
-                        <For each={assistant().messages}>{(message) => <MessageArticle message={message} messages={assistant().messages} />}</For>
+                        <>
+                          <For each={assistant().messages}>{(message) => <MessageArticle message={message} messages={assistant().messages} />}</For>
+                          <Show when={changedFilesFor(assistant())}>
+                            {(c) => <ChangedFilesRow sessionId={c().sessionId} userMessageId={c().userMessageId} turnMessageIds={c().ids} />}
+                          </Show>
+                        </>
                       )}
                     </Show>
                   </div>
@@ -522,6 +514,7 @@ export function Timeline(props: {
       </Show>
     </div>
     </LinkTargets.Provider>
+    </ExpansionContext.Provider>
     </LiveContext.Provider>
   );
 }

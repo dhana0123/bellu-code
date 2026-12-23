@@ -128,12 +128,12 @@ describe("Scanners page CVE status", () => {
     expect(api.cveStatus).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the Basic label and banner on the basic source, with no database text", async () => {
+  it("shows the Basic label on the basic source, with no sign-in banner and no database text", async () => {
     mount({ cveStatus: async () => ({ ...CVE, dbInstalled: false }) }, undefined, { source: async () => ({ kind: "basic", label: "Basic · OSV" }) });
     expect(await screen.findByText("Basic · OSV")).toBeTruthy();
-    // Without Intel support the Basic strip is the only notice, on one row.
-    await waitFor(() => expect(document.querySelector("[data-part='basic-banner']")).toBeTruthy());
-    expect(document.querySelectorAll("[data-part='basic-strip'], [data-part='intel']").length).toBe(1);
+    // Signing in is offered on the new-session page, so this page carries no strip of its own.
+    expect(document.querySelector("[data-part='basic-banner'], [data-part='basic-strip'], [data-part='intel']")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Sign in/ })).toBeNull();
     expect(screen.queryByText(/No CVE database installed/)).toBeNull();
   });
   it("hides the Basic label and banner on the hosted source", async () => {

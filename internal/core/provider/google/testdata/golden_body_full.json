@@ -1,0 +1,126 @@
+{
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "inlineData": {
+            "data": "iVBORw==",
+            "mimeType": "image/png"
+          }
+        },
+        {
+          "text": "look"
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "reading"
+        },
+        {
+          "functionCall": {
+            "args": {
+              "path": "a.go"
+            },
+            "name": "read"
+          },
+          "thoughtSignature": "skip_thought_signature_validator"
+        },
+        {
+          "functionCall": {
+            "args": {},
+            "name": "list"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "read",
+            "response": {
+              "content": "package a",
+              "name": "read"
+            }
+          }
+        },
+        {
+          "functionResponse": {
+            "name": "list",
+            "response": {
+              "content": "boom",
+              "name": "list"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "done"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "thanks"
+        }
+      ]
+    }
+  ],
+  "generationConfig": {
+    "maxOutputTokens": 4096
+  },
+  "safetySettings": [
+    {
+      "category": "HARM_CATEGORY_HARASSMENT",
+      "threshold": "BLOCK_NONE"
+    }
+  ],
+  "systemInstruction": {
+    "parts": [
+      {
+        "text": "be brief"
+      },
+      {
+        "text": "use tools"
+      }
+    ]
+  },
+  "temperature": 0.5,
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "description": "Read a file",
+          "name": "read",
+          "parametersJsonSchema": {
+            "properties": {
+              "path": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        {
+          "description": "",
+          "name": "list",
+          "parametersJsonSchema": {
+            "properties": {},
+            "type": "object"
+          }
+        }
+      ]
+    }
+  ]
+}

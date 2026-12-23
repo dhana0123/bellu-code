@@ -41,6 +41,7 @@ import { UpdateBanner } from "./update-banner";
 import type { ProjectEntry } from "./logic/projects";
 import { ProjectIcon } from "../projects/project-icon";
 import { useShellData, type ShellData } from "./shell-data";
+import { useSearch } from "./search/context";
 
 /** Event that asks the Home screen to focus its prompt. */
 export const FOCUS_SEARCH_EVENT = "bellu:focus-search";
@@ -91,6 +92,7 @@ function NavLink(props: { href: string; label: string; icon: JSX.Element; curren
 export function NavSidebar(props: { onCollapse: () => void; hideToolRow?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const search = useSearch();
   const [storedOpen, setStoredOpen] = createSignal(readSecurityOpen());
   const open = () => securityOpen(storedOpen(), location.pathname);
   const at = (path: string) => location.pathname === path || location.pathname.startsWith(`${path}/`);
@@ -109,7 +111,7 @@ export function NavSidebar(props: { onCollapse: () => void; hideToolRow?: boolea
         <IconButton label="Collapse sidebar" onClick={() => props.onCollapse()}>
           <PanelLeft size={16} />
         </IconButton>
-        <IconButton label="Search sessions" onClick={() => focusHomeSearch(navigate, location.pathname)}>
+        <IconButton label="Search sessions" onClick={() => (search ? search.open() : focusHomeSearch(navigate, location.pathname))}>
           <Search size={16} />
         </IconButton>
         <IconButton label="Projects" onClick={() => navigate("/projects")}>
@@ -178,9 +180,9 @@ export function NavSidebar(props: { onCollapse: () => void; hideToolRow?: boolea
 
       {/* Footer */}
       <div class="mt-2 flex shrink-0 flex-col gap-2">
+        <UpdateBanner />
         <GettingStarted />
         <AccountRow />
-        <UpdateBanner />
       </div>
     </div>
   );

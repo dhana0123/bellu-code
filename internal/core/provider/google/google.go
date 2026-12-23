@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 )
 
 const (
@@ -89,7 +90,11 @@ func (p *Provider) invalid(req provider.Request, msg string) error {
 }
 
 func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(provider.Part, error) bool) {
-	body, err := json.Marshal(p.buildBody(req))
+	b, sent := p.buildBodyReasoning(req)
+	if sent {
+		yield = markReasoningSent(yield)
+	}
+	body, err := json.Marshal(b)
 	if err != nil {
 		yield(nil, p.invalid(req, err.Error()))
 		return
@@ -176,13 +181,33 @@ func omitsCallIDs(model string) bool {
 	return m[1] == "1" || m[1] == "2"
 }
 
+// markReasoningSent sets ReasoningSent on every *provider.Error passed to
+// yield (Req 4.1).
+func markReasoningSent(yield func(provider.Part, error) bool) func(provider.Part, error) bool {
+	return func(pt provider.Part, err error) bool {
+		var pe *provider.Error
+		if errors.As(err, &pe) {
+			pe.ReasoningSent = true
+		}
+		return yield(pt, err)
+	}
+}
+
 func (p *Provider) buildBody(req provider.Request) map[string]any {
+	body, _ := p.buildBodyReasoning(req)
+	return body
+}
+
+// buildBodyReasoning builds the request body and reports whether it carries
+// reasoning options mapped from req.Reasoning (Req 3.7, 3.10).
+func (p *Provider) buildBodyReasoning(req provider.Request) (map[string]any, bool) {
 	body := map[string]any{}
 	for _, opts := range []map[string]any{p.cfg.Options, req.Options} {
 		for k, v := range opts {
 			body[k] = v
 		}
 	}
+	sent := reasoning.Merge(body, reasoning.Google(req.Reasoning, req.MaxOut))
 
 	gen := map[string]any{}
 	if req.MaxOut > 0 {
@@ -287,7 +312,7 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			body["toolConfig"] = map[string]any{"functionCallingConfig": map[string]any{"mode": "NONE"}}
 		}
 	}
-	return body
+	return body, sent
 }
 
 func hasFunctionResponse(ps []part) bool {

@@ -1,0 +1,34 @@
+{
+  "inferenceConfig": {
+    "temperature": 0.2
+  },
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "wrap up"
+        }
+      ],
+      "role": "user"
+    }
+  ],
+  "serviceTier": {
+    "type": "default"
+  },
+  "toolConfig": {
+    "tools": [
+      {
+        "toolSpec": {
+          "description": "Read a file",
+          "inputSchema": {
+            "json": {
+              "properties": {},
+              "type": "object"
+            }
+          },
+          "name": "read"
+        }
+      }
+    ]
+  }
+}

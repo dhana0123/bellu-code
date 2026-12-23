@@ -3,6 +3,7 @@ package bedrock
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -130,6 +131,7 @@ func TestStreamTextToolsAndUsage(t *testing.T) {
 
 	want := []provider.Part{
 		provider.ReasoningDelta{Text: "hmm"},
+		provider.ReasoningEnd{},
 		provider.TextDelta{Text: "Hel"},
 		provider.TextDelta{Text: "lo"},
 		provider.ToolCall{ID: "tool_1", Name: "read", Arguments: []byte(`{"path":"a.go"}`)},
@@ -256,4 +258,53 @@ func TestMistralHashShape(t *testing.T) {
 			t.Fatalf("hash(%q) = %q", id, h)
 		}
 	})
+}
+
+// Signature deltas join by block index, redacted content arrives as base64,
+// and each reasoning block ends with ReasoningEnd before later blocks.
+// Malformed reasoning deltas are skipped.
+func TestStreamReasoningSignatureAndRedacted(t *testing.T) {
+	// "AQID" is base64 for bytes 1,2,3; the SDK decodes it and the adapter
+	// re-encodes it.
+	p := serve(t, []ev{
+		{kind: "messageStart", payload: `{"role":"assistant"}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":0,"delta":{"reasoningContent":{"text":"a"}}}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":0,"delta":{"reasoningContent":{"signature":"s1"}}}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":0,"delta":{"reasoningContent":{"signature":""}}}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":0,"delta":{"reasoningContent":{"signature":"s2"}}}`},
+		{kind: "contentBlockStop", payload: `{"contentBlockIndex":0}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":1,"delta":{"reasoningContent":{"redactedContent":"AQID"}}}`},
+		{kind: "contentBlockStop", payload: `{"contentBlockIndex":1}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":2,"delta":{"reasoningContent":{"signature":"only"}}}`},
+		{kind: "contentBlockStop", payload: `{"contentBlockIndex":2}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":3,"delta":{"reasoningContent":{"text":"b"}}}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":3,"delta":{"reasoningContent":{"redactedContent":""}}}`},
+		{kind: "contentBlockStop", payload: `{"contentBlockIndex":3}`},
+		{kind: "contentBlockDelta", payload: `{"contentBlockIndex":4,"delta":{"text":"done"}}`},
+		{kind: "contentBlockStop", payload: `{"contentBlockIndex":4}`},
+		{kind: "messageStop", payload: `{"stopReason":"end_turn"}`},
+	}, 200, "", nil, nil)
+
+	parts, err := collect(t, p, provider.Request{Model: "anthropic.claude-sonnet-4-5-v1:0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []provider.Part{
+		provider.ReasoningDelta{Text: "a"},
+		provider.ReasoningEnd{Signature: "s1s2"},
+		provider.RedactedReasoning{Data: "AQID"},
+		provider.ReasoningEnd{Signature: "only"},
+		provider.ReasoningDelta{Text: "b"},
+		provider.ReasoningEnd{},
+		provider.TextDelta{Text: "done"},
+		provider.Finish{Reason: provider.FinishStop},
+	}
+	if len(parts) != len(want) {
+		t.Fatalf("parts = %#v", parts)
+	}
+	for i := range want {
+		if fmt.Sprintf("%T%#v", parts[i], parts[i]) != fmt.Sprintf("%T%#v", want[i], want[i]) {
+			t.Errorf("part %d = %#v, want %#v", i, parts[i], want[i])
+		}
+	}
 }

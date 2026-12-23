@@ -1,0 +1,22 @@
+{
+  "max_tokens": 32000,
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "cache_control": {
+            "type": "ephemeral"
+          },
+          "text": "hi",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "user_id": "u1"
+  },
+  "model": "claude-sonnet-4-5",
+  "stream": true
+}

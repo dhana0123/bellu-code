@@ -1,0 +1,108 @@
+{
+  "include": [
+    "reasoning.encrypted_content"
+  ],
+  "input": [
+    {
+      "content": [
+        {
+          "text": "look",
+          "type": "input_text"
+        },
+        {
+          "image_url": "data:image/png;base64,iVBORw==",
+          "type": "input_image"
+        }
+      ],
+      "role": "user",
+      "type": "message"
+    },
+    {
+      "content": [
+        {
+          "text": "reading",
+          "type": "output_text"
+        }
+      ],
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    },
+    {
+      "arguments": "{\"path\":\"a.go\"}",
+      "call_id": "call_1",
+      "name": "read",
+      "type": "function_call"
+    },
+    {
+      "arguments": "{}",
+      "call_id": "call_2",
+      "name": "list",
+      "type": "function_call"
+    },
+    {
+      "call_id": "call_1",
+      "output": "package a",
+      "type": "function_call_output"
+    },
+    {
+      "call_id": "call_2",
+      "output": "boom",
+      "type": "function_call_output"
+    },
+    {
+      "content": [
+        {
+          "text": "done",
+          "type": "output_text"
+        }
+      ],
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    },
+    {
+      "content": [
+        {
+          "text": "thanks",
+          "type": "input_text"
+        }
+      ],
+      "role": "user",
+      "type": "message"
+    }
+  ],
+  "instructions": "be brief\nuse tools",
+  "max_output_tokens": 4096,
+  "model": "gpt-5",
+  "service_tier": "flex",
+  "store": false,
+  "stream": true,
+  "temperature": 0.5,
+  "tools": [
+    {
+      "description": "Read a file",
+      "name": "read",
+      "parameters": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "",
+      "name": "list",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    }
+  ]
+}

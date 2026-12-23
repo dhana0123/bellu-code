@@ -120,3 +120,74 @@ func TestStreamFixtureOrder(t *testing.T) {
 		t.Fatalf("got %#v\nwant %#v", streamprop.Normalize(parts), want)
 	}
 }
+
+// Feature: reasoning-timeline-parity, Property 13: OpenAI reasoning events pass through unchanged
+// **Validates: Requirements 7.7**
+func TestPropReasoningPassThrough(t *testing.T) {
+	var body atomic.Value
+	p := serve(t, &body)
+	reasoningTypes := []string{
+		"response.reasoning_summary_text.delta",
+		"response.reasoning_text.delta",
+		"response.reasoning.delta",
+	}
+	// Includes empty strings, whitespace, and non-ASCII so empty deltas and
+	// byte-exact pass-through are both exercised.
+	delta := rapid.OneOf(rapid.Just(""), rapid.Just(" "), rapid.Just("\n"), rapid.String())
+	rapid.Check(t, func(t *rapid.T) {
+		var b strings.Builder
+		f := func(v m) { b.WriteString(streamprop.Frame(v)) }
+		f(m{"type": "response.created", "response": m{}})
+		var want []string
+		n := rapid.IntRange(0, 25).Draw(t, "n")
+		for i := 0; i < n; i++ {
+			id := "item_" + strconv.Itoa(i)
+			switch rapid.IntRange(0, 2).Draw(t, "kind") {
+			case 0: // reasoning
+				f(m{"type": "response.output_item.added", "output_index": i, "item": m{"type": "reasoning", "id": id}})
+				for k := rapid.IntRange(0, 5).Draw(t, "rn"); k > 0; k-- {
+					typ := rapid.SampledFrom(reasoningTypes).Draw(t, "rtype")
+					d := delta.Draw(t, "rdelta")
+					f(m{"type": typ, "item_id": id, "delta": d})
+					if d != "" {
+						want = append(want, d)
+					}
+				}
+			case 1: // text
+				f(m{"type": "response.output_item.added", "output_index": i, "item": m{"type": "message", "id": id}})
+				for k := rapid.IntRange(0, 3).Draw(t, "tn"); k > 0; k-- {
+					f(m{"type": "response.output_text.delta", "item_id": id, "delta": delta.Draw(t, "tdelta")})
+				}
+			case 2: // tool
+				call := "call_" + strconv.Itoa(i)
+				f(m{"type": "response.output_item.added", "output_index": i, "item": m{
+					"type": "function_call", "id": id, "call_id": call, "name": "read", "arguments": ""}})
+				f(m{"type": "response.function_call_arguments.delta", "item_id": id, "delta": `{"a":1}`})
+				f(m{"type": "response.output_item.done", "output_index": i, "item": m{
+					"type": "function_call", "id": id, "call_id": call, "name": "read", "arguments": `{"a":1}`}})
+			}
+		}
+		f(m{"type": "response.completed", "response": m{
+			"output": []any{}, "usage": m{"input_tokens": 1, "output_tokens": 1}}})
+		body.Store(b.String())
+
+		parts, err := run(p)
+		if err != nil {
+			t.Fatalf("stream error: %v", err)
+		}
+		var got []string
+		for _, pt := range parts {
+			if r, ok := pt.(provider.ReasoningDelta); ok {
+				got = append(got, r.Text)
+			}
+		}
+		if len(got) != len(want) {
+			t.Fatalf("got %d reasoning deltas %q, want %d %q", len(got), got, len(want), want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("reasoning delta %d: got %q, want %q", i, got[i], want[i])
+			}
+		}
+	})
+}

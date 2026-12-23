@@ -379,6 +379,10 @@
             "description": "Command name from command.list",
             "minLength": 1,
             "type": "string"
+          },
+          "reasoning_effort": {
+            "description": "Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models",
+            "type": "string"
           }
         },
         "required": [
@@ -4484,6 +4488,13 @@
             "minLength": 1,
             "type": "string"
           },
+          "notice": {
+            "$ref": "#/components/schemas/Notice"
+          },
+          "reasoning_effort": {
+            "minLength": 1,
+            "type": "string"
+          },
           "refs": {},
           "seq": {
             "type": "integer"
@@ -4967,11 +4978,18 @@
             "minLength": 1,
             "type": "string"
           },
+          "notice": {
+            "$ref": "#/components/schemas/Notice"
+          },
           "outcome": {
             "minLength": 1,
             "type": "string"
           },
           "provider_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reasoning_effort": {
             "minLength": 1,
             "type": "string"
           },
@@ -5252,6 +5270,26 @@
           "id",
           "name",
           "arguments"
+        ],
+        "type": "object"
+      },
+      "Notice": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "state": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
         ],
         "type": "object"
       },
@@ -5722,6 +5760,10 @@
           "model": {
             "$ref": "#/components/schemas/ModelRef",
             "description": "Switches the session to this model; without it the session, agent or default model is used"
+          },
+          "reasoning_effort": {
+            "description": "Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models",
+            "type": "string"
           },
           "skills": {
             "description": "Enabled skills whose bodies are added to the message; an unknown name answers 400",
@@ -7289,6 +7331,10 @@
           "name": {
             "description": "Name of an enabled skill",
             "minLength": 1,
+            "type": "string"
+          },
+          "reasoning_effort": {
+            "description": "Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models",
             "type": "string"
           }
         },

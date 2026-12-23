@@ -1,7 +1,8 @@
 import type { Message, Part } from "@bellucode/client";
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { applyPreset, DEFAULT_SETTINGS, setPlacement, updateTimelineSettings, type TimelineSettings } from "./logic/timeline-settings";
 import { renderMarkdown } from "./markdown";
 import { describePart } from "./parts";
 import { Timeline } from "./timeline";
@@ -193,6 +194,58 @@ describe("Timeline tool groups", () => {
   });
 });
 
+describe("Timeline reads Timeline_Settings", () => {
+  const set = (change: (s: TimelineSettings) => TimelineSettings) => updateTimelineSettings(change);
+  afterEach(() => set(() => ({ ...DEFAULT_SETTINGS, detail: JSON.parse(JSON.stringify(DEFAULT_SETTINGS.detail)) })));
+  const tools = {
+    m: [
+      part("a", "m", 0, "tool", { tool: "read", status: "completed" }),
+      part("b", "m", 1, "reasoning", { text: "hmm", time_start: 1, time_end: 2 }),
+      part("c", "m", 2, "tool", { tool: "grep", status: "completed" }),
+      part("t", "m", 3, "text", { text: "done" }),
+    ],
+  };
+  it("groups a mixed run of tools and thoughts under the compact preset", () => {
+    set((s) => applyPreset(s, "compact"));
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={tools} />);
+    expect(container.querySelectorAll("[data-tool-group]")).toHaveLength(1);
+    expect(container.querySelector("[data-group-summary]")?.textContent).toBe("Explored 1 file, 1 search · 1 thought");
+    expect(container.querySelector('[data-tool-group] [data-part="reasoning"]')).not.toBeNull();
+  });
+  it("shows each part separately under the everything preset, and follows a settings change", () => {
+    set((s) => applyPreset(s, "everything"));
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={tools} />);
+    expect(container.querySelector("[data-tool-group]")).toBeNull();
+    expect(container.querySelectorAll('[data-part="reasoning"]')).toHaveLength(1);
+    set((s) => setPlacement(s, "thinking", "hidden"));
+    expect(container.querySelector('[data-part="reasoning"]')).toBeNull();
+    expect(container.textContent).toContain("done");
+  });
+  it("shows a hidden tool with an open question as its own row", () => {
+    set((s) => setPlacement(applyPreset(s, "everything"), "tools", "hidden"));
+    const q = { ...part("q", "m", 0, "tool", { tool: "question", status: "running" }), call_id: "call_1" };
+    const parts = { m: [q, part("r", "m", 1, "tool", { tool: "read", status: "completed" })] };
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts} openCallIds={new Set(["call_1"])} />);
+    expect(container.querySelectorAll('[data-part="tool"], [data-part="question"]').length).toBeGreaterThan(0);
+    expect(container.textContent).toContain("question");
+    expect(container.textContent).not.toContain("read");
+  });
+  it("renders notice parts", () => {
+    const parts = { m: [part("n", "m", 0, "notice", { kind: "reasoning_off", text: "Reasoning was turned off for this turn: nope" })] };
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts} />);
+    expect(container.querySelector('[data-part="notice"]')?.textContent).toBe("Reasoning was turned off for this turn: nope");
+  });
+  it("hides a synthetic subagent outcome when subagents are hidden, but always shows a failed one", () => {
+    set((s) => setPlacement(s, "subagents", "hidden"));
+    const synth = (id: string, state: string): Message => ({ ...msg(id, 1, "user"), synthetic: true, notice: { source: "subagent", state } }) as Message;
+    const parts = { ok: [part("x", "ok", 0, "text", { text: "child finished" })], bad: [part("y", "bad", 0, "text", { text: "child failed" })] };
+    const { container } = render(() => <Timeline messages={[synth("ok", "completed"), { ...synth("bad", "failed"), seq: 2 }]} parts={parts} />);
+    expect(container.textContent).not.toContain("child finished");
+    expect(container.textContent).toContain("child failed");
+    set((s) => setPlacement(s, "subagents", "separate"));
+    expect(container.textContent).toContain("child finished");
+  });
+});
 describe("Timeline link activation", () => {
   const withLinks = () => {
     const m = msg("a", 1);

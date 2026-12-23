@@ -38,7 +38,7 @@ func TestBackgroundListStopAndNotify(t *testing.T) {
 	}
 
 	// A notice becomes a synthetic user message and starts a turn.
-	if err := e.core.Notify(context.Background(), s.ID, "The background subagent finished."); err != nil {
+	if err := e.core.Notify(context.Background(), s.ID, "The background subagent finished.", session.Notice{Source: "subagent", State: session.OutcomeCompleted}); err != nil {
 		t.Fatal(err)
 	}
 	rn, _ := e.core.existingRunner(s.ID)

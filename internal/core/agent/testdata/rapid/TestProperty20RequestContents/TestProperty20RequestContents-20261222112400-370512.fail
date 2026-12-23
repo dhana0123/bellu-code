@@ -1,0 +1,116 @@
+# 2026/12/22 11:24:00.278657 [TestProperty20RequestContents] [rapid] draw flagged_read: false
+# 2026/12/22 11:24:00.278664 [TestProperty20RequestContents] [rapid] draw flagged_list: false
+# 2026/12/22 11:24:00.278665 [TestProperty20RequestContents] [rapid] draw flagged_glob: false
+# 2026/12/22 11:24:00.278666 [TestProperty20RequestContents] [rapid] draw flagged_grep: false
+# 2026/12/22 11:24:00.278666 [TestProperty20RequestContents] [rapid] draw flagged_write: false
+# 2026/12/22 11:24:00.278667 [TestProperty20RequestContents] [rapid] draw flagged_edit: false
+# 2026/12/22 11:24:00.278668 [TestProperty20RequestContents] [rapid] draw flagged_patch: false
+# 2026/12/22 11:24:00.278669 [TestProperty20RequestContents] [rapid] draw flagged_shell: false
+# 2026/12/22 11:24:00.278670 [TestProperty20RequestContents] [rapid] draw flagged_webfetch: false
+# 2026/12/22 11:24:00.278671 [TestProperty20RequestContents] [rapid] draw flagged_websearch: false
+# 2026/12/22 11:24:00.278672 [TestProperty20RequestContents] [rapid] draw flagged_seek: false
+# 2026/12/22 11:24:00.278673 [TestProperty20RequestContents] [rapid] draw flagged_findings: false
+# 2026/12/22 11:24:00.278674 [TestProperty20RequestContents] [rapid] draw flagged_sbom: false
+# 2026/12/22 11:24:00.278674 [TestProperty20RequestContents] [rapid] draw flagged_graph: false
+# 2026/12/22 11:24:00.278675 [TestProperty20RequestContents] [rapid] draw flagged_todo: false
+# 2026/12/22 11:24:00.278676 [TestProperty20RequestContents] [rapid] draw flagged_question: false
+# 2026/12/22 11:24:00.278677 [TestProperty20RequestContents] [rapid] draw flagged_skill: false
+# 2026/12/22 11:24:00.278678 [TestProperty20RequestContents] [rapid] draw flagged_subagent: false
+# 2026/12/22 11:24:00.278679 [TestProperty20RequestContents] [rapid] draw flagged_worktree: false
+# 2026/12/22 11:24:00.278680 [TestProperty20RequestContents] [rapid] draw flagged_schedule: false
+# 2026/12/22 11:24:00.278680 [TestProperty20RequestContents] [rapid] draw flagged_artifact: false
+# 2026/12/22 11:24:00.278681 [TestProperty20RequestContents] [rapid] draw flagged_codemode: false
+# 2026/12/22 11:24:00.278682 [TestProperty20RequestContents] [rapid] draw flagged_srv_a: false
+# 2026/12/22 11:24:00.278682 [TestProperty20RequestContents] [rapid] draw flagged_srv_b: false
+# 2026/12/22 11:24:00.278683 [TestProperty20RequestContents] [rapid] draw flagged_srv_c: false
+# 2026/12/22 11:24:00.278685 [TestProperty20RequestContents] [rapid] draw prompt: ""
+# 2026/12/22 11:24:00.278686 [TestProperty20RequestContents] [rapid] draw offered_read: false
+# 2026/12/22 11:24:00.278687 [TestProperty20RequestContents] [rapid] draw offered_list: false
+# 2026/12/22 11:24:00.278687 [TestProperty20RequestContents] [rapid] draw offered_glob: false
+# 2026/12/22 11:24:00.278688 [TestProperty20RequestContents] [rapid] draw offered_grep: false
+# 2026/12/22 11:24:00.278689 [TestProperty20RequestContents] [rapid] draw offered_write: false
+# 2026/12/22 11:24:00.278689 [TestProperty20RequestContents] [rapid] draw offered_edit: false
+# 2026/12/22 11:24:00.278690 [TestProperty20RequestContents] [rapid] draw offered_patch: false
+# 2026/12/22 11:24:00.278693 [TestProperty20RequestContents] [rapid] draw offered_shell: false
+# 2026/12/22 11:24:00.278694 [TestProperty20RequestContents] [rapid] draw offered_webfetch: false
+# 2026/12/22 11:24:00.278695 [TestProperty20RequestContents] [rapid] draw offered_websearch: false
+# 2026/12/22 11:24:00.278696 [TestProperty20RequestContents] [rapid] draw offered_seek: false
+# 2026/12/22 11:24:00.278696 [TestProperty20RequestContents] [rapid] draw offered_findings: false
+# 2026/12/22 11:24:00.278697 [TestProperty20RequestContents] [rapid] draw offered_sbom: false
+# 2026/12/22 11:24:00.278698 [TestProperty20RequestContents] [rapid] draw offered_graph: false
+# 2026/12/22 11:24:00.278698 [TestProperty20RequestContents] [rapid] draw offered_todo: false
+# 2026/12/22 11:24:00.278699 [TestProperty20RequestContents] [rapid] draw offered_question: false
+# 2026/12/22 11:24:00.278699 [TestProperty20RequestContents] [rapid] draw offered_skill: false
+# 2026/12/22 11:24:00.278700 [TestProperty20RequestContents] [rapid] draw offered_subagent: false
+# 2026/12/22 11:24:00.278701 [TestProperty20RequestContents] [rapid] draw offered_worktree: false
+# 2026/12/22 11:24:00.278701 [TestProperty20RequestContents] [rapid] draw offered_schedule: false
+# 2026/12/22 11:24:00.278702 [TestProperty20RequestContents] [rapid] draw offered_artifact: false
+# 2026/12/22 11:24:00.278703 [TestProperty20RequestContents] [rapid] draw offered_codemode: false
+# 2026/12/22 11:24:00.279032 [TestProperty20RequestContents] [rapid] draw offered_srv_a: false
+# 2026/12/22 11:24:00.279033 [TestProperty20RequestContents] [rapid] draw offered_srv_b: false
+# 2026/12/22 11:24:00.279034 [TestProperty20RequestContents] [rapid] draw offered_srv_c: false
+# 2026/12/22 11:24:00.279036 [TestProperty20RequestContents] [rapid] draw instructions: 0
+# 2026/12/22 11:24:00.279037 [TestProperty20RequestContents] [rapid] draw pairs: 1
+# 2026/12/22 11:24:00.279051 [TestProperty20RequestContents] [rapid] draw compacted: false
+# 2026/12/22 11:24:00.279070 [TestProperty20RequestContents] messages = [{Role:user Text:user 0 ToolCalls:[] ToolCallID: IsError:false Images:[] Blocks:[]} {Role:assistant Text:assistant 0 ToolCalls:[] ToolCallID: IsError:false Images:[] Blocks:[{Kind:text Text:assistant 0 Signature: Data: Call:<nil>}]} {Role:user Text:the new message ToolCalls:[] ToolCallID: IsError:false Images:[] Blocks:[]}]
+# want     [{Role:user Text:user 0 ToolCalls:[] ToolCallID: IsError:false Images:[] Blocks:[]} {Role:assistant Text:assistant 0 ToolCalls:[] ToolCallID: IsError:false Images:[] Blocks:[]} {Role:user Text:the new message ToolCalls:[] ToolCallID: IsError:false Images:[] Blocks:[]}]
+# 
+v0.4.8#11499590465256250438
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0

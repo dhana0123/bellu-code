@@ -16,5 +16,6 @@ export function matchShortcut(e: ShortcutEvent, platform: string): ShortcutActio
   const key = e.key.toLowerCase();
   if (key === "b") return e.shiftKey ? "sidebar" : "home";
   if (key === "f" && e.shiftKey) return "search";
+  if (key === "k" && !e.shiftKey) return "search";
   return null;
 }

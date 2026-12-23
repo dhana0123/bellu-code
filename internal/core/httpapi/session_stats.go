@@ -153,10 +153,12 @@ func (c *Core) sessionModelMessages(w http.ResponseWriter, r *http.Request) erro
 	cfg := c.cfg()
 	ag, _ := agent.Resolve(cfg, sess.Agent)
 	images := false
+	var providerID, modelID string
 	if choice, err := c.resolver().Turn(sess.Model, ag.Model); err == nil {
-		images = c.resolver().AcceptsImages(choice.ProviderID, choice.ModelID)
+		providerID, modelID = choice.ProviderID, choice.ModelID
+		images = c.resolver().AcceptsImages(providerID, modelID)
 	}
-	msgs := agent.ModelMessages(history, images)
+	msgs := agent.ModelMessages(history, images, providerID, modelID)
 	out := SessionModelMessages{Messages: make([]ModelMessage, 0, len(msgs))}
 	for _, m := range msgs {
 		out.Messages = append(out.Messages, modelMessageOf(m))

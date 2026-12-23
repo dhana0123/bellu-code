@@ -62,6 +62,8 @@ type PromptRequest struct {
 	Skills   []string          `json:"skills,omitempty" jsonschema:"Enabled skills whose bodies are added to the message; an unknown name answers 400"`
 	Agents   []string          `json:"agents,omitempty" jsonschema:"Subagents the model is told to consider delegating to; an unknown name answers 400"`
 	Files    []FileRef         `json:"files,omitempty" jsonschema:"Files attached to the message, one attachment part each, in order"`
+	// ReasoningEffort is a pointer so an omitted field differs from "".
+	ReasoningEffort *string `json:"reasoning_effort,omitempty" jsonschema:"Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models"`
 }
 
 // SessionResumeRequest is the body of POST /api/session/{id}/resume.

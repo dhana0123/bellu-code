@@ -1,11 +1,12 @@
 import type { Part } from "@bellucode/client";
-import { cn } from "@bellucode/ui";
-import { ChevronRight, Loader2 } from "lucide-solid";
+import { cn, IsoLoader } from "@bellucode/ui";
+import { ChevronRight } from "lucide-solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
+import { useExpansion } from "../logic/expansion";
 import { failedCount, summarize } from "../logic/tool-summary";
+import { PartRow } from "../part-row";
 import { describePart } from "../parts";
 import type { ToolView } from "./registry";
-import { ToolCall } from "./tool-call";
 import { ToolErrorCard } from "./tool-error-card";
 
 const toolView = (part: Part): ToolView | undefined => {
@@ -13,14 +14,36 @@ const toolView = (part: Part): ToolView | undefined => {
   return view.kind === "tool" ? view : undefined;
 };
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Summary of a mixed run: tool counts through `summarize`, then thought and notice counts. */
+export function groupSummary(parts: readonly Part[]): string {
+  const tools = parts.map(toolView).filter((v): v is ToolView => v !== undefined);
+  const thoughts = parts.filter((p) => p.type === "reasoning").length;
+  const notices = parts.filter((p) => p.type === "notice" || p.type === "compaction").length;
+  const segments = [summarize(tools)].filter((s) => s !== "");
+  if (thoughts > 0) segments.push(plural(thoughts, "thought", "thoughts"));
+  if (notices > 0) segments.push(plural(notices, "notice", "notices"));
+  return segments.join(" · ");
+}
+
+/** Key of a group's open state in the expansion memory: the group is keyed by its first part. */
+const memoryKey = (parts: readonly Part[]) => `group:${parts[0]?.id ?? ""}`;
+
 /**
- * Collapsed summary of two or more consecutive tool calls. The open signal lives here, and children are keyed by part id,
- * so neither this group nor its cards lose state when parts update while a tool runs.
+ * Collapsed summary of a run of two or more `grouped` parts (tools, thoughts, notices). The open signal lives here and
+ * is remembered per session view; children render through the Timeline's `PartRow` keyed by part id, so neither this
+ * group nor its children lose state when parts update while a tool runs.
  */
-export function ToolGroup(props: { parts: readonly Part[] }) {
-  const [open, setOpen] = createSignal(false);
+export function ToolGroup(props: { parts: readonly Part[]; streaming?: boolean }) {
+  const memory = useExpansion();
+  const [open, setOpenSignal] = createSignal(memory?.get(memoryKey(props.parts)) ?? false);
+  const setOpen = (value: boolean) => {
+    setOpenSignal(value);
+    memory?.set(memoryKey(props.parts), value);
+  };
   const views = createMemo(() => props.parts.map(toolView).filter((v): v is ToolView => v !== undefined));
-  const summary = () => summarize(views());
+  const summary = () => groupSummary(props.parts);
   const failed = () => failedCount(views());
   const running = () => views().find((v) => v.status === "running");
   const failedViews = createMemo(() => views().filter((v) => v.status === "error"));
@@ -41,7 +64,7 @@ export function ToolGroup(props: { parts: readonly Part[] }) {
         <Show when={running()}>
           {(v) => (
             <span data-group-running class="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-              <Loader2 data-group-spinner aria-hidden="true" class="size-3.5 animate-spin" />
+              <IsoLoader data-group-spinner size={14} />
               <span class="font-mono">{v().tool}</span>
             </span>
           )}
@@ -54,17 +77,7 @@ export function ToolGroup(props: { parts: readonly Part[] }) {
       <div class={cn("grid transition-[grid-template-rows] duration-150", open() ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div class="min-h-0 overflow-hidden" aria-hidden={!open()}>
           <div class="space-y-2 border-t border-hairline p-3">
-            <For each={ids()}>
-              {(id) => (
-                <Show when={partFor(id)}>
-                  {(part) => (
-                    <Show when={toolView(part())}>
-                      {(view) => <ToolCall part={part()} view={view()} />}
-                    </Show>
-                  )}
-                </Show>
-              )}
-            </For>
+            <For each={ids()}>{(id) => <Show when={partFor(id)}>{(part) => <PartRow part={part()} streaming={props.streaming} />}</Show>}</For>
           </div>
         </div>
       </div>

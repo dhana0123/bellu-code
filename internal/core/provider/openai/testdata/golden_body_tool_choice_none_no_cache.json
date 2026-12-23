@@ -1,0 +1,34 @@
+{
+  "include": [
+    "reasoning.encrypted_content"
+  ],
+  "input": [
+    {
+      "content": [
+        {
+          "text": "wrap up",
+          "type": "input_text"
+        }
+      ],
+      "role": "user",
+      "type": "message"
+    }
+  ],
+  "model": "gpt-5",
+  "service_tier": "flex",
+  "store": false,
+  "stream": true,
+  "tool_choice": "none",
+  "tools": [
+    {
+      "description": "Read a file",
+      "name": "read",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    }
+  ]
+}

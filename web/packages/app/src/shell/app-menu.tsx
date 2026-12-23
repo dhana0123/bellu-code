@@ -8,6 +8,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@bellucode/ui";
+import { cn } from "@bellucode/ui";
 import { ArrowLeft, ArrowRight, ChevronRight, House, Menu, PanelLeft, Search } from "lucide-solid";
 import { createSignal, For, onMount, Show, type JSX } from "solid-js";
 import { desktop, type MenuStyle, type NativeAction, type WebAction } from "../desktop";
@@ -80,7 +81,7 @@ function menus(): { label: string; items: Entry[] }[] {
  * A hairline under the bar matches the sidebar's edge. The OS draws the minimize, maximize and close buttons over
  * the right end, so that end is left free.
  */
-export function WindowBar(props: { onWebAction: (action: WebAction) => void; onUseClassic: () => void; sidebarClosed: boolean }): JSX.Element {
+export function WindowBar(props: { onWebAction: (action: WebAction) => void; onUseClassic: () => void; sidebarClosed: boolean; projectsActive?: boolean }): JSX.Element {
   const btn = `${ICON_BUTTON} [-webkit-app-region:no-drag]`;
   return (
     <div
@@ -104,7 +105,14 @@ export function WindowBar(props: { onWebAction: (action: WebAction) => void; onU
       <button type="button" aria-label="Search" title="Search" class={btn} onClick={() => props.onWebAction("search")}>
         <Search size={16} />
       </button>
-      <button type="button" aria-label="Home" title="Home" class={btn} onClick={() => props.onWebAction("home")}>
+      <button
+        type="button"
+        aria-label="Projects"
+        title="Projects"
+        aria-current={props.projectsActive ? "page" : undefined}
+        class={cn(btn, props.projectsActive && "bg-selected text-foreground")}
+        onClick={() => props.onWebAction("home")}
+      >
         <House size={16} />
       </button>
       <button type="button" aria-label="Back" title="Back" class={btn} onClick={() => props.onWebAction("back")}>

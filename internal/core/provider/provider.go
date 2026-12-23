@@ -32,6 +32,50 @@ type Message struct {
 	ToolCallID string     // tool_result messages
 	IsError    bool       // tool_result messages
 	Images     []Image    // user messages only
+	// Blocks is the ordered content of an assistant message: text, tool
+	// calls and replayable thinking. Adapters that replay thinking use it
+	// when they send thinking; all others keep using Text and ToolCalls.
+	Blocks []Block
+}
+
+// BlockKind is the type of a Block.
+type BlockKind string
+
+const (
+	BlockText     BlockKind = "text"
+	BlockToolUse  BlockKind = "tool_use"
+	BlockThinking BlockKind = "thinking"          // Text + Signature
+	BlockRedacted BlockKind = "redacted_thinking" // Data
+)
+
+// Block is one element of an assistant message's ordered content.
+type Block struct {
+	Kind      BlockKind
+	Text      string    // BlockText, BlockThinking
+	Signature string    // BlockThinking
+	Data      string    // BlockRedacted
+	Call      *ToolCall // BlockToolUse
+}
+
+// Effort is a Reasoning_Effort. The empty value means "no effort": nothing
+// is mapped and adapters behave as before reasoning effort existed.
+type Effort string
+
+const (
+	EffortNone   Effort = ""
+	EffortOff    Effort = "off"
+	EffortLow    Effort = "low"
+	EffortMedium Effort = "medium"
+	EffortHigh   Effort = "high"
+)
+
+// ParseEffort accepts exactly "off", "low", "medium" and "high".
+func ParseEffort(s string) (Effort, bool) {
+	switch e := Effort(s); e {
+	case EffortOff, EffortLow, EffortMedium, EffortHigh:
+		return e, true
+	}
+	return EffortNone, false
 }
 
 // Image is an inline image attached to a user message.
@@ -62,6 +106,8 @@ type Request struct {
 	// Cache says where adapters place prompt cache hints. The zero value
 	// is the default policy with caching on.
 	Cache CachePlan
+	// Reasoning is the effort of this request; "" and "off" map to nothing.
+	Reasoning Effort
 }
 
 // ToolChoice tells the model whether it may call tools.
@@ -73,7 +119,9 @@ const (
 )
 
 // Part is one element of a streamed response. It is one of TextDelta,
-// ReasoningDelta, ToolInputStart, ToolInputDelta, ToolCall, Usage or Finish.
+// ReasoningDelta, ReasoningEnd, RedactedReasoning, ToolInputStart,
+// ToolInputDelta, ToolCall, Usage or Finish. Consumers ignore parts they do
+// not handle.
 type Part interface {
 	isPart()
 }
@@ -83,6 +131,13 @@ type TextDelta struct{ Text string }
 
 // ReasoningDelta is an increment of model reasoning text.
 type ReasoningDelta struct{ Text string }
+
+// ReasoningEnd ends the open thinking block. Signature is empty when the
+// block had none.
+type ReasoningEnd struct{ Signature string }
+
+// RedactedReasoning is one redacted thinking block, in stream position.
+type RedactedReasoning struct{ Data string }
 
 // ToolInputStart announces a tool call whose arguments are still streaming.
 // Adapters that stream arguments yield it before the call's ToolInputDelta
@@ -139,10 +194,12 @@ type Finish struct {
 	ReasoningTokens  int
 }
 
-func (TextDelta) isPart()      {}
-func (ReasoningDelta) isPart() {}
-func (ToolInputStart) isPart() {}
-func (ToolInputDelta) isPart() {}
-func (ToolCall) isPart()       {}
-func (Usage) isPart()          {}
-func (Finish) isPart()         {}
+func (TextDelta) isPart()         {}
+func (ReasoningDelta) isPart()    {}
+func (ReasoningEnd) isPart()      {}
+func (RedactedReasoning) isPart() {}
+func (ToolInputStart) isPart()    {}
+func (ToolInputDelta) isPart()    {}
+func (ToolCall) isPart()          {}
+func (Usage) isPart()             {}
+func (Finish) isPart()            {}

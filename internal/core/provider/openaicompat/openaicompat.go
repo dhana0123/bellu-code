@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 )
 
 // ID is the provider id of the generic adapter.
@@ -89,7 +90,11 @@ func (p *Provider) fail(req provider.Request, err error) error {
 }
 
 func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(provider.Part, error) bool) {
-	body, err := json.Marshal(p.buildBody(req))
+	b, sent := p.requestBody(req)
+	if sent {
+		yield = markReasoningSent(yield)
+	}
+	body, err := json.Marshal(b)
 	if err != nil {
 		yield(nil, provider.NewError(p.cfg.ID, req.Model, 0, provider.KindInvalidRequest, err.Error()))
 		return
@@ -177,6 +182,27 @@ type wireToolCall struct {
 	} `json:"function"`
 }
 
+// markReasoningSent wraps yield so every *provider.Error it passes on has
+// ReasoningSent set (Req 4.1).
+func markReasoningSent(yield func(provider.Part, error) bool) func(provider.Part, error) bool {
+	return func(part provider.Part, err error) bool {
+		var pe *provider.Error
+		if errors.As(err, &pe) {
+			pe.ReasoningSent = true
+		}
+		return yield(part, err)
+	}
+}
+
+// requestBody builds the body and merges the reasoning options for
+// req.Reasoning over cfg.Options and req.Options (Req 3.6, 3.10). It reports
+// whether the merge wrote a key.
+func (p *Provider) requestBody(req provider.Request) (map[string]any, bool) {
+	body := p.buildBody(req)
+	return body, reasoning.Merge(body, reasoning.Compat(req.Reasoning))
+}
+
+// buildBody builds the body without reasoning options.
 func (p *Provider) buildBody(req provider.Request) map[string]any {
 	body := map[string]any{}
 	for k, v := range p.cfg.Options {

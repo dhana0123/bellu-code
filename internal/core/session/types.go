@@ -38,7 +38,24 @@ const (
 	PartAttachment = "attachment"
 	PartCompaction = "compaction"
 	PartFinish     = "finish"
+	// PartNotice is a runtime notice shown in the timeline (for example
+	// "reasoning was turned off"); it is never sent to the model.
+	PartNotice = "notice"
 )
+
+// Notice describes a synthetic user message the runtime wrote.
+type Notice struct {
+	Source    string `json:"source"`               // "subagent", "shell"
+	State     string `json:"state,omitempty"`      // completed, aborted, failed
+	SessionID string `json:"session_id,omitempty"` // the child session for a subagent
+}
+
+// PartSecret is provider data of a part that must be replayed to the
+// provider but never shown.
+type PartSecret struct {
+	Signature    string `json:"signature,omitempty"`
+	RedactedData string `json:"redacted_data,omitempty"`
+}
 
 // ModelRef names the provider and model a session or message uses.
 type ModelRef struct {
@@ -143,6 +160,10 @@ type Message struct {
 	ChangedFiles  []string `json:"changed_files,omitempty"`
 	// Synthetic marks a message the runtime wrote on the user's behalf.
 	Synthetic bool `json:"synthetic,omitempty"`
+	// ReasoningEffort is the effort of a user message; "" for none.
+	ReasoningEffort string `json:"reasoning_effort,omitempty"`
+	// Notice describes a synthetic user message the runtime wrote.
+	Notice *Notice `json:"notice,omitempty"`
 }
 
 // Part is one stored message part. ID must be set by the caller (see
@@ -158,6 +179,9 @@ type Part struct {
 	Data        json.RawMessage `json:"data"`
 	TimeCreated int64           `json:"time_created"`
 	TimeUpdated int64           `json:"time_updated"`
+	// Secret holds provider data that must be replayed but never shown:
+	// never published in events and never returned by the API.
+	Secret *PartSecret `json:"-"`
 }
 
 // MessageWithParts is a message and its parts in ordinal order.

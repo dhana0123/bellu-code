@@ -168,11 +168,14 @@ func (c *Core) DeleteSchedule(ctx context.Context, sessionID, id string) error {
 // FireSchedule sends a schedule's prompt to its session as a queued
 // prompt: it starts a turn when the session is idle, else the next one.
 func (c *Core) FireSchedule(ctx context.Context, sc session.Schedule) error {
-	return c.submit(ctx, sc.SessionID, sc.Prompt, false, session.DeliveryQueue)
+	return c.submit(ctx, sc.SessionID, sc.Prompt, nil, session.DeliveryQueue)
 }
 
 // submit adds a prompt to a session's Inbox with the session's agent.
-func (c *Core) submit(ctx context.Context, id, text string, synthetic bool, delivery string) error {
+// submit stores a runtime prompt: a scheduled prompt, or with notice set a
+// synthetic one. It reuses the latest effort recorded in the session (Req
+// 2.7); with none recorded the runner resolves it.
+func (c *Core) submit(ctx context.Context, id, text string, notice *session.Notice, delivery string) error {
 	sess, err := c.d.Store.GetSession(ctx, id)
 	if err != nil {
 		return err
@@ -184,7 +187,12 @@ func (c *Core) submit(ctx context.Context, id, text string, synthetic bool, deli
 			return err
 		}
 	}
-	in := agent.PromptInput{Text: text, Agent: ag, Synthetic: synthetic,
+	latest, err := c.d.Store.LatestReasoningEffort(ctx, id)
+	if err != nil {
+		return err
+	}
+	effort, _ := provider.ParseEffort(latest)
+	in := agent.PromptInput{Text: text, Agent: ag, Synthetic: notice != nil, Notice: notice, Reasoning: effort,
 		Resolve: agent.TurnResolve(c.resolver(), c.d.Store, id, ag.Model)}
 	_, err = c.runner(id).Submit(ctx, in, delivery)
 	return err

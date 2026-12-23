@@ -193,18 +193,14 @@ describe("Scanners page and the Basic banner", () => {
       </AppEventsProvider>
     ));
   }
-  const basicBanner = () => document.querySelector("[data-part='intel'] [data-part='basic-note']");
-  it("explains the Basic source inside the one Intel strip while disconnected, and drops it once hosted", async () => {
+  it("shows no Intel or Basic strip, whether Intel is disconnected or connected", async () => {
     mountPage(status("disconnected"), "basic");
-    await waitFor(() => expect(basicBanner()).toBeTruthy());
-    expect(screen.getByText("Basic · OSV")).toBeTruthy();
-    expect(banner().getAttribute("data-state")).toBe("disconnected");
-    expect(document.querySelectorAll("[data-part='intel'], [data-part='basic-strip']").length).toBe(1);
-    expect(screen.queryByText(/No CVE database installed/)).toBeNull();
+    await screen.findByText("Basic · OSV");
+    expect(document.querySelector("[data-part='intel'], [data-part='basic-strip'], [data-part='basic-note']")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign in to Bellu Intel" })).toBeNull();
     cleanup();
     mountPage(status("connected", true), "hosted");
-    await waitFor(() => expect(banner()?.getAttribute("data-state")).toBe("connected"));
-    expect(basicBanner()).toBeNull();
-    expect(screen.queryByText("Basic · OSV")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Basic · OSV")).toBeNull());
+    expect(document.querySelector("[data-part='intel']")).toBeNull();
   });
 });

@@ -5,9 +5,11 @@ package bedrock
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"iter"
+	"log/slog"
 	"math"
 	"os"
 	"regexp"
@@ -27,6 +29,7 @@ import (
 	"github.com/aws/smithy-go"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 )
 
 const (
@@ -124,7 +127,19 @@ func (p *Provider) getClient(ctx context.Context) (*bedrockruntime.Client, error
 }
 
 func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(provider.Part, error) bool) {
-	in, err := p.buildInput(req)
+	in, sent, err := p.build(req)
+	if sent {
+		// Every typed error of a request that carried mapped reasoning
+		// options is marked so the caller can retry without them (Req 4.1).
+		next := yield
+		yield = func(part provider.Part, err error) bool {
+			var pe *provider.Error
+			if errors.As(err, &pe) {
+				pe.ReasoningSent = true
+			}
+			return next(part, err)
+		}
+	}
 	if err != nil {
 		yield(nil, p.invalid(req, err.Error()))
 		return
@@ -163,6 +178,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 
 	var (
 		tools        = map[int32]*pendingTool{}
+		thinking     = thinkingBlocks{}
 		use          provider.Usage
 		stopReason   types.StopReason
 		stopped      bool
@@ -182,10 +198,32 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 					return
 				}
 			case *types.ContentBlockDeltaMemberReasoningContent:
-				if t, ok := d.Value.(*types.ReasoningContentBlockDeltaMemberText); ok && t.Value != "" {
-					if !yield(provider.ReasoningDelta{Text: t.Value}, nil) {
+				switch r := d.Value.(type) {
+				case *types.ReasoningContentBlockDeltaMemberText:
+					if e.Value.ContentBlockIndex != nil {
+						thinking.open(*e.Value.ContentBlockIndex)
+					}
+					if r.Value != "" && !yield(provider.ReasoningDelta{Text: r.Value}, nil) {
 						return
 					}
+				case *types.ReasoningContentBlockDeltaMemberSignature:
+					// A signature with no block index or no text has no block
+					// to attach to (Req 4.6).
+					if e.Value.ContentBlockIndex == nil || r.Value == "" {
+						slog.Warn("bedrock: skipped reasoning event", "type", "signature")
+						continue
+					}
+					thinking.open(*e.Value.ContentBlockIndex).WriteString(r.Value)
+				case *types.ReasoningContentBlockDeltaMemberRedactedContent:
+					if len(r.Value) == 0 {
+						slog.Warn("bedrock: skipped reasoning event", "type", "redactedContent")
+						continue
+					}
+					if !yield(provider.RedactedReasoning{Data: base64.StdEncoding.EncodeToString(r.Value)}, nil) {
+						return
+					}
+				default:
+					slog.Warn("bedrock: skipped reasoning event", "type", "unknown")
 				}
 			case *types.ContentBlockDeltaMemberToolUse:
 				// A delta for a block that is not open has nothing to attach to.
@@ -198,6 +236,13 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 		case *types.ConverseStreamOutputMemberContentBlockStop:
 			if e.Value.ContentBlockIndex == nil {
 				continue
+			}
+			// A reasoning block ends with its signature before any part of
+			// a later block (Req 5.1, 5.2).
+			if sig, ok := thinking.close(*e.Value.ContentBlockIndex); ok {
+				if !yield(provider.ReasoningEnd{Signature: sig}, nil) {
+					return
+				}
 			}
 			if pt := tools[*e.Value.ContentBlockIndex]; pt != nil {
 				delete(tools, *e.Value.ContentBlockIndex)
@@ -239,6 +284,30 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	}
 	yield(provider.Finish{Reason: mapReason(stopReason, sawToolCalls), InputTokens: use.InputTokens, OutputTokens: use.OutputTokens,
 		CacheReadTokens: use.CacheReadTokens, CacheWriteTokens: use.CacheWriteTokens}, nil)
+}
+
+// thinkingBlocks holds the signature of each open reasoning block by
+// ContentBlockIndex. A block opens at its first reasoning text or signature.
+type thinkingBlocks map[int32]*strings.Builder
+
+func (t thinkingBlocks) open(i int32) *strings.Builder {
+	sb := t[i]
+	if sb == nil {
+		sb = &strings.Builder{}
+		t[i] = sb
+	}
+	return sb
+}
+
+// close removes block i and returns its signature, or false when i is not
+// an open reasoning block.
+func (t thinkingBlocks) close(i int32) (string, bool) {
+	sb, ok := t[i]
+	if !ok {
+		return "", false
+	}
+	delete(t, i)
+	return sb.String(), true
 }
 
 type pendingTool struct {
@@ -437,6 +506,13 @@ func addUser(msgs []types.Message, blocks ...types.ContentBlock) []types.Message
 }
 
 func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStreamInput, error) {
+	in, _, err := p.build(req)
+	return in, err
+}
+
+// build returns the Converse input and whether the Reasoning_Mapper wrote
+// reasoning options into it.
+func (p *Provider) build(req provider.Request) (*bedrockruntime.ConverseStreamInput, bool, error) {
 	opts := map[string]any{}
 	for k, v := range p.cfg.Options {
 		opts[k] = v
@@ -453,27 +529,74 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 		}
 	}
 
+	effort, _ := opts["effort"].(string)
+	maxOut := req.MaxOut
+	if isNova2(req.Model) && (effort == "high" || reasoningEffortHigh(opts)) {
+		maxOut = 0 // Nova 2 rejects maxTokens at high reasoning effort
+	}
+	inf := &types.InferenceConfiguration{}
+	has := false
+	if maxOut > 0 {
+		inf.MaxTokens = aws.Int32(int32(min(maxOut, math.MaxInt32)))
+		has = true
+	}
+	if t, ok := number(opts["temperature"]); ok {
+		inf.Temperature = aws.Float32(float32(t))
+		has = true
+	}
+	if t, ok := number(opts["topP"]); ok {
+		inf.TopP = aws.Float32(float32(t))
+		has = true
+	}
+	if has {
+		in.InferenceConfig = inf
+	}
+
+	// The mapped effort replaces a caller "thinking" option and then passes
+	// through thinkingFields and applyBindingDefault like one (Req 3.8, 3.11).
+	sent := reasoning.Merge(opts, reasoning.Bedrock(req.Model, req.Reasoning, maxOut))
+
+	extra := map[string]any{}
+	if t, ok := number(opts["topK"]); ok {
+		extra["top_k"] = int(t)
+	}
+	thinking := thinkingFields(opts["thinking"], maxOut)
+	if thinking == nil && effort != "" && supportsAdaptive(req.Model) {
+		thinking = map[string]any{"type": "adaptive"}
+	}
+	thinking = applyBindingDefault(req.Model, thinking)
+	if thinking != nil {
+		extra["thinking"] = thinking
+	}
+	if effort != "" {
+		for k, v := range effortFields(req.Model, effort) {
+			extra[k] = v
+		}
+	}
+	if thinking != nil && thinking["block_binding"] != nil {
+		extra["anthropic_beta"] = []string{ThinkingBindingBeta}
+	}
+	if len(extra) > 0 {
+		in.AdditionalModelRequestFields = document.NewLazyDocument(extra)
+	}
+	// Stored reasoning blocks are replayed only to Anthropic models when
+	// this request sends thinking from the mapped effort (Req 6.6, 6.7).
+	thinkingOn := sent && thinking != nil && thinking["type"] != "disabled"
+
 	var msgs []types.Message
 	for _, m := range req.Messages {
 		switch m.Role {
 		case provider.RoleAssistant:
 			var content []types.ContentBlock
-			if strings.TrimSpace(m.Text) != "" {
-				content = append(content, &types.ContentBlockMemberText{Value: m.Text})
-			}
-			for _, tc := range m.ToolCalls {
-				var input any = map[string]any{}
-				if len(bytes.TrimSpace(tc.Arguments)) > 0 {
-					var v any
-					if json.Unmarshal(tc.Arguments, &v) == nil && v != nil {
-						input = v
-					}
+			if thinkingOn && hasReasoningBlocks(m.Blocks) {
+				content = replayBlocks(m.Blocks, normID)
+			} else {
+				if strings.TrimSpace(m.Text) != "" {
+					content = append(content, &types.ContentBlockMemberText{Value: m.Text})
 				}
-				content = append(content, &types.ContentBlockMemberToolUse{Value: types.ToolUseBlock{
-					ToolUseId: aws.String(normID(tc.ID)),
-					Name:      aws.String(toolName(tc.Name)),
-					Input:     document.NewLazyDocument(removeEmptyKeys(input)),
-				}})
+				for _, tc := range m.ToolCalls {
+					content = append(content, toolUse(tc, normID))
+				}
 			}
 			if len(content) > 0 {
 				msgs = append(msgs, types.Message{Role: types.ConversationRoleAssistant, Content: content})
@@ -548,53 +671,6 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 		in.ToolConfig = tc
 	}
 
-	effort, _ := opts["effort"].(string)
-	maxOut := req.MaxOut
-	if isNova2(req.Model) && (effort == "high" || reasoningEffortHigh(opts)) {
-		maxOut = 0 // Nova 2 rejects maxTokens at high reasoning effort
-	}
-	inf := &types.InferenceConfiguration{}
-	has := false
-	if maxOut > 0 {
-		inf.MaxTokens = aws.Int32(int32(min(maxOut, math.MaxInt32)))
-		has = true
-	}
-	if t, ok := number(opts["temperature"]); ok {
-		inf.Temperature = aws.Float32(float32(t))
-		has = true
-	}
-	if t, ok := number(opts["topP"]); ok {
-		inf.TopP = aws.Float32(float32(t))
-		has = true
-	}
-	if has {
-		in.InferenceConfig = inf
-	}
-
-	extra := map[string]any{}
-	if t, ok := number(opts["topK"]); ok {
-		extra["top_k"] = int(t)
-	}
-	thinking := thinkingFields(opts["thinking"], maxOut)
-	if thinking == nil && effort != "" && supportsAdaptive(req.Model) {
-		thinking = map[string]any{"type": "adaptive"}
-	}
-	thinking = applyBindingDefault(req.Model, thinking)
-	if thinking != nil {
-		extra["thinking"] = thinking
-	}
-	if effort != "" {
-		for k, v := range effortFields(req.Model, effort) {
-			extra[k] = v
-		}
-	}
-	if thinking != nil && thinking["block_binding"] != nil {
-		extra["anthropic_beta"] = []string{ThinkingBindingBeta}
-	}
-	if len(extra) > 0 {
-		in.AdditionalModelRequestFields = document.NewLazyDocument(extra)
-	}
-
 	if st, ok := opts["serviceTier"].(string); ok && st != "" {
 		in.ServiceTier = &types.ServiceTier{Type: types.ServiceTierType(st)}
 	}
@@ -602,7 +678,7 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 		id, _ := g["identifier"].(string)
 		ver, _ := g["version"].(string)
 		if id == "" || ver == "" {
-			return nil, errors.New("guardrail option needs identifier and version")
+			return nil, sent, errors.New("guardrail option needs identifier and version")
 		}
 		gc := &types.GuardrailStreamConfiguration{GuardrailIdentifier: aws.String(id), GuardrailVersion: aws.String(ver)}
 		if s, _ := g["trace"].(string); s != "" {
@@ -624,7 +700,71 @@ func (p *Provider) buildInput(req provider.Request) (*bedrockruntime.ConverseStr
 			}
 		}
 	}
-	return in, nil
+	return in, sent, nil
+}
+
+func toolUse(tc provider.ToolCall, normID func(string) string) types.ContentBlock {
+	var input any = map[string]any{}
+	if len(bytes.TrimSpace(tc.Arguments)) > 0 {
+		var v any
+		if json.Unmarshal(tc.Arguments, &v) == nil && v != nil {
+			input = v
+		}
+	}
+	return &types.ContentBlockMemberToolUse{Value: types.ToolUseBlock{
+		ToolUseId: aws.String(normID(tc.ID)),
+		Name:      aws.String(toolName(tc.Name)),
+		Input:     document.NewLazyDocument(removeEmptyKeys(input)),
+	}}
+}
+
+// hasReasoningBlocks reports whether bs holds a thinking or redacted block.
+func hasReasoningBlocks(bs []provider.Block) bool {
+	for _, b := range bs {
+		if b.Kind == provider.BlockThinking || b.Kind == provider.BlockRedacted {
+			return true
+		}
+	}
+	return false
+}
+
+// replayBlocks is the assistant content from bs in stored order, reasoning
+// text and signature byte for byte and redacted content decoded from base64
+// (Req 6.1-6.3). Unsigned thinking, blank text and redacted data that does
+// not decode are left out; content with no text or tool use block is nil,
+// so the message is dropped (Req 6.4, 6.8).
+func replayBlocks(bs []provider.Block, normID func(string) string) []types.ContentBlock {
+	var content []types.ContentBlock
+	visible := false
+	for _, b := range bs {
+		switch b.Kind {
+		case provider.BlockThinking:
+			if b.Signature != "" {
+				content = append(content, &types.ContentBlockMemberReasoningContent{
+					Value: &types.ReasoningContentBlockMemberReasoningText{Value: types.ReasoningTextBlock{
+						Text: aws.String(b.Text), Signature: aws.String(b.Signature)}}})
+			}
+		case provider.BlockRedacted:
+			if raw, err := base64.StdEncoding.DecodeString(b.Data); err == nil && len(raw) > 0 {
+				content = append(content, &types.ContentBlockMemberReasoningContent{
+					Value: &types.ReasoningContentBlockMemberRedactedContent{Value: raw}})
+			}
+		case provider.BlockText:
+			if strings.TrimSpace(b.Text) != "" {
+				content = append(content, &types.ContentBlockMemberText{Value: b.Text})
+				visible = true
+			}
+		case provider.BlockToolUse:
+			if b.Call != nil {
+				content = append(content, toolUse(*b.Call, normID))
+				visible = true
+			}
+		}
+	}
+	if !visible {
+		return nil
+	}
+	return content
 }
 
 // cachePoint is the cache point block, with the plan's lifetime when set.

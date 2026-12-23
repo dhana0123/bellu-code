@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/core/agent"
+	"github.com/dhana0123/bellu-code/internal/core/provider"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 	"github.com/dhana0123/bellu-code/internal/core/skill"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
@@ -91,6 +92,11 @@ func (c *Core) submitPrompt(ctx context.Context, sess session.Session, req Promp
 	if err != nil {
 		return PromptAccepted{}, err
 	}
+	// An invalid effort answers 400 before anything is stored.
+	effort, err := c.promptEffort(sess, req.Model, ag, req.ReasoningEffort)
+	if err != nil {
+		return PromptAccepted{}, err
+	}
 	// Unknown names answer 400 before anything is stored.
 	var bodies []agent.SkillBody
 	if len(req.Skills) > 0 {
@@ -139,6 +145,7 @@ func (c *Core) submitPrompt(ctx context.Context, sess session.Session, req Promp
 		Text: agent.ComposePrompt(text, bodies, req.Agents), Agent: ag,
 		Resolve:     agent.TurnResolve(c.resolver(), c.d.Store, sess.ID, ag.Model),
 		Attachments: parts,
+		Reasoning:   effort,
 	}
 	if len(req.Skills)+len(req.Agents)+len(req.Files) > 0 {
 		// The refs are kept on the Inbox item for a queued prompt; the
@@ -156,6 +163,33 @@ func (c *Core) submitPrompt(ctx context.Context, sess session.Session, req Promp
 		return PromptAccepted{}, err
 	}
 	return PromptAccepted{InboxID: info.InboxID, MessageID: info.MessageID, TurnID: info.TurnID}, nil
+}
+
+// promptEffort validates and resolves the effort of a prompt (Req 2.3–2.5).
+// A present value that is not exactly off/low/medium/high answers 400 before
+// anything is stored. The capability check uses the model the turn would
+// run on, with a model switch of the same request applied to a copy of the
+// session; agent.RecordEffort then gives the value to record. A model that
+// does not resolve counts as not capable, and the turn reports the error.
+func (c *Core) promptEffort(sess session.Session, model *session.ModelRef, ag agent.Agent, raw *string) (provider.Effort, error) {
+	requested := provider.EffortNone
+	if raw != nil {
+		e, valid := provider.ParseEffort(*raw)
+		if !valid {
+			return provider.EffortNone, invalid("body.reasoning_effort", "must be one of off, low, medium, high")
+		}
+		requested = e
+	}
+	if model != nil && model.ProviderID != "" && model.ModelID != "" {
+		m := *model
+		sess.Model = &m
+	}
+	res := c.resolver()
+	capable := false
+	if ch, err := res.Turn(sess.Model, ag.Model); err == nil {
+		capable = res.SupportsReasoning(ch.ProviderID, ch.ModelID)
+	}
+	return agent.RecordEffort(requested, capable), nil
 }
 
 // resolveFileRefs turns each File_Ref into one attachment part, in order.

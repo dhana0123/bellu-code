@@ -30,6 +30,21 @@ func Overflow() Turn {
 	return Turn{Err: provider.NewError(ID, "", 400, provider.KindContextOverflow, "input does not fit the context window")}
 }
 
+// Failed is a turn that streams parts, then fails with an error of kind
+// and message. reasoningSent sets Error.ReasoningSent, as an adapter does
+// when the failed request body carried reasoning options.
+func Failed(kind provider.ErrKind, msg string, reasoningSent bool, parts ...provider.Part) Turn {
+	e := provider.NewError(ID, "", 400, kind, msg)
+	e.ReasoningSent = reasoningSent
+	return Turn{Parts: parts, Err: e}
+}
+
+// RejectsReasoning is a turn the provider rejects as invalid_request
+// because of its reasoning options, before any output.
+func RejectsReasoning(msg string) Turn {
+	return Failed(provider.KindInvalidRequest, msg, true)
+}
+
 // Ended is a turn that streams text (when not empty) and ends with reason,
 // for example provider.FinishLength or provider.FinishUnknown.
 func Ended(reason provider.FinishReason, text string) Turn {
@@ -125,7 +140,8 @@ func (p *Provider) Stream(ctx context.Context, req provider.Request) iter.Seq2[p
 //	  {"type":"tool_input_delta","id":"c1","text":"{\"path\":\"a\"}"},
 //	  {"type":"tool_call","id":"c1","name":"read","arguments":{"path":"a"}},
 //	  {"type":"finish","reason":"tool_calls","input_tokens":3,"output_tokens":1}]},
-//	  {"error":{"kind":"rate_limit","status":429,"message":"slow down"}}]}
+//	  {"error":{"kind":"rate_limit","status":429,"message":"slow down"}},
+//	  {"error":{"kind":"invalid_request","status":400,"message":"no thinking","reasoning_sent":true}}]}
 type Fixture struct {
 	Turns []struct {
 		Parts []fixturePart `json:"parts"`
@@ -133,6 +149,9 @@ type Fixture struct {
 			Kind    provider.ErrKind `json:"kind"`
 			Status  int              `json:"status"`
 			Message string           `json:"message"`
+			// ReasoningSent marks a rejected request that carried
+			// reasoning options.
+			ReasoningSent bool `json:"reasoning_sent"`
 		} `json:"error"`
 	} `json:"turns"`
 }
@@ -168,6 +187,7 @@ func Parse(data []byte) (*Provider, error) {
 		}
 		if t.Error != nil {
 			turn.Err = provider.NewError(ID, "", t.Error.Status, t.Error.Kind, t.Error.Message)
+			turn.Err.ReasoningSent = t.Error.ReasoningSent
 		}
 		turns = append(turns, turn)
 	}

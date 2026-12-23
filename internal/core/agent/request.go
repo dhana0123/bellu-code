@@ -62,10 +62,11 @@ func BuildRequest(in RequestInput) (provider.Request, error) {
 	}
 
 	tools := FilterTools(in.Agent, in.Tools)
+	providerID, modelID := splitModel(in.Model)
 	req := provider.Request{
 		Model:    in.Model,
 		System:   SystemBlocks(in),
-		Messages: modelMessages(history, in.Images),
+		Messages: modelMessages(history, in.Images, providerID, modelID),
 		Tools:    tools,
 		MaxOut:   in.MaxOut,
 		Options:  in.Options,
@@ -96,13 +97,15 @@ func SystemBlocks(in RequestInput) []string {
 // ModelMessages returns the provider messages the model sees for history:
 // the messages after the last compaction, preceded by the compaction summary
 // when there is one. images tells whether the model accepts image input.
+// providerID and modelID name the model of the request: only assistant
+// messages recorded with both get their signed thinking in Message.Blocks.
 // BuildRequest and the session.model_messages route share it.
-func ModelMessages(history []session.MessageWithParts, images bool) []provider.Message {
-	return modelMessages(FromLastCompaction(history), images)
+func ModelMessages(history []session.MessageWithParts, images bool, providerID, modelID string) []provider.Message {
+	return modelMessages(FromLastCompaction(history), images, providerID, modelID)
 }
 
-func modelMessages(h CompactedHistory, images bool) []provider.Message {
-	return toProviderMessagesImages(h.Summary, h.messages, images)
+func modelMessages(h CompactedHistory, images bool, providerID, modelID string) []provider.Message {
+	return toProviderMessagesImages(h.Summary, h.messages, images, providerID, modelID)
 }
 
 // RenderInstructions renders instruction files as one system block, each
@@ -225,14 +228,23 @@ type textData struct {
 	Name string `json:"name"`
 }
 
+type reasoningData struct {
+	Text     string `json:"text"`
+	Redacted bool   `json:"redacted"`
+}
+
+// toProviderMessages converts msgs without images and without thinking
+// replay (no provider and model match).
 func toProviderMessages(summary string, msgs []session.MessageWithParts) []provider.Message {
-	return toProviderMessagesImages(summary, msgs, false)
+	return toProviderMessagesImages(summary, msgs, false, "", "")
 }
 
 // toProviderMessagesImages is toProviderMessages with the model's image
 // capability: image attachments of user messages go to Message.Images when
-// images is true, and become a text note otherwise.
-func toProviderMessagesImages(summary string, msgs []session.MessageWithParts, images bool) []provider.Message {
+// images is true, and become a text note otherwise. providerID and modelID
+// select the assistant messages whose thinking is replayed (see
+// appendAssistant).
+func toProviderMessagesImages(summary string, msgs []session.MessageWithParts, images bool, providerID, modelID string) []provider.Message {
 	var out []provider.Message
 	if summary != "" {
 		out = append(out, provider.Message{
@@ -248,7 +260,7 @@ func toProviderMessagesImages(summary string, msgs []session.MessageWithParts, i
 				out = append(out, provider.Message{Role: provider.RoleUser, Text: t, Images: imgs})
 			}
 		case session.RoleAssistant:
-			out = appendAssistant(out, m.Parts)
+			out = appendAssistant(out, m, providerID, modelID)
 		}
 	}
 	return out
@@ -305,17 +317,44 @@ func userContent(parts []session.Part, images bool) (string, []provider.Image) {
 // appendAssistant adds one assistant message with its tool calls, then one
 // tool-result message per call. A call that never finished gets an error
 // result so that every call has a result.
-func appendAssistant(out []provider.Message, parts []session.Part) []provider.Message {
+//
+// Blocks holds the message content in stored part order: text, tool_use
+// and, only when the message was recorded with providerID and modelID,
+// each signed reasoning part as a thinking block and each redacted part as
+// a redacted_thinking block (Req 6.1-6.5). Text and ToolCalls do not
+// depend on the reasoning parts, so adapters that ignore Blocks send what
+// they sent before. A message with no text and no tool call is left out
+// whole, reasoning included (Req 6.8).
+func appendAssistant(out []provider.Message, m session.MessageWithParts, providerID, modelID string) []provider.Message {
+	replay := m.Message.ProviderID == providerID && m.Message.ModelID == modelID
 	var texts []string
 	var calls []provider.ToolCall
+	var blocks []provider.Block
 	var results []provider.Message
-	for _, p := range parts {
+	for _, p := range m.Parts {
 		switch p.Type {
 		case session.PartText:
 			var d textData
 			_ = json.Unmarshal(p.Data, &d)
 			if d.Text != "" {
 				texts = append(texts, d.Text)
+				blocks = append(blocks, provider.Block{Kind: provider.BlockText, Text: d.Text})
+			}
+		case session.PartReasoning:
+			if !replay || p.Secret == nil {
+				continue
+			}
+			var d reasoningData
+			if json.Unmarshal(p.Data, &d) != nil {
+				continue
+			}
+			switch {
+			case d.Redacted:
+				if p.Secret.RedactedData != "" {
+					blocks = append(blocks, provider.Block{Kind: provider.BlockRedacted, Data: p.Secret.RedactedData})
+				}
+			case p.Secret.Signature != "":
+				blocks = append(blocks, provider.Block{Kind: provider.BlockThinking, Text: d.Text, Signature: p.Secret.Signature})
 			}
 		case session.PartTool:
 			var d toolData
@@ -326,7 +365,9 @@ func appendAssistant(out []provider.Message, parts []session.Part) []provider.Me
 			if len(args) == 0 {
 				args = []byte("{}")
 			}
-			calls = append(calls, provider.ToolCall{ID: p.CallID, Name: d.Tool, Arguments: args})
+			call := provider.ToolCall{ID: p.CallID, Name: d.Tool, Arguments: args}
+			calls = append(calls, call)
+			blocks = append(blocks, provider.Block{Kind: provider.BlockToolUse, Call: &call})
 			results = append(results, toolResult(p.CallID, d))
 		}
 	}
@@ -337,6 +378,7 @@ func appendAssistant(out []provider.Message, parts []session.Part) []provider.Me
 		Role:      provider.RoleAssistant,
 		Text:      strings.Join(texts, "\n"),
 		ToolCalls: calls,
+		Blocks:    blocks,
 	})
 	return append(out, results...)
 }

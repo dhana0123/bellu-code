@@ -1,5 +1,5 @@
+import { IsoLoader } from "@bellucode/ui";
 import type { BackgroundChild } from "@bellucode/client";
-import { Loader2 } from "lucide-solid";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { useClient, useEvents } from "../events/provider";
 import { applyBackgroundEvent, backgroundLabel } from "./logic/background";
@@ -40,7 +40,7 @@ export function BackgroundIndicator(props: { sessionId: string }) {
         data-component="background-indicator"
         class="flex min-w-0 items-center gap-2 self-start rounded-full border border-hairline bg-layer-1 px-3 py-1 text-[12px] leading-4 text-muted-foreground"
       >
-        <Loader2 size={12} class="shrink-0 animate-spin text-icon-muted" />
+        <IsoLoader size={12} class="text-icon-muted" />
         <span class="shrink-0">{backgroundLabel(children().length)}</span>
         <For each={children()}>
           {(c) => (

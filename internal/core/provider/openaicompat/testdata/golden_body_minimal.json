@@ -1,0 +1,14 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "hi"
+    }
+  ],
+  "model": "deepseek-reasoner",
+  "stream": true,
+  "stream_options": {
+    "include_usage": true
+  },
+  "user": "u1"
+}

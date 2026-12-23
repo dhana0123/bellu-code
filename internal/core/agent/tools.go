@@ -53,6 +53,10 @@ type CallScope struct {
 	// rejected. Deny rules always apply.
 	Unattended bool
 	Approved   []string
+	// Model is the "provider/model" of the step that made the call and
+	// Reasoning the effort sent on it; a subagent launch reads them.
+	Model     string
+	Reasoning provider.Effort
 }
 
 type scopeKey struct{}

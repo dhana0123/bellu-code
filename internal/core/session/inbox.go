@@ -49,22 +49,34 @@ type InboxItem struct {
 	// Refs is the JSON of the prompt's skills, agents and files, applied when
 	// the item is delivered.
 	Refs json.RawMessage `json:"refs,omitempty"`
+	// ReasoningEffort is the effort the prompt was sent with; "" for none.
+	ReasoningEffort string `json:"reasoning_effort,omitempty"`
+	// Notice describes a synthetic item the runtime wrote.
+	Notice *Notice `json:"notice,omitempty"`
 }
 
-const inboxCols = `id, session_id, seq, kind, delivery, text, agent, status, message_id, time_created, time_updated, synthetic, refs`
+const inboxCols = `id, session_id, seq, kind, delivery, text, agent, status, message_id, time_created, time_updated, synthetic, refs, reasoning_effort, notice`
 
 func scanInbox(r scanner) (InboxItem, error) {
 	var (
 		it                      InboxItem
 		text, agent, mesg, refs sql.NullString
+		effort, notice          sql.NullString
 	)
 	err := r.Scan(&it.ID, &it.SessionID, &it.Seq, &it.Kind, &it.Delivery, &text, &agent, &it.Status, &mesg,
-		&it.TimeCreated, &it.TimeUpdated, &it.Synthetic, &refs)
+		&it.TimeCreated, &it.TimeUpdated, &it.Synthetic, &refs, &effort, &notice)
+	if err != nil {
+		return it, err
+	}
 	it.Text, it.Agent, it.MessageID = text.String, agent.String, mesg.String
+	it.ReasoningEffort = effort.String
 	if refs.Valid && refs.String != "" {
 		it.Refs = json.RawMessage(refs.String)
 	}
-	return it, err
+	if err := decodeJSONCol(notice, &it.Notice); err != nil {
+		return it, fmt.Errorf("decode inbox notice: %w", err)
+	}
+	return it, nil
 }
 
 func getInbox(ctx context.Context, q querier, id string) (InboxItem, error) {
@@ -120,7 +132,11 @@ func (s *Store) AddInbox(ctx context.Context, it InboxItem) (InboxItem, error) {
 		}
 		refsArg = string(it.Refs)
 	}
-	err := s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
+	noticeArg, err := jsonArg(it.Notice)
+	if err != nil {
+		return InboxItem{}, err
+	}
+	err = s.write(ctx, func(tx *sql.Tx, ev *[]pending) error {
 		if err := mustExist(ctx, tx, `SELECT 1 FROM session WHERE id = ?`, it.SessionID); err != nil {
 			return err
 		}
@@ -128,9 +144,9 @@ func (s *Store) AddInbox(ctx context.Context, it InboxItem) (InboxItem, error) {
 			it.SessionID).Scan(&it.Seq); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO session_inbox (`+inboxCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		if _, err := tx.ExecContext(ctx, `INSERT INTO session_inbox (`+inboxCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			it.ID, it.SessionID, it.Seq, it.Kind, it.Delivery, nullStr(it.Text), nullStr(it.Agent), it.Status, nil,
-			it.TimeCreated, it.TimeUpdated, it.Synthetic, refsArg); err != nil {
+			it.TimeCreated, it.TimeUpdated, it.Synthetic, refsArg, nullStr(it.ReasoningEffort), noticeArg); err != nil {
 			return err
 		}
 		*ev = append(*ev, inboxEvent(event.TypeInboxAdded, it))

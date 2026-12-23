@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { formatWhen } from "../src/findings/text";
 import { createSignal } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RequestError, type FindingDetail, type FindingsApi } from "@bellucode/client";
@@ -69,7 +70,7 @@ describe("FindingTab", () => {
     expect(link.tagName).toBe("A");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(screen.getByText("javascript:alert(1)").tagName).toBe("SPAN");
-    expect(screen.getByText("alice · 2024-01-03T00:00:00Z")).toBeTruthy();
+    expect(screen.getByText(`alice · ${formatWhen("2024-01-03T00:00:00Z")}`)).toBeTruthy();
   });
 
   it("loads the history once per open, not on later row updates", async () => {

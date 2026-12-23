@@ -1,0 +1,33 @@
+# 2026/12/22 11:46:33.719854 [TestPropertySignedThinkingReplay] [rapid] draw messages: 1
+# 2026/12/22 11:46:33.719861 [TestPropertySignedThinkingReplay] [rapid] draw parts: 2
+# 2026/12/22 11:46:33.719863 [TestPropertySignedThinkingReplay] [rapid] draw m0.p0: "text"
+# 2026/12/22 11:46:33.719867 [TestPropertySignedThinkingReplay] [rapid] draw m0.p0.text: ""
+# 2026/12/22 11:46:33.719869 [TestPropertySignedThinkingReplay] [rapid] draw m0.p1: "text"
+# 2026/12/22 11:46:33.719871 [TestPropertySignedThinkingReplay] [rapid] draw m0.p1.text: ""
+# 2026/12/22 11:46:33.719874 [TestPropertySignedThinkingReplay] [rapid] draw thinking: true
+# 2026/12/22 11:46:33.719880 [TestPropertySignedThinkingReplay] [rapid] draw effort: "low"
+# 2026/12/22 11:46:33.719904 [TestPropertySignedThinkingReplay] [rapid] draw max: 1025
+# 2026/12/22 11:46:33.719962 [TestPropertySignedThinkingReplay] assistant 0 content:
+#  got [map[text:t
+# t type:text]]
+# want [map[text:t type:text] map[text:t type:text]]
+# 
+v0.4.8#15578959145657880916
+0x0
+0x0
+0x0
+0x0
+0x38e38e38e38e4
+0x2
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0

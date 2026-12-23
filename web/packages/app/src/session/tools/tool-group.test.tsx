@@ -1,7 +1,8 @@
 import type { Part } from "@bellucode/client";
 import { render } from "@solidjs/testing-library";
-import { createSignal } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { describe, expect, it } from "vitest";
+import { createExpansionMemory, ExpansionContext } from "../logic/expansion";
 import { ToolGroup } from "./tool-group";
 
 const tool = (id: string, name: string, status: string): Part => ({
@@ -41,6 +42,23 @@ describe("ToolGroup", () => {
     expect(container.querySelector("[data-group-spinner]")).toBeNull();
     expect(toggle(container).getAttribute("aria-expanded")).toBe("true");
     expect(card).not.toBeNull();
+  });
+
+  it("keeps the user's open state across a remount in the same session view", () => {
+    const memory = createExpansionMemory();
+    const parts = [tool("a", "read", "completed"), tool("b", "grep", "completed")];
+    const [mounted, setMounted] = createSignal(true);
+    const { container } = render(() => (
+      <ExpansionContext.Provider value={memory}>
+        <Show when={mounted()}>
+          <ToolGroup parts={parts} />
+        </Show>
+      </ExpansionContext.Provider>
+    ));
+    toggle(container).click();
+    setMounted(false);
+    setMounted(true);
+    expect(toggle(container).getAttribute("aria-expanded")).toBe("true");
   });
 
   it("shows a danger failed-count badge", () => {

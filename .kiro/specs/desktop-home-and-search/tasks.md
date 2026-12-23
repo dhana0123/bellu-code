@@ -1,0 +1,85 @@
+# Implementation Plan
+
+- [x] 1. Home opens Projects
+  - [x] 1.1 Point every Home handler at `/projects`
+    - In `web/packages/app/src/shell/shell.tsx`, change `webAction("home")` and the `"home"` shortcut branch to `navigate("/projects")`; leave `"new-session"` on `/`
+    - In `shell/app-menu.tsx`, rename the Window_Bar Home button's `aria-label` and `title` to "Projects"; add a `projectsActive` prop that sets `aria-current="page"` and `bg-selected`; pass it from `shell.tsx` as `location.pathname === "/projects"`
+    - In `desktop/src/main/menu.ts`, rename the View menu item "Home" to "Projects" (action id stays `"home"`)
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
+  - [x] 1.2 Update shell tests for Home
+    - In `test/shell.test.tsx`, assert that the Window_Bar Home button and Mod+B navigate to `/projects`, and that New Session navigates to `/`
+    - _Requirements: 1.1, 1.3, 1.4_
+
+- [x] 2. Search logic
+  - [x] 2.1 Create `web/packages/app/src/shell/search/logic.ts`
+    - Types `Tab`, `SessionItem`, `FileItem`, `ActionItem`, `Item`, `Group`; constants `TABS`, `LIMITS`
+    - Functions `words`, `matchWords`, `rankSessions`, `filterActions`, `buildResults`, `flatten`, `moveActive`, `nextTab` as specified in the design
+    - _Requirements: 3.2, 3.3, 4.1, 4.2, 4.3, 5.4, 5.5, 6.3, 6.4, 7.2_
+  - [x] 2.2 Write unit tests `shell/search/logic.test.ts`
+    - Each `buildResults` rule per tab; the no-session message; the error message; empty query hides Files in All; action keyword match
+    - _Requirements: 3.2, 3.3, 5.4, 5.5, 6.4_
+  - [x] 2.3 Write property test: every match contains every word
+    - **Property 1: Every match contains every word**
+    - **Validates: Requirements 4.2**
+  - [x] 2.4 Write property test: no match is dropped below the limit
+    - **Property 2: No match is dropped below the limit**
+    - **Validates: Requirements 4.1, 4.2**
+  - [x] 2.5 Write property test: ranking order
+    - **Property 3: Title-prefix matches first, newest first within each class**
+    - **Validates: Requirements 4.3**
+  - [x] 2.6 Write property test: empty query lists recent
+    - **Property 4: Empty query lists the n newest sessions**
+    - **Validates: Requirements 4.1**
+  - [x] 2.7 Write property test: tab filtering and no empty groups
+    - **Property 5: Tab filtering** and **Property 6: No empty groups**
+    - **Validates: Requirements 3.2, 3.3**
+  - [x] 2.8 Write property test: wrapping
+    - **Property 7: moveActive and nextTab wrap and invert**
+    - **Validates: Requirements 7.2, 3.4**
+
+- [x] 3. Actions and file search
+  - [x] 3.1 Create `shell/search/actions.ts`
+    - `searchActions({ run, navigate, native, mac })` returning the 12 actions in the design table; drop desktop-only items when `native` is undefined; render Mod as ⌘ or Ctrl
+    - _Requirements: 6.1, 6.2, 6.5_
+  - [x] 3.2 Create `shell/search/file-search.ts`
+    - `createFileSearch(client, sessionId, query, limit)`: null without a session; no request for an empty query; 150 ms debounce using `session/logic/debounce`; sequence numbers drop stale responses; keep last paths while loading; `error` on rejection
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
+  - [x] 3.3 Write unit tests for `createFileSearch`
+    - Fake timers: one request after 150 ms of quiet; a slow first response arriving after a second one is ignored; rejection sets `error`
+    - _Requirements: 5.2, 5.3, 5.5_
+
+- [x] 4. Checkpoint
+  - Run `npx tsc -p tsconfig.json --noEmit` and `npx vitest run src/shell` in `web/packages/app`; ensure all tests pass, ask the user if questions arise.
+
+- [x] 5. Search modal
+  - [x] 5.1 Create `shell/search/context.tsx`
+    - `SearchProvider` and `useSearch()` with `open()`, `close()`, `isOpen()`; `open()` re-focuses the field when already open
+    - _Requirements: 2.3_
+  - [x] 5.2 Create `shell/search/search-modal.tsx`
+    - Kobalte `Dialog` with `DialogContent` restyled: `max-w-[560px]`, 15vh from the top, no padding, `bg-layer-1 border-hairline shadow-float`; reduced-motion disables the animation classes
+    - Field with search icon, placeholder "Search sessions, files, and actions…", autofocus, `role="combobox"`, `aria-activedescendant`, `aria-controls`
+    - Hairline, then the tab row (All, Sessions, Files) with the "Mod+← Mod+→" hint at the end
+    - Listbox at most 400 px tall: group headings, Session rows (dot, title or "Untitled", project, `compactAge`), File rows (`FileText` icon, name, dimmed folder), Action rows (icon, label, `Kbd` shortcut), loading mark on the Files heading, group messages, and "No results for "{Query}""
+    - Keys: Up/Down with `scrollIntoView({ block: "nearest" })`, Enter, Mod+Left/Right; hover sets active; click opens
+    - Opening: close first, then navigate to `sessionPath(id)`, or `dock.setOpen(true)` + `dock.openFile(path)`, or `item.run()`
+    - _Requirements: 2.4, 2.5, 2.6, 3.1, 3.4, 3.5, 3.6, 4.4, 4.5, 5.3, 5.6, 5.7, 6.2, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 8.1, 8.2, 8.3, 8.4_
+  - [x] 5.3 Wire the modal into the Shell
+    - Wrap `ShellBody` in `SearchProvider` inside `Shell`; render `<SearchModal />` once in `ShellBody`
+    - In `shell.tsx`, send `webAction("search")` and the `"search"` shortcut to `search.open()`
+    - In `shell/logic/shortcuts.ts`, map Mod+K (no Shift) to `"search"`
+    - In `shell/nav-sidebar.tsx`, make the sidebar Search button call `useSearch().open()`; keep `focusHomeSearch` for the project "New session" buttons
+    - Build the action list from the Shell's `webAction`, `navigate` and `desktop()?.runAction`
+    - _Requirements: 2.1, 2.2, 2.7, 6.5_
+  - [x] 5.4 Write component tests `shell/search/search-modal.test.tsx`
+    - Mod+K opens with focus in the field; Escape closes and restores focus
+    - Typing filters sessions; Down then Enter navigates to the second session
+    - Mod+Right cycles All → Sessions → Files → All
+    - On a session route, typing calls `client.fs.find` once after 150 ms; clicking a file calls `dock.openFile`
+    - Off a session route, the Files tab shows "Open a session to search its files" and makes no request
+    - _Requirements: 2.2, 2.5, 2.6, 3.4, 4.2, 4.5, 5.1, 5.2, 5.4, 5.7, 7.2, 7.3_
+  - [x] 5.5 Update `shortcuts.test.ts` and `test/shell.test.tsx`
+    - Mod+K maps to `"search"`; the Window_Bar Search button opens the modal and leaves the route unchanged
+    - _Requirements: 2.1, 2.2_
+
+- [x] 6. Final checkpoint
+  - Run typecheck, `npx vitest run` and `npx eslint src/shell` in `web/packages/app`; ensure all tests pass, ask the user if questions arise.

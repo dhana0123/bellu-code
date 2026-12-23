@@ -1,0 +1,26 @@
+{
+  "max_tokens": 16000,
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "cache_control": {
+            "type": "ephemeral"
+          },
+          "text": "think",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "user_id": "u1"
+  },
+  "model": "claude-sonnet-4-5",
+  "stream": true,
+  "thinking": {
+    "budget_tokens": 15999,
+    "type": "enabled"
+  }
+}

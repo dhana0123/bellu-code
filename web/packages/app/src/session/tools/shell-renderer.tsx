@@ -1,8 +1,9 @@
-import { cn } from "@bellucode/ui";
-import { ArrowDown, Loader2 } from "lucide-solid";
+import { cn, IsoLoader } from "@bellucode/ui";
+import { ArrowDown } from "lucide-solid";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { useLive } from "../live-context";
 import { shellOutputFor } from "../logic/deltas";
+import { timelineSettings } from "../logic/timeline-settings";
 import { parseAnsi, type AnsiRun } from "../logic/ansi";
 import { formatDuration } from "../logic/duration";
 import { shouldFollow } from "../view-helpers";
@@ -70,7 +71,8 @@ export function ShellRenderer(props: ToolRendererProps) {
       <Collapsible
         part="tool"
         status={props.view.status}
-        open={running() || props.view.status === "error"}
+        memoryKey={props.part.id}
+        open={running() || props.view.status === "error" || timelineSettings().detail.shell.details === "expanded"}
         header={
           <>
             <StatusIcon status={props.view.status} />
@@ -87,7 +89,7 @@ export function ShellRenderer(props: ToolRendererProps) {
       >
         <Show when={running() && !output()}>
           <div data-shell-running class="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 class="size-3 animate-spin" />
+            <IsoLoader size={12} />
             <span>{`Running${elapsed() ? ` ${elapsed()}` : ""}`}</span>
           </div>
         </Show>

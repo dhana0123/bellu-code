@@ -1,9 +1,22 @@
-import { RequestError, type AgentEntry, type DefaultModel, type ModelEntry, type ProviderEntry } from "@bellucode/client";
+import { RequestError, type AgentEntry, type DefaultModel, type ModelEntry, type ProviderEntry, type SessionInfo } from "@bellucode/client";
 import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger } from "@bellucode/ui";
-import { Check, ChevronUp, Search } from "lucide-solid";
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { Brain, Check, ChevronUp, Search } from "lucide-solid";
+import { createEffect, createMemo, createSignal, For, on, onMount, Show } from "solid-js";
 import type { BelluClient } from "../events/provider";
 import { AgentIcon, agentLabel } from "./agent-icon";
+import {
+  DEFAULT_AGENT,
+  DEFAULT_EFFORT,
+  EFFORTS,
+  initialPicks,
+  loadEffort,
+  loadLastModel,
+  loadSessionPick,
+  saveEffort,
+  saveLastModel,
+  saveSessionPick,
+  type Effort,
+} from "./logic/picks";
 
 export interface ModelGroup {
   provider: ProviderEntry;
@@ -58,11 +71,52 @@ export function modelRef(key: string): { provider_id: string; model_id: string }
  * The model and agent choices of a composer: the lists to pick from, the current picks ("" means the
  * server default) and the Default_Model. Lists that fail to load stay empty; the server defaults apply.
  */
-export function createComposerOptions(client: BelluClient) {
+export function createComposerOptions(client: BelluClient, scope?: ComposerScope) {
   const [agents, setAgents] = createSignal<AgentEntry[]>([]);
   const [groups, setGroups] = createSignal<ModelGroup[]>([]);
-  const [agent, setAgent] = createSignal("");
-  const [model, setModel] = createSignal("");
+  const start = () => {
+    const id = scope?.sessionId();
+    return initialPicks(id ? loadSessionPick(id) : {}, scope?.session(), loadLastModel());
+  };
+  const first = start();
+  const [agent, setAgentRaw] = createSignal(first.agent);
+  const [model, setModelRaw] = createSignal(first.model);
+  // A pick is remembered for its session and, for models, as the last model for every composer.
+  const setModel = (key: string) => {
+    setModelRaw(key);
+    saveLastModel(key);
+    const id = scope?.sessionId();
+    if (id) saveSessionPick(id, { model: key });
+  };
+  const setAgent = (name: string) => {
+    setAgentRaw(name || DEFAULT_AGENT);
+    const id = scope?.sessionId();
+    if (id) saveSessionPick(id, { agent: name || DEFAULT_AGENT });
+  };
+  if (scope) {
+    // Re-read the picks when the session changes, and once its info (stored model and agent) arrives.
+    createEffect(
+      on(
+        [scope.sessionId, () => scope.session()?.id],
+        () => {
+          const next = start();
+          setModelRaw(next.model);
+          setAgentRaw(next.agent);
+        },
+        { defer: true },
+      ),
+    );
+  }
+  // A remembered pick the server no longer offers falls back to the defaults, without forgetting it.
+  createEffect(() => {
+    const list = agents();
+    if (list.length > 0 && !list.some((a) => a.name === agent())) setAgentRaw(list[0]!.name);
+  });
+  createEffect(() => {
+    const key = model();
+    const all = groups();
+    if (key && all.length > 0 && !all.some((g) => g.models.some((m) => modelKey(m) === key))) setModelRaw("");
+  });
   // undefined: loading; null: no usable model (404); else the Default_Model.
   const [fallback, setFallback] = createSignal<DefaultModel | null | undefined>(undefined);
   onMount(() => {
@@ -82,10 +136,37 @@ export function createComposerOptions(client: BelluClient) {
     for (const g of groups()) for (const m of g.models) if (modelKey(m) === key) return m.name || m.model_id;
     return key;
   };
-  return { agents, groups, agent, setAgent, model, setModel, fallback, noModel, modelLabel };
+  /** The model in effect: the picked entry, or the Default_Model's entry when the pick is "". */
+  const selected = createMemo<ModelEntry | undefined>(() => {
+    const key = model() || (fallback() ? modelKey(fallback()!) : "");
+    if (!key) return undefined;
+    for (const g of groups()) for (const m of g.models) if (modelKey(m) === key) return m;
+    return undefined;
+  });
+  const reasoningCapable = () => selected()?.reasoning === true;
+  // Bumped on every effort pick so `effort` re-reads the store; derived, so a model change shows its effort at once.
+  const [effortRev, bumpEffort] = createSignal(0);
+  const effort = createMemo<Effort>(() => {
+    effortRev();
+    const m = selected();
+    return m ? loadEffort(modelKey(m)) : DEFAULT_EFFORT;
+  });
+  const setEffort = (e: Effort) => {
+    const m = selected();
+    if (!m) return;
+    saveEffort(modelKey(m), e);
+    bumpEffort((n) => n + 1);
+  };
+  return { agents, groups, agent, setAgent, model, setModel, fallback, noModel, modelLabel, selected, reasoningCapable, effort, setEffort };
 }
 
 export type ComposerOptions = ReturnType<typeof createComposerOptions>;
+
+/** The session a composer belongs to; its picks are remembered per session. */
+export interface ComposerScope {
+  sessionId: () => string;
+  session: () => SessionInfo | undefined;
+}
 
 const CHIP =
   "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 " +
@@ -183,7 +264,7 @@ export function ModelPicker(props: { options: ComposerOptions }) {
   );
 }
 
-/** Agent chip that opens a menu of the primary agents; empty uses the session's agent. */
+/** Agent chip that opens a menu of the primary agents. It always names an agent; Secure Build by default. */
 export function AgentPicker(props: { options: ComposerOptions; class?: string }) {
   const o = props.options;
   const label = () => (o.agent() ? agentLabel(o.agent(), o.agents()) : "Agent");
@@ -198,7 +279,7 @@ export function AgentPicker(props: { options: ComposerOptions; class?: string })
         <DropdownMenuContent class="w-56">
           <For each={o.agents()}>
             {(a) => (
-              <DropdownMenuItem data-agent-option={a.name} class={ITEM} onSelect={() => o.setAgent(o.agent() === a.name ? "" : a.name)}>
+              <DropdownMenuItem data-agent-option={a.name} class={ITEM} onSelect={() => o.setAgent(a.name)}>
                 <AgentIcon name={a.name} />
                 <span class="flex min-w-0 flex-1 flex-col">
                   <span class="truncate text-foreground">{agentLabel(a)}</span>
@@ -215,5 +296,37 @@ export function AgentPicker(props: { options: ComposerOptions; class?: string })
         </DropdownMenuContent>
       </DropdownMenu>
     </Show>
+  );
+}
+const EFFORT_LABEL: Record<Effort, string> = { off: "Off", low: "Low", medium: "Medium", high: "High" };
+/** Reasoning effort chip for the selected model: off, low, medium or high, with the current one checked. */
+export function EffortPicker(props: { options: ComposerOptions; class?: string }) {
+  const o = props.options;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        data-effort-chip
+        data-effort={o.effort()}
+        aria-label={`Reasoning effort: ${EFFORT_LABEL[o.effort()]}`}
+        title="Reasoning effort"
+        class={cn(CHIP, props.class)}
+      >
+        <Brain size={12} class="text-icon-muted" />
+        {EFFORT_LABEL[o.effort()]}
+        <ChevronUp size={12} class="text-icon-muted" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent class="w-40">
+        <For each={EFFORTS}>
+          {(e) => (
+            <DropdownMenuItem data-effort-option={e} class={ITEM} onSelect={() => o.setEffort(e)}>
+              <span class="min-w-0 flex-1 truncate text-foreground">{EFFORT_LABEL[e]}</span>
+              <Show when={o.effort() === e}>
+                <Check size={13} class="text-foreground" />
+              </Show>
+            </DropdownMenuItem>
+          )}
+        </For>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

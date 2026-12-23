@@ -1,5 +1,5 @@
 import type { Event, Message, Part, PermissionRequest, SessionInfo } from "@bellucode/client";
-import { applyServerText, applyTextDelta, partText, STREAMED_TYPES, withText } from "../session/logic/deltas";
+import { applyPartDelta, applyServerText, partText, STREAMED_TYPES, withText } from "../session/logic/deltas";
 
 /** Pure state shapes and reducers. Stores apply them; nothing here touches Solid or the network. */
 
@@ -87,14 +87,11 @@ function dropStreams(state: SessionsState, messageIds: ReadonlySet<string>): Ses
 /** Applies a text or reasoning delta to the open part it names. Unknown parts wait for message.part.updated. */
 function applyDelta(state: SessionsState, messageId: string, partId: string, delta: string): SessionsState {
   const list = state.parts[messageId];
-  const part = list?.find((p) => p.id === partId);
-  if (!list || !part || !STREAMED_TYPES.has(part.type)) return state;
-  const next = applyTextDelta(partText(part), state.streams?.[partId], delta);
-  const updated = withText(part, next.text);
-  const parts = updated === part ? state.parts : { ...state.parts, [messageId]: list.map((p) => (p.id === partId ? updated : p)) };
+  const next = applyPartDelta(list, state.streams?.[partId], partId, delta);
+  if (!next) return state;
+  const parts = next.parts === list ? state.parts : { ...state.parts, [messageId]: [...next.parts] };
   return withStreams({ ...state, parts }, setStream(state.streams, partId, next.streamed));
 }
-
 /**
  * Merges a server copy of a part with the deltas already shown for it. Untracked parts are
  * returned unchanged, so the server text wins.

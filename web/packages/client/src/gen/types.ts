@@ -120,6 +120,8 @@ export type CommandRunRequest = {
   model?: ModelRef;
   /** Command name from command.list */
   name: string;
+  /** Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models */
+  reasoning_effort?: string;
 };
 
 export type CompactAccepted = {
@@ -1227,6 +1229,8 @@ export type InboxItem = {
   id: string;
   kind: string;
   message_id?: string;
+  notice?: Notice;
+  reasoning_effort?: string;
   refs?: unknown;
   seq: number;
   session_id: string;
@@ -1370,8 +1374,10 @@ export type Message = {
   finish_reason?: string;
   id: string;
   model_id?: string;
+  notice?: Notice;
   outcome?: string;
   provider_id?: string;
+  reasoning_effort?: string;
   role: string;
   seq: number;
   session_id: string;
@@ -1454,6 +1460,12 @@ export type ModelToolCall = {
   arguments: string;
   id: string;
   name: string;
+};
+
+export type Notice = {
+  session_id?: string;
+  source: string;
+  state?: string;
 };
 
 export type Option = {
@@ -1597,6 +1609,8 @@ export type PromptRequest = {
   files?: FileRef[];
   /** Switches the session to this model; without it the session, agent or default model is used */
   model?: ModelRef;
+  /** Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models */
+  reasoning_effort?: string;
   /** Enabled skills whose bodies are added to the message; an unknown name answers 400 */
   skills?: string[];
   /** The user message */
@@ -2089,6 +2103,8 @@ export type SkillActivateRequest = {
   delivery?: "steer" | "queue";
   /** Name of an enabled skill */
   name: string;
+  /** Reasoning effort for this prompt: off, low, medium or high. Omitted: medium for reasoning models */
+  reasoning_effort?: string;
 };
 
 export type SkillCreateRequest = {

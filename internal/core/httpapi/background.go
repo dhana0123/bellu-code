@@ -40,7 +40,8 @@ func (c *Core) sessionBackground(w http.ResponseWriter, r *http.Request) error {
 // Notify delivers text to a session's Inbox as a synthetic prompt with the
 // default delivery, using the session's agent and model: a running turn
 // takes it at its next step, an idle session starts a turn for it. The
-// subagent host calls it when a background subagent ends.
-func (c *Core) Notify(ctx context.Context, id, text string) error {
-	return c.submit(ctx, id, text, true, session.DeliverySteer)
+// subagent host calls it when a background subagent ends; notice is stored
+// on the Inbox item and the synthetic user message.
+func (c *Core) Notify(ctx context.Context, id, text string, notice session.Notice) error {
+	return c.submit(ctx, id, text, &notice, session.DeliverySteer)
 }

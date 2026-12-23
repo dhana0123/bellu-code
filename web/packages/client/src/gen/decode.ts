@@ -549,6 +549,9 @@ const schemas: { [name: string]: Schema } = {
       "name": {
         "minLength": 1,
         "type": "string"
+      },
+      "reasoning_effort": {
+        "type": "string"
       }
     },
     "required": [
@@ -4455,6 +4458,13 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "notice": {
+        "$ref": "Notice"
+      },
+      "reasoning_effort": {
+        "minLength": 1,
+        "type": "string"
+      },
       "refs": {},
       "seq": {
         "type": "integer"
@@ -4916,11 +4926,18 @@ const schemas: { [name: string]: Schema } = {
         "minLength": 1,
         "type": "string"
       },
+      "notice": {
+        "$ref": "Notice"
+      },
       "outcome": {
         "minLength": 1,
         "type": "string"
       },
       "provider_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "reasoning_effort": {
         "minLength": 1,
         "type": "string"
       },
@@ -5197,6 +5214,26 @@ const schemas: { [name: string]: Schema } = {
       "id",
       "name",
       "arguments"
+    ],
+    "type": "object"
+  },
+  "Notice": {
+    "additionalProperties": false,
+    "properties": {
+      "session_id": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "state": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "source"
     ],
     "type": "object"
   },
@@ -5642,6 +5679,9 @@ const schemas: { [name: string]: Schema } = {
       },
       "model": {
         "$ref": "ModelRef"
+      },
+      "reasoning_effort": {
+        "type": "string"
       },
       "skills": {
         "items": {
@@ -7125,6 +7165,9 @@ const schemas: { [name: string]: Schema } = {
       },
       "name": {
         "minLength": 1,
+        "type": "string"
+      },
+      "reasoning_effort": {
         "type": "string"
       }
     },
@@ -8647,6 +8690,10 @@ export function decodeModelRef(x: unknown): Result<T.ModelRef> {
 
 export function decodeModelToolCall(x: unknown): Result<T.ModelToolCall> {
   return run<T.ModelToolCall>({ $ref: "ModelToolCall" }, x);
+}
+
+export function decodeNotice(x: unknown): Result<T.Notice> {
+  return run<T.Notice>({ $ref: "Notice" }, x);
 }
 
 export function decodeOption(x: unknown): Result<T.Option> {

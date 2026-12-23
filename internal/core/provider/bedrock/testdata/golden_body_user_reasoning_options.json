@@ -1,0 +1,31 @@
+{
+  "additionalModelRequestFields": {
+    "thinking": {
+      "budget_tokens": 8000,
+      "type": "enabled"
+    },
+    "top_k": 40
+  },
+  "inferenceConfig": {
+    "maxTokens": 16000,
+    "temperature": 0.2
+  },
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "think"
+        },
+        {
+          "cachePoint": {
+            "type": "default"
+          }
+        }
+      ],
+      "role": "user"
+    }
+  ],
+  "serviceTier": {
+    "type": "default"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "max_tokens": 16000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "think"
+    }
+  ],
+  "model": "deepseek-reasoner",
+  "reasoning_effort": "medium",
+  "stream": true,
+  "stream_options": {
+    "include_usage": true
+  },
+  "user": "u1"
+}

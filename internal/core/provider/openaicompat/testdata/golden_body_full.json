@@ -1,0 +1,103 @@
+{
+  "max_tokens": 4096,
+  "messages": [
+    {
+      "role": "system",
+      "content": "be brief"
+    },
+    {
+      "role": "system",
+      "content": "use tools"
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "text": "look",
+          "type": "text"
+        },
+        {
+          "image_url": {
+            "url": "data:image/png;base64,iVBORw=="
+          },
+          "type": "image_url"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "reading",
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"a.go\"}"
+          }
+        },
+        {
+          "id": "call_2",
+          "type": "function",
+          "function": {
+            "name": "list",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "package a",
+      "tool_call_id": "call_1"
+    },
+    {
+      "role": "tool",
+      "content": "boom",
+      "tool_call_id": "call_2"
+    },
+    {
+      "role": "assistant",
+      "content": "done"
+    },
+    {
+      "role": "user",
+      "content": "thanks"
+    }
+  ],
+  "model": "deepseek-reasoner",
+  "stream": true,
+  "stream_options": {
+    "include_usage": true
+  },
+  "temperature": 0.5,
+  "tools": [
+    {
+      "function": {
+        "description": "Read a file",
+        "name": "read",
+        "parameters": {
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    {
+      "function": {
+        "description": "",
+        "name": "list",
+        "parameters": {
+          "properties": {},
+          "type": "object"
+        }
+      },
+      "type": "function"
+    }
+  ],
+  "user": "u1"
+}

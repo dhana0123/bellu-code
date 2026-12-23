@@ -1,11 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { PartView } from "../parts";
-import { GROUPABLE, STANDALONE } from "./rows";
 import { classify, failedCount, summarize } from "./tool-summary";
 
 type ToolView = Extract<PartView, { kind: "tool" }>;
-const known = [...GROUPABLE, ...STANDALONE];
+// Tool names the timeline knows (the former GROUPABLE and STANDALONE lists; grouping is now decided by Timeline_Detail).
+const known = ["read", "list", "glob", "grep", "webfetch", "websearch", "seek", "shell", "worktree", "schedule", "skill", "codemode", "write", "edit", "patch", "subagent", "task", "question", "artifact", "todo"];
 const toolName = fc.oneof(fc.constantFrom(...known), fc.string({ maxLength: 12 }), fc.string({ maxLength: 8 }).map((s) => `mcp_${s}`));
 const tool = fc.record({ name: toolName, status: fc.constantFrom("pending", "running", "completed", "error") }).map(
   ({ name, status }): ToolView => ({ kind: "tool", id: `${name}-${status}`, tool: name, status, input: "" }) as ToolView,
@@ -17,14 +17,12 @@ describe("tool-summary properties", () => {
     // Validates: Requirements 3.2, 3.4
     fc.assert(
       fc.property(toolName, (name) => {
-        expect(GROUPABLE.has(name) && STANDALONE.has(name)).toBe(false);
         const c = classify(name);
         expect(["explored", "run"]).toContain(c);
         expect(classify(name)).toBe(c);
       }),
       { numRuns: 200 },
     );
-    for (const n of known) expect(GROUPABLE.has(n) !== STANDALONE.has(n)).toBe(true);
   });
 
   it("Property 7: Tool summary counts match the input", () => {

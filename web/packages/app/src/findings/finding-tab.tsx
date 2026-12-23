@@ -9,6 +9,7 @@ import { canSave, CLOSED, statusReducer, type StatusDrawer, type StatusEvent } f
 import { buildStatusRequest } from "./status-request";
 import { severityLabel } from "./summary";
 import type { Finding, Severity } from "./store";
+import { formatWhen, humanize, projectLabel, typeLabel } from "./text";
 const STATUS_TEXT: Record<string, string> = {
   open: "Open",
   in_progress: "In progress",
@@ -31,7 +32,7 @@ export function untilTimestamp(date: string): string | undefined {
 }
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : "Could not change the status.");
 /** A dock section, as in the session dock: a hairline divider, 13px text, a small muted heading. */
-const SECTION = "flex flex-col gap-2 border-t border-hairline px-4 py-3";
+const SECTION = "flex flex-col gap-2 border-t border-hairline px-4 py-4";
 const SECTION_TITLE = "m-0 text-[12px] font-medium text-muted-foreground";
 /**
  * The finding tab: details, evidence, verification, status control with history, and the copy actions.
@@ -154,18 +155,22 @@ export function FindingTab(props: {
     const state = drawer();
     return state.kind === "open" ? state.history : { kind: "loading" as const };
   };
-  const facts = () => {
+  type Fact = { label: string; value: string | number; mono?: boolean; title?: string };
+  const facts = (): Fact[] => {
     const f = props.finding;
-    const rows: [string, string | number][] = [
-      ["Rule", f.ruleId],
-      ["Type", `${f.type} (${f.category})`],
-      ["Project", f.assetId],
-      ["Source", f.source],
-      ["Occurrences", f.occurrences],
-      ["First seen", f.firstSeen],
-      ["Last seen", f.lastSeen],
+    const first = formatWhen(f.firstSeen);
+    const last = formatWhen(f.lastSeen);
+    const rows: Fact[] = [
+      { label: "Rule", value: f.ruleId, mono: true },
+      { label: "Type", value: typeLabel(f.type, f.category) },
+      { label: "Project", value: projectLabel(f.assetId), title: f.assetId },
+      { label: "Source", value: humanize(f.source) },
+      { label: "Found", value: f.occurrences === 1 ? "1 time" : `${f.occurrences} times` },
     ];
-    if (f.riskScore !== undefined) rows.push(["Risk score", f.riskScore]);
+    // One line when the finding was seen once; two when it has been seen again later.
+    if (first === last) rows.push({ label: "Seen", value: first, title: f.lastSeen });
+    else rows.push({ label: "First seen", value: first, title: f.firstSeen }, { label: "Last seen", value: last, title: f.lastSeen });
+    if (f.riskScore !== undefined) rows.push({ label: "Risk score", value: f.riskScore });
     return rows;
   };
   return (
@@ -187,163 +192,169 @@ export function FindingTab(props: {
         <FindingCard finding={props.finding} details={detail()?.details} fix={props.fixEnv} />
       </Show>
       <Show when={!vuln() && props.finding.description.trim()}>
-        <p data-slot="description" class="m-0 px-4 pb-3 leading-5 text-foreground">
+        <p data-slot="description" class="m-0 px-4 pb-4 leading-5 text-foreground">
           {props.finding.description}
         </p>
       </Show>
-      <section class={SECTION}>
-          <dl data-region="facts" class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
-            <For each={facts()}>
-              {([name, value]) => (
-                <>
-                  <dt class="text-muted-foreground">{name}</dt>
-                  <dd class="m-0 break-words">{value}</dd>
-                </>
+      <Show when={view().remediation}>
+        {(text) => (
+          <section data-region="remediation" aria-label="How to fix" class={SECTION}>
+            <h3 class={SECTION_TITLE}>How to fix</h3>
+            <p class="m-0 whitespace-pre-wrap leading-5 text-foreground">{text()}</p>
+          </section>
+        )}
+      </Show>
+      <section data-region="evidence" aria-label="Evidence" class={SECTION}>
+        <h3 class={SECTION_TITLE}>Evidence{props.finding.evidence.length > 1 ? ` (${props.finding.evidence.length})` : ""}</h3>
+        <Show when={props.finding.evidence.length > 0} fallback={<p class="m-0 text-muted-foreground">No evidence recorded.</p>}>
+          <ul class="m-0 flex list-none flex-col gap-3 p-0">
+            <For each={props.finding.evidence}>
+              {(item) => (
+                <li class="flex flex-col gap-1.5">
+                  <div class="flex items-center gap-2">
+                    {/* A file is the common case; only other kinds need naming. */}
+                    <Show when={item.kind !== "file"}>
+                      <Badge variant="outline" data-cell="kind">
+                        {item.kind}
+                      </Badge>
+                    </Show>
+                    <Show
+                      when={item === location() && props.onOpenFile}
+                      fallback={<code class="break-all font-mono text-[12px]">{fileHref(item.ref, item.line)}</code>}
+                    >
+                      <button
+                        type="button"
+                        data-action="open-file"
+                        class="break-all rounded-md text-left font-mono text-[12px] text-foreground underline decoration-hairline-strong underline-offset-2 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => props.onOpenFile?.()}
+                      >
+                        {fileHref(item.ref, item.line)}
+                      </button>
+                    </Show>
+                  </div>
+                  <Show when={item.excerpt?.trim()}>
+                    <pre class="m-0 overflow-auto rounded-md border border-hairline bg-layer-1 p-2 font-mono text-[12px] leading-5">{item.excerpt}</pre>
+                  </Show>
+                </li>
               )}
             </For>
-          </dl>
-        </section>
+          </ul>
+        </Show>
+      </section>
       <Show when={detail()?.verificationState || detail()?.aiAssessment}>
         <section data-region="verification" aria-label="Verification" class={SECTION}>
           <h3 class={SECTION_TITLE}>Verification</h3>
-            <Show when={detail()?.verificationState}>
-              {(state) => (
-                <p class="m-0" data-slot="verification-state">
-                  State: {state()}
-                </p>
-              )}
-            </Show>
-            <Show when={detail()?.aiAssessment}>
-              {(ai) => (
-                <div data-slot="ai-assessment" class="flex flex-col gap-1">
-                  <h3 class="m-0 text-[13px] font-semibold">AI assessment</h3>
-                  <p class="m-0 text-muted-foreground">{ai().label}</p>
-                  <p class="m-0">Verdict: {ai().verdict}</p>
-                  <p class="m-0">Reason: {ai().reason}</p>
-                </div>
-              )}
-            </Show>
+          <Show when={detail()?.verificationState}>
+            {(state) => (
+              <p class="m-0" data-slot="verification-state">
+                State: {state()}
+              </p>
+            )}
+          </Show>
+          <Show when={detail()?.aiAssessment}>
+            {(ai) => (
+              <div data-slot="ai-assessment" class="flex flex-col gap-1">
+                <h3 class="m-0 text-[13px] font-semibold">AI assessment</h3>
+                <p class="m-0 text-muted-foreground">{ai().label}</p>
+                <p class="m-0">Verdict: {ai().verdict}</p>
+                <p class="m-0">Reason: {ai().reason}</p>
+              </div>
+            )}
+          </Show>
         </section>
       </Show>
       <Show when={view().cves.length > 0}>
         <section data-region="cve" aria-label="CVE" class={SECTION}>
           <h3 class={SECTION_TITLE}>CVE</h3>
-            <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
-              <For each={view().cves}>
-                {(id) => (
-                  <li>
-                    <Badge variant="outline">{id}</Badge>
-                  </li>
-                )}
-              </For>
-            </ul>
+          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+            <For each={view().cves}>
+              {(id) => (
+                <li>
+                  <Badge variant="outline">{id}</Badge>
+                </li>
+              )}
+            </For>
+          </ul>
         </section>
       </Show>
       <Show when={view().cwes.length > 0}>
         <section data-region="cwe" aria-label="CWE" class={SECTION}>
           <h3 class={SECTION_TITLE}>CWE</h3>
-            <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
-              <For each={view().cwes}>
-                {(id) => (
-                  <li>
-                    <Badge variant="outline">{id}</Badge>
-                  </li>
-                )}
-              </For>
-            </ul>
+          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+            <For each={view().cwes}>
+              {(id) => (
+                <li>
+                  <Badge variant="outline">{id}</Badge>
+                </li>
+              )}
+            </For>
+          </ul>
         </section>
-      </Show>
-      <Show when={view().remediation}>
-        {(text) => (
-          <section data-region="remediation" aria-label="How to fix" class={SECTION}>
-          <h3 class={SECTION_TITLE}>How to fix</h3>
-              <p class="m-0 whitespace-pre-wrap text-[13px]">{text()}</p>
-        </section>
-        )}
       </Show>
       <Show when={view().references.length > 0}>
         <section data-region="references" aria-label="References" class={SECTION}>
           <h3 class={SECTION_TITLE}>References</h3>
-            <ul class="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
-              <For each={view().references}>
-                {(ref) => (
-                  <li class="break-all">
-                    {ref.kind === "link" ? (
-                      <a href={ref.href} target="_blank" rel="noopener noreferrer" class="underline">
-                        {ref.text}
-                      </a>
-                    ) : (
-                      <span>{ref.text}</span>
-                    )}
-                  </li>
-                )}
-              </For>
-            </ul>
+          <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
+            <For each={view().references}>
+              {(ref) => (
+                <li class="break-all">
+                  {ref.kind === "link" ? (
+                    <a href={ref.href} target="_blank" rel="noopener noreferrer" class="underline">
+                      {ref.text}
+                    </a>
+                  ) : (
+                    <span>{ref.text}</span>
+                  )}
+                </li>
+              )}
+            </For>
+          </ul>
         </section>
       </Show>
-      <section data-region="evidence" aria-label="Evidence" class={SECTION}>
-          <h3 class={SECTION_TITLE}>Evidence ({props.finding.evidence.length})</h3>
-          <Show when={props.finding.evidence.length > 0} fallback={<p class="m-0 text-[13px] text-muted-foreground">No evidence recorded.</p>}>
+      <section class={SECTION} aria-label="Details">
+        <h3 class={SECTION_TITLE}>Details</h3>
+        <dl data-region="facts" class="m-0 flex flex-col gap-1.5">
+          <For each={facts()}>
+            {(row) => (
+              <div class="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 leading-5">
+                <dt class="text-[12px] text-muted-foreground">{row.label}</dt>
+                <dd title={row.title} class={`m-0 min-w-0 break-words ${row.mono ? "font-mono text-[12px]" : ""}`}>
+                  {row.value}
+                </dd>
+              </div>
+            )}
+          </For>
+        </dl>
+      </section>
+      <section data-region="history" aria-label="Status history" class={SECTION}>
+        <h3 class={SECTION_TITLE}>History</h3>
+        {(() => {
+          const h = history();
+          if (h.kind === "loading") return <p class="m-0 text-muted-foreground">Loading history…</p>;
+          if (h.kind === "failed") return <p role="alert" class="m-0 text-danger">{h.message}</p>;
+          if (h.events.length === 0) return <p class="m-0 text-muted-foreground">No status changes yet.</p>;
+          return (
             <ul class="m-0 flex list-none flex-col gap-3 p-0">
-              <For each={props.finding.evidence}>
-                {(item) => (
-                  <li class="flex flex-col gap-1">
-                    <div class="flex items-center gap-2">
-                      <Badge variant="outline" data-cell="kind">
-                        {item.kind}
-                      </Badge>
-                      <Show
-                        when={item === location() && props.onOpenFile}
-                        fallback={<code class="break-all font-mono text-[12px]">{fileHref(item.ref, item.line)}</code>}
-                      >
-                        <button
-                          type="button"
-                          data-action="open-file"
-                          class="break-all rounded-md text-left font-mono text-[12px] text-foreground underline decoration-hairline-strong underline-offset-2 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          onClick={() => props.onOpenFile?.()}
-                        >
-                          {fileHref(item.ref, item.line)}
-                        </button>
-                      </Show>
-                    </div>
-                    <Show when={item.excerpt?.trim()}>
-                      <pre class="m-0 overflow-auto rounded-md border border-hairline bg-layer-1 p-2 font-mono text-[12px] leading-5">{item.excerpt}</pre>
+              <For each={h.events}>
+                {(event) => (
+                  <li data-slot="history-event" class="flex flex-col gap-0.5 leading-5">
+                    <span class="text-foreground">
+                      {event.prevStatus ? (STATUS_TEXT[event.prevStatus] ?? event.prevStatus) : "New"} →{" "}
+                      {STATUS_TEXT[event.newStatus] ?? event.newStatus}
+                    </span>
+                    <span title={event.at} class="text-[12px] text-muted-foreground">
+                      {humanize(event.actor)} · {formatWhen(event.at)}
+                    </span>
+                    <Show when={event.reason}>
+                      <span class="text-muted-foreground">{event.reason}</span>
                     </Show>
                   </li>
                 )}
               </For>
             </ul>
-          </Show>
-        </section>
-      <section data-region="history" aria-label="Status history" class={SECTION}>
-          <h3 class={SECTION_TITLE}>History</h3>
-          {(() => {
-            const h = history();
-            if (h.kind === "loading") return <p class="m-0 text-[13px] text-muted-foreground">Loading history…</p>;
-            if (h.kind === "failed") return <p role="alert" class="m-0 text-[13px] text-danger">{h.message}</p>;
-            if (h.events.length === 0) return <p class="m-0 text-[13px] text-muted-foreground">No status changes yet.</p>;
-            return (
-              <ul class="m-0 flex list-none flex-col gap-2 p-0 text-[13px]">
-                <For each={h.events}>
-                  {(event) => (
-                    <li data-slot="history-event" class="flex flex-col">
-                      <span>
-                        {event.actor} · {event.at}
-                      </span>
-                      <span>
-                        {event.prevStatus ? (STATUS_TEXT[event.prevStatus] ?? event.prevStatus) : "New"} →{" "}
-                        {STATUS_TEXT[event.newStatus] ?? event.newStatus}
-                      </span>
-                      <Show when={event.reason}>
-                        <span class="text-muted-foreground">{event.reason}</span>
-                      </Show>
-                    </li>
-                  )}
-                </For>
-              </ul>
-            );
-          })()}
-        </section>
+          );
+        })()}
+      </section>
       <div
         data-slot="dock-actions"
         role="group"

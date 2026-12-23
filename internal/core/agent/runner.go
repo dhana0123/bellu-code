@@ -131,6 +131,18 @@ type PromptInput struct {
 	// queued-delivery work.
 	Attachments []session.Part
 	Refs        json.RawMessage
+	// Reasoning is the effort recorded for this prompt. "" means "use the
+	// effort recorded on the originating user message" (resume, recover,
+	// compact) or, when none is recorded, medium for a capable model.
+	Reasoning provider.Effort
+	// Notice describes a synthetic prompt the runtime writes (a background
+	// subagent's result); it is stored on the Inbox item and the user
+	// message.
+	Notice *session.Notice
+
+	// reasoningCapable is ResolvedModel.Reasoning of the current step's
+	// model; Resolve sets it at every step.
+	reasoningCapable bool
 }
 
 // ResolvedModel is the model of one step.
@@ -143,6 +155,9 @@ type ResolvedModel struct {
 	Images bool
 	// Prices are the catalog prices of the model; nil when unknown.
 	Prices *session.Prices
+	// Reasoning reports that the model is reasoning capable
+	// (Capabilities.Reasoning of the step's model).
+	Reasoning bool
 }
 
 // TurnInfo identifies an accepted prompt.

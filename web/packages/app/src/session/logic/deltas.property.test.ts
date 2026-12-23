@@ -44,3 +44,61 @@ describe("deltas property", () => {
     );
   });
 });
+
+// Feature: reasoning-timeline-parity, Property 28: Reasoning delta reducer
+// Validates: Requirements 7.3, 7.4
+const reasoningPart = (text: string): Part => ({
+  id: "r", message_id: "m", ordinal: 1, type: "reasoning", data: { text }, session_id: "s", time_created: 1, time_updated: 1,
+});
+const textPart: Part = {
+  id: "t", message_id: "m", ordinal: 0, type: "text", data: { text: "answer" }, session_id: "s", time_created: 1, time_updated: 1,
+};
+const reasoningCommit = (text: string) => ({ type: "message.part.updated", data: { part: reasoningPart(text) } }) as Event;
+const reasoningDelta = (partId: string, d: string) =>
+  ({ type: "reasoning.delta", data: { session_id: "s", message_id: "m", part_id: partId, delta: d } }) as Event;
+const partOf = (state: ReturnType<typeof initialSessionsState>, id: string) => state.parts["m"]?.find((p) => p.id === id);
+const thinking = (state: ReturnType<typeof initialSessionsState>) =>
+  (partOf(state, "r")?.data as { text?: string } | undefined)?.text ?? "";
+
+describe("Property 28: reasoning delta reducer", () => {
+  it("appends reasoning deltas by part id, ignores unknown ids, and ends on the stored text", () => {
+    const unknownId = fc.string({ minLength: 1, maxLength: 4 }).filter((id) => id !== "r" && id !== "t");
+    // Between chunks: optionally a snapshot that runs ahead of the deltas, and some unknown-id deltas.
+    const gap = fc.record({
+      snapshot: fc.boolean(),
+      unknown: fc.array(fc.tuple(unknownId, fc.string({ minLength: 1, maxLength: 6 })), { maxLength: 3 }),
+    });
+    fc.assert(
+      fc.property(
+        fc.array(fc.string({ minLength: 1, maxLength: 6 }), { minLength: 1, maxLength: 12 }),
+        fc.array(gap, { minLength: 12, maxLength: 12 }),
+        (chunks, gaps) => {
+          const full = chunks.join("");
+          let state = reduceSessions(initialSessionsState(), { type: "message.part.updated", data: { part: textPart } } as Event);
+          // The first append commits the part with the first chunk; its delta follows.
+          state = reduceSessions(state, reasoningCommit(chunks[0]!));
+          state = reduceSessions(state, reasoningDelta("r", chunks[0]!));
+          let sent = chunks[0]!;
+          for (let i = 1; i < chunks.length; i++) {
+            const g = gaps[i]!;
+            for (const [id, d] of g.unknown) {
+              const before = state;
+              state = reduceSessions(state, reasoningDelta(id, d));
+              expect(state).toBe(before);
+            }
+            sent += chunks[i]!;
+            if (g.snapshot) state = reduceSessions(state, reasoningCommit(sent));
+            state = reduceSessions(state, reasoningDelta("r", chunks[i]!));
+            expect(full.startsWith(thinking(state))).toBe(true);
+          }
+          expect(thinking(state)).toBe(full);
+          // Unknown-id deltas never touched the other part of the message.
+          expect(partOf(state, "t")).toEqual(textPart);
+          state = reduceSessions(state, reasoningCommit(full));
+          expect(thinking(state)).toBe(full);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+});

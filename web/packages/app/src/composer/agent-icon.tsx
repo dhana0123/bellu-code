@@ -9,7 +9,7 @@ import type { JSX } from "solid-js";
  */
 const TONE = {
   build: "bg-(--bellu-cube-green-side)/20 ring-(--bellu-cube-green-side)/45 text-(--bellu-cube-green-front) dark:text-(--bellu-cube-green-side)",
-  plan: "bg-(--bellu-cube-blue-side)/20 ring-(--bellu-cube-blue-side)/45 text-(--bellu-cube-blue-front) dark:text-(--bellu-cube-blue-side)",
+  plan: "bg-sky-500/30 ring-sky-500/70 text-sky-700 dark:bg-sky-400/30 dark:ring-sky-400/70 dark:text-sky-300",
 } as const;
 const OTHER = [
   "bg-(--bellu-cube-purple-side)/20 ring-(--bellu-cube-purple-side)/45 text-(--bellu-cube-purple-front) dark:text-(--bellu-cube-purple-side)",

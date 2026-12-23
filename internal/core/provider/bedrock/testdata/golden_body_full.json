@@ -1,0 +1,153 @@
+{
+  "inferenceConfig": {
+    "maxTokens": 4096,
+    "temperature": 0.5
+  },
+  "messages": [
+    {
+      "content": [
+        {
+          "image": {
+            "format": "png",
+            "source": {
+              "bytes": "iVBORw=="
+            }
+          }
+        },
+        {
+          "text": "look"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "text": "reading"
+        },
+        {
+          "toolUse": {
+            "input": {
+              "path": "a.go"
+            },
+            "name": "read",
+            "toolUseId": "call_1"
+          }
+        },
+        {
+          "toolUse": {
+            "input": {},
+            "name": "list",
+            "toolUseId": "call_2"
+          }
+        }
+      ],
+      "role": "assistant"
+    },
+    {
+      "content": [
+        {
+          "toolResult": {
+            "content": [
+              {
+                "text": "package a"
+              }
+            ],
+            "status": "success",
+            "toolUseId": "call_1"
+          }
+        },
+        {
+          "toolResult": {
+            "content": [
+              {
+                "text": "boom"
+              }
+            ],
+            "status": "error",
+            "toolUseId": "call_2"
+          }
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "text": "done"
+        }
+      ],
+      "role": "assistant"
+    },
+    {
+      "content": [
+        {
+          "text": "thanks"
+        },
+        {
+          "cachePoint": {
+            "type": "default"
+          }
+        }
+      ],
+      "role": "user"
+    }
+  ],
+  "serviceTier": {
+    "type": "default"
+  },
+  "system": [
+    {
+      "text": "be brief"
+    },
+    {
+      "cachePoint": {
+        "type": "default"
+      }
+    },
+    {
+      "text": "use tools"
+    },
+    {
+      "cachePoint": {
+        "type": "default"
+      }
+    }
+  ],
+  "toolConfig": {
+    "tools": [
+      {
+        "toolSpec": {
+          "description": "Read a file",
+          "inputSchema": {
+            "json": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "name": "read"
+        }
+      },
+      {
+        "toolSpec": {
+          "inputSchema": {
+            "json": {
+              "properties": {},
+              "type": "object"
+            }
+          },
+          "name": "list"
+        }
+      },
+      {
+        "cachePoint": {
+          "type": "default"
+        }
+      }
+    ]
+  }
+}
