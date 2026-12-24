@@ -36,6 +36,7 @@ const (
 	StatusResolved     Status = "resolved"
 	StatusIgnored      Status = "ignored"
 	StatusAcceptedRisk Status = "accepted_risk"
+	StatusCompleted    Status = "completed"
 )
 
 // Severity uses the same strings as risk.Severity.

@@ -16,6 +16,7 @@ const STATUS_TEXT: Record<string, string> = {
   resolved: "Resolved",
   ignored: "Ignored",
   accepted_risk: "Accepted risk",
+  completed: "Completed",
 };
 const SEVERITY_VARIANT: Record<Severity, BadgeVariant> = {
   critical: "sev-critical",
@@ -396,6 +397,18 @@ export function FindingTab(props: {
             onClick={() => void apply(currentStatus() === "resolved" ? "open" : "resolved")}
           >
             {currentStatus() === "resolved" ? "Closed" : "Close"}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            data-action="complete"
+            aria-pressed={currentStatus() === "completed"}
+            title={currentStatus() === "completed" ? "Reopen" : undefined}
+            disabled={!canSave(drawer())}
+            class="aria-pressed:bg-hover"
+            onClick={() => void apply(currentStatus() === "completed" ? "open" : "completed")}
+          >
+            {currentStatus() === "completed" ? "Completed" : "Complete"}
           </Button>
         </div>
         <Show when={rejected()}>

@@ -18,6 +18,7 @@ const STATUS_ICON: Record<Status, (props: { class?: string }) => JSX.Element> = 
   in_progress: (p) => <CircleDot size={14} class={cn("text-warning", p.class)} />,
   accepted_risk: (p) => <CircleAlert size={14} class={cn("text-info", p.class)} />,
   ignored: (p) => <CircleSlash size={14} class={cn("text-fg-faint", p.class)} />,
+  completed: (p) => <CircleCheck size={14} class={cn("text-success", p.class)} />,
   resolved: (p) => <CircleCheck size={14} class={cn("text-success", p.class)} />,
 };
 
@@ -98,7 +99,7 @@ export function location(finding: Finding): string {
 export interface RowActions {
   onFix?: (finding: Finding) => void;
   /** Sets a status; `open` reopens an ignored or closed finding. */
-  onStatus?: (finding: Finding, status: "ignored" | "resolved" | "open") => void;
+  onStatus?: (finding: Finding, status: "ignored" | "resolved" | "completed" | "open") => void;
 }
 
 function FindingRow(props: { finding: Finding; selected: boolean; onOpen: (finding: Finding) => void } & RowActions) {
@@ -106,6 +107,7 @@ function FindingRow(props: { finding: Finding; selected: boolean; onOpen: (findi
   const tag = () => props.finding.category || props.finding.ruleId;
   const ignored = () => props.finding.status === "ignored";
   const closed = () => props.finding.status === "resolved";
+  const completed = () => props.finding.status === "completed";
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -178,6 +180,14 @@ function FindingRow(props: { finding: Finding; selected: boolean; onOpen: (findi
         >
           <CircleCheck size={14} class="text-icon-muted" />
           <span class="flex-1">{closed() ? "Reopen" : "Close"}</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          class={MENU_ITEM}
+          disabled={!props.onStatus}
+          onSelect={() => props.onStatus?.(props.finding, completed() ? "open" : "completed")}
+        >
+          <CircleCheck size={14} class="text-icon-muted" />
+          <span class="flex-1">{completed() ? "Reopen" : "Complete"}</span>
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

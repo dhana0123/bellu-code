@@ -3,7 +3,7 @@ import { SEVERITIES, type Finding, type Severity, type Status } from "./model";
 export type GroupBy = "status" | "severity" | "none";
 
 /** Status groups in work order: active work first, closed last. */
-export const STATUS_ORDER: readonly Status[] = ["in_progress", "open", "accepted_risk", "ignored", "resolved"];
+export const STATUS_ORDER: readonly Status[] = ["in_progress", "open", "accepted_risk", "ignored", "completed", "resolved"];
 
 export const STATUS_LABEL: Record<Status, string> = {
   open: "Open",
@@ -11,6 +11,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   resolved: "Resolved",
   ignored: "Ignored",
   accepted_risk: "Accepted risk",
+  completed: "Completed",
 };
 
 export const SEVERITY_LABEL: Record<Severity, string> = {

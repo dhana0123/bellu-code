@@ -21,3 +21,7 @@ __pycache__/
 
 # Kiro specs and settings (local only)
 .kiro/
+
+# Local build and property-test leftovers
+/liveparity
+**/testdata/rapid/

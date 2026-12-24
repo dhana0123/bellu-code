@@ -286,7 +286,7 @@ func (s *Store) upsert(ctx context.Context, tx *sql.Tx, scan ScanRef, f Finding,
 		return err
 	}
 
-	if prev == StatusIgnored || prev == StatusAcceptedRisk {
+	if prev == StatusIgnored || prev == StatusAcceptedRisk || prev == StatusCompleted {
 		// A repeat report must not undo a user decision (3.4, design lifecycle).
 		_, err = tx.ExecContext(ctx, `UPDATE finding SET last_seen=? WHERE workspace_id=? AND id=?`, ts, s.ws, f.ID)
 		if err != nil {
@@ -601,7 +601,7 @@ func checkSetStatus(to Status, a Actor, reason string, expires *time.Time, now t
 	switch {
 	case strings.TrimSpace(a.ID) == "":
 		return bad("actor", "empty")
-	case to != StatusOpen && to != StatusInProgress && to != StatusResolved && !snooze:
+	case to != StatusOpen && to != StatusInProgress && to != StatusResolved && to != StatusCompleted && !snooze:
 		return bad("status", "unknown "+string(to))
 	case utf8.RuneCountInString(reason) > MaxReason:
 		return bad("reason", "longer than 1024")
@@ -621,7 +621,7 @@ func allowed(from, to Status) bool {
 	switch from {
 	case StatusOpen, StatusInProgress:
 		return to != from && to != StatusResolved
-	case StatusIgnored, StatusAcceptedRisk:
+	case StatusIgnored, StatusAcceptedRisk, StatusCompleted:
 		return to == StatusOpen
 	}
 	return false

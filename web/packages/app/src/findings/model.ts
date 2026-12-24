@@ -1,6 +1,6 @@
 export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
 export type Severity = (typeof SEVERITIES)[number];
-export const STATUSES = ["open", "in_progress", "resolved", "ignored", "accepted_risk"] as const;
+export const STATUSES = ["open", "in_progress", "resolved", "ignored", "accepted_risk", "completed"] as const;
 export type Status = (typeof STATUSES)[number];
 
 export interface Evidence {

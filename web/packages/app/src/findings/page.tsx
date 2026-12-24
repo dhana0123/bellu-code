@@ -32,7 +32,7 @@ import {
 } from "./store";
 import { Toolbar } from "./toolbar";
 
-const STATUS_DONE = { ignored: "Finding ignored.", resolved: "Finding closed.", open: "Finding reopened." } as const;
+const STATUS_DONE = { ignored: "Finding ignored.", resolved: "Finding closed.", completed: "Finding completed.", open: "Finding reopened." } as const;
 
 /** Dock tab keys of the finding details and of its file. */
 const FINDING_PANEL = "finding";
@@ -184,11 +184,11 @@ export function FindingsPage(props: {
     );
   }
 
-  // Row menu actions: Fix starts a Bellu Code session, Ignore and Close change the status from the list.
+  // Row menu actions: Fix starts a Bellu Code session, Ignore, Close and Complete change the status from the list.
   const fixEnv = useFixEnv();
   let findingsApi: FindingsApi | undefined;
   const fixFinding = (finding: Finding) => void launchFix(fixEnv, finding);
-  const setFindingStatus = async (finding: Finding, status: "ignored" | "resolved" | "open") => {
+  const setFindingStatus = async (finding: Finding, status: "ignored" | "resolved" | "completed" | "open") => {
     try {
       const updated = await (props.api ?? (findingsApi ??= defaultFindingsApi())).setStatus(finding.id, buildStatusRequest(status));
       onSaved(updated);
