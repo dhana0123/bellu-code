@@ -23,6 +23,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 	"github.com/dhana0123/bellu-code/internal/core/question"
 	"github.com/dhana0123/bellu-code/internal/core/session"
+	"github.com/dhana0123/bellu-code/internal/core/shell"
 	"github.com/dhana0123/bellu-code/internal/core/skill"
 	"github.com/dhana0123/bellu-code/internal/core/snapshot"
 	"github.com/dhana0123/bellu-code/internal/core/worktree"
@@ -37,7 +38,9 @@ type Deps struct {
 	Permissions *permission.Manager
 	// Questions holds the questions turns ask the user. Nil lists none and
 	// answers 404 to replies.
-	Questions   *question.Manager
+	Questions *question.Manager
+	// Shells keeps the background shell commands. Nil serves none.
+	Shells      *shell.Registry
 	Config      *config.Snapshot
 	Credentials *credential.Store
 	Catalog     *catalog.Catalog
@@ -191,6 +194,10 @@ func (c *Core) Handlers() map[string]Handler {
 		"worktree.finish":         c.worktreeFinish,
 		"session.directory":       c.sessionDirectory,
 		"session.background":      c.sessionBackground,
+		"shell.list":              c.shellList,
+		"shell.get":               c.shellGet,
+		"shell.output":            c.shellOutput,
+		"shell.kill":              c.shellKill,
 		"session.summary":         c.sessionSummary,
 		"message.feedback.set":    c.messageFeedbackSet,
 		"message.feedback.delete": c.messageFeedbackDelete,

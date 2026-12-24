@@ -1,6 +1,6 @@
-// Timeline settings: the old app's timeline detail model (presets, per-category
-// Placement and Details) plus the per-turn changed-files toggle, the background
-// activity position and the timeline width. Stored as one JSON object under
+// Timeline settings: OpenCode's three session settings (thinking, grouping,
+// verbosity) plus the per-turn changed-files toggle, the background activity
+// position and the timeline width. Stored as one JSON object under
 // `bellu.timeline.v1`. This module holds the types, the pure functions and
 // the app-wide reactive store.
 import { createEffect, createRoot, createSignal } from "solid-js";
@@ -8,149 +8,38 @@ import { createEffect, createRoot, createSignal } from "solid-js";
 export const SETTINGS_KEY = "bellu.timeline.v1";
 export const LEGACY_THINKING_KEY = "bellu.timeline.thinking";
 
-export const CATEGORIES = ["shell", "edit", "thinking", "subagents", "notices", "tools", "commentary"] as const;
-export const DETAIL_CATEGORIES = ["shell", "edit", "thinking"] as const;
-export const PLACEMENTS = ["separate", "grouped", "hidden"] as const;
-export const DETAILS = ["expanded", "collapsed"] as const;
+export const THINKING = ["hide", "show"] as const;
+export const GROUPING = ["none", "auto"] as const;
+export const VERBOSITY = ["low", "medium", "high"] as const;
 export const BACKGROUND_ACTIVITY = ["off", "left", "center", "right"] as const;
 export const TIMELINE_WIDTHS = ["focused", "comfortable", "wide"] as const;
 
-export type Category = (typeof CATEGORIES)[number];
-export type DetailCategory = (typeof DETAIL_CATEGORIES)[number];
-export type Placement = (typeof PLACEMENTS)[number];
-export type Details = (typeof DETAILS)[number];
-export type TimelineDetail = {
-  [C in DetailCategory]: { placement: Placement; details: Details };
-} & { [C in Exclude<Category, DetailCategory>]: { placement: Placement } };
+export type Thinking = (typeof THINKING)[number];
+export type Grouping = (typeof GROUPING)[number];
+export type Verbosity = (typeof VERBOSITY)[number];
 export type BackgroundActivity = (typeof BACKGROUND_ACTIVITY)[number];
 export type TimelineWidth = (typeof TIMELINE_WIDTHS)[number];
 
 export interface TimelineSettings {
-  detail: TimelineDetail;
+  thinking: Thinking;
+  grouping: Grouping;
+  verbosity: Verbosity;
   showTurnDiffs: boolean;
   backgroundActivity: BackgroundActivity;
   timelineWidth: TimelineWidth;
 }
 
-export type PresetId = "everything" | "detailed" | "compact" | "quiet" | "messages";
-
-function detail(
-  shell: [Placement, Details],
-  edit: [Placement, Details],
-  thinking: [Placement, Details],
-  subagents: Placement,
-  notices: Placement,
-  tools: Placement,
-  commentary: Placement,
-): TimelineDetail {
-  return {
-    shell: { placement: shell[0], details: shell[1] },
-    edit: { placement: edit[0], details: edit[1] },
-    thinking: { placement: thinking[0], details: thinking[1] },
-    subagents: { placement: subagents },
-    notices: { placement: notices },
-    tools: { placement: tools },
-    commentary: { placement: commentary },
-  };
-}
-
-// Req 9.2–9.6, in selector order (Req 9.1).
-export const PRESETS: readonly { id: PresetId; label: string; value: TimelineDetail }[] = [
-  {
-    id: "everything",
-    label: "Everything",
-    value: detail(
-      ["separate", "expanded"],
-      ["separate", "expanded"],
-      ["separate", "expanded"],
-      "separate",
-      "separate",
-      "separate",
-      "separate",
-    ),
-  },
-  {
-    id: "detailed",
-    label: "Detailed",
-    value: detail(
-      ["separate", "expanded"],
-      ["separate", "expanded"],
-      ["grouped", "collapsed"],
-      "separate",
-      "grouped",
-      "grouped",
-      "separate",
-    ),
-  },
-  {
-    id: "compact",
-    label: "Compact",
-    value: detail(
-      ["grouped", "collapsed"],
-      ["grouped", "collapsed"],
-      ["grouped", "collapsed"],
-      "separate",
-      "grouped",
-      "grouped",
-      "separate",
-    ),
-  },
-  {
-    id: "quiet",
-    label: "Quiet",
-    value: detail(
-      ["hidden", "collapsed"],
-      ["grouped", "collapsed"],
-      ["hidden", "collapsed"],
-      "separate",
-      "hidden",
-      "hidden",
-      "separate",
-    ),
-  },
-  {
-    id: "messages",
-    label: "Messages",
-    value: detail(
-      ["hidden", "collapsed"],
-      ["hidden", "collapsed"],
-      ["hidden", "collapsed"],
-      "hidden",
-      "hidden",
-      "hidden",
-      "separate",
-    ),
-  },
-];
-
-function presetValue(id: PresetId): TimelineDetail {
-  const found = PRESETS.find((p) => p.id === id);
-  if (!found) throw new Error(`unknown timeline preset: ${id}`);
-  return found.value;
-}
-
-function cloneDetail(d: TimelineDetail): TimelineDetail {
-  return {
-    shell: { ...d.shell },
-    edit: { ...d.edit },
-    thinking: { ...d.thinking },
-    subagents: { ...d.subagents },
-    notices: { ...d.notices },
-    tools: { ...d.tools },
-    commentary: { ...d.commentary },
-  };
-}
-
-// Req 8.2: compact detail, no turn diffs, background activity left, comfortable width.
 export const DEFAULT_SETTINGS: TimelineSettings = {
-  detail: cloneDetail(presetValue("compact")),
+  thinking: "hide",
+  grouping: "auto",
+  verbosity: "low",
   showTurnDiffs: false,
   backgroundActivity: "left",
   timelineWidth: "comfortable",
 };
 
 function defaults(): TimelineSettings {
-  return { ...DEFAULT_SETTINGS, detail: cloneDetail(DEFAULT_SETTINGS.detail) };
+  return { ...DEFAULT_SETTINGS };
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -161,11 +50,17 @@ function oneOf<T extends string>(allowed: readonly T[], v: unknown, fallback: T)
   return typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
 }
 
-function isDetailCategory(c: Category): c is DetailCategory {
-  return (DETAIL_CATEGORIES as readonly string[]).includes(c);
+function isValid<T extends string>(allowed: readonly T[], v: unknown): v is T {
+  return typeof v === "string" && (allowed as readonly string[]).includes(v);
 }
 
-/** Total parse with field-level fallback (Req 8.3, 8.4, 8.10). Never throws. */
+/** Thinking derived from an Old_Settings `detail` object. */
+function thinkingFromDetail(detail: unknown): Thinking {
+  const t = isRecord(detail) && isRecord(detail.thinking) ? detail.thinking : {};
+  return t.placement === "hidden" || t.details === "collapsed" ? "hide" : "show";
+}
+
+/** Total parse with per-field fallback. Never throws. */
 export function parseSettings(raw: string | null): TimelineSettings {
   const out = defaults();
   if (raw === null) return out;
@@ -177,14 +72,10 @@ export function parseSettings(raw: string | null): TimelineSettings {
   }
   if (!isRecord(data)) return out;
 
-  const rawDetail = isRecord(data.detail) ? data.detail : {};
-  for (const c of CATEGORIES) {
-    const entry = isRecord(rawDetail[c]) ? rawDetail[c] : {};
-    out.detail[c].placement = oneOf(PLACEMENTS, entry.placement, out.detail[c].placement);
-    if (isDetailCategory(c)) {
-      out.detail[c].details = oneOf(DETAILS, entry.details, out.detail[c].details);
-    }
-  }
+  if (isValid(THINKING, data.thinking)) out.thinking = data.thinking;
+  else if ("detail" in data) out.thinking = thinkingFromDetail(data.detail);
+  out.grouping = oneOf(GROUPING, data.grouping, out.grouping);
+  out.verbosity = oneOf(VERBOSITY, data.verbosity, out.verbosity);
   if (typeof data.showTurnDiffs === "boolean") out.showTurnDiffs = data.showTurnDiffs;
   out.backgroundActivity = oneOf(BACKGROUND_ACTIVITY, data.backgroundActivity, out.backgroundActivity);
   out.timelineWidth = oneOf(TIMELINE_WIDTHS, data.timelineWidth, out.timelineWidth);
@@ -193,73 +84,27 @@ export function parseSettings(raw: string | null): TimelineSettings {
 
 /** JSON of the canonical shape (only known fields, fixed key order). */
 export function serializeSettings(s: TimelineSettings): string {
-  const d = s.detail;
   return JSON.stringify({
-    detail: {
-      shell: { placement: d.shell.placement, details: d.shell.details },
-      edit: { placement: d.edit.placement, details: d.edit.details },
-      thinking: { placement: d.thinking.placement, details: d.thinking.details },
-      subagents: { placement: d.subagents.placement },
-      notices: { placement: d.notices.placement },
-      tools: { placement: d.tools.placement },
-      commentary: { placement: d.commentary.placement },
-    },
+    thinking: s.thinking,
+    grouping: s.grouping,
+    verbosity: s.verbosity,
     showTurnDiffs: s.showTurnDiffs,
     backgroundActivity: s.backgroundActivity,
     timelineWidth: s.timelineWidth,
   });
 }
 
-/** Set all Timeline_Detail fields to the preset; leave the other fields alone (Req 9.7). */
-export function applyPreset(s: TimelineSettings, p: PresetId): TimelineSettings {
-  return { ...s, detail: cloneDetail(presetValue(p)) };
-}
-
-/**
- * The preset whose Placements all match and whose Details match for every
- * category that is not hidden, or "custom" (Req 9.8, 9.9).
- */
-export function detectPreset(d: TimelineDetail): PresetId | "custom" {
-  for (const preset of PRESETS) {
-    const matches = CATEGORIES.every((c) => {
-      const placement = d[c].placement;
-      if (placement !== preset.value[c].placement) return false;
-      if (placement === "hidden" || !isDetailCategory(c)) return true;
-      return d[c].details === preset.value[c].details;
-    });
-    if (matches) return preset.id;
-  }
-  return "custom";
-}
-
-/** Change one category's Placement only (Req 10.4). */
-export function setPlacement(s: TimelineSettings, c: Category, p: Placement): TimelineSettings {
-  const next = cloneDetail(s.detail);
-  next[c].placement = p;
-  return { ...s, detail: next };
-}
-
-/** Change one category's Details only (Req 10.4). */
-export function setDetails(s: TimelineSettings, c: DetailCategory, d: Details): TimelineSettings {
-  const next = cloneDetail(s.detail);
-  next[c].details = d;
-  return { ...s, detail: next };
-}
-
-/** Settings migrated from the legacy Thinking value (Req 11.1–11.4). */
+/** Settings migrated from the legacy Thinking value. */
 export function fromLegacy(legacy: string | null): TimelineSettings {
   const out = defaults();
-  if (legacy === "expanded" || legacy === "collapsed") {
-    out.detail.thinking = { placement: "separate", details: legacy };
-  } else if (legacy === "hidden") {
-    out.detail.thinking = { placement: "hidden", details: "collapsed" };
-  }
+  if (legacy === "hidden" || legacy === "collapsed") out.thinking = "hide";
+  else if (legacy === "expanded") out.thinking = "show";
   return out;
 }
 
 /**
  * First-read decision. A present v1 key wins, valid or not, and the legacy key
- * is ignored (Req 11.7). Otherwise migrate from the legacy key (Req 11.1–11.5).
+ * is ignored. Otherwise migrate from the legacy key.
  */
 export function initialRead(
   v1: string | null,

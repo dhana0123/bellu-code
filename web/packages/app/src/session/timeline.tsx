@@ -18,7 +18,8 @@ import type { SessionFeedback } from "./feedback";
 import { LiveContext } from "./live-context";
 import { useCopy } from "./use-copy";
 import { ToolGroup } from "./tools/tool-group";
-import { noticePlacement, turnRows, turnsOf, type Row, type RowContext, type Turn } from "./logic/rows";
+import { ActivityRow } from "./tools/activity-row";
+import { rowKey, turnRows, turnsOf, type Row, type RowContext, type Turn } from "./logic/rows";
 import { timelineSettings } from "./logic/timeline-settings";
 import { createExpansionMemory, ExpansionContext } from "./logic/expansion";
 import { LinkTargets, Note, PartRow } from "./part-row";
@@ -64,9 +65,8 @@ function RetryNoteLine(props: { note: RetryNote }) {
   );
 }
 
-const rowKey = (row: Row): string => (row.kind === "group" ? row.parts[0]!.id : row.part.id);
-/** A message's parts as rows. Rows are keyed by their first part id so a row keeps its state (open groups, thoughts) while parts update. */
-function PartRows(props: { rows: Row[]; streaming?: boolean }) {
+/** A message's rows. Rows are keyed by their first part id so a row keeps its state (open groups, thoughts) while parts update. */
+export function PartRows(props: { rows: Row[]; streaming?: boolean }) {
   const rows = () => props.rows;
   const keys = createMemo(() => rows().map(rowKey));
   const rowFor = (key: string) => rows().find((r) => rowKey(r) === key);
@@ -74,11 +74,14 @@ function PartRows(props: { rows: Row[]; streaming?: boolean }) {
     <For each={keys()}>
       {(key) => (
         <Show when={rowFor(key)}>
-          {(row) => (
-            <Show when={row().kind === "group"} fallback={<PartRow part={(row() as Exclude<Row, { kind: "group" }>).part} streaming={props.streaming} />}>
-              <ToolGroup parts={(row() as Extract<Row, { kind: "group" }>).parts} streaming={props.streaming} />
-            </Show>
-          )}
+          {(row) => {
+            const r = row();
+            if (r.kind === "exploration") return <ToolGroup parts={r.parts} pinned={r.pinned} streaming={props.streaming} />;
+            if (r.kind === "activity") {
+              return <ActivityRow row={r} streaming={props.streaming} renderRows={(rs, streaming) => <PartRows rows={rs} streaming={streaming} />} />;
+            }
+            return <PartRow part={r.part} streaming={props.streaming} />;
+          }}
         </Show>
       )}
     </For>
@@ -225,7 +228,10 @@ export function Timeline(props: {
   // Preparing calls of a message the timeline does not hold yet go at the end.
   const orphans = () => (props.live?.preparing ?? []).filter((p) => !known().has(p.messageId));
   const linkTargets = createMemo(() => fileLinkTargets([...props.messages], props.parts));
-  const detail = () => timelineSettings().detail;
+  const rowOptions = () => {
+    const { grouping, verbosity } = timelineSettings();
+    return { grouping, verbosity };
+  };
   const noOpenCalls: ReadonlySet<string> = new Set();
   const rowContext = (): RowContext => ({ openCallIds: props.openCallIds ?? noOpenCalls });
   // Open/closed choices the user made for rows of this session view (Req 10.14); a new session starts fresh.
@@ -343,15 +349,11 @@ export function Timeline(props: {
     const message = p.message;
     const user = () => message.role === "user";
     if (isSynthetic(message)) {
-      // Subagent and background-shell outcomes follow their Placement; failures always show (Req 10.12, 10.13).
-      const shown = () => noticePlacement(message, detail()) !== "hidden";
       return (
-        <article data-message-id={message.id} data-role="user" data-synthetic class={cn("flex flex-col", !shown() && "hidden")}>
-          <Show when={shown()}>
-            <Note kind="synthetic" title={syntheticLine(props.parts[message.id])}>
-              {syntheticLine(props.parts[message.id])}
-            </Note>
-          </Show>
+        <article data-message-id={message.id} data-role="user" data-synthetic class="flex flex-col">
+          <Note kind="synthetic" title={syntheticLine(props.parts[message.id])}>
+            {syntheticLine(props.parts[message.id])}
+          </Note>
         </article>
       );
     }
@@ -359,10 +361,10 @@ export function Timeline(props: {
     const last = () => inTurn()[inTurn().length - 1]!;
     const isLast = () => last().id === message.id;
     const rows = createMemo(() => {
-      if (p.messages.length === 0) return turnRows([message], props.parts, detail(), rowContext());
+      if (p.messages.length === 0) return turnRows([message], props.parts, rowOptions(), rowContext());
       const owner = new Map<string, string>();
       for (const m of p.messages) for (const part of props.parts[m.id] ?? []) owner.set(part.id, m.id);
-      return turnRows(p.messages, props.parts, detail(), rowContext()).filter((r) => owner.get(r.kind === "group" ? r.parts[0]!.id : r.part.id) === message.id);
+      return turnRows(p.messages, props.parts, rowOptions(), rowContext()).filter((r) => owner.get(rowKey(r)) === message.id);
     });
     const preparing = () => preparingFor(props.live?.preparing ?? [], message.id, props.parts[message.id]);
     const empty = () => !isLast() && rows().length === 0 && preparing().length === 0 && !message.error;

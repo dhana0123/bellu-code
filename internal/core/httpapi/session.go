@@ -274,6 +274,9 @@ func (c *Core) sessionDelete(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	c.removeUploads(id)
+	if c.d.Shells != nil {
+		c.d.Shells.KillSession(id)
+	}
 	return noContent(w)
 }
 

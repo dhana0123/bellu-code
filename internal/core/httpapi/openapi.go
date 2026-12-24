@@ -85,6 +85,20 @@ type (
 		Agent           string `json:"agent"`
 		Outcome         string `json:"outcome,omitempty" jsonschema:"completed, aborted or failed"`
 	}
+	// ShellEventData is the payload of shell.started, shell.updated and
+	// shell.exited: the shell Info without output_file.
+	ShellEventData struct {
+		ID        string `json:"id"`
+		PID       int    `json:"pid"`
+		Command   string `json:"command"`
+		Workdir   string `json:"workdir"`
+		SessionID string `json:"session_id"`
+		Status    string `json:"status" jsonschema:"running, exited or killed"`
+		ExitCode  *int   `json:"exit_code,omitempty"`
+		Started   int64  `json:"started" jsonschema:"unix milliseconds"`
+		Ended     *int64 `json:"ended,omitempty" jsonschema:"unix milliseconds"`
+		Size      int64  `json:"size" jsonschema:"bytes of output written"`
+	}
 	// TurnStartedData is the payload of turn.started; inbox_id names the
 	// item that started the turn.
 	TurnStartedData struct {
@@ -265,6 +279,9 @@ func EventPayloads() map[string]any {
 		event.TypeTurnStarted:           TurnStartedData{},
 		event.TypeSubagentStarted:       SubagentBackgroundData{},
 		event.TypeSubagentEnded:         SubagentBackgroundData{},
+		event.TypeShellStarted:          ShellEventData{},
+		event.TypeShellUpdated:          ShellEventData{},
+		event.TypeShellExited:           ShellEventData{},
 		event.TypeStepStarted:           StepStartedData{},
 		event.TypeStepEnded:             StepEndedData{},
 		event.TypeTextDelta:             PartDeltaData{},

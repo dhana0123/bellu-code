@@ -1,8 +1,9 @@
 import type { Message, Part } from "@bellucode/client";
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import fc from "fast-check";
+import { createSignal } from "solid-js";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyPreset, DEFAULT_SETTINGS, setPlacement, updateTimelineSettings, type TimelineSettings } from "./logic/timeline-settings";
+import { DEFAULT_SETTINGS, updateTimelineSettings, type TimelineSettings } from "./logic/timeline-settings";
 import { renderMarkdown } from "./markdown";
 import { describePart } from "./parts";
 import { Timeline } from "./timeline";
@@ -96,17 +97,16 @@ describe("Timeline", () => {
     expect(container.querySelector('[data-role="user"]')?.className).toContain("items-end");
     expect(container.querySelector('[data-role="user"] > div')?.className).toContain("bg-layer-2");
     expect(container.querySelector("[data-markdown] strong")?.textContent).toBe("world");
-    for (const s of ["Thinking…", "read", "completed", "file body", "a.png", "Conversation compacted", "Finished: stop"])
+    for (const s of ["Thinking…", "Explored: 1 read", "file body", "a.png", "Conversation compacted", "Finished: stop"])
       expect(text).toContain(s);
     expect(container.querySelectorAll("article")).toHaveLength(2);
   });
   it("toggles a tool card and shows status and duration", () => {
-    const p = { ...part("t", "m", 0, "tool", { tool: "bash", status: "completed", input: "ls" }), time_created: 1000, time_updated: 1250 };
+    const p = { ...part("t", "m", 0, "tool", { tool: "custom_tool", status: "completed", input: "ls" }), time_created: 1000, time_updated: 1250 };
     const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={{ m: [p] }} />);
     const card = container.querySelector('[data-part="tool"]') as HTMLElement;
     expect(card.getAttribute("data-state")).toBe("closed");
     expect(card.querySelector("[data-tool-duration]")?.textContent).toBe("250ms");
-    expect(card.querySelector('[data-icon="completed"]')).not.toBeNull();
     (card.querySelector("button") as HTMLButtonElement).click();
     expect(card.getAttribute("data-state")).toBe("open");
   });
@@ -178,72 +178,125 @@ describe("Timeline", () => {
     expect(queryByLabelText("Jump to latest")).toBeNull();
   });
 });
-describe("Timeline tool groups", () => {
-  it("folds consecutive groupable tools into one group and leaves a lone tool alone", () => {
-    const parts = {
-      m: [
-        part("a", "m", 0, "tool", { tool: "read", status: "completed" }),
-        part("b", "m", 1, "tool", { tool: "grep", status: "completed" }),
-        part("t", "m", 2, "text", { text: "hi" }),
-        part("c", "m", 3, "tool", { tool: "shell", status: "completed" }),
-      ],
-    };
-    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts} />);
-    expect(container.querySelectorAll("[data-tool-group]").length).toBe(1);
-    expect(container.querySelector("[data-tool-group] button")?.textContent).toBe("Explored 1 file, 1 search");
-  });
-});
-
-describe("Timeline reads Timeline_Settings", () => {
+describe("Timeline layout", () => {
   const set = (change: (s: TimelineSettings) => TimelineSettings) => updateTimelineSettings(change);
-  afterEach(() => set(() => ({ ...DEFAULT_SETTINGS, detail: JSON.parse(JSON.stringify(DEFAULT_SETTINGS.detail)) })));
-  const tools = {
+  afterEach(() => set(() => ({ ...DEFAULT_SETTINGS })));
+  // One fixed turn: a thought, two exploration tools, a shell command, then the answer.
+  const turn = () => ({
     m: [
-      part("a", "m", 0, "tool", { tool: "read", status: "completed" }),
-      part("b", "m", 1, "reasoning", { text: "hmm", time_start: 1, time_end: 2 }),
-      part("c", "m", 2, "tool", { tool: "grep", status: "completed" }),
-      part("t", "m", 3, "text", { text: "done" }),
+      part("th", "m", 0, "reasoning", { text: "**Plan**\n\nlook around", time_start: 1000, time_end: 3500 }),
+      part("a", "m", 1, "tool", { tool: "read", status: "completed" }),
+      part("b", "m", 2, "tool", { tool: "grep", status: "completed" }),
+      part("c", "m", 3, "tool", { tool: "shell", status: "completed" }),
+      part("t", "m", 4, "text", { text: "all done" }),
     ],
-  };
-  it("groups a mixed run of tools and thoughts under the compact preset", () => {
-    set((s) => applyPreset(s, "compact"));
-    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={tools} />);
-    expect(container.querySelectorAll("[data-tool-group]")).toHaveLength(1);
-    expect(container.querySelector("[data-group-summary]")?.textContent).toBe("Explored 1 file, 1 search · 1 thought");
-    expect(container.querySelector('[data-tool-group] [data-part="reasoning"]')).not.toBeNull();
   });
-  it("shows each part separately under the everything preset, and follows a settings change", () => {
-    set((s) => applyPreset(s, "everything"));
-    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={tools} />);
+  const mount = (parts: Record<string, Part[]> = turn(), extra: { openCallIds?: Set<string> } = {}) =>
+    render(() => <Timeline messages={[msg("m", 1)]} parts={parts} {...extra} />);
+  it("Low wraps the run of work in one closed Activity_Row and keeps the answer outside", () => {
+    set((s) => ({ ...s, verbosity: "low" }));
+    const { container } = mount();
+    const rows = container.querySelectorAll("[data-activity-row]");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.getAttribute("data-state")).toBe("closed");
+    expect(container.querySelector("[data-activity-summary]")?.textContent).toBe("1 command, 1 thought, 1 read, 1 tool");
+    expect(container.querySelector("[data-activity-row]")?.textContent).not.toContain("all done");
+    expect(container.textContent).toContain("all done");
+    // Grouping auto nests the exploration group inside the activity row.
+    expect(container.querySelectorAll("[data-activity-row] [data-tool-group]")).toHaveLength(1);
+  });
+  it("Low with grouping none nests each exploration tool as its own row", () => {
+    set((s) => ({ ...s, verbosity: "low", grouping: "none" }));
+    const { container } = mount();
     expect(container.querySelector("[data-tool-group]")).toBeNull();
-    expect(container.querySelectorAll('[data-part="reasoning"]')).toHaveLength(1);
-    set((s) => setPlacement(s, "thinking", "hidden"));
-    expect(container.querySelector('[data-part="reasoning"]')).toBeNull();
-    expect(container.textContent).toContain("done");
+    expect(container.querySelectorAll('[data-activity-row] [data-part="tool"]')).toHaveLength(3);
   });
-  it("shows a hidden tool with an open question as its own row", () => {
-    set((s) => setPlacement(applyPreset(s, "everything"), "tools", "hidden"));
-    const q = { ...part("q", "m", 0, "tool", { tool: "question", status: "running" }), call_id: "call_1" };
-    const parts = { m: [q, part("r", "m", 1, "tool", { tool: "read", status: "completed" })] };
-    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts} openCallIds={new Set(["call_1"])} />);
-    expect(container.querySelectorAll('[data-part="tool"], [data-part="question"]').length).toBeGreaterThan(0);
+  it("Medium shows the thought, a closed exploration group and the shell tool as separate rows", () => {
+    set((s) => ({ ...s, verbosity: "medium" }));
+    const { container } = mount();
+    expect(container.querySelector("[data-activity-row]")).toBeNull();
+    expect(container.querySelectorAll('[data-part="reasoning"]')).toHaveLength(1);
+    const group = container.querySelector("[data-tool-group]")!;
+    expect(group.getAttribute("data-state")).toBe("closed");
+    expect(group.querySelector("[data-group-summary]")?.textContent).toBe("Explored: 1 read, 1 search");
+    expect(container.querySelectorAll("[data-tool-group]")).toHaveLength(1);
+    const own = [...container.querySelectorAll('[data-part="tool"]')].filter((el) => !el.closest("[data-tool-group]"));
+    expect(own).toHaveLength(1);
+    expect(container.textContent).toContain("all done");
+  });
+  it("High opens the exploration group", () => {
+    set((s) => ({ ...s, verbosity: "high" }));
+    const { container } = mount();
+    expect(container.querySelector("[data-activity-row]")).toBeNull();
+    expect(container.querySelector("[data-tool-group]")?.getAttribute("data-state")).toBe("open");
+  });
+  it("follows a Thinking setting at mount: show opens the thought, hide collapses it", () => {
+    set((s) => ({ ...s, thinking: "show" }));
+    const a = mount();
+    expect(a.container.querySelector('[data-part="reasoning"]')?.getAttribute("data-state")).toBe("open");
+    a.unmount();
+    set((s) => ({ ...s, thinking: "hide" }));
+    const b = mount();
+    expect(b.container.querySelector('[data-part="reasoning"]')?.getAttribute("data-state")).toBe("closed");
+    expect(b.container.querySelector("[data-thought-label]")?.textContent).toBe("Plan");
+    expect(b.container.querySelector("[data-thought-duration]")?.textContent).toBe("2s");
+  });
+  it("keeps a toggled group open when the timeline rebuilds its rows", () => {
+    const [parts, setParts] = createSignal(turn());
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts()} />);
+    (container.querySelector("[data-tool-group] button") as HTMLButtonElement).click();
+    expect(container.querySelector("[data-tool-group]")?.getAttribute("data-state")).toBe("open");
+    setParts({ m: [...turn().m, part("u", "m", 5, "text", { text: "more" })] });
+    expect(container.querySelector("[data-tool-group]")?.getAttribute("data-state")).toBe("open");
+  });
+  it("shows a failed tool's badge on a closed group", () => {
+    const parts = { m: [part("a", "m", 0, "tool", { tool: "read", status: "error", error: "nope" }), part("b", "m", 1, "tool", { tool: "grep", status: "completed" })] };
+    const { container } = mount(parts);
+    expect(container.querySelector("[data-group-failed]")?.textContent).toBe("1 failed");
+  });
+  it("keeps a pinned part visible under a closed Low Activity_Row", () => {
+    set((s) => ({ ...s, verbosity: "low" }));
+    const parts = { m: [part("a", "m", 0, "tool", { tool: "shell", status: "completed" }), part("p", "m", 1, "tool", { tool: "shell", status: "awaiting_permission" })] };
+    const { container } = mount(parts);
+    expect(container.querySelector("[data-activity-row]")?.getAttribute("data-state")).toBe("closed");
+    expect(container.querySelectorAll('[data-activity-pinned] [data-part="tool"]')).toHaveLength(1);
+  });
+  it("shows an open question as its own row outside any group", () => {
+    set((s) => ({ ...s, verbosity: "low" }));
+    const q = { ...part("q", "m", 1, "tool", { tool: "question", status: "running" }), call_id: "call_1" };
+    const { container } = mount({ m: [part("a", "m", 0, "tool", { tool: "shell", status: "completed" }), q] }, { openCallIds: new Set(["call_1"]) });
+    expect(container.querySelector("[data-activity-row] [data-part=\"question\"]")).toBeNull();
     expect(container.textContent).toContain("question");
-    expect(container.textContent).not.toContain("read");
   });
   it("renders notice parts", () => {
     const parts = { m: [part("n", "m", 0, "notice", { kind: "reasoning_off", text: "Reasoning was turned off for this turn: nope" })] };
-    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts} />);
+    const { container } = mount(parts);
     expect(container.querySelector('[data-part="notice"]')?.textContent).toBe("Reasoning was turned off for this turn: nope");
   });
-  it("hides a synthetic subagent outcome when subagents are hidden, but always shows a failed one", () => {
-    set((s) => setPlacement(s, "subagents", "hidden"));
-    const synth = (id: string, state: string): Message => ({ ...msg(id, 1, "user"), synthetic: true, notice: { source: "subagent", state } }) as Message;
-    const parts = { ok: [part("x", "ok", 0, "text", { text: "child finished" })], bad: [part("y", "bad", 0, "text", { text: "child failed" })] };
-    const { container } = render(() => <Timeline messages={[synth("ok", "completed"), { ...synth("bad", "failed"), seq: 2 }]} parts={parts} />);
-    expect(container.textContent).not.toContain("child finished");
-    expect(container.textContent).toContain("child failed");
-    set((s) => setPlacement(s, "subagents", "separate"));
-    expect(container.textContent).toContain("child finished");
+  it("renders a synthetic notice message as its own row, whatever the settings", () => {
+    const synth: Message = { ...msg("u2", 2, "user"), synthetic: true, notice: { source: "subagent", state: "completed" } } as Message;
+    const parts = { u2: [part("s1", "u2", 0, "text", { text: "child finished" })] };
+    for (const verbosity of ["low", "medium", "high"] as const) {
+      set((s) => ({ ...s, verbosity }));
+      const { container, unmount } = render(() => <Timeline messages={[msg("u1", 1, "user"), synth]} parts={parts} />);
+      expect(container.querySelector('[data-synthetic] [data-note="synthetic"]')?.textContent).toBe("child finished");
+      unmount();
+    }
+  });
+  it("renders a hidden finish as nothing and a stop finish as its own row", () => {
+    const hidden = { m: [part("f", "m", 0, "finish", { reason: "tool_calls" })] };
+    const a = mount(hidden);
+    expect(a.container.querySelector('[data-part="finish"]')).toBeNull();
+    expect(a.container.textContent ?? "").not.toContain("Finished");
+    a.unmount();
+    const stop = { m: [part("f", "m", 0, "finish", { reason: "stop" })] };
+    const b = mount(stop);
+    expect(b.container.querySelector('[data-part="finish"]')?.textContent).toBe("Finished: stop");
+  });
+  it("a hidden finish between two exploration tools does not split the group", () => {
+    const parts = { m: [part("a", "m", 0, "tool", { tool: "read", status: "completed" }), part("f", "m", 1, "finish", { reason: "tool_calls" }), part("b", "m", 2, "tool", { tool: "grep", status: "completed" })] };
+    const { container } = mount(parts);
+    expect(container.querySelectorAll("[data-tool-group]")).toHaveLength(1);
   });
 });
 describe("Timeline link activation", () => {

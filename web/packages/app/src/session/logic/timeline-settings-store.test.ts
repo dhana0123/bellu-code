@@ -74,25 +74,17 @@ afterEach(() => {
   if (original) Object.defineProperty(globalThis, "localStorage", original);
 });
 
-const compact = {
-  shell: { placement: "grouped", details: "collapsed" },
-  edit: { placement: "grouped", details: "collapsed" },
-  thinking: { placement: "grouped", details: "collapsed" },
-  subagents: { placement: "separate" },
-  notices: { placement: "grouped" },
-  tools: { placement: "grouped" },
-  commentary: { placement: "separate" },
-};
-
 const defaults = {
-  detail: compact,
+  thinking: "hide",
+  grouping: "auto",
+  verbosity: "low",
   showTurnDiffs: false,
   backgroundActivity: "left",
   timelineWidth: "comfortable",
 };
 
 describe("timeline settings store: load and defaults", () => {
-  it("uses the Req 8.2 defaults when neither key is present", async () => {
+  it("uses the Req 1.2 defaults when neither key is present", async () => {
     const ls = new FakeStorage();
     const { timelineSettings } = await loadStore(ls);
     expect(timelineSettings()).toEqual(defaults);
@@ -122,7 +114,7 @@ describe("timeline settings store: load and defaults", () => {
 });
 
 describe("timeline settings store: writes", () => {
-  it("stores every field as one JSON object under the single v1 key (Req 8.1)", async () => {
+  it("stores every field as one JSON object under the single v1 key (Req 1.1)", async () => {
     const ls = new FakeStorage();
     const { updateTimelineSettings, timelineSettings } = await loadStore(ls);
     ls.log = [];
@@ -134,7 +126,7 @@ describe("timeline settings store: writes", () => {
     expect(JSON.parse(ls.data.get(SETTINGS_KEY) ?? "")).toEqual(timelineSettings());
   });
 
-  it("keeps the change in memory and the stored value unchanged when setItem throws (Req 8.5)", async () => {
+  it("keeps the change in memory and the stored value unchanged when setItem throws (Req 2.10)", async () => {
     const before = JSON.stringify({ ...defaults, timelineWidth: "focused" });
     const ls = new FakeStorage({ [SETTINGS_KEY]: before }, { throwOnSet: true });
     const { updateTimelineSettings, timelineSettings } = await loadStore(ls);
@@ -143,7 +135,7 @@ describe("timeline settings store: writes", () => {
     expect(ls.data.get(SETTINGS_KEY)).toBe(before);
   });
 
-  it("applies changes in memory when localStorage is unavailable (Req 8.5)", async () => {
+  it("applies changes in memory when localStorage is unavailable (Req 2.10)", async () => {
     const { updateTimelineSettings, timelineSettings } = await loadStore(() => {
       throw new Error("SecurityError");
     });
@@ -167,19 +159,19 @@ describe("timeline settings store: writes", () => {
 });
 
 describe("timeline settings store: other-tab sync", () => {
-  it("parses a new value written by another tab (Req 8.7)", async () => {
+  it("parses a new value written by another tab (Req 2.9)", async () => {
     const ls = new FakeStorage();
     const { timelineSettings } = await loadStore(ls);
-    const partial = { showTurnDiffs: true, timelineWidth: "nope", detail: { tools: { placement: "hidden" } } };
+    const partial = { showTurnDiffs: true, timelineWidth: "nope", verbosity: "high" };
     window.dispatchEvent(new StorageEvent("storage", { key: SETTINGS_KEY, newValue: JSON.stringify(partial) }));
     expect(timelineSettings()).toEqual({
       ...defaults,
       showTurnDiffs: true,
-      detail: { ...compact, tools: { placement: "hidden" } },
+      verbosity: "high",
     });
   });
 
-  it("applies defaults when another tab removes the key (Req 8.8)", async () => {
+  it("applies defaults when another tab removes the key (Req 2.9)", async () => {
     const ls = new FakeStorage({ [SETTINGS_KEY]: JSON.stringify({ ...defaults, timelineWidth: "wide" }) });
     const { timelineSettings } = await loadStore(ls);
     expect(timelineSettings().timelineWidth).toBe("wide");
@@ -204,10 +196,10 @@ describe("timeline settings store: other-tab sync", () => {
 });
 
 describe("timeline settings store: legacy Thinking migration", () => {
-  it("writes the v1 key first and then removes the legacy key (Req 11.5)", async () => {
+  it("writes the v1 key first and then removes the legacy key (Req 2.7)", async () => {
     const ls = new FakeStorage({ [LEGACY_KEY]: "expanded" });
     const { timelineSettings } = await loadStore(ls);
-    const expected = { ...defaults, detail: { ...compact, thinking: { placement: "separate", details: "expanded" } } };
+    const expected = { ...defaults, thinking: "show" };
     expect(timelineSettings()).toEqual(expected);
     const writes = ls.writes();
     expect(writes.map((o) => [o.op, o.key])).toEqual([
@@ -218,10 +210,10 @@ describe("timeline settings store: legacy Thinking migration", () => {
     expect(ls.data.has(LEGACY_KEY)).toBe(false);
   });
 
-  it("keeps migrated values in memory and the legacy key when the write fails (Req 11.6)", async () => {
+  it("keeps migrated values in memory and the legacy key when the write fails (Req 2.10)", async () => {
     const ls = new FakeStorage({ [LEGACY_KEY]: "hidden" }, { throwOnSet: true });
     const { timelineSettings } = await loadStore(ls);
-    expect(timelineSettings().detail.thinking).toEqual({ placement: "hidden", details: "collapsed" });
+    expect(timelineSettings().thinking).toBe("hide");
     expect(ls.writes().map((o) => o.op)).toEqual(["set"]);
     expect(ls.data.get(LEGACY_KEY)).toBe("hidden");
     expect(ls.data.has(SETTINGS_KEY)).toBe(false);
@@ -230,11 +222,11 @@ describe("timeline settings store: legacy Thinking migration", () => {
   it("keeps migrated values when removing the legacy key fails", async () => {
     const ls = new FakeStorage({ [LEGACY_KEY]: "collapsed" }, { throwOnRemove: true });
     const { timelineSettings } = await loadStore(ls);
-    expect(timelineSettings().detail.thinking).toEqual({ placement: "separate", details: "collapsed" });
+    expect(timelineSettings().thinking).toBe("hide");
     expect(ls.data.has(SETTINGS_KEY)).toBe(true);
   });
 
-  it("migrates an unknown legacy value to defaults and completes the migration (Req 11.4, 11.5)", async () => {
+  it("migrates an unknown legacy value to defaults and completes the migration (Req 2.6, 2.7)", async () => {
     const ls = new FakeStorage({ [LEGACY_KEY]: "Expanded" });
     const { timelineSettings } = await loadStore(ls);
     expect(timelineSettings()).toEqual(defaults);
@@ -242,7 +234,7 @@ describe("timeline settings store: legacy Thinking migration", () => {
     expect(JSON.parse(ls.data.get(SETTINGS_KEY) ?? "")).toEqual(defaults);
   });
 
-  it("ignores and keeps the legacy key while the v1 key is present, even if invalid (Req 11.7)", async () => {
+  it("ignores and keeps the legacy key while the v1 key is present, even if invalid (Req 2.8)", async () => {
     const ls = new FakeStorage({ [SETTINGS_KEY]: "not json", [LEGACY_KEY]: "expanded" });
     const { timelineSettings } = await loadStore(ls);
     expect(timelineSettings()).toEqual(defaults);
@@ -250,71 +242,39 @@ describe("timeline settings store: legacy Thinking migration", () => {
     expect(ls.data.get(LEGACY_KEY)).toBe("expanded");
   });
 
-  it("never writes the legacy key on updates (Req 11.8)", async () => {
+  it("never writes the legacy key on updates (Req 2.8)", async () => {
     const ls = new FakeStorage();
-    const { updateTimelineSettings, applyPreset } = await loadStore(ls);
+    const { updateTimelineSettings } = await loadStore(ls);
     // Load-time migration may remove the legacy key; it must never set it.
     expect(ls.log.some((o) => o.op === "set" && o.key === LEGACY_KEY)).toBe(false);
     ls.log = [];
-    updateTimelineSettings((s) => applyPreset(s, "everything"));
+    updateTimelineSettings((s) => ({ ...s, verbosity: "low" }));
     updateTimelineSettings((s) => ({ ...s, showTurnDiffs: true }));
     expect(ls.writes().some((o) => o.key === LEGACY_KEY)).toBe(false);
     expect(ls.data.has(LEGACY_KEY)).toBe(false);
   });
 });
 
-describe("timeline presets", () => {
-  it("defines the five presets in selector order with the Req 9.2–9.6 values", async () => {
-    const { PRESETS } = await loadStore(new FakeStorage());
-    const table = Object.fromEntries(PRESETS.map((p) => [p.id, p.value]));
-    expect(PRESETS.map((p) => [p.id, p.label])).toEqual([
-      ["everything", "Everything"],
-      ["detailed", "Detailed"],
-      ["compact", "Compact"],
-      ["quiet", "Quiet"],
-      ["messages", "Messages"],
-    ]);
-    const sep = "separate";
-    const grp = "grouped";
-    const hid = "hidden";
-    const d = (placement: string, details: string) => ({ placement, details });
-    const p = (placement: string) => ({ placement });
-    expect(table.everything).toEqual({
-      shell: d(sep, "expanded"),
-      edit: d(sep, "expanded"),
-      thinking: d(sep, "expanded"),
-      subagents: p(sep),
-      notices: p(sep),
-      tools: p(sep),
-      commentary: p(sep),
-    });
-    expect(table.detailed).toEqual({
-      shell: d(sep, "expanded"),
-      edit: d(sep, "expanded"),
-      thinking: d(grp, "collapsed"),
-      subagents: p(sep),
-      notices: p(grp),
-      tools: p(grp),
-      commentary: p(sep),
-    });
-    expect(table.compact).toEqual(compact);
-    expect(table.quiet).toEqual({
-      shell: d(hid, "collapsed"),
-      edit: d(grp, "collapsed"),
-      thinking: d(hid, "collapsed"),
-      subagents: p(sep),
-      notices: p(hid),
-      tools: p(hid),
-      commentary: p(sep),
-    });
-    expect(table.messages).toEqual({
-      shell: d(hid, "collapsed"),
-      edit: d(hid, "collapsed"),
-      thinking: d(hid, "collapsed"),
-      subagents: p(hid),
-      notices: p(hid),
-      tools: p(hid),
-      commentary: p(sep),
-    });
+describe("timeline settings store: legacy hidden and v1 precedence", () => {
+  it("migrates hidden and collapsed to thinking hide", async () => {
+    for (const v of ["hidden", "collapsed"]) {
+      const ls = new FakeStorage({ [LEGACY_KEY]: v });
+      const { timelineSettings } = await loadStore(ls);
+      expect(timelineSettings()).toEqual({ ...defaults, thinking: "hide" });
+      expect(JSON.parse(ls.data.get(SETTINGS_KEY) ?? "")).toEqual({ ...defaults, thinking: "hide" });
+      expect(ls.data.has(LEGACY_KEY)).toBe(false);
+    }
+  });
+  it("v1 beats the legacy key (Req 2.8)", async () => {
+    const ls = new FakeStorage({ [SETTINGS_KEY]: JSON.stringify({ ...defaults, thinking: "show" }), [LEGACY_KEY]: "hidden" });
+    const { timelineSettings } = await loadStore(ls);
+    expect(timelineSettings().thinking).toBe("show");
+    expect(ls.writes()).toEqual([]);
+  });
+  it("migrates an Old_Settings object stored under v1 (Req 2.3)", async () => {
+    const old = { detail: { thinking: { placement: "hidden", details: "collapsed" } }, showTurnDiffs: true };
+    const ls = new FakeStorage({ [SETTINGS_KEY]: JSON.stringify(old) });
+    const { timelineSettings } = await loadStore(ls);
+    expect(timelineSettings()).toEqual({ ...defaults, thinking: "hide", showTurnDiffs: true });
   });
 });

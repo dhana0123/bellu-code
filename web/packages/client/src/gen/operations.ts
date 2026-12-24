@@ -1033,6 +1033,43 @@ export function createOperations(request: Requester) {
           decode: D.decodeSetupStatus,
         }),
     },
+    shell: {
+      /** GET /api/shell/{id} */
+      get: (id: string): Promise<T.ShellEventData> =>
+        request<T.ShellEventData>({
+          operation: "shell.get",
+          method: "GET",
+          path: "/api/shell/{id}",
+          params: { "id": id },
+          decode: D.decodeShellEventData,
+        }),
+      /** POST /api/shell/{id}/kill */
+      kill: (id: string): Promise<void> =>
+        request<void>({
+          operation: "shell.kill",
+          method: "POST",
+          path: "/api/shell/{id}/kill",
+          params: { "id": id },
+        }),
+      /** GET /api/shell */
+      list: (): Promise<T.DataListShellEventData> =>
+        request<T.DataListShellEventData>({
+          operation: "shell.list",
+          method: "GET",
+          path: "/api/shell",
+          decode: D.decodeDataListShellEventData,
+        }),
+      /** GET /api/shell/{id}/output */
+      output: (id: string, query?: { cursor?: number; limit?: number }): Promise<T.ShellOutput> =>
+        request<T.ShellOutput>({
+          operation: "shell.output",
+          method: "GET",
+          path: "/api/shell/{id}/output",
+          params: { "id": id },
+          query,
+          decode: D.decodeShellOutput,
+        }),
+    },
     skill: {
       /** POST /api/skill */
       create: (body: T.SkillCreateRequest): Promise<T.SkillInfo> =>

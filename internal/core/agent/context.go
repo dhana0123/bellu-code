@@ -318,7 +318,7 @@ var guidance = map[string]string{
 	"shell":     "shell: runs builds, tests, git and other commands; do not use it to read, search or edit files when a tool for that is on offer. Do not chain commands with separators like `echo \"====\";` or `printf '---'`; the extra output is noise for the user.",
 	"webfetch":  "webfetch: reads a web page from a URL you know.",
 	"seek":      "seek: looks up known CVEs and their fixes for weaknesses (CWE ids) a change may have; for security-sensitive code, prefer handing the task to the seek subagent.",
-	"findings":  "findings: the project's security findings. list and get read them; update sets in_progress, open, ignored or accepted_risk with a reason (never resolved: a rescan resolves a fixed finding); rescan scans the project again. Agents without update and rescan only read.",
+	"findings":  "findings: the project's security findings. list and get read them; update sets in_progress, open, ignored, accepted_risk or completed (after you fix it) with a reason (never resolved: a rescan resolves a fixed finding); rescan scans the project again. Agents without update and rescan only read.",
 	"sbom":      "sbom: the project's packages, licenses and ecosystems; search a package to see its known vulnerabilities and fixed versions. Check it before you add or change a dependency.",
 	"graph":     "graph: read-only queries on the knowledge graph (describe_schema, find_entities, get_entity, get_neighbors, find_path, impact_of, reachable_vulns, blast_radius); use it to see what a change reaches.",
 	"websearch": "websearch: searches the web for current information; cite the pages you use.",

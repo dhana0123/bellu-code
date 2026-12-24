@@ -1,17 +1,19 @@
 import type { Part } from "@bellucode/client";
 import { render } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createExpansionMemory, ExpansionContext } from "../logic/expansion";
-import { setDetails, updateTimelineSettings, type Details } from "../logic/timeline-settings";
-import { ThoughtBlock, thoughtTopic } from "./thought-block";
+import { updateTimelineSettings, type Thinking } from "../logic/timeline-settings";
+import { ThoughtBlock } from "./thought-block";
 
 const part = (data: unknown): Part => ({ id: "r", message_id: "m", ordinal: 0, type: "reasoning", data, session_id: "s", time_created: 1000, time_updated: 1000 });
 
-const setThinkingDetails = (d: Details) => updateTimelineSettings((s) => setDetails(s, "thinking", d));
+const setThinking = (thinking: Thinking) => updateTimelineSettings((s) => ({ ...s, thinking }));
+const duration = (c: HTMLElement) => c.querySelector("[data-thought-duration]")?.textContent;
 
 describe("ThoughtBlock", () => {
-  beforeEach(() => setThinkingDetails("collapsed"));
+  beforeEach(() => setThinking("hide"));
+  afterEach(() => setThinking("show"));
   it("treats a part without time_end as done once the message is complete", () => {
     const { container } = render(() => <ThoughtBlock part={part({ text: "hmm" })} streaming={false} />);
     expect(container.querySelector("[data-thought-spinner]")).toBeNull();
@@ -25,7 +27,8 @@ describe("ThoughtBlock", () => {
   });
   it("shows the duration once time_end is set and toggles", () => {
     const { container } = render(() => <ThoughtBlock part={part({ text: "hmm", time_start: 1000, time_end: 3500 })} />);
-    expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Thought 2s");
+    expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Thought");
+    expect(duration(container)).toBe("2s");
     expect(container.querySelector("[data-thought-spinner]")).toBeNull();
     const btn = container.querySelector("button") as HTMLButtonElement;
     btn.click();
@@ -43,16 +46,17 @@ describe("ThoughtBlock", () => {
     expect(btn.getAttribute("aria-expanded")).toBe("true");
     expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Thinking…");
     setP(part({ text: "hmm more", time_start: 1000, time_end: 3500 }));
-    expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Thought 2s");
+    expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Thought");
+    expect(duration(container)).toBe("2s");
     expect(container.querySelector("[data-thought-spinner]")).toBeNull();
     expect(container.querySelector("button")?.getAttribute("aria-expanded")).toBe("true");
   });
-  it("opens by default when the Thinking setting is Expanded; a later change leaves a mounted block alone", () => {
-    setThinkingDetails("expanded");
+  it("opens by default when Thinking is show; a later change leaves a mounted block alone", () => {
+    setThinking("show");
     const { container } = render(() => <ThoughtBlock part={part({ text: "hmm" })} />);
     const btn = container.querySelector("button") as HTMLButtonElement;
     expect(btn.getAttribute("aria-expanded")).toBe("true");
-    setThinkingDetails("collapsed");
+    setThinking("hide");
     expect(btn.getAttribute("aria-expanded")).toBe("true");
   });
   it("shows a streaming block with empty text", () => {
@@ -62,7 +66,7 @@ describe("ThoughtBlock", () => {
 
   // Req 5.7: redacted blocks show a label only, stay closed and cannot be toggled.
   it("renders a redacted block as a closed label with no body, chevron or spinner", () => {
-    setThinkingDetails("expanded");
+    setThinking("show");
     const { container } = render(() => <ThoughtBlock part={part({ redacted: true, text: "" })} />);
     const block = container.querySelector('[data-part="reasoning"]') as HTMLElement;
     expect(block).not.toBeNull();
@@ -88,13 +92,14 @@ describe("ThoughtBlock", () => {
     const { container } = render(() => (
       <ThoughtBlock part={part({ text: "stored", time_start: 1000, time_end: 4000 })} streaming={false} />
     ));
-    expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Thought 3s");
+    expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Thought");
+    expect(duration(container)).toBe("3s");
     expect(container.querySelector("[data-thought-spinner]")).toBeNull();
     expect(container.textContent).toContain("stored");
   });
 
-  // Req 10.14, 11.9: the user's toggle is kept across a Details change and a remount.
-  it("keeps the user's toggle across a Details change and remount via expansion memory", () => {
+  // Req 10.14, 11.9: the user's toggle is kept across a Thinking change and a remount.
+  it("keeps the user's toggle across a Thinking change and remount via expansion memory", () => {
     const memory = createExpansionMemory();
     const mount = () =>
       render(() => (
@@ -107,7 +112,7 @@ describe("ThoughtBlock", () => {
     expect(btn.getAttribute("aria-expanded")).toBe("false");
     btn.click();
     expect(btn.getAttribute("aria-expanded")).toBe("true");
-    setThinkingDetails("collapsed");
+    setThinking("hide");
     expect(btn.getAttribute("aria-expanded")).toBe("true");
     first.unmount();
     const second = mount();
@@ -115,7 +120,7 @@ describe("ThoughtBlock", () => {
     second.unmount();
   });
 
-  it("uses the Details setting current at mount when the part has no remembered choice", () => {
+  it("uses the Thinking setting current at mount when the part has no remembered choice", () => {
     const memory = createExpansionMemory();
     const mount = () =>
       render(() => (
@@ -126,7 +131,7 @@ describe("ThoughtBlock", () => {
     const first = mount();
     expect(first.container.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
     first.unmount();
-    setThinkingDetails("expanded");
+    setThinking("show");
     const second = mount();
     expect(second.container.querySelector("button")?.getAttribute("aria-expanded")).toBe("true");
     second.unmount();
@@ -136,8 +141,8 @@ describe("ThoughtBlock", () => {
     const { container } = render(() => <ThoughtBlock part={part({ text, ...extra })} />);
     return container.querySelector("[data-thought-label]")?.textContent;
   };
-  it("shows Thinking - <topic> while streaming with a complete heading", () => {
-    expect(label("**Planning the fix**\nbody")).toBe("Thinking - Planning the fix");
+  it("shows plain Thinking while streaming even with a heading", () => {
+    expect(label("**Planning the fix**\nbody")).toBe("Thinking…");
   });
   it("shows plain Thinking without a heading", () => {
     expect(label("just thoughts **later**")).toBe("Thinking…");
@@ -145,11 +150,27 @@ describe("ThoughtBlock", () => {
   it("shows plain Thinking while the heading is incomplete", () => {
     expect(label("**Planning the")).toBe("Thinking…");
   });
-  it("limits a multi-line heading to one line", () => {
-    expect(thoughtTopic("**Planning\n  the   fix**\nbody")).toBe("Planning the fix");
-    expect(thoughtTopic("****")).toBeUndefined();
+  it("keeps the title header once done, with the duration beside it and the body without the title", () => {
+    const { container } = render(() => <ThoughtBlock part={part({ text: "**Topic**\n\nbody text", time_start: 1000, time_end: 3500 })} />);
+    expect(container.querySelector("[data-thought-label]")?.textContent).toBe("Topic");
+    expect(duration(container)).toBe("2s");
+    expect(container.textContent).toContain("body text");
+    expect(container.querySelector("[data-markdown]")?.textContent).not.toContain("Topic");
   });
-  it("keeps the elapsed header once done", () => {
-    expect(label("**Topic**\nx", { time_start: 1000, time_end: 3500 })).toBe("Thought 2s");
+  it("shows no duration while streaming", () => {
+    const { container } = render(() => <ThoughtBlock part={part({ text: "hmm", time_start: 1000 })} streaming />);
+    expect(container.querySelector("[data-thought-duration]")).toBeNull();
+  });
+  it("Thinking show opens a thought and hide collapses it", () => {
+    setThinking("show");
+    const a = render(() => <ThoughtBlock part={part({ text: "hmm", time_end: 2000 })} />);
+    expect(a.container.querySelector('[data-part="reasoning"]')?.getAttribute("data-state")).toBe("open");
+    expect(a.container.textContent).toContain("hmm");
+    a.unmount();
+    setThinking("hide");
+    const b = render(() => <ThoughtBlock part={part({ text: "hmm", time_end: 2000 })} />);
+    expect(b.container.querySelector('[data-part="reasoning"]')?.getAttribute("data-state")).toBe("closed");
+    expect(b.container.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
+    b.unmount();
   });
 });

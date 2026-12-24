@@ -530,6 +530,10 @@ export type DataListSessionInfo = {
   data: null | SessionInfo[];
 };
 
+export type DataListShellEventData = {
+  data: null | ShellEventData[];
+};
+
 export type DataListSkillIndexEntry = {
   data: null | SkillIndexEntry[];
 };
@@ -585,7 +589,7 @@ export type ErrorDetail = {
 };
 
 /** One Event_Stream message. On the wire the SSE event name is type and the data line is data. */
-export type Event = EventArtifactDeleted | EventArtifactUpdated | EventBskgStatus | EventCodegraphBuild | EventCompactionEnded | EventCompactionFailed | EventCompactionStarted | EventConfigInvalid | EventConfigUpdated | EventFindingUpdated | EventInboxAdded | EventInboxChanged | EventInboxDelivered | EventInboxRemoved | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageRemoved | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventPermissionRuleRemoved | EventPermissionRuleSaved | EventPluginStatus | EventProjectDeleted | EventProjectUpdated | EventQuestionAsked | EventQuestionReplied | EventReasoningDelta | EventScanProgress | EventScheduleDeleted | EventScheduleUpdated | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionDiff | EventSessionError | EventSessionIdle | EventSessionRetry | EventSessionUpdated | EventStepEnded | EventStepStarted | EventSubagentBackgroundEnded | EventSubagentBackgroundStarted | EventTextDelta | EventToolInputDelta | EventToolInputEnded | EventToolInputStarted | EventToolOutputDelta | EventTurnStarted;
+export type Event = EventArtifactDeleted | EventArtifactUpdated | EventBskgStatus | EventCodegraphBuild | EventCompactionEnded | EventCompactionFailed | EventCompactionStarted | EventConfigInvalid | EventConfigUpdated | EventFindingUpdated | EventInboxAdded | EventInboxChanged | EventInboxDelivered | EventInboxRemoved | EventJobUpdated | EventMcpStatus | EventMessagePartUpdated | EventMessageRemoved | EventMessageUpdated | EventPermissionReplied | EventPermissionRequested | EventPermissionRuleRemoved | EventPermissionRuleSaved | EventPluginStatus | EventProjectDeleted | EventProjectUpdated | EventQuestionAsked | EventQuestionReplied | EventReasoningDelta | EventScanProgress | EventScheduleDeleted | EventScheduleUpdated | EventServerConnected | EventServerHeartbeat | EventServerResync | EventSessionCreated | EventSessionDeleted | EventSessionDiff | EventSessionError | EventSessionIdle | EventSessionRetry | EventSessionUpdated | EventShellExited | EventShellStarted | EventShellUpdated | EventStepEnded | EventStepStarted | EventSubagentBackgroundEnded | EventSubagentBackgroundStarted | EventTextDelta | EventToolInputDelta | EventToolInputEnded | EventToolInputStarted | EventToolOutputDelta | EventTurnStarted;
 
 export type EventArtifactDeleted = {
   data: ArtifactDeletedData;
@@ -884,6 +888,27 @@ export type EventSessionUpdated = {
   /** Event id; absent on server.connected, server.heartbeat and server.resync. */
   id?: number;
   type: "session.updated";
+};
+
+export type EventShellExited = {
+  data: ShellEventData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "shell.exited";
+};
+
+export type EventShellStarted = {
+  data: ShellEventData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "shell.started";
+};
+
+export type EventShellUpdated = {
+  data: ShellEventData;
+  /** Event id; absent on server.connected, server.heartbeat and server.resync. */
+  id?: number;
+  type: "shell.updated";
 };
 
 export type EventStepEnded = {
@@ -2106,6 +2131,40 @@ export type SetupStatus = {
     project: boolean;
     provider: boolean;
   };
+};
+
+export type ShellEventData = {
+  command: string;
+  /** unix milliseconds */
+  ended?: number;
+  exit_code?: number;
+  id: string;
+  pid: number;
+  session_id: string;
+  /** bytes of output written */
+  size: number;
+  /** unix milliseconds */
+  started: number;
+  /** running, exited or killed */
+  status: string;
+  workdir: string;
+};
+
+export type ShellOutput = {
+  /** Byte offset to pass as cursor to read the next page */
+  cursor: number;
+  output: string;
+  /** Bytes of output written so far */
+  size: number;
+  /** True when output before the requested cursor was dropped */
+  truncated: boolean;
+};
+
+export type ShellOutputQuery = {
+  /** Byte offset to read from; non-negative. Defaults to the start of the retained output */
+  cursor?: number;
+  /** Maximum bytes to return; at least 1, clamped to 256 KiB */
+  limit?: number;
 };
 
 export type SkillActivateRequest = {

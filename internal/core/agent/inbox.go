@@ -270,10 +270,12 @@ func (r *Runner) beginLocked(items []session.InboxItem, fallback *PromptInput) (
 			return nil, "", err
 		}
 	}
+	// Read the title inputs before the turn runs: t.run writes t.in.
+	userMsg, text, modelRef := t.userMsg, t.in.Text, t.in.modelRef
 	r.launchLocked(t, from)
 	if firstPrompt {
 		// Titler.Maybe checks that this is the session's first prompt.
-		r.d.Titles.Maybe(r.d.SessionID, t.userMsg, t.in.Text, t.in.modelRef)
+		r.d.Titles.Maybe(r.d.SessionID, userMsg, text, modelRef)
 	}
 	return t, from, nil
 }

@@ -47,7 +47,9 @@ describe("timeline part rendering", () => {
     expect(container.querySelector("strong")?.textContent).toBeTruthy();
     expect(container.querySelector("[data-markdown] strong")?.textContent).toBe("world");
     expect(container.querySelector('[data-part="reasoning"]')).toBeTruthy();
-    expect(container.querySelector('[data-part="tool"][data-status="completed"] [data-tool-output]')?.textContent).toBe("file.txt");
+    expect(container.querySelector('[data-part="tool"][data-status="completed"] [data-shell-output]')?.textContent).toBe("file.txt");
+    expect(container.querySelector('[data-part="tool-error"]')).toBeNull();
+    fireEvent.click(container.querySelector("[data-error-toggle]")!);
     expect(container.querySelector('[data-part="tool-error"] [data-error-message]')?.textContent).toBe("denied");
     expect(container.querySelector('[data-part="attachment"]')?.textContent).toContain("a.png");
     expect(container.querySelector('[data-part="compaction"]')).toBeTruthy();

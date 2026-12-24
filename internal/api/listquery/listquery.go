@@ -59,7 +59,7 @@ var AllFilters = []string{Category, Severity, Status, Type, Asset, Source, From,
 // Overview categories of internal/graph/schema.
 var (
 	severities = []string{string(findings.SevCritical), string(findings.SevHigh), string(findings.SevMedium), string(findings.SevLow), string(findings.SevInfo)}
-	statuses   = []string{string(findings.StatusOpen), string(findings.StatusInProgress), string(findings.StatusResolved), string(findings.StatusIgnored), string(findings.StatusAcceptedRisk)}
+	statuses   = []string{string(findings.StatusOpen), string(findings.StatusInProgress), string(findings.StatusResolved), string(findings.StatusIgnored), string(findings.StatusAcceptedRisk), string(findings.StatusCompleted)}
 	types      = []string{
 		string(findings.TypeVulnerability), string(findings.TypeMisconfiguration), string(findings.TypeSecret),
 		string(findings.TypeLicense), string(findings.TypeMalware), string(findings.TypeRuntimeThreat),

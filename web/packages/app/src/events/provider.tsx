@@ -57,6 +57,10 @@ export function useClient(): BelluClient {
   return client;
 }
 
+/** The client, or undefined outside AppEventsProvider (isolated component tests). */
+export function useOptionalClient(): BelluClient | undefined {
+  return useContext(ClientContext);
+}
 export function useEvents(): EventsContextValue {
   const events = useContext(EventsContext);
   if (!events) throw new Error("useEvents must be used inside AppEventsProvider");

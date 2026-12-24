@@ -1,6 +1,9 @@
 package tool
 
-import "github.com/dhana0123/bellu-code/internal/core/hook"
+import (
+	"github.com/dhana0123/bellu-code/internal/core/hook"
+	"github.com/dhana0123/bellu-code/internal/core/shell"
+)
 
 // Builtin holds what the default build-agent tools need.
 type Builtin struct {
@@ -16,6 +19,9 @@ type Builtin struct {
 	Search WebSearcher
 	// Hooks fires shell.before for the shell tool; nil fires nothing.
 	Hooks *hook.Runner
+	// Shells keeps the background shell commands. Nil runs every shell
+	// command in the foreground.
+	Shells *shell.Registry
 	// Worktrees runs the worktree tool. Nil keeps it off.
 	Worktrees WorktreeHost
 	// Codemode runs codemode programs. Nil keeps the codemode tool off.
@@ -50,7 +56,7 @@ func Builtins(b Builtin) []Tool {
 	return []Tool{
 		NewRead(b.Paths), NewList(b.Paths), NewGlob(b.Paths), NewGrep(b.Paths),
 		NewWrite(b.Paths), NewEdit(b.Paths), NewPatch(b.Paths),
-		&Shell{paths: b.Paths, Hooks: b.Hooks}, NewWebFetch(), NewWebSearch(b.Search), NewSeek(b.Seek),
+		&Shell{paths: b.Paths, Hooks: b.Hooks, Registry: b.Shells}, NewWebFetch(), NewWebSearch(b.Search), NewSeek(b.Seek),
 		NewFindings(b.Security), NewSBOM(b.Security), NewGraph(b.Security),
 		NewTodo(todos), NewQuestion(b.Questions), NewSkill(b.Skills), NewSubagent(b.Subagents),
 		NewWorktree(b.Worktrees), NewSchedule(b.Schedules), NewArtifact(b.Artifacts), NewCodemode(b.Codemode),

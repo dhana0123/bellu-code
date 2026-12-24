@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { PartView } from "../parts";
-import { classify, failedCount, summarize } from "./tool-summary";
+import { explorationLabel, failedCount } from "./tool-summary";
 
 type ToolView = Extract<PartView, { kind: "tool" }>;
 // Tool names the timeline knows (the former GROUPABLE and STANDALONE lists; grouping is now decided by Timeline_Detail).
@@ -12,29 +12,32 @@ const tool = fc.record({ name: toolName, status: fc.constantFrom("pending", "run
 );
 
 describe("tool-summary properties", () => {
-  it("Property 6: Tool-group classification is exhaustive and exclusive", () => {
-    // Feature: chat-timeline-parity, Property 6: Tool-group classification is exhaustive and exclusive
-    // Validates: Requirements 3.2, 3.4
+  it("failedCount matches the failed tools", () => {
     fc.assert(
-      fc.property(toolName, (name) => {
-        const c = classify(name);
-        expect(["explored", "run"]).toContain(c);
-        expect(classify(name)).toBe(c);
+      fc.property(fc.array(tool, { maxLength: 30 }), (parts) => {
+        expect(failedCount(parts)).toBe(parts.filter((p) => p.status === "error").length);
       }),
-      { numRuns: 200 },
+      { numRuns: 100 },
     );
   });
-
-  it("Property 7: Tool summary counts match the input", () => {
-    // Feature: chat-timeline-parity, Property 7: Tool summary counts match the input
-    // Validates: Requirements 3.4, 3.5, 3.8
+  it("Property 11: Exploration label", () => {
+    // Feature: timeline-opencode-layout, Property 11: Exploration label
+    // **Validates: Requirements 5.5, 5.6, 5.7, 5.8**
+    const explo = fc.record({
+      tool: fc.constantFrom("read", "glob", "grep", "webfetch", "websearch", "list", "seek"),
+      status: fc.constantFrom("pending", "running", "completed", "error"),
+    });
+    const bucket = (t: string) => (t === "read" ? "read" : t === "webfetch" ? "fetch" : t === "list" ? "list" : "search");
     fc.assert(
-      fc.property(fc.array(tool, { minLength: 2, maxLength: 30 }), (parts) => {
-        const runs = parts.filter((p) => classify(p.tool) === "run").length;
-        const summary = summarize(parts);
-        if (runs > 0) expect(summary).toContain(`Ran ${runs} ${runs === 1 ? "tool" : "tools"}`);
-        else expect(summary).not.toContain("Ran");
-        expect(failedCount(parts)).toBe(parts.filter((p) => p.status === "error").length);
+      fc.property(fc.array(explo, { minLength: 1, maxLength: 20 }), (tools) => {
+        const label = explorationLabel(tools);
+        const running = tools.some((t) => t.status === "pending" || t.status === "running");
+        expect(label.startsWith(running ? "Exploring: " : "Explored: ")).toBe(true);
+        const model = new Map<string, number>();
+        for (const t of tools) model.set(bucket(t.tool), (model.get(bucket(t.tool)) ?? 0) + 1);
+        const plural = (n: string) => (n === "search" ? "searches" : n === "fetch" ? "fetches" : `${n}s`);
+        const expected = [...model].map(([n, c]) => `${c} ${c === 1 ? n : plural(n)}`).join(", ");
+        expect(label.slice(label.indexOf(": ") + 2)).toBe(expected);
       }),
       { numRuns: 200 },
     );

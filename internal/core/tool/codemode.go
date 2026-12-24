@@ -162,7 +162,7 @@ func (c *Codemode) Run(ctx context.Context, call Call) (Result, error) {
 	if c.runner == nil {
 		return ErrorResult("codemode is not available in this session"), nil
 	}
-	res, err := c.runner.RunCodemode(ctx, call, in.Code)
+	res, err := c.runner.RunCodemode(WithCodeMode(ctx), call, in.Code)
 	if err != nil {
 		return Result{}, err
 	}

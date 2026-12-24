@@ -48,6 +48,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/question"
 	"github.com/dhana0123/bellu-code/internal/core/schedule"
 	"github.com/dhana0123/bellu-code/internal/core/session"
+	"github.com/dhana0123/bellu-code/internal/core/shell"
 	"github.com/dhana0123/bellu-code/internal/core/skill"
 	"github.com/dhana0123/bellu-code/internal/core/snapshot"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
@@ -227,7 +228,10 @@ func serve(args []string, stdout io.Writer) error {
 	skills := func() skill.Result {
 		return skill.Discover(skill.Folders(home, projectDir, current().Skills, append([]skill.FolderOpt{skill.WithBuiltins(), skill.WithCache(skill.CacheDir(home))}, plugins.SkillFolders()...)...))
 	}
-	builtins := tool.Builtin{Paths: paths, Skills: tool.NewEnabledSkills(skills, func() []string { return current().DisabledSkills }), Questions: qm, Hooks: hooks}
+	// Background shell commands. The completion Notifier is wired with the
+	// session cleanup in a later task; until then it is nil.
+	shells := shell.New("", bus, nil)
+	builtins := tool.Builtin{Shells: shells, Paths: paths, Skills: tool.NewEnabledSkills(skills, func() []string { return current().DisabledSkills }), Questions: qm, Hooks: hooks}
 	// Web search asks the user once which backend may be used and stores
 	// the answer in the app settings.
 	builtins.Search = newWebSearch(current, creds, store, qm)
@@ -400,6 +404,7 @@ func serve(args []string, stdout io.Writer) error {
 	deps := httpapi.Deps{
 		IntelLogin: intelLogin,
 		CodeBuild:  codeBuild,
+		Shells:     shells,
 		Store:      store, Bus: bus, Permissions: pm, Questions: qm, Config: snap, Credentials: creds,
 		Catalog: cat, Providers: reg, MCP: mcpm, OAuth: mcpOAuth,
 		// Instance turns on turn claims: a turn cut off by a crash or a
@@ -417,6 +422,7 @@ func serve(args []string, stdout io.Writer) error {
 	}
 	vs.fill(&deps)
 	coreAPI = httpapi.NewCore(deps)
+	shells.SetNotifier(coreAPI.Notify)
 	vs.bind(coreAPI.PatchConfig)
 	wtHost.core = coreAPI
 	hosts.core = coreAPI
@@ -532,6 +538,7 @@ func serve(args []string, stdout io.Writer) error {
 	watching := watcher.Start(bg) == nil
 
 	closeAll := func() {
+		shells.CloseAll()
 		cancelBG()
 		if watching {
 			_ = watcher.Close()

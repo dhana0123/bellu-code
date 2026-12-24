@@ -89,7 +89,8 @@ func (s *Security) Description() string {
 		return "Read and progress the security findings of this project.\n" +
 			"- list: filters severity, status, type, search (title, rule id, description, file) and limit.\n" +
 			"- get: one finding by `id`, with description, evidence (file, line, excerpt) and status history.\n" +
-			"- update: set the finding `id` to `status` (in_progress, open, ignored or accepted_risk) with a `reason`. " +
+			"- update: set the finding `id` to `status` (in_progress, open, ignored, accepted_risk or completed) with a `reason`. " +
+			"Use completed once you have fixed the finding; a later rescan does not reopen it. " +
 			"`resolved` is never set by hand: a rescan sets it when the scanner no longer reports the finding.\n" +
 			"- rescan: scan the project again so fixed findings resolve.\n" +
 			"`asset_id` defaults to this project. `update` and `rescan` change state; only agents that are offered them may use them."
@@ -116,7 +117,7 @@ func (s *Security) InputSchema() *jsonschema.Schema {
 		return &jsonschema.Schema{Type: "object", Required: []string{"op"}, Properties: map[string]*jsonschema.Schema{
 			"op":       enum("Operation", opList, opGet, opUpdate, opRescan),
 			"id":       str("Finding id (get, update)"),
-			"status":   enum("Filter (list) or the new status (update)", "open", "in_progress", "resolved", "ignored", "accepted_risk"),
+			"status":   enum("Filter (list) or the new status (update)", "open", "in_progress", "resolved", "ignored", "accepted_risk", "completed"),
 			"reason":   str("Why the status changes (update)"),
 			"severity": enum("Filter (list)", "critical", "high", "medium", "low", "info"),
 			"type":     str("Finding type filter (list), like vulnerability, secret or code_vulnerability"),

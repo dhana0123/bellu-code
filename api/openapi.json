@@ -1866,6 +1866,24 @@
         ],
         "type": "object"
       },
+      "DataListShellEventData": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ShellEventData"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "DataListSkillIndexEntry": {
         "additionalProperties": false,
         "properties": {
@@ -2109,6 +2127,9 @@
             "session.idle": "#/components/schemas/EventSessionIdle",
             "session.retry": "#/components/schemas/EventSessionRetry",
             "session.updated": "#/components/schemas/EventSessionUpdated",
+            "shell.exited": "#/components/schemas/EventShellExited",
+            "shell.started": "#/components/schemas/EventShellStarted",
+            "shell.updated": "#/components/schemas/EventShellUpdated",
             "step.ended": "#/components/schemas/EventStepEnded",
             "step.started": "#/components/schemas/EventStepStarted",
             "subagent.background.ended": "#/components/schemas/EventSubagentBackgroundEnded",
@@ -2248,6 +2269,15 @@
           },
           {
             "$ref": "#/components/schemas/EventSessionUpdated"
+          },
+          {
+            "$ref": "#/components/schemas/EventShellExited"
+          },
+          {
+            "$ref": "#/components/schemas/EventShellStarted"
+          },
+          {
+            "$ref": "#/components/schemas/EventShellUpdated"
           },
           {
             "$ref": "#/components/schemas/EventStepEnded"
@@ -3166,6 +3196,69 @@
           },
           "type": {
             "const": "session.updated"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventShellExited": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ShellEventData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "shell.exited"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventShellStarted": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ShellEventData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "shell.started"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "EventShellUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ShellEventData"
+          },
+          "id": {
+            "description": "Event id; absent on server.connected, server.heartbeat and server.resync.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "const": "shell.updated"
           }
         },
         "required": [
@@ -7352,6 +7445,117 @@
           "source",
           "online_lookups"
         ],
+        "type": "object"
+      },
+      "ShellEventData": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "ended": {
+            "description": "unix milliseconds",
+            "type": "integer"
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pid": {
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "size": {
+            "description": "bytes of output written",
+            "type": "integer"
+          },
+          "started": {
+            "description": "unix milliseconds",
+            "type": "integer"
+          },
+          "status": {
+            "description": "running, exited or killed",
+            "type": "string"
+          },
+          "workdir": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "pid",
+          "command",
+          "workdir",
+          "session_id",
+          "status",
+          "started",
+          "size"
+        ],
+        "type": "object"
+      },
+      "ShellOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Byte offset to pass as cursor to read the next page",
+            "type": "integer"
+          },
+          "output": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Bytes of output written so far",
+            "type": "integer"
+          },
+          "truncated": {
+            "description": "True when output before the requested cursor was dropped",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "output",
+          "cursor",
+          "size",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "ShellOutputQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maximum": -1,
+                "type": "integer"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "Byte offset to read from; non-negative. Defaults to the start of the retained output",
+            "type": "integer"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": -1,
+                "type": "integer"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "Maximum bytes to return; at least 1, clamped to 256 KiB",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "SkillActivateRequest": {
@@ -15484,6 +15688,279 @@
         },
         "tags": [
           "setup"
+        ]
+      }
+    },
+    "/api/shell": {
+      "get": {
+        "operationId": "shell.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataListShellEventData"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "shell"
+        ]
+      }
+    },
+    "/api/shell/{id}": {
+      "get": {
+        "operationId": "shell.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShellEventData"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "shell"
+        ]
+      }
+    },
+    "/api/shell/{id}/kill": {
+      "post": {
+        "operationId": "shell.kill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "shell"
+        ]
+      }
+    },
+    "/api/shell/{id}/output": {
+      "get": {
+        "operationId": "shell.output",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Byte offset to read from; non-negative. Defaults to the start of the retained output",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": -1,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "description": "Byte offset to read from; non-negative. Defaults to the start of the retained output",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum bytes to return; at least 1, clamped to 256 KiB",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": -1,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "description": "Maximum bytes to return; at least 1, clamped to 256 KiB",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShellOutput"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "tags": [
+          "shell"
         ]
       }
     },

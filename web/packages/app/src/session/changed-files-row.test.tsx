@@ -34,7 +34,7 @@ const q = <T extends Element = HTMLElement>(sel: string) => document.querySelect
 
 afterEach(() => {
   cleanup();
-  updateTimelineSettings(() => ({ ...DEFAULT_SETTINGS, detail: JSON.parse(JSON.stringify(DEFAULT_SETTINGS.detail)) }));
+  updateTimelineSettings(() => ({ ...DEFAULT_SETTINGS }));
 });
 
 describe("ChangedFilesRow", () => {

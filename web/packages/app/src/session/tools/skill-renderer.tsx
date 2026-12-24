@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
-import { Collapsible, StatusIcon } from "./collapsible";
+import { Collapsible } from "./collapsible";
+import { InlineLine } from "./inline-row";
 import { GenericRenderer } from "./generic-renderer";
 import { parseInput } from "./read-renderer";
 import type { ToolRendererProps } from "./types";
@@ -16,11 +17,7 @@ export function SkillRenderer(props: ToolRendererProps) {
         status={props.view.status}
         open={props.view.status === "error"}
         header={
-          <>
-            <StatusIcon status={props.view.status} />
-            <span class="font-mono text-xs">skill</span>
-            <span class="min-w-0 truncate font-mono text-xs text-muted-foreground" data-skill-name>{name()}</span>
-          </>
+          <InlineLine view={props.view} />
         }
       >
         <Show when={props.view.output}>

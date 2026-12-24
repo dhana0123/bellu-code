@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
-import { Collapsible, StatusIcon } from "./collapsible";
-import { GenericRenderer } from "./generic-renderer";
+import { Collapsible } from "./collapsible";
+import { BlockHeaderText, InlineToolRow } from "./inline-row";
 import { parseInput } from "./read-renderer";
 import type { ToolRendererProps } from "./types";
 export type QuestionEntry = { text: string; answers: string[] };
@@ -26,40 +26,30 @@ export function parseQuestions(input: string, metadata?: Record<string, unknown>
   }
   return texts.map((text, i) => ({ text, answers: answers[i] ?? [] }));
 }
-/** Renderer for `question`: each question with the user's answer. */
+/** Renderer for `question`: the answered block `# Questions` (question muted, answer foreground), else one inline row. */
 export function QuestionRenderer(props: ToolRendererProps) {
   const entries = () => parseQuestions(props.view.input, props.view.metadata, props.view.output ?? "");
-  const done = () => props.view.status === "completed";
+  const answered = () => props.view.status === "completed";
   return (
-    <Show when={entries()} fallback={<GenericRenderer {...props} />}>
+    <Show when={answered() && entries()} fallback={<InlineToolRow view={props.view} />}>
       {(list) => (
         <Collapsible
           part="tool"
           status={props.view.status}
-          open={props.view.status !== "running"}
-          header={
-            <>
-              <StatusIcon status={props.view.status} />
-              <span class="font-mono text-xs">question</span>
-              <span class="shrink-0 text-xs text-muted-foreground" data-question-count>{list().length}</span>
-            </>
-          }
+          memoryKey={props.part.id}
+          open
+          header={<BlockHeaderText text="# Questions" status={props.view.status} />}
         >
-          <ol class="space-y-2 text-xs">
+          <ol class="space-y-2 font-mono text-xs">
             <For each={list()}>
               {(q) => (
                 <li data-question-item>
-                  <div class="text-foreground" data-question-text>{q.text}</div>
-                  <Show when={done()}>
-                    <div class="text-muted-foreground" data-question-answer>{q.answers.length ? q.answers.join(", ") : "Unanswered"}</div>
-                  </Show>
+                  <div class="text-muted-foreground" data-question-text>{q.text}</div>
+                  <div class="text-foreground" data-question-answer>{q.answers.length ? q.answers.join(", ") : "(no answer)"}</div>
                 </li>
               )}
             </For>
           </ol>
-          <Show when={props.view.error}>
-            <pre data-tool-error role="alert" class="overflow-x-auto rounded-md bg-danger/10 p-2 font-mono text-xs text-danger">{props.view.error}</pre>
-          </Show>
         </Collapsible>
       )}
     </Show>

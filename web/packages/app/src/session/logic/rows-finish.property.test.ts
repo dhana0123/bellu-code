@@ -2,10 +2,10 @@ import type { Part } from "@bellucode/client";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { toRows, type Row } from "./rows";
-import { PRESETS } from "./timeline-settings";
+import { GROUPING, VERBOSITY } from "./timeline-settings";
 
 // Feature: adaptive-model-layer, Property 26: Tool-call finish rows are hidden and do not split groups
-// **Validates: Requirements 10.1, 10.2, 10.3, 12.6**
+// **Validates: Requirements 4.3, 9.6**
 
 type Spec = { type: "tool" | "reasoning" | "text" | "notice" | "finish"; reason: string };
 
@@ -25,24 +25,23 @@ const spec = fc.record({
 }) as fc.Arbitrary<Spec>;
 
 const isToolCallsFinish = (p: Part) => p.type === "finish" && (p.data as { reason?: string })?.reason === "tool_calls";
-const partsOf = (r: Row): Part[] => {
-  const x = r as unknown as { part?: Part; parts?: Part[] };
-  return [...(x.part ? [x.part] : []), ...(x.parts ?? [])];
-};
+const partsOf = (r: Row): Part[] => (r.kind === "activity" ? [...r.parts, ...r.children.flatMap(partsOf)] : "parts" in r ? r.parts : [r.part]);
+const count = (rows: Row[]): number => rows.reduce((n, r) => n + (r.kind === "finish" ? 1 : r.kind === "activity" ? count(r.children) : 0), 0);
+const opts = fc.record({ grouping: fc.constantFrom(...GROUPING), verbosity: fc.constantFrom(...VERBOSITY) });
 
 describe("Property 26: tool_calls finish hiding", () => {
   test("hidden, group-neutral, and other finishes still render", () => {
     fc.assert(
-      fc.property(fc.array(spec, { maxLength: 25 }), fc.constantFrom(...PRESETS), (specs, preset) => {
+      fc.property(fc.array(spec, { maxLength: 25 }), opts, (specs, o) => {
         const parts = specs.map(mk);
-        const rows = toRows(parts, preset.value);
+        const rows = toRows(parts, o);
         // (a)
         for (const r of rows) for (const p of partsOf(r)) expect(isToolCallsFinish(p)).toBe(false);
         // (b)
-        expect(rows).toEqual(toRows(parts.filter((p) => !isToolCallsFinish(p)), preset.value));
+        expect(rows).toEqual(toRows(parts.filter((p) => !isToolCallsFinish(p)), o));
         // (c)
         const expected = parts.filter((p) => p.type === "finish" && !isToolCallsFinish(p)).length;
-        expect(rows.filter((r) => r.kind === "finish").length).toBe(expected);
+        expect(count(rows)).toBe(expected);
       }),
       { numRuns: 200 },
     );

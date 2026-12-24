@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import { imageSrc } from "../logic/attachments";
-import { Collapsible, StatusIcon } from "./collapsible";
+import { Collapsible } from "./collapsible";
+import { InlineLine } from "./inline-row";
 import { GenericRenderer } from "./generic-renderer";
 import type { ToolRendererProps } from "./types";
 
@@ -16,9 +17,6 @@ export function parseInput(raw: string): Record<string, unknown> | null {
   }
 }
 
-function posInt(v: unknown): number | undefined {
-  return typeof v === "number" && Number.isInteger(v) && v > 0 ? v : undefined;
-}
 
 /** Human line range for a read call, e.g. "lines 10-59" or "from line 10". Empty when the whole file is read. */
 export function lineRange(offset?: number, limit?: number): string {
@@ -35,7 +33,6 @@ export function ReadRenderer(props: ToolRendererProps) {
     const p = input()?.path;
     return typeof p === "string" && p ? p : "";
   };
-  const range = () => lineRange(posInt(input()?.offset), posInt(input()?.limit));
   const image = () => {
     const m = props.view.metadata;
     if (!m || typeof m.mime !== "string" || typeof m.base64 !== "string") return null;
@@ -50,14 +47,7 @@ export function ReadRenderer(props: ToolRendererProps) {
         status={props.view.status}
         open={props.view.status === "error"}
         header={
-          <>
-            <StatusIcon status={props.view.status} />
-            <span class="font-mono text-xs">read</span>
-            <span class="min-w-0 truncate font-mono text-xs text-muted-foreground" data-read-path>{path()}</span>
-            <Show when={range()}>
-              <span class="shrink-0 text-xs text-muted-foreground" data-read-range>{range()}</span>
-            </Show>
-          </>
+          <InlineLine view={props.view} />
         }
       >
         <Show when={image()}>

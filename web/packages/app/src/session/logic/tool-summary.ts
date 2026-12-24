@@ -1,36 +1,21 @@
 import type { PartView } from "../parts";
 
-export type ToolClass = "explored" | "run";
 type ToolPart = Extract<PartView, { kind: "tool" }>;
-
-const READ_TOOLS = new Set(["read"]);
-const SEARCH_TOOLS = new Set(["list", "glob", "grep", "webfetch", "websearch", "seek"]);
-
-export function classify(toolName: string): ToolClass {
-  return READ_TOOLS.has(toolName) || SEARCH_TOOLS.has(toolName) ? "explored" : "run";
-}
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** "Explored 2 files, 3 searches · Ran 14 tools". Empty segments are omitted. */
-export function summarize(parts: ToolPart[]): string {
-  let files = 0;
-  let searches = 0;
-  let runs = 0;
-  for (const p of parts) {
-    if (READ_TOOLS.has(p.tool)) files++;
-    else if (SEARCH_TOOLS.has(p.tool)) searches++;
-    else runs++;
-  }
-  const segments: string[] = [];
-  const explored: string[] = [];
-  if (files > 0) explored.push(plural(files, "file", "files"));
-  if (searches > 0) explored.push(plural(searches, "search", "searches"));
-  if (explored.length > 0) segments.push(`Explored ${explored.join(", ")}`);
-  if (runs > 0) segments.push(`Ran ${plural(runs, "tool", "tools")}`);
-  return segments.join(" · ");
-}
-
 export function failedCount(parts: ToolPart[]): number {
   return parts.filter((p) => p.status === "error").length;
+}
+
+const EXPLORATION_NAME: Record<string, string> = { glob: "search", grep: "search", websearch: "search", seek: "search", webfetch: "fetch" };
+const PLURAL: Record<string, string> = { search: "searches", fetch: "fetches" };
+
+/** "Explored: 2 reads, 1 search" or "Exploring: ..." while any tool is pending or running. Counts keep first-appearance order. */
+export function explorationLabel(tools: readonly { tool: string; status: string }[]): string {
+  const counts = new Map<string, number>();
+  for (const t of tools) {
+    const name = EXPLORATION_NAME[t.tool] ?? t.tool;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  const active = tools.some((t) => t.status === "pending" || t.status === "running");
+  const body = [...counts].map(([name, n]) => `${n} ${n === 1 ? name : (PLURAL[name] ?? `${name}s`)}`).join(", ");
+  return `${active ? "Exploring" : "Explored"}: ${body}`;
 }

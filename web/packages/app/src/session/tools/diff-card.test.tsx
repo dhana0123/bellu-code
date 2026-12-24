@@ -5,6 +5,7 @@ import { AppEventsProvider, type BelluClient } from "../../events/provider";
 import { describePart } from "../parts";
 import { ChangesPanel } from "../changes-panel";
 import { resetReviewStores, reviewStoreFor } from "../review-store";
+import { ToolCall } from "./tool-call";
 import { rendererFor } from "./registry";
 import type { ToolView } from "./types";
 
@@ -100,5 +101,20 @@ describe("DiffCard review comments", () => {
     fireEvent.click(container.querySelector("[data-comment-save]")!);
     expect(reviewStoreFor("s").comments()).toHaveLength(1);
     expect(container.querySelector("[data-send-comments]")?.textContent).toContain("Send comments (1)");
+  });
+});
+
+describe("failed write and edit", () => {
+  it.each([["write", { path: "a.ts", content: "x" }], ["edit", { path: "a.ts", oldString: "a", newString: "b" }]])("%s shows a danger header and no diff card until clicked", (tool, input) => {
+    const part: Part = {
+      id: "t", message_id: "m", ordinal: 0, type: "tool", session_id: "s", time_created: 1, time_updated: 2,
+      data: { tool, status: "error", input: JSON.stringify(input), error: "boom" },
+    };
+    const c = render(() => <ToolCall part={part} view={describePart(part) as ToolView} />).container;
+    expect((c.querySelector("[data-block-header]") ?? c.querySelector("[data-inline-row]"))?.className).toContain("text-danger");
+    expect(c.querySelector("[data-diff-header]")).toBeNull();
+    expect(c.querySelector('[data-part="tool-error"]')).toBeNull();
+    fireEvent.click(c.querySelector("[data-error-toggle]")!);
+    expect(c.querySelector('[data-part="tool-error"]')).not.toBeNull();
   });
 });

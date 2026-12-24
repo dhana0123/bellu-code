@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { LiveContext } from "../live-context";
 import { initialLiveState, type LiveState } from "../logic/deltas";
 import { describePart } from "../parts";
-import { capLines, SHELL_LINE_CAP } from "./shell-renderer";
 import { rendererFor } from "./registry";
 import type { ToolView } from "./types";
 function mkPart(status: string, output = "", input: unknown = { command: "ls" }, metadata?: Record<string, unknown>): Part {
@@ -25,62 +24,105 @@ function mount(part: Part, live?: () => LiveState) {
 }
 const liveWith = (text: string): LiveState => ({ ...initialLiveState(), shellOutput: { t: text } });
 const out = (c: HTMLElement) => c.querySelector("[data-shell-output]") as HTMLElement | null;
-function setMetrics(el: HTMLElement, m: { scrollTop: number; clientHeight: number; scrollHeight: number }) {
-  for (const k of Object.keys(m) as (keyof typeof m)[]) Object.defineProperty(el, k, { configurable: true, writable: true, value: m[k] });
-}
+const cmd = (c: HTMLElement) => c.querySelector("[data-shell-command]") as HTMLElement | null;
+const lines = (n: number) => Array.from({ length: n }, (_, i) => `l${i}`).join("\n");
 describe("shell renderer", () => {
-  it("shows command, exit code and ANSI colour classes", () => {
-    const c = mount(mkPart("completed", "\x1b[31mboom\x1b[0m ok", { command: "make" }, { exit: 2 }));
-    expect(c.querySelector("[data-shell-command]")?.textContent).toBe("make");
-    expect(c.querySelector("[data-shell-exit]")?.textContent).toBe("exit 2");
-    expect(c.querySelector(".ansi-fg-red")?.textContent).toBe("boom");
+  it("shows the `$ ` command line only when finished", () => {
+    const done = mount(mkPart("completed", "ok", { command: "make" }));
+    expect(cmd(done)?.textContent).toBe("$ make");
+    expect(cmd(done)?.className).toContain("text-foreground");
+    const running = mount(mkPart("running", "", { command: "make" }));
+    expect(cmd(running)?.textContent).toBe("make");
+    expect(running.querySelector("[data-shell-spinner]")).not.toBeNull();
+    expect(done.querySelector("[data-shell-spinner]")).toBeNull();
+  });
+  it("prefixes `cd <dir> && ` for a workdir other than '.'", () => {
+    expect(cmd(mount(mkPart("completed", "", { command: "ls", workdir: "/tmp/x" })))?.textContent).toBe("$ cd /tmp/x && ls");
+    expect(cmd(mount(mkPart("completed", "", { command: "ls", workdir: "." })))?.textContent).toBe("$ ls");
+  });
+  it("uses the warning token while awaiting permission", () => {
+    const c = mount(mkPart("awaiting_permission", "", { command: "rm x" }));
+    expect(cmd(c)?.className).toContain("text-warning");
+    expect(c.querySelector("[data-shell-spinner]")?.getAttribute("class")).toContain("text-warning");
+  });
+  it("strips ANSI, trims and shows the output in muted-foreground", () => {
+    const c = mount(mkPart("completed", "\x1b[31mboom\x1b[0m ok\n\n", { command: "make" }));
     expect(out(c)?.textContent).toBe("boom ok");
+    expect(out(c)?.className).toContain("text-muted-foreground");
+    expect(c.querySelector(".ansi-fg-red")).toBeNull();
+    expect(c.querySelector("[data-shell-exit]")).toBeNull();
   });
   it("falls back to Generic on malformed input", () => {
     const c = mount(mkPart("completed", "x", "nope{"));
-    expect(c.querySelector("[data-shell-command]")).toBeNull();
+    expect(cmd(c)).toBeNull();
     expect(c.querySelector('[data-part="tool"]')).not.toBeNull();
   });
-  it("swaps from live to stored output when the part completes", () => {
+  it("shows live output while running and stored output once completed", () => {
     const [live] = createSignal(liveWith("live text"));
-    const running = mount(mkPart("running"), live);
-    expect(out(running)?.textContent).toBe("live text");
-    expect(running.querySelector("[data-shell-elapsed]")).not.toBeNull();
-    const done = mount(mkPart("completed", "stored text"), live);
-    expect(out(done)?.textContent).toBe("stored text");
+    expect(out(mount(mkPart("running", "", { command: "x" }), live))?.textContent).toBe("live text");
+    expect(out(mount(mkPart("completed", "stored text", { command: "x" }), live))?.textContent).toBe("stored text");
   });
-  it("shows a running indicator before any output arrives", () => {
-    const c = mount(mkPart("running"), () => initialLiveState());
-    expect(c.querySelector("[data-shell-running]")).not.toBeNull();
+  it("shows 'Writing command…' with a spinner while streaming and muted when idle", () => {
+    const streaming = mount(mkPart("streaming", "", {}));
+    const w = streaming.querySelector("[data-shell-writing]") as HTMLElement;
+    expect(w.textContent).toContain("Writing command…");
+    expect(streaming.querySelector("[data-shell-spinner]")).not.toBeNull();
+    const idle = mount(mkPart("completed", "", {}));
+    const m = idle.querySelector("[data-shell-writing]") as HTMLElement;
+    expect(m.textContent).toContain("Writing command…");
+    expect(m.className).toContain("text-muted-foreground");
+    expect(idle.querySelector("[data-shell-spinner]")).toBeNull();
   });
-  it("auto-follows at the bottom and offers Follow output after scrolling away", () => {
-    const c = mount(mkPart("running"), () => liveWith("a\nb"));
-    const box = out(c)!;
-    expect(c.querySelector("[data-shell-follow]")).toBeNull();
-    setMetrics(box, { scrollTop: 0, clientHeight: 100, scrollHeight: 1000 });
-    fireEvent.scroll(box);
-    const btn = c.querySelector("[data-shell-follow]") as HTMLElement;
-    expect(btn).not.toBeNull();
-    fireEvent.click(btn);
-    expect(box.scrollTop).toBe(1000);
-    expect(c.querySelector("[data-shell-follow]")).toBeNull();
+  it("shows no output while streaming", () => {
+    expect(out(mount(mkPart("streaming", "late", { command: "x" })))).toBeNull();
   });
-  it("stays following when scrolled within the threshold", () => {
-    const c = mount(mkPart("running"), () => liveWith("a"));
-    const box = out(c)!;
-    setMetrics(box, { scrollTop: 880, clientHeight: 100, scrollHeight: 1000 });
-    fireEvent.scroll(box);
-    expect(c.querySelector("[data-shell-follow]")).toBeNull();
-  });
-  it("caps output at the last 2000 lines and expands", () => {
-    const text = Array.from({ length: SHELL_LINE_CAP + 5 }, (_, i) => `l${i}`).join("\n");
-    const c = mount(mkPart("completed", text));
-    expect(out(c)?.textContent?.split("\n").length).toBe(SHELL_LINE_CAP);
-    expect(out(c)?.textContent?.startsWith("l5")).toBe(true);
+  it("collapses to the tail with '(N earlier lines)' and expands on click", () => {
+    const c = mount(mkPart("completed", lines(30), { command: "x" }));
+    const text = out(c)!.textContent!;
+    expect(text).toMatch(/^\(\d+ earlier lines\)\n/);
+    expect(text.endsWith("l29")).toBe(true);
+    expect(text).not.toContain("l0\n");
+    const earlier = Number(/^\((\d+) earlier/.exec(text)![1]);
+    expect(text.split("\n").length - 1 + earlier).toBe(30);
     fireEvent.click(c.querySelector("[data-shell-expand]")!);
-    expect(out(c)?.textContent?.split("\n").length).toBe(SHELL_LINE_CAP + 5);
+    expect(out(c)?.textContent).toBe(lines(30));
+    fireEvent.click(c.querySelector("[data-shell-expand]")!);
+    expect(out(c)?.textContent).toMatch(/earlier lines\)/);
   });
-  it("capLines keeps short text intact", () => {
-    expect(capLines("a\nb")).toEqual({ text: "a\nb", hidden: 0 });
+  it("does not offer expansion for short output", () => {
+    expect(mount(mkPart("completed", "a\nb", { command: "x" })).querySelector("[data-shell-expand]")).toBeNull();
+  });
+  it("shows the Background badge and hides output until expanded", () => {
+    const c = mount(mkPart("completed", "bg out", { command: "srv" }, { status: "running" }));
+    expect(c.querySelector("[data-shell-background]")?.textContent).toBe("Background");
+    expect(out(c)?.textContent).toBe("Click to show output");
+    fireEvent.click(c.querySelector("[data-shell-expand]")!);
+    expect(out(c)?.textContent).toBe("bg out");
+  });
+  it("shows a stopped shell's output muted and its notice in danger", () => {
+    const part = mkPart("error", "", { command: "sleep 9" }, { interrupted: true, notice: "Command stopped." });
+    (part.data as Record<string, unknown>).error = "partial\nCommand stopped.";
+    const c = mount(part);
+    expect(out(c)?.textContent).toBe("partial");
+    expect(out(c)?.className).toContain("text-muted-foreground");
+    const n = c.querySelector("[data-shell-notice]") as HTMLElement;
+    expect(n.textContent).toBe("Command stopped.");
+    expect(n.className).toContain("text-danger");
+    expect(c.querySelector('[data-part="tool-error"]')).toBeNull();
+  });
+  it("shows a failed shell's error card only after a click on the Command failed toggle", () => {
+    const part = mkPart("error", "", { command: "false" });
+    (part.data as Record<string, unknown>).error = "bad";
+    const c = mount(part);
+    expect(c.querySelector('[data-part="tool-error"]')).toBeNull();
+    expect(c.querySelector("[data-shell-error-toggle]")?.textContent).toBe("Command failed");
+    fireEvent.click(c.querySelector("[data-error-toggle]")!);
+    expect(c.querySelector('[data-part="tool-error"]')).not.toBeNull();
+    fireEvent.click(c.querySelector("[data-error-toggle]")!);
+    expect(c.querySelector('[data-part="tool-error"]')).toBeNull();
+  });
+  it("has no Command failed toggle for a failed shell with no error text", () => {
+    const c = mount(mkPart("error", "", { command: "false" }));
+    expect(c.querySelector("[data-error-toggle]")).toBeNull();
   });
 });

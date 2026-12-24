@@ -16,6 +16,9 @@ const (
 	TypeTurnStarted           = "turn.started"
 	TypeSubagentStarted       = "subagent.background.started"
 	TypeSubagentEnded         = "subagent.background.ended"
+	TypeShellStarted          = "shell.started"
+	TypeShellUpdated          = "shell.updated"
+	TypeShellExited           = "shell.exited"
 	TypeStepStarted           = "step.started"
 	TypeStepEnded             = "step.ended"
 	TypeTextDelta             = "text.delta"      // ephemeral
@@ -62,7 +65,7 @@ var AllTypes = []string{
 	TypeConfigUpdated, TypeConfigInvalid,
 	TypeSessionCreated, TypeSessionUpdated, TypeSessionDeleted, TypeSessionIdle, TypeSessionError,
 	TypeSessionRetry,
-	TypeTurnStarted, TypeSubagentStarted, TypeSubagentEnded, TypeStepStarted, TypeStepEnded, TypeTextDelta, TypeReasoningDelta,
+	TypeTurnStarted, TypeSubagentStarted, TypeSubagentEnded, TypeShellStarted, TypeShellUpdated, TypeShellExited, TypeStepStarted, TypeStepEnded, TypeTextDelta, TypeReasoningDelta,
 	TypeToolInputStarted, TypeToolInputDelta, TypeToolInputEnded, TypeToolOutputDelta,
 	TypeMessageUpdated, TypeMessagePartUpdate, TypeMessageRemoved, TypeSessionDiff,
 	TypeInboxAdded, TypeInboxChanged, TypeInboxDelivered, TypeInboxRemoved,

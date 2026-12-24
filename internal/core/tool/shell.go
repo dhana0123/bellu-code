@@ -20,6 +20,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 
 	"github.com/dhana0123/bellu-code/internal/core/hook"
+	"github.com/dhana0123/bellu-code/internal/core/shell"
 )
 
 const (
@@ -27,11 +28,29 @@ const (
 	ShellName = "shell"
 	// ShellDefaultTimeout applies when a call sets no timeout.
 	ShellDefaultTimeout = 2 * time.Minute
+	// ShellMaxTimeout caps the foreground wait (OpenCode MAX_TIMEOUT_MS).
+	ShellMaxTimeout = 10 * time.Minute
+	// BackgroundInstruction follows the result of a background command
+	// (OpenCode BACKGROUND_INSTRUCTION).
+	BackgroundInstruction = "You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes."
 	// shellKillGrace is how long a command gets between SIGTERM and SIGKILL.
-	shellKillGrace = time.Second
+	shellKillGrace = shell.KillGrace
 	// shellMaxOutput caps the output returned to the model; the tail is kept.
 	shellMaxOutput = 50 * 1024
 )
+
+// ClampForegroundTimeout is the foreground wait for a timeout in
+// milliseconds: the default when unset or not positive, at most
+// ShellMaxTimeout.
+func ClampForegroundTimeout(ms *int64) time.Duration {
+	if ms == nil || *ms <= 0 {
+		return ShellDefaultTimeout
+	}
+	if *ms >= ShellMaxTimeout.Milliseconds() {
+		return ShellMaxTimeout
+	}
+	return time.Duration(*ms) * time.Millisecond
+}
 
 // ShellInput is the input of the shell tool.
 type ShellInput struct {
@@ -39,6 +58,8 @@ type ShellInput struct {
 	Workdir string `json:"workdir,omitempty"`
 	// Timeout is in milliseconds; 0 disables the timeout.
 	Timeout *int64 `json:"timeout,omitempty"`
+	// Background runs the command in the background and returns at once.
+	Background bool `json:"background,omitempty"`
 }
 
 // Shell runs a command in its own process group.
@@ -49,6 +70,9 @@ type Shell struct {
 	// Hooks fires shell.before for every command; its handlers may change
 	// the working folder and the added environment. Nil fires nothing.
 	Hooks *hook.Runner
+	// Registry keeps background commands. Nil runs every command in the
+	// foreground and stops it at its timeout.
+	Registry *shell.Registry
 }
 
 // NewShell builds the shell tool. Commands start in the project root unless a
@@ -64,8 +88,9 @@ func (*Shell) Description() string {
 		"Quote file paths containing spaces or special characters.",
 		"Prefer dedicated tools over shell commands when possible.",
 		"Long output is truncated to its last part.",
-		fmt.Sprintf("An optional timeout in milliseconds applies (default %d, 0 disables it).", ShellDefaultTimeout.Milliseconds()),
-		"When avoiding `cd`, set workdir instead.",
+		"Commands still running after their timeout move to the background.",
+		"Background commands return immediately, and you will be notified when they complete.",
+		"The current session ID is available in the BELLU_SESSION_ID environment variable.",
 	}, " ")
 }
 
@@ -74,9 +99,10 @@ func (*Shell) InputSchema() *jsonschema.Schema {
 	return &jsonschema.Schema{
 		Type: "object",
 		Properties: map[string]*jsonschema.Schema{
-			"command": {Type: "string", Description: "Shell command string to execute"},
-			"workdir": {Type: "string", Description: "Working directory to run the command in. Defaults to the project root."},
-			"timeout": {Type: "integer", Minimum: &zero, Description: "Timeout in milliseconds. 0 disables the timeout."},
+			"command":    {Type: "string", Description: "Shell command string to execute"},
+			"workdir":    {Type: "string", Description: "Working directory to execute the command in. Defaults to the project root. When possible, avoid changing directories in the command and set the working directory here instead."},
+			"timeout":    {Type: "integer", Minimum: &zero, Description: fmt.Sprintf("Optional timeout in milliseconds. The foreground wait defaults to %d and is capped at %d (10 minutes). After that, the command moves to the background and you will be notified when it finishes. With background: true, an explicit timeout stops the command.", ShellDefaultTimeout.Milliseconds(), ShellMaxTimeout.Milliseconds())},
+			"background": {Type: "boolean", Description: "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."},
 		},
 		Required: []string{"command"},
 	}
@@ -125,19 +151,46 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 		return ErrorResult("Working directory is not a directory: %s", dir), nil
 	}
 
-	timeout := ShellDefaultTimeout
-	if in.Timeout != nil {
-		timeout = time.Duration(*in.Timeout) * time.Millisecond
-	}
-	runCtx := ctx
-	if timeout > 0 {
-		var cancel context.CancelFunc
-		runCtx, cancel = context.WithTimeout(ctx, timeout)
-		defer cancel()
+	sh := selectShell()
+	reg := s.Registry
+	if inCodeMode(ctx) {
+		reg = nil // a Code Mode command is never moved to the background
 	}
 
-	sh := selectShell()
-	cmd := exec.CommandContext(runCtx, sh.path, append(append([]string{}, sh.args...), in.Command)...)
+	if in.Background && reg != nil {
+		var spec shell.Spec
+		spec.Command, spec.Workdir, spec.SessionID = in.Command, dir, call.SessionID
+		spec.Env, spec.Shell, spec.Args = added, sh.path, sh.args
+		if in.Timeout != nil && *in.Timeout > 0 {
+			spec.Timeout = time.Duration(*in.Timeout) * time.Millisecond
+		}
+		info, err := reg.Start(ctx, spec)
+		if err != nil {
+			return ErrorResult("Unable to start background command: %v", err), nil
+		}
+		return backgroundResult(info, 0), nil
+	}
+
+	// The foreground timeout: with a registry it is clamped and moves the
+	// command to the background; without one it stops the command, and 0
+	// disables it.
+	timeout := ShellDefaultTimeout
+	if reg != nil {
+		timeout = ClampForegroundTimeout(in.Timeout)
+	} else if in.Timeout != nil {
+		timeout = time.Duration(*in.Timeout) * time.Millisecond
+	}
+
+	// The process runs under its own context so that a timeout that moves it
+	// to the background does not cancel it when the call ends.
+	procCtx, procCancel := context.WithCancel(context.Background())
+	adopted := false
+	defer func() {
+		if !adopted {
+			procCancel()
+		}
+	}()
+	cmd := exec.CommandContext(procCtx, sh.path, append(append([]string{}, sh.args...), in.Command)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), added...)
 	var out tailBuffer
@@ -148,19 +201,56 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 		defer cw.flush()
 		w = io.MultiWriter(&out, cw)
 	}
-	cmd.Stdout = w
-	cmd.Stderr = w
-	configureProcess(cmd)
+	rw := &redirectWriter{w: w}
+	cmd.Stdout = rw
+	cmd.Stderr = rw
+	shell.ConfigureProcess(cmd)
 	// Descendants that keep the pipe open must not hold Wait forever.
 	cmd.WaitDelay = shellKillGrace + time.Second
+	if err := cmd.Start(); err != nil {
+		return ErrorResult("Unable to execute command: %v", err), nil
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
 
-	err := cmd.Run()
+	var timer <-chan time.Time
+	if timeout > 0 {
+		t := time.NewTimer(timeout)
+		defer t.Stop()
+		timer = t.C
+	}
+	var err error
+	timedOut := false
+	select {
+	case err = <-done:
+	case <-ctx.Done():
+		procCancel()
+		<-done
+		return Result{}, ctx.Err()
+	case <-timer:
+		if reg != nil {
+			var spec shell.Spec
+			spec.Command, spec.Workdir, spec.SessionID = in.Command, dir, call.SessionID
+			spec.Env, spec.Shell, spec.Args = added, sh.path, sh.args
+			spec.Done, spec.Stop = done, func() { _ = cmd.Cancel() }
+			rw.hold()
+			info, aerr := reg.Adopt(spec, cmd, out.raw())
+			rw.release()
+			if aerr == nil {
+				adopted = true
+				return backgroundResult(info, timeout), nil
+			}
+		}
+		timedOut = true
+		procCancel()
+		err = <-done
+	}
 	if ctx.Err() != nil {
 		return Result{}, ctx.Err()
 	}
 	text, truncated := out.result()
 	meta := map[string]any{"truncated": truncated}
-	if runCtx.Err() != nil {
+	if timedOut {
 		meta["timeout"] = true
 		notice := fmt.Sprintf("Command timed out after %s. If it needs longer and isn't waiting for input, rerun with a larger timeout.", timeout)
 		return Result{Text: joinShellText(text, notice), IsError: true, Metadata: meta}, nil
@@ -177,6 +267,63 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 	meta["exit"] = 0
 	return Result{Text: text, Metadata: meta}, nil
 }
+
+// backgroundText is OpenCode's text for a command that runs in the
+// background. timeout is the foreground wait that elapsed, or 0.
+func backgroundText(info shell.Info, timeout time.Duration) string {
+	lines := []string{fmt.Sprintf("Command moved to the background (shell ID: %s).", info.ID)}
+	if info.PID != 0 {
+		lines = append(lines, fmt.Sprintf("PID: %d", info.PID))
+	}
+	lines = append(lines, "Output is streaming to: "+info.OutputFile)
+	if timeout > 0 {
+		lines = append(lines, "", fmt.Sprintf("The command did not finish within its timeout of %g seconds and was moved to the background. Do not start another copy while it is running.", timeout.Seconds()))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// backgroundResult is the tool result of a command that runs in the background.
+func backgroundResult(info shell.Info, timeout time.Duration) Result {
+	meta := map[string]any{
+		"shellID": info.ID, "output": info.OutputFile, "status": string(shell.StatusRunning),
+		"background": true, "truncated": false,
+	}
+	if info.PID != 0 {
+		meta["pid"] = info.PID
+	}
+	return Result{Text: backgroundText(info, timeout) + "\n\n" + BackgroundInstruction, Metadata: meta}
+}
+
+// redirectWriter forwards to w until Redirect switches it to the output file
+// of a background shell. hold pauses writers while the head is copied.
+type redirectWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (r *redirectWriter) Write(p []byte) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.w.Write(p)
+}
+
+// hold blocks Write until release. Redirect, called by Registry.Adopt
+// between the two, does not lock.
+func (r *redirectWriter) hold()    { r.mu.Lock() }
+func (r *redirectWriter) release() { r.mu.Unlock() }
+
+// Redirect implements shell.Redirector.
+func (r *redirectWriter) Redirect(w io.Writer) { r.w = w }
+
+type codeModeKey struct{}
+
+// WithCodeMode marks ctx as belonging to a Code Mode program, whose shell
+// commands are never moved to the background.
+func WithCodeMode(ctx context.Context) context.Context {
+	return context.WithValue(ctx, codeModeKey{}, true)
+}
+
+func inCodeMode(ctx context.Context) bool { return ctx.Value(codeModeKey{}) != nil }
 
 // envMap turns KEY=VALUE entries into a map; later entries win.
 func envMap(kv []string) map[string]string {
@@ -271,6 +418,13 @@ func (b *tailBuffer) Write(p []byte) (int, error) {
 		b.buf.Next(over)
 	}
 	return n, nil
+}
+
+// raw returns the kept bytes without the truncation notice.
+func (b *tailBuffer) raw() []byte {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]byte(nil), b.buf.Bytes()...)
 }
 
 func (b *tailBuffer) result() (string, bool) {

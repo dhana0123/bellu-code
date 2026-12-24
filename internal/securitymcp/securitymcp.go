@@ -100,7 +100,7 @@ func obj(required []string, props map[string]any) map[string]any {
 var (
 	listSchema = obj([]string{}, map[string]any{
 		"severity": map[string]any{"type": "string", "enum": []string{"critical", "high", "medium", "low", "info"}},
-		"status":   map[string]any{"type": "string", "enum": []string{"open", "in_progress", "resolved", "ignored", "accepted_risk"}},
+		"status":   map[string]any{"type": "string", "enum": []string{"open", "in_progress", "resolved", "ignored", "accepted_risk", "completed"}},
 		"category": map[string]any{"type": "string"},
 		"type": map[string]any{"type": "string", "enum": []string{"vulnerability", "misconfiguration", "secret", "license", "malware",
 			"runtime_threat", "ai_risk", "data_exposure", "identity_risk", "code_vulnerability"}},

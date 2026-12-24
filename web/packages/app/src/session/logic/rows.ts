@@ -1,18 +1,22 @@
 import type { Message, Part } from "@bellucode/client";
 import { describePart } from "../parts";
-import type { Category, Placement, TimelineDetail } from "./timeline-settings";
+import type { Grouping, Verbosity } from "./timeline-settings";
+
+type LeafKind = "text" | "thought" | "tool" | "attachment" | "notice" | "compaction" | "finish";
 
 export type Row =
-  | { kind: "text"; part: Part }
-  | { kind: "thought"; part: Part }
-  | { kind: "tool"; part: Part }
-  /** A run of two or more consecutive `grouped` parts; may hold tool, reasoning, notice and compaction parts. */
-  | { kind: "group"; parts: Part[] }
-  | { kind: "attachment"; part: Part }
-  | { kind: "notice"; part: Part }
-  | { kind: "compaction" | "finish"; part: Part };
+  | { kind: LeafKind; part: Part }
+  /** Adjacent exploration tools; a run of one is still a group. */
+  | { kind: "exploration"; parts: Part[]; pinned: Part[] }
+  /** Low verbosity: one row wrapping a run of tools, thoughts and notices. */
+  | { kind: "activity"; children: Row[]; parts: Part[]; pinned: Part[] };
 
-/** Live state the builder needs to force parts visible (Req 10.11). */
+export interface RowOptions {
+  grouping: Grouping;
+  verbosity: Verbosity;
+}
+
+/** Live state the builder needs to force parts visible. */
 export interface RowContext {
   /** Call ids of tool parts with an open permission request or open question. */
   openCallIds: ReadonlySet<string>;
@@ -20,46 +24,13 @@ export interface RowContext {
 
 const EMPTY_CONTEXT: RowContext = { openCallIds: new Set() };
 
-const SHELL_TOOLS = new Set(["shell", "execute", "bash"]);
-const EDIT_TOOLS = new Set(["edit", "write", "patch", "apply_patch"]);
-const SUBAGENT_TOOLS = new Set(["subagent", "task"]);
+export const EXPLORATION_TOOLS: ReadonlySet<string> = new Set(["read", "glob", "grep", "webfetch", "websearch", "list", "seek"]);
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 function toolName(part: Part): string {
   const view = describePart(part);
-  return view.kind === "tool" ? view.tool : "";
-}
-
-/** `hidden-finish` marks a `finish` part with reason `tool_calls`; it has no Placement setting and is never shown. */
-export type RowCategory = Category | "hidden-finish";
-
-/**
- * Category of a part, or undefined for parts no Placement controls (Req 10.5–10.7).
- * `next` holds the parts that follow `part` in the turn; a text part followed by a
- * tool part of the same message is commentary.
- */
-export function categoryOf(part: Part, next: readonly Part[]): RowCategory | undefined {
-  switch (part.type) {
-    case "reasoning":
-      return "thinking";
-    case "compaction":
-    case "notice":
-      return "notices";
-    case "tool": {
-      const name = toolName(part);
-      if (SHELL_TOOLS.has(name)) return "shell";
-      if (EDIT_TOOLS.has(name)) return "edit";
-      if (SUBAGENT_TOOLS.has(name)) return "subagents";
-      return "tools";
-    }
-    case "text":
-      return next.some((p) => p.type === "tool" && p.message_id === part.message_id) ? "commentary" : undefined;
-    case "finish":
-      return rec(part.data).reason === "tool_calls" ? "hidden-finish" : undefined;
-    default:
-      return undefined;
-  }
+  return view.kind === "tool" ? view.tool.toLowerCase() : "";
 }
 
 function callId(part: Part): string {
@@ -68,16 +39,13 @@ function callId(part: Part): string {
   return typeof id === "string" ? id : "";
 }
 
-/**
- * Whether a part must show as its own row whatever its Placement (Req 10.6, 10.7,
- * 10.11, 10.13). Parts with no category are always forced; callers that do not
- * have the following parts should pass them through `toRows` instead.
- */
-export function forcedVisible(part: Part, ctx: RowContext, next: readonly Part[] = []): boolean {
-  const category = categoryOf(part, next);
-  if (category === undefined) return true;
-  if (category === "hidden-finish") return false;
-  const data = rec(part.data);
+/** A finish part with reason `tool_calls`; never shown and does not end a group. */
+function isHiddenFinish(part: Part): boolean {
+  return part.type === "finish" && rec(part.data).reason === "tool_calls";
+}
+
+/** Whether a part must stay visible whatever the grouping (failed, awaiting permission, open question, error notice, unfinished compaction). */
+export function forcedVisible(part: Part, ctx: RowContext): boolean {
   switch (part.type) {
     case "tool": {
       const view = describePart(part);
@@ -87,73 +55,102 @@ export function forcedVisible(part: Part, ctx: RowContext, next: readonly Part[]
       return id !== "" && ctx.openCallIds.has(id);
     }
     case "notice":
-      return data.level === "error";
+      return rec(part.data).level === "error";
     case "compaction":
-      return data.status !== "completed";
+      return rec(part.data).status !== "completed";
     default:
       return false;
   }
 }
 
-function ownRow(part: Part): Row | undefined {
+type GroupKind = "activity" | "exploration";
+
+type Node = { type: "entry"; part: Part } | { type: "group"; kind: GroupKind; children: Node[] };
+
+const KNOWN = new Set(["text", "reasoning", "tool", "attachment", "notice", "compaction", "finish"]);
+
+function isStandalone(part: Part): boolean {
+  if (part.type === "tool") return toolName(part) === "question";
+  return part.type === "text" || part.type === "attachment" || part.type === "compaction" || part.type === "finish";
+}
+
+/** Port of OpenCode's `partPath`: the nesting path of group kinds a part belongs to. */
+function partPath(part: Part, opts: RowOptions): GroupKind[] {
+  if (isStandalone(part)) return [];
+  const activity: GroupKind[] = opts.verbosity === "low" ? ["activity"] : [];
+  if (part.type === "tool" && opts.grouping === "auto" && EXPLORATION_TOOLS.has(toolName(part))) return [...activity, "exploration"];
+  return activity;
+}
+
+/** Port of OpenCode's `groupEntries`: adjacent entries sharing a path prefix merge into one group; an empty path is a leaf. */
+function groupEntries(parts: readonly Part[], path: (part: Part) => GroupKind[]): Node[] {
+  const result: Node[] = [];
+  const add = (nodes: Node[], part: Part, p: GroupKind[], depth: number) => {
+    const kind = p[depth];
+    if (kind === undefined) {
+      nodes.push({ type: "entry", part });
+      return;
+    }
+    const previous = nodes[nodes.length - 1];
+    if (previous?.type === "group" && previous.kind === kind) {
+      add(previous.children, part, p, depth + 1);
+      return;
+    }
+    const children: Node[] = [];
+    add(children, part, p, depth + 1);
+    nodes.push({ type: "group", kind, children });
+  };
+  for (const part of parts) add(result, part, path(part), 0);
+  return result;
+}
+
+function leafRow(part: Part): Row {
   switch (part.type) {
-    case "text":
-      return { kind: "text", part };
     case "reasoning":
       return { kind: "thought", part };
+    case "text":
     case "tool":
-      return { kind: "tool", part };
     case "attachment":
-      return { kind: "attachment", part };
     case "notice":
-      return { kind: "notice", part };
     case "compaction":
     case "finish":
       return { kind: part.type, part };
     default:
-      // Unknown part types have no row renderer.
-      return undefined;
+      // Filtered out before grouping.
+      return { kind: "text", part };
   }
 }
 
+function nodeParts(node: Node): Part[] {
+  return node.type === "entry" ? [node.part] : node.children.flatMap(nodeParts);
+}
+
+function toRow(node: Node, ctx: RowContext): Row {
+  if (node.type === "entry") return leafRow(node.part);
+  const parts = nodeParts(node);
+  const pinned = parts.filter((p) => forcedVisible(p, ctx));
+  if (node.kind === "exploration") return { kind: "exploration", parts, pinned };
+  return { kind: "activity", children: node.children.map((c) => toRow(c, ctx)), parts, pinned };
+}
+
 /**
- * Rows of one assistant turn (Req 10.8–10.10, 10.15, 10.16). Hidden parts are
- * dropped unless forced visible (forced parts show as separate rows); runs of two
- * or more consecutive `grouped` parts become one group row. Hidden parts do not
- * end a run. Callers pass one turn's parts, so a run never spans turns.
+ * Rows of one assistant turn. Hidden finishes and unknown part types are dropped
+ * without ending a group. Forced parts stay inside their group and are pinned.
  */
-export function toRows(parts: readonly Part[], detail: TimelineDetail, ctx: RowContext = EMPTY_CONTEXT): Row[] {
-  const rows: Row[] = [];
-  let run: Part[] = [];
-  const flush = () => {
-    if (run.length === 1) {
-      const row = ownRow(run[0]!);
-      if (row) rows.push(row);
-    } else if (run.length > 1) rows.push({ kind: "group", parts: run });
-    run = [];
-  };
-  parts.forEach((part, i) => {
-    const next = parts.slice(i + 1);
-    const category = categoryOf(part, next);
-    // A tool-call finish is dropped without ending the current run.
-    if (category === "hidden-finish") return;
-    let placement: Placement = category === undefined ? "separate" : detail[category].placement;
-    if (placement === "hidden") {
-      if (!forcedVisible(part, ctx, next)) return;
-      placement = "separate";
-    } else if (placement === "grouped" && forcedVisible(part, ctx, next)) {
-      placement = "separate";
-    }
-    if (placement === "grouped") {
-      run.push(part);
-      return;
-    }
-    flush();
-    const row = ownRow(part);
-    if (row) rows.push(row);
-  });
-  flush();
-  return rows;
+export function toRows(parts: readonly Part[], opts: RowOptions, ctx: RowContext = EMPTY_CONTEXT): Row[] {
+  const shown = parts.filter((p) => KNOWN.has(p.type) && !isHiddenFinish(p));
+  return groupEntries(shown, (p) => partPath(p, opts)).map((n) => toRow(n, ctx));
+}
+
+/** Every part of a row, in order (pinned parts are not repeated). */
+export function rowParts(row: Row): Part[] {
+  if (row.kind === "exploration" || row.kind === "activity") return row.parts;
+  return [row.part];
+}
+
+/** Key of a row: the id of its first part. */
+export function rowKey(row: Row): string {
+  return rowParts(row)[0]?.id ?? "";
 }
 
 /** A user message on its own, or the consecutive assistant messages of one turn. */
@@ -181,23 +178,12 @@ export function turnsOf(messages: readonly Message[]): Turn[] {
 export function turnRows(
   messages: readonly Message[],
   parts: Readonly<Record<string, readonly Part[]>>,
-  detail: TimelineDetail,
+  opts: RowOptions,
   ctx: RowContext = EMPTY_CONTEXT,
 ): Row[] {
   return toRows(
     messages.flatMap((m) => parts[m.id] ?? []),
-    detail,
+    opts,
     ctx,
   );
-}
-
-
-/** Placement of a synthetic user message (notice) (Req 10.12, 10.13). */
-export function noticePlacement(message: Message, detail: TimelineDetail): "separate" | "hidden" {
-  // Notice metadata (design D5); absent on older messages.
-  const notice = message.notice;
-  if (notice?.state === "failed" || notice?.state === "error") return "separate";
-  const placement = notice?.source === "subagent" ? detail.subagents.placement : detail.notices.placement;
-  // Synthetic messages are their own turns, so `grouped` renders as a run of one.
-  return placement === "hidden" ? "hidden" : "separate";
 }

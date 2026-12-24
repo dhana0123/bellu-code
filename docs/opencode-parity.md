@@ -149,9 +149,72 @@ Fetch and cache:
 | Item | OpenCode | Bellu | Severity |
 |---|---|---|---|
 | Step finish | Not rendered | "Finished: <reason>" row after every step, always visible, ends the tool group (`part-row.tsx:67-68`, `rows.ts:39-58`, `:104`) | Degraded (main visual noise) |
-| Tool grouping | "Used / Explored" activity summaries (`ui/src/i18n/en.ts:137`, `:180-183`) | Collapsed group with counts (`session/tools/tool-group.tsx:19-40`); split by finish rows and by text | Degraded until finish rows are fixed |
-| Reasoning display | "Thinking - <topic>" heading (`ui/src/i18n/en.ts:142-143`) | "Thinking…" then "Thought <time>", collapsed, no topic (`session/tools/thought-block.tsx:12-75`) | Cosmetic |
+| Tool grouping | "Used / Explored" activity summaries (`ui/src/i18n/en.ts:137`, `:180-183`) | Adjacent exploration tools form one "Explored: …" group; Low verbosity wraps runs in an activity row (`session/logic/rows.ts`). See "Timeline layout vs OpenCode" below | Parity, with the listed differences |
+| Reasoning display | "Thinking - <topic>" heading (`ui/src/i18n/en.ts:142-143`) | "Thinking…" while streaming, then the title or "Thought" plus duration; open or collapsed by the Thinking setting (`session/tools/thought-block.tsx`). See the layout table below | Parity, default is `hide` |
 | Reasoning-off notice | — | One-line notice (`part-row.tsx:32-41`) | Fine; should become rare |
+
+### 7.1 Timeline layout vs OpenCode
+
+Sources: Bellu `web/packages/app/src/session/logic/rows.ts` and `logic/timeline-settings.ts`; OpenCode `packages/tui/src/routes/session/grouping/session.ts`, `index.tsx` and `message-parts.tsx`.
+
+| Rule | Status | Reason or note |
+|---|---|---|
+| Settings: Thinking `show`/`hide`, Grouping `auto`/`none`, Verbosity `low`/`medium`/`high` | Same | Same three settings and values. |
+| Default Thinking | Same | `hide` in both (`logic/timeline-settings.ts`). |
+| Default Grouping | Same | `auto` in both. |
+| Default Verbosity | Same | `low` in both. |
+| Text, attachments, compaction and finish parts are never grouped | Same | They are standalone parts: each is its own row and closes the open group. |
+| Exploration set | Different | OpenCode uses `read`, `glob`, `grep`, `webfetch`, `websearch`. Bellu adds `list` and `seek` because they are read-only lookups of the same kind. |
+| Grouping label and counting | Same | "Exploring: " while a tool is pending or running, "Explored: " when done. Counts are in order of first appearance. `grep`, `glob`, `websearch` count as search and `webfetch` as fetch. Bellu also counts `seek` as search. |
+| Grouping `none` | Same | Each exploration tool is its own row. |
+| Single exploration tool | Same | In `auto` it is still a group of one. |
+| Low activity summary | Same | One row wraps each run of tools, thoughts and notices. The label counts finished items (commands, edits, thoughts, reads, tools, notices). A busy label shows while nothing has finished. The row is closed unless the user opens it. |
+| Medium rows | Same | No activity row. Thoughts and non-exploration tools are own rows. Exploration groups are closed unless opened. |
+| High expansion | Same | Same rows as Medium. Exploration groups are open unless closed. |
+| Thinking hide and show | Same | `show` renders a thought open, `hide` as a one-line header. A click toggles it and the choice is remembered. |
+| Thought header | Same | "Thinking…" while streaming, then the title (first bold line) or "Thought" with the duration. "Redacted thinking" for redacted parts. A finished thought with no text has no row. Header colors are Bellu's, see the tool table. |
+| Forced-visible parts | Different | OpenCode lets a closed group hide its parts. Bellu pins failed tools, tools awaiting permission, tools with an open question or permission request, error notices and unfinished compactions below the closed header, so a user never misses something that needs attention. A failed-count badge shows on the header. |
+| Finish rows | Same | A finish with reason `tool_calls` is hidden and does not end a group. Other finish and compaction parts are their own rows. |
+| Subagent and notice parts | Same | Subagent tools and notices are own rows at Medium and High, and nested in the activity row at Low. A synthetic notice message is its own row. Notices that must stay visible are covered by the forced-visible row. |
+| Turn spanning messages | Same | Rows are built over the parts of all messages in a turn, so a group can span messages. |
+| Changed files per turn | Different | Bellu-only. OpenCode has no per-turn changed-files list. Off by default. |
+| Background activity | Different | Bellu-only. Position setting (`off`, `left`, `center`, `right`) for the background activity strip. |
+| Timeline width | Different | Bellu-only. The terminal sets OpenCode's width. The web timeline has `focused`, `comfortable` and `wide`. |
+
+### 7.2 Tool display vs OpenCode
+
+Sources: Bellu `session/logic/shell-display.ts`, `logic/tool-display.ts` and `tools/*.tsx`; OpenCode `util/collapse-tool-output.ts`, `util/tool-display.ts` and `routes/session/index.tsx`. Bellu keeps its own cards, spinners, `ToolErrorCard`, diff viewer and theme tokens, and changes only text, labels, caps and color roles.
+
+| Rule | Status | Reason or note |
+|---|---|---|
+| Shell command line in base text color, `$ ` prefix | Same | The prefix is omitted while the tool runs and a spinner replaces it. |
+| Workdir prefix `cd <workdir> && ` | Same | Added when the workdir is set and is not ".". |
+| Permission color | Same | Spinner, command and header use the warning color while awaiting permission. |
+| ANSI strip and muted output | Same | Output has ANSI sequences stripped, is trimmed, and is shown in the muted color. |
+| ANSI color spans, exit badge, elapsed badge, Follow output | Different | Bellu's old shell card had these. They were removed to match OpenCode, which has none of them. |
+| 10-line cap and tail collapse | Same | Command is limited to 2 lines. Output keeps its last lines after an `(N earlier lines)` label. |
+| Character cap | Same | The cap comes from the measured card width (`logic/shell-measure.ts`, `tools/shell-renderer.tsx`) divided by the monospace character width, as OpenCode does with the terminal width. Characters are counted per code point, not per terminal cell. |
+| Expand on click | Same | A collapsed card that overflows, or a background shell, expands on click and collapses on a second click. |
+| "Writing command…" | Same | Spinner while streaming, muted text when not running. |
+| Background badge | Same | Output is hidden until the card is expanded. |
+| Background shell output polling | Same | While an expanded background shell runs, the card polls `/api/shell/{id}/output` every second (`logic/shell-output.ts`), shows Stop, and drains once after the shell exits. The `[earlier output omitted]` marker is kept. The Bellu routes are under `/api`. The shell tool has OpenCode's `background` input and moves a command that passes its timeout to the background (`internal/core/tool/shell.go`, `internal/core/shell`). |
+| Stopped shell | Same | The message without the notice is muted output and the notice is the error. |
+| Failed shell and failed tools | Same | The error shows after a click (`tools/inline-row.tsx`, `errorView` in `tools/tool-format.ts`). A failed tool pinned in a closed group shows as a collapsed danger row. |
+| Inline row label and icon | Same | Icon, label and main argument in muted color, using the same labels as OpenCode (`Read`, `Glob`, `Grep`, `WebFetch`, `Web Search`, `Skill`, `Write`, `Asked N questions`, generic `[key=value]`). `bash`, `task` and `apply_patch` map to `shell`, `subagent` and `patch`. |
+| Inline path | Different | OpenCode formats paths relative to the working directory. Bellu shows the path as the tool reported it (`displayPath` is the identity). |
+| `list` and `seek` rows | Different | OpenCode has no display for them. They use the generic row. |
+| Pending text | Same | "Reading file…", "Finding files…", "Searching content…" and so on, with a spinner. |
+| Failed and denied colors | Same | Failed is the error color. Denied is muted with a strikethrough and never the error color. |
+| Write, edit and patch headers | Same | `# Wrote <path>`, `← Edit <path>`, `# Preparing edit…`, `# Created`, `# Deleted`, `← Patched`, `Patching`, `# Patch failed`. |
+| Line numbers | Same | Written content has line numbers in muted color. |
+| Patch `+`/`-` line counts | Different | OpenCode shows counts for a file without hunks. The Go patch tool reports only the change type and file, so Bellu has no counts to show. |
+| Subagent label and icon | Same | `<Agent> Subagent — <description>`, with model and cost when known, or `Continue subagent — …`. Icons `│`, `↳`, `✓`. |
+| Questions | Same | `# Questions`, question muted, answer in base color, `(no answer)` when empty. |
+| Todos | Same | Markers `[✓]`, `[•]`, `[-]`, `[ ]`. In-progress uses the warning color. |
+| Cancelled todo color | Different | OpenCode uses a faint text color that Bellu's theme lacks. Bellu uses `muted-foreground` at reduced opacity with a strikethrough. |
+| Thought header colors | Different | This spec did not change them. They stay Bellu's muted colors. |
+| Spinners and card chrome | Different | Bellu keeps its own spinners and cards instead of the terminal spinner and box borders. |
+| Color-role mapping | Same | Roles map to existing Bellu theme tokens. No theme color was added and none is hardcoded. |
 
 ## 8. Ranked gap list
 

@@ -28,6 +28,12 @@ function mount(tool: string, input: unknown, output = "", metadata?: Record<stri
 }
 
 describe("subagent renderer", () => {
+  it("shows a single row with the subagent label", () => {
+    const { c } = mount("subagent", { description: "Scan repo", subagent_type: "explore" }, "done", { session_id: "child1" });
+    const label = c.querySelector("[data-inline-label]")?.textContent ?? "";
+    expect(c.querySelectorAll("[data-inline-label]").length).toBe(1);
+    expect(label).toContain("Scan repo");
+  });
   it("keeps the Open session link", () => {
     const { c } = mount("subagent", { prompt: "x" }, "done", { session_id: "child1" });
     const link = c.querySelector("[data-child-session]");

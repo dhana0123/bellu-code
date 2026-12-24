@@ -1,13 +1,13 @@
-import { Button } from "@bellucode/ui";
-import { createSignal, Show } from "solid-js";
+import { Button, cn } from "@bellucode/ui";
+import { createSignal, For, Show } from "solid-js";
 import { describeError } from "../../shell/errors";
 import { useClient } from "../../events/provider";
 import { DiffView } from "../diff-view";
 import { type DiffLine, patchToViewLines } from "../logic/diff";
 import type { ReviewComment } from "../logic/review";
-import { timelineSettings } from "../logic/timeline-settings";
 import { reviewStoreFor } from "../review-store";
 import { Collapsible, StatusIcon } from "./collapsible";
+import { BlockHeaderText } from "./inline-row";
 
 /** Lines shown before "Show N more". */
 export const DIFF_CARD_LINE_CAP = 40;
@@ -21,6 +21,12 @@ export type DiffCardReviewProps = {
 export type DiffCardProps = DiffCardReviewProps & {
   tool: string;
   path: string;
+  /** OpenCode block header (`# Wrote <path>`, `← Edit <path>`, ...). Defaults to `← Edit <path>`. */
+  header?: string;
+  /** `+A -D line(s)` shown when the file has no hunks. */
+  counts?: { additions: string; deletions: string; unit: string };
+  /** Error diagnostics (`Error [line:col] message`), already limited to three. */
+  diagnostics?: readonly string[];
   lines: readonly DiffLine[];
   status: string;
   sessionId?: string;
@@ -69,19 +75,25 @@ export function DiffCard(props: DiffCardProps) {
     }
   };
   const fullState = () => full();
+  const headerText = () => props.header ?? `← Edit ${props.path}`;
   return (
     <Collapsible
       part="diff"
       status={props.status}
       memoryKey={props.memoryKey}
-      open={props.status === "error" || timelineSettings().detail.edit.details === "expanded"}
+      open={props.status === "error"}
       header={
         <>
-          <StatusIcon status={props.status} />
-          <span class="font-mono text-xs">{props.tool}</span>
-          <span class="min-w-0 truncate font-mono text-xs text-muted-foreground" data-diff-path>
-            {props.path}
-          </span>
+          <Show when={props.status === "completed" || props.status === "error"} fallback={<BlockHeaderText text={headerText()} status={props.status} />}>
+            <StatusIcon status={props.status} />
+            <span
+              class={cn("min-w-0 truncate font-mono text-xs", props.status === "error" ? "text-danger" : "text-muted-foreground")}
+              data-diff-header
+              data-diff-path={props.path}
+            >
+              {headerText()}
+            </span>
+          </Show>
           <span class="ml-auto shrink-0 font-mono text-xs text-success" data-diff-added>
             +{added()}
           </span>
@@ -91,6 +103,20 @@ export function DiffCard(props: DiffCardProps) {
         </>
       }
     >
+      <Show when={props.lines.length === 0 && props.counts}>
+        {(c) => (
+          <p data-diff-counts class="font-mono text-xs">
+            <Show when={c().additions}>
+              <span class="text-success">{c().additions}</span>
+            </Show>
+            <Show when={c().additions && c().deletions}> </Show>
+            <Show when={c().deletions}>
+              <span class="text-danger">{c().deletions}</span>
+            </Show>
+            <span class="text-muted-foreground">{c().unit}</span>
+          </p>
+        )}
+      </Show>
       <Show
         when={fullState().state === "ready" ? (fullState() as Extract<Full, { state: "ready" }>) : undefined}
         fallback={
@@ -105,6 +131,11 @@ export function DiffCard(props: DiffCardProps) {
         }
       >
         {(f) => <DiffView lines={f().lines} path={props.path} reviewMode={reviewMode()} comments={comments()} onComment={onComment} />}
+      </Show>
+      <Show when={(props.diagnostics ?? []).length > 0}>
+        <div data-diff-diagnostics class="font-mono text-xs text-danger">
+          <For each={props.diagnostics}>{(d) => <div>{d}</div>}</For>
+        </div>
       </Show>
       <div class="flex items-center gap-2">
         <Show when={fullState().state !== "ready"}>

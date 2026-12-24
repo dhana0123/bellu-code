@@ -256,6 +256,10 @@ export function arbDataListSessionInfo(): fc.Arbitrary<T.DataListSessionInfo> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbSessionInfo(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListSessionInfo>;
 }
 
+export function arbDataListShellEventData(): fc.Arbitrary<T.DataListShellEventData> {
+  return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbShellEventData(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListShellEventData>;
+}
+
 export function arbDataListSkillIndexEntry(): fc.Arbitrary<T.DataListSkillIndexEntry> {
   return fc.record({ "data": fc.oneof(fc.constant(null), fc.array(arbSkillIndexEntry(), { maxLength: Math.max(0, 0) + 4 })) }) as unknown as fc.Arbitrary<T.DataListSkillIndexEntry>;
 }
@@ -297,7 +301,7 @@ export function arbErrorDetail(): fc.Arbitrary<T.ErrorDetail> {
 }
 
 export function arbEvent(): fc.Arbitrary<T.Event> {
-  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventFindingUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventProjectDeleted(), arbEventProjectUpdated(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventToolOutputDelta(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
+  return fc.oneof(arbEventArtifactDeleted(), arbEventArtifactUpdated(), arbEventBskgStatus(), arbEventCodegraphBuild(), arbEventCompactionEnded(), arbEventCompactionFailed(), arbEventCompactionStarted(), arbEventConfigInvalid(), arbEventConfigUpdated(), arbEventFindingUpdated(), arbEventInboxAdded(), arbEventInboxChanged(), arbEventInboxDelivered(), arbEventInboxRemoved(), arbEventJobUpdated(), arbEventMcpStatus(), arbEventMessagePartUpdated(), arbEventMessageRemoved(), arbEventMessageUpdated(), arbEventPermissionReplied(), arbEventPermissionRequested(), arbEventPermissionRuleRemoved(), arbEventPermissionRuleSaved(), arbEventPluginStatus(), arbEventProjectDeleted(), arbEventProjectUpdated(), arbEventQuestionAsked(), arbEventQuestionReplied(), arbEventReasoningDelta(), arbEventScanProgress(), arbEventScheduleDeleted(), arbEventScheduleUpdated(), arbEventServerConnected(), arbEventServerHeartbeat(), arbEventServerResync(), arbEventSessionCreated(), arbEventSessionDeleted(), arbEventSessionDiff(), arbEventSessionError(), arbEventSessionIdle(), arbEventSessionRetry(), arbEventSessionUpdated(), arbEventShellExited(), arbEventShellStarted(), arbEventShellUpdated(), arbEventStepEnded(), arbEventStepStarted(), arbEventSubagentBackgroundEnded(), arbEventSubagentBackgroundStarted(), arbEventTextDelta(), arbEventToolInputDelta(), arbEventToolInputEnded(), arbEventToolInputStarted(), arbEventToolOutputDelta(), arbEventTurnStarted()) as unknown as fc.Arbitrary<T.Event>;
 }
 
 export function arbEventArtifactDeleted(): fc.Arbitrary<T.EventArtifactDeleted> {
@@ -470,6 +474,18 @@ export function arbEventSessionRetry(): fc.Arbitrary<T.EventSessionRetry> {
 
 export function arbEventSessionUpdated(): fc.Arbitrary<T.EventSessionUpdated> {
   return fc.record({ "data": arbSessionUpdatedData(), "id": fc.integer({ min: 1 }), "type": fc.constant("session.updated") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventSessionUpdated>;
+}
+
+export function arbEventShellExited(): fc.Arbitrary<T.EventShellExited> {
+  return fc.record({ "data": arbShellEventData(), "id": fc.integer({ min: 1 }), "type": fc.constant("shell.exited") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventShellExited>;
+}
+
+export function arbEventShellStarted(): fc.Arbitrary<T.EventShellStarted> {
+  return fc.record({ "data": arbShellEventData(), "id": fc.integer({ min: 1 }), "type": fc.constant("shell.started") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventShellStarted>;
+}
+
+export function arbEventShellUpdated(): fc.Arbitrary<T.EventShellUpdated> {
+  return fc.record({ "data": arbShellEventData(), "id": fc.integer({ min: 1 }), "type": fc.constant("shell.updated") }, { requiredKeys: ["data", "type"] }) as unknown as fc.Arbitrary<T.EventShellUpdated>;
 }
 
 export function arbEventStepEnded(): fc.Arbitrary<T.EventStepEnded> {
@@ -1096,6 +1112,18 @@ export function arbSetupStatus(): fc.Arbitrary<T.SetupStatus> {
   return fc.record({ "dismissed": fc.boolean(), "done": fc.integer(), "finished": fc.boolean(), "intel": fc.record({ "email": fc.string({ minLength: 1 }), "skipped": fc.boolean(), "state": fc.string() }, { requiredKeys: ["skipped", "state"] }), "online_lookups": fc.boolean(), "own_graph": fc.boolean(), "projects": fc.integer(), "providers": fc.integer(), "source": arbActive(), "steps": fc.record({ "intel": fc.boolean(), "project": fc.boolean(), "provider": fc.boolean() }) }) as unknown as fc.Arbitrary<T.SetupStatus>;
 }
 
+export function arbShellEventData(): fc.Arbitrary<T.ShellEventData> {
+  return fc.record({ "command": fc.string(), "ended": fc.integer(), "exit_code": fc.integer(), "id": fc.string(), "pid": fc.integer(), "session_id": fc.string(), "size": fc.integer(), "started": fc.integer(), "status": fc.string(), "workdir": fc.string() }, { requiredKeys: ["command", "id", "pid", "session_id", "size", "started", "status", "workdir"] }) as unknown as fc.Arbitrary<T.ShellEventData>;
+}
+
+export function arbShellOutput(): fc.Arbitrary<T.ShellOutput> {
+  return fc.record({ "cursor": fc.integer(), "output": fc.string(), "size": fc.integer(), "truncated": fc.boolean() }) as unknown as fc.Arbitrary<T.ShellOutput>;
+}
+
+export function arbShellOutputQuery(): fc.Arbitrary<T.ShellOutputQuery> {
+  return fc.record({ "cursor": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })), "limit": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })) }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.ShellOutputQuery>;
+}
+
 export function arbSkillActivateRequest(): fc.Arbitrary<T.SkillActivateRequest> {
   return fc.record({ "arguments": fc.string({ minLength: 1 }), "delivery": fc.constantFrom("steer", "queue"), "name": fc.string({ minLength: 1 }), "reasoning_effort": fc.string() }, { requiredKeys: ["name"] }) as unknown as fc.Arbitrary<T.SkillActivateRequest>;
 }
@@ -1297,6 +1325,7 @@ export const arbitraries = {
   "DataListRequest": arbDataListRequest,
   "DataListSchedule": arbDataListSchedule,
   "DataListSessionInfo": arbDataListSessionInfo,
+  "DataListShellEventData": arbDataListShellEventData,
   "DataListSkillIndexEntry": arbDataListSkillIndexEntry,
   "DataListStatus": arbDataListStatus,
   "DataListVulnGap": arbDataListVulnGap,
@@ -1351,6 +1380,9 @@ export const arbitraries = {
   "EventSessionIdle": arbEventSessionIdle,
   "EventSessionRetry": arbEventSessionRetry,
   "EventSessionUpdated": arbEventSessionUpdated,
+  "EventShellExited": arbEventShellExited,
+  "EventShellStarted": arbEventShellStarted,
+  "EventShellUpdated": arbEventShellUpdated,
   "EventStepEnded": arbEventStepEnded,
   "EventStepStarted": arbEventStepStarted,
   "EventSubagentBackgroundEnded": arbEventSubagentBackgroundEnded,
@@ -1507,6 +1539,9 @@ export const arbitraries = {
   "SessionUpdateRequest": arbSessionUpdateRequest,
   "SessionUpdatedData": arbSessionUpdatedData,
   "SetupStatus": arbSetupStatus,
+  "ShellEventData": arbShellEventData,
+  "ShellOutput": arbShellOutput,
+  "ShellOutputQuery": arbShellOutputQuery,
   "SkillActivateRequest": arbSkillActivateRequest,
   "SkillCreateRequest": arbSkillCreateRequest,
   "SkillFile": arbSkillFile,

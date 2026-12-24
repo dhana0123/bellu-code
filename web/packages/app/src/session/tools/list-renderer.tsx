@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
-import { Collapsible, StatusIcon } from "./collapsible";
+import { Collapsible } from "./collapsible";
+import { InlineLine } from "./inline-row";
 import { GenericRenderer } from "./generic-renderer";
 import { parseInput } from "./read-renderer";
 import type { ToolRendererProps } from "./types";
@@ -39,10 +40,10 @@ export function ListRenderer(props: ToolRendererProps) {
     const v = input()?.[k];
     return typeof v === "string" ? v : "";
   };
-  const target = () => (props.view.tool === "list" ? str("path") || "." : str("pattern"));
   const valid = () => (props.view.tool === "list" ? input() !== null && (input()!.path === undefined || typeof input()!.path === "string") : !!str("pattern"));
   const result = () => parseResult(props.view.tool, props.view.output ?? "", props.view.metadata);
-  const done = () => props.view.status === "completed";
+  // The label reads the match count from metadata; the output is the fallback when the server sent none.
+  const listView = () => ({ ...props.view, metadata: { ...(props.view.metadata ?? {}), ...(props.view.tool === "grep" ? { matches: result().count } : props.view.tool === "glob" ? { count: result().count } : {}) } });
   return (
     <Show when={valid()} fallback={<GenericRenderer {...props} />}>
       <Collapsible
@@ -50,17 +51,7 @@ export function ListRenderer(props: ToolRendererProps) {
         status={props.view.status}
         open={props.view.status === "error"}
         header={
-          <>
-            <StatusIcon status={props.view.status} />
-            <span class="font-mono text-xs">{props.view.tool}</span>
-            <span class="min-w-0 truncate font-mono text-xs text-muted-foreground" data-list-target>{target()}</span>
-            <Show when={props.view.tool !== "list" && str("path")}>
-              <span class="min-w-0 truncate font-mono text-xs text-muted-foreground" data-list-path>{str("path")}</span>
-            </Show>
-            <Show when={done()}>
-              <span class="ml-auto shrink-0 text-xs text-muted-foreground" data-list-count>{result().count}</span>
-            </Show>
-          </>
+          <InlineLine view={listView()} />
         }
       >
         <Show when={props.view.tool === "grep"} fallback={

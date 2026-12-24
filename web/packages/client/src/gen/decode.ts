@@ -1915,6 +1915,24 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "DataListShellEventData": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "items": {
+          "$ref": "ShellEventData"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "data"
+    ],
+    "type": "object"
+  },
   "DataListSkillIndexEntry": {
     "additionalProperties": false,
     "properties": {
@@ -2155,6 +2173,9 @@ const schemas: { [name: string]: Schema } = {
         "session.idle": "EventSessionIdle",
         "session.retry": "EventSessionRetry",
         "session.updated": "EventSessionUpdated",
+        "shell.exited": "EventShellExited",
+        "shell.started": "EventShellStarted",
+        "shell.updated": "EventShellUpdated",
         "step.ended": "EventStepEnded",
         "step.started": "EventStepStarted",
         "subagent.background.ended": "EventSubagentBackgroundEnded",
@@ -2294,6 +2315,15 @@ const schemas: { [name: string]: Schema } = {
       },
       {
         "$ref": "EventSessionUpdated"
+      },
+      {
+        "$ref": "EventShellExited"
+      },
+      {
+        "$ref": "EventShellStarted"
+      },
+      {
+        "$ref": "EventShellUpdated"
       },
       {
         "$ref": "EventStepEnded"
@@ -3169,6 +3199,66 @@ const schemas: { [name: string]: Schema } = {
       },
       "type": {
         "const": "session.updated"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventShellExited": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ShellEventData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "shell.exited"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventShellStarted": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ShellEventData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "shell.started"
+      }
+    },
+    "required": [
+      "type",
+      "data"
+    ],
+    "type": "object"
+  },
+  "EventShellUpdated": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "$ref": "ShellEventData"
+      },
+      "id": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "type": {
+        "const": "shell.updated"
       }
     },
     "required": [
@@ -7189,6 +7279,108 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "ShellEventData": {
+    "additionalProperties": false,
+    "properties": {
+      "command": {
+        "type": "string"
+      },
+      "ended": {
+        "type": "integer"
+      },
+      "exit_code": {
+        "type": "integer"
+      },
+      "id": {
+        "type": "string"
+      },
+      "pid": {
+        "type": "integer"
+      },
+      "session_id": {
+        "type": "string"
+      },
+      "size": {
+        "type": "integer"
+      },
+      "started": {
+        "type": "integer"
+      },
+      "status": {
+        "type": "string"
+      },
+      "workdir": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "pid",
+      "command",
+      "workdir",
+      "session_id",
+      "status",
+      "started",
+      "size"
+    ],
+    "type": "object"
+  },
+  "ShellOutput": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "type": "integer"
+      },
+      "output": {
+        "type": "string"
+      },
+      "size": {
+        "type": "integer"
+      },
+      "truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "output",
+      "cursor",
+      "size",
+      "truncated"
+    ],
+    "type": "object"
+  },
+  "ShellOutputQuery": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "anyOf": [
+          {
+            "maximum": -1,
+            "type": "integer"
+          },
+          {
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "type": "integer"
+      },
+      "limit": {
+        "anyOf": [
+          {
+            "maximum": -1,
+            "type": "integer"
+          },
+          {
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
   "SkillActivateRequest": {
     "additionalProperties": false,
     "properties": {
@@ -8193,6 +8385,10 @@ export function decodeDataListSessionInfo(x: unknown): Result<T.DataListSessionI
   return run<T.DataListSessionInfo>({ $ref: "DataListSessionInfo" }, x);
 }
 
+export function decodeDataListShellEventData(x: unknown): Result<T.DataListShellEventData> {
+  return run<T.DataListShellEventData>({ $ref: "DataListShellEventData" }, x);
+}
+
 export function decodeDataListSkillIndexEntry(x: unknown): Result<T.DataListSkillIndexEntry> {
   return run<T.DataListSkillIndexEntry>({ $ref: "DataListSkillIndexEntry" }, x);
 }
@@ -8407,6 +8603,18 @@ export function decodeEventSessionRetry(x: unknown): Result<T.EventSessionRetry>
 
 export function decodeEventSessionUpdated(x: unknown): Result<T.EventSessionUpdated> {
   return run<T.EventSessionUpdated>({ $ref: "EventSessionUpdated" }, x);
+}
+
+export function decodeEventShellExited(x: unknown): Result<T.EventShellExited> {
+  return run<T.EventShellExited>({ $ref: "EventShellExited" }, x);
+}
+
+export function decodeEventShellStarted(x: unknown): Result<T.EventShellStarted> {
+  return run<T.EventShellStarted>({ $ref: "EventShellStarted" }, x);
+}
+
+export function decodeEventShellUpdated(x: unknown): Result<T.EventShellUpdated> {
+  return run<T.EventShellUpdated>({ $ref: "EventShellUpdated" }, x);
 }
 
 export function decodeEventStepEnded(x: unknown): Result<T.EventStepEnded> {
@@ -9031,6 +9239,18 @@ export function decodeSessionUpdatedData(x: unknown): Result<T.SessionUpdatedDat
 
 export function decodeSetupStatus(x: unknown): Result<T.SetupStatus> {
   return run<T.SetupStatus>({ $ref: "SetupStatus" }, x);
+}
+
+export function decodeShellEventData(x: unknown): Result<T.ShellEventData> {
+  return run<T.ShellEventData>({ $ref: "ShellEventData" }, x);
+}
+
+export function decodeShellOutput(x: unknown): Result<T.ShellOutput> {
+  return run<T.ShellOutput>({ $ref: "ShellOutput" }, x);
+}
+
+export function decodeShellOutputQuery(x: unknown): Result<T.ShellOutputQuery> {
+  return run<T.ShellOutputQuery>({ $ref: "ShellOutputQuery" }, x);
 }
 
 export function decodeSkillActivateRequest(x: unknown): Result<T.SkillActivateRequest> {

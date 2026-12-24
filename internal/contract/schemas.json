@@ -14568,7 +14568,8 @@
     "in_progress",
     "resolved",
     "ignored",
-    "accepted_risk"
+    "accepted_risk",
+    "completed"
    ]
   },
   "Findings.AIAssessment": {

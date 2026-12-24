@@ -28,6 +28,7 @@ const findingUpdateInterval = 250 * time.Millisecond
 var agentStatuses = map[findings.Status]bool{
 	findings.StatusOpen: true, findings.StatusInProgress: true,
 	findings.StatusIgnored: true, findings.StatusAcceptedRisk: true,
+	findings.StatusCompleted: true,
 }
 
 // graphToolOps maps a graph tool operation to the MCP tool that serves it. It
@@ -202,7 +203,7 @@ func (h *securityHost) updateFinding(ctx context.Context, fnd *findingsWiring, r
 		return fail("resolved is set only by a rescan that no longer reports the finding; use findings with op rescan")
 	}
 	if !agentStatuses[to] {
-		return fail("invalid status %q: use open, in_progress, ignored or accepted_risk", in.Status)
+		return fail("invalid status %q: use open, in_progress, ignored, accepted_risk or completed", in.Status)
 	}
 	f, _, err := fnd.store.Get(ctx, in.ID)
 	if err != nil {
@@ -225,7 +226,7 @@ func (h *securityHost) updateFinding(ctx context.Context, fnd *findingsWiring, r
 	if err := fnd.store.SetStatus(ctx, in.ID, to, findings.Actor{ID: "agent:" + req.SessionID}, reason, nil); err != nil {
 		switch {
 		case errors.Is(err, findings.ErrTransition):
-			return fail("finding %s is %s and cannot become %s. From open or in_progress: the other of the two, ignored or accepted_risk. From ignored or accepted_risk: open", in.ID, f.Status, to)
+			return fail("finding %s is %s and cannot become %s. From open or in_progress: the other of the two, ignored, accepted_risk or completed. From ignored, accepted_risk or completed: open", in.ID, f.Status, to)
 		case errors.Is(err, findings.ErrInvalid):
 			return fail("%v", err)
 		}

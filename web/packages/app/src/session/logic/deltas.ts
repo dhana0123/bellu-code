@@ -121,6 +121,8 @@ export interface LiveState {
   compaction: CompactionNote | null;
   /** Live shell output per tool part id, capped to the last SHELL_OUTPUT_CAP bytes. */
   shellOutput: Record<string, string>;
+  /** Status of background shells by shell id ("running", "exited", "killed"), from shell.* events. */
+  shells?: Record<string, string>;
 }
 
 export const initialLiveState = (): LiveState => ({ preparing: [], retry: null, compaction: null, shellOutput: {} });
@@ -138,6 +140,10 @@ export function capTail(text: string, cap: number = SHELL_OUTPUT_CAP): string {
   return new TextDecoder().decode(bytes.subarray(start));
 }
 
+/** Status of a background shell from shell.* events, or undefined when no event was seen. */
+export function shellStatusFor(state: LiveState | undefined, shellId: string): string | undefined {
+  return state?.shells?.[shellId];
+}
 /** Live shell output of a tool part, or "". */
 export function shellOutputFor(state: LiveState, partId: string): string {
   return state.shellOutput[partId] ?? "";
@@ -188,6 +194,13 @@ export function applyLiveEvent(state: LiveState, sessionId: string, event: Event
       const { part_id, delta } = event.data;
       if (delta === "") return state;
       return { ...state, shellOutput: { ...state.shellOutput, [part_id]: capTail((state.shellOutput[part_id] ?? "") + delta) } };
+    }
+    case "shell.started":
+    case "shell.updated":
+    case "shell.exited": {
+      const { id, status } = event.data;
+      if (state.shells?.[id] === status) return state;
+      return { ...state, shells: { ...state.shells, [id]: status } };
     }
     case "tool.input.ended":
       return dropShell(dropPreparing(state, event.data.part_id), event.data.part_id);
