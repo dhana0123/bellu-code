@@ -76,7 +76,11 @@ func TestAgentInitiated(t *testing.T) {
 		`{"messages":[{"role":"user"},{"role":"assistant"}]}`:                 true,
 		`{"messages":[{"role":"assistant"},{"role":"tool"},{"role":"user"}]}`: true,
 		`{"messages":[]}`: false,
-		`not json`:        false,
+		`{"input":[{"type":"message","role":"user"}]}`:                                       false,
+		`{"input":[{"type":"function_call_output"}]}`:                                        true,
+		`{"input":[{"type":"function_call_output"},{"type":"message","role":"user"}]}`:       true,
+		`{"input":[{"type":"message","role":"assistant"},{"type":"message","role":"user"}]}`: false,
+		`not json`: false,
 	}
 	for body, want := range cases {
 		if got := agentInitiated([]byte(body)); got != want {
@@ -208,5 +212,41 @@ func TestDeviceFlowStopsOnContextCancel(t *testing.T) {
 	err := Login(ctx, credential.Open(t.TempDir()), opts, nil)
 	if err != context.DeadlineExceeded {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// GPT-5 models go to /responses with the same token and Copilot headers; the
+// others stay on /chat/completions.
+func TestStreamRoutesByModel(t *testing.T) {
+	var got http.Header
+	var path string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got, path = r.Header.Clone(), r.URL.Path
+		w.Header().Set("Content-Type", "text/event-stream")
+		if r.URL.Path == "/responses" {
+			_, _ = w.Write([]byte(`data: {"type":"response.output_text.delta","delta":"hi"}` + "\n\n" +
+				`data: {"type":"response.completed","response":{"output":[]}}` + "\n\n"))
+			return
+		}
+		_, _ = w.Write([]byte(`data: {"choices":[{"delta":{"content":"hi"}}]}` + "\n\n" +
+			`data: {"choices":[{"delta":{},"finish_reason":"stop"}]}` + "\n\n" + "data: [DONE]\n\n"))
+	}))
+	defer srv.Close()
+	p := New(Config{Store: storeWith(t, map[string]string{MetaAPIEndpoint: srv.URL})})
+	for model, want := range map[string]string{"gpt-5": "/responses", "gpt-4.1": "/chat/completions", "gpt-5-mini": "/chat/completions"} {
+		for _, err := range p.Stream(context.Background(), provider.Request{
+			Model:    model,
+			Messages: []provider.Message{{Role: provider.RoleUser, Text: "hello"}},
+		}) {
+			if err != nil {
+				t.Fatalf("%s: %v", model, err)
+			}
+		}
+		if path != want {
+			t.Errorf("%s: path %q, want %q", model, path, want)
+		}
+		if got.Get("Authorization") != "Bearer gho_tok" || got.Get("X-Initiator") != "user" || got.Get("Openai-Intent") != "conversation-edits" {
+			t.Errorf("%s: headers %v", model, got)
+		}
 	}
 }

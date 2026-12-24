@@ -212,3 +212,22 @@ func TestReasoningFallbackNotApplied(t *testing.T) {
 		})
 	}
 }
+
+// ResolvedModel.Info reaches the provider request.
+func TestTurnCarriesModelInfoToRequest(t *testing.T) {
+	p := fake.New(say("done"))
+	r, _, _, _ := setup(t, p)
+	info := &provider.ModelInfo{ProviderID: "fake", ID: "m", Family: "f", ContextLimit: 100, Reasoning: true}
+	in := prompt()
+	in.Resolve = func() (agent.ResolvedModel, error) {
+		return agent.ResolvedModel{Model: "fake/m", Info: info}, nil
+	}
+	if _, err := r.Start(context.Background(), in); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, r)
+	reqs := p.Requests()
+	if len(reqs) != 1 || reqs[0].Info != info {
+		t.Fatalf("requests = %+v", reqs)
+	}
+}

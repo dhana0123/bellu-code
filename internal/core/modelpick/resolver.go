@@ -20,6 +20,8 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/catalog"
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/route"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 )
 
@@ -69,6 +71,9 @@ type Inputs struct {
 	Active func(id string) bool
 	// Models returns the merged catalog for a config.
 	Models func(config.Config) []catalog.Model
+	// Routable reports whether a provider has an adapter for a model. Nil
+	// counts every model as routable.
+	Routable func(pid, mid string) bool
 }
 
 // Resolver resolves models. It is safe for concurrent use.
@@ -105,6 +110,23 @@ func (r *Resolver) Usable(id string) bool {
 	if c, ok := p.(provider.Configured); ok && !c.Configured() {
 		return false
 	}
+	if r.in.Routable != nil {
+		// A provider that lists models needs at least one routable one.
+		listed, routable := false, false
+		for _, m := range r.models(r.cfg()) {
+			if m.ProviderID != id {
+				continue
+			}
+			listed = true
+			if r.in.Routable(id, m.ID) {
+				routable = true
+				break
+			}
+		}
+		if listed && !routable {
+			return false
+		}
+	}
 	if p.NeedsCredentials() {
 		return r.in.Credentials != nil && r.in.Credentials.HasCredentials(id)
 	}
@@ -132,6 +154,9 @@ func (r *Resolver) available(models []catalog.Model, pid, mid string) (catalog.M
 	if found && m.Disabled {
 		return catalog.Model{}, false
 	}
+	if found && r.in.Routable != nil && !r.in.Routable(pid, mid) {
+		return catalog.Model{}, false
+	}
 	if !found {
 		m = catalog.Model{ProviderID: pid, ID: mid, Name: mid}
 	}
@@ -152,6 +177,9 @@ func (r *Resolver) Default() (Choice, error) {
 	usable := map[string]bool{}
 	for _, m := range models {
 		if m.Disabled || !textModel(m) {
+			continue
+		}
+		if r.in.Routable != nil && !r.in.Routable(m.ProviderID, m.ID) {
 			continue
 		}
 		u, seen := usable[m.ProviderID]
@@ -233,6 +261,82 @@ func (r *Resolver) SupportsReasoning(pid, mid string) bool {
 	return ok && m.Capabilities.Reasoning
 }
 
+// defaultPackages maps providers whose catalog entry may carry no npm to
+// the package that selects their protocol.
+var defaultPackages = map[string]string{
+	"anthropic":      variant.PkgAnthropic,
+	"openai":         variant.PkgOpenAI,
+	"google":         variant.PkgGoogle,
+	"amazon-bedrock": variant.PkgBedrock,
+	"openrouter":     variant.PkgOpenRouter,
+	"xai":            "@opencode/ai/providers/xai",
+	"azure":          "@opencode/ai/providers/azure",
+	"github-copilot": variant.PkgOpenAICompatible,
+	"local":          variant.PkgOpenAICompatible,
+	HostedID:         variant.PkgOpenAICompatible,
+}
+
+// packageOf returns the route package of a model: the routed package, else
+// the provider's default, else "".
+func packageOf(pid string, m catalog.Model) string {
+	if m.Route.NPM != "" {
+		if rt, ok := route.Resolve(pid, m); ok {
+			return rt.Package
+		}
+	}
+	return defaultPackages[pid]
+}
+
+func convertSupports(in []catalog.Support) []provider.Support {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]provider.Support, len(in))
+	for i, s := range in {
+		out[i] = provider.Support{
+			Type:      provider.SupportType(s.Type),
+			Values:    slices.Clone(s.Values),
+			HasValues: s.HasValues,
+			Min:       s.Min,
+			Max:       s.Max,
+		}
+	}
+	return out
+}
+
+// Info describes a model for the provider adapters from the catalog; nil
+// when the catalog does not list it. Supports is nil when the catalog gives
+// none (the protocol default applies).
+func (r *Resolver) Info(pid, mid string) *provider.ModelInfo {
+	m, ok := lookup(r.models(r.cfg()), pid, mid)
+	if !ok {
+		return nil
+	}
+	return &provider.ModelInfo{
+		ProviderID: pid, ID: mid, Family: m.Family,
+		Package:      packageOf(pid, m),
+		ContextLimit: m.Limit.Context, OutputLimit: m.Limit.Output,
+		Reasoning:      m.Capabilities.Reasoning,
+		Supports:       convertSupports(m.Supports),
+		ReasoningField: m.ReasoningField, MaxTokensField: m.MaxTokensField,
+	}
+}
+
+// Efforts is the ordered effort list of a model; empty for an unknown or
+// non-reasoning model.
+func (r *Resolver) Efforts(pid, mid string) []provider.Effort {
+	info := r.Info(pid, mid)
+	if info == nil || !info.Reasoning {
+		return []provider.Effort{}
+	}
+	return variant.Efforts(*info)
+}
+
+// DefaultEffort is the effort a model starts with (see variant.DefaultEffort).
+func (r *Resolver) DefaultEffort(pid, mid string) provider.Effort {
+	return variant.DefaultEffort(r.Efforts(pid, mid))
+}
+
 // Prices returns the catalog prices of a model; false when the catalog does
 // not list it.
 func (r *Resolver) Prices(pid, mid string) (session.Prices, bool) {
@@ -241,7 +345,11 @@ func (r *Resolver) Prices(pid, mid string) (session.Prices, bool) {
 		return session.Prices{}, false
 	}
 	c := m.Cost
-	return session.Prices{Input: c.Input, Output: c.Output, CacheRead: c.CacheRead, CacheWrite: c.CacheWrite}, true
+	pr := session.Prices{Input: c.Input, Output: c.Output, CacheRead: c.CacheRead, CacheWrite: c.CacheWrite}
+	for _, t := range c.Tiers {
+		pr.Tiers = append(pr.Tiers, session.PriceTier{OverTokens: int64(t.OverTokens), Input: t.Input, Output: t.Output, CacheRead: t.CacheRead, CacheWrite: t.CacheWrite})
+	}
+	return pr, true
 }
 
 // textModel reports whether a model reads and writes text (unknown counts

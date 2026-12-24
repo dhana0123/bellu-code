@@ -1,0 +1,18 @@
+{
+  "max_tokens": 32000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "think about it"
+    }
+  ],
+  "model": "deepseek-reasoner",
+  "reasoning_effort": "high",
+  "stream": true,
+  "stream_options": {
+    "include_usage": true
+  },
+  "thinking": {
+    "type": "enabled"
+  }
+}

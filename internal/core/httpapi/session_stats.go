@@ -110,7 +110,14 @@ func (c *Core) sessionSystem(w http.ResponseWriter, r *http.Request) error {
 	cfg := c.cfg()
 	ag, _ := agent.Resolve(cfg, sess.Agent)
 	if choice, err := c.resolver().Turn(sess.Model, ag.Model); err == nil {
-		ag.Prompt = agent.PromptFor(ag, choice.ProviderID, choice.ModelID)
+		var name, family string
+		for _, m := range c.models(cfg) {
+			if m.ProviderID == choice.ProviderID && m.ID == choice.ModelID {
+				name, family = m.Name, m.Family
+				break
+			}
+		}
+		ag.Prompt = agent.PromptForModel(ag, choice.ProviderID, choice.ModelID, name, family)
 	}
 	in := agent.RequestInput{Agent: ag}
 	// The stored Instruction_Baseline is what turns send; before the first

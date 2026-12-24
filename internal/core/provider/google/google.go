@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 const (
@@ -33,12 +33,18 @@ const (
 	SkipThoughtSignature = "skip_thought_signature_validator"
 
 	minThinkingBudget = 512
+	// defaultOutputLimit sizes budget variants when neither the request nor the
+	// catalog knows the model's output limit.
+	defaultOutputLimit = 65536
 )
 
 // Config configures one adapter instance.
 type Config struct {
-	ID          string            // defaults to ID
-	BaseURL     string            // defaults to DefaultBaseURL
+	ID      string // defaults to ID
+	BaseURL string // defaults to DefaultBaseURL
+	// BaseURLFunc, when set and non-empty, overrides BaseURL on every request
+	// (providers.<id>.endpoint read from the live config).
+	BaseURLFunc func() string
 	APIKey      func() string     // sent as x-goog-api-key
 	Headers     map[string]string // extra request headers
 	Options     map[string]any    // body-level options: cachedContent, safetySettings, serviceTier, thinkingConfig
@@ -72,12 +78,22 @@ func New(cfg Config) *Provider {
 	return &Provider{cfg: cfg, client: c}
 }
 
+// baseURL returns the live BaseURLFunc value when it is non-empty, else the
+// configured base URL.
+func (p *Provider) baseURL() string {
+	if p.cfg.BaseURLFunc != nil {
+		if u := strings.TrimSpace(p.cfg.BaseURLFunc()); u != "" {
+			return u
+		}
+	}
+	return p.cfg.BaseURL
+}
 func (p *Provider) ID() string             { return p.cfg.ID }
 func (p *Provider) NeedsCredentials() bool { return true }
 
 // Endpoint returns the streaming URL for model.
 func (p *Provider) Endpoint(model string) string {
-	return strings.TrimRight(p.cfg.BaseURL, "/") + "/models/" + url.PathEscape(model) + ":streamGenerateContent?alt=sse"
+	return strings.TrimRight(p.baseURL(), "/") + "/models/" + url.PathEscape(model) + ":streamGenerateContent?alt=sse"
 }
 
 // Stream sends req and yields parts in arrival order, ending with one Finish.
@@ -122,7 +138,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)).WithRetryAfter(resp.Header, time.Now()))
+		yield(nil, provider.FromBody(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw), string(raw)).WithRetryAfter(resp.Header, time.Now()))
 		return
 	}
 	rc := provider.NewIdleReader(resp.Body, p.cfg.IdleTimeout, p.cfg.ID, req.Model)
@@ -207,7 +223,16 @@ func (p *Provider) buildBodyReasoning(req provider.Request) (map[string]any, boo
 			body[k] = v
 		}
 	}
-	sent := reasoning.Merge(body, reasoning.Google(req.Reasoning, req.MaxOut))
+	sent := false
+	if req.Reasoning != "" {
+		info := variant.InfoFor(req, variant.PkgGoogle)
+		if info.OutputLimit <= 0 {
+			info.OutputLimit = defaultOutputLimit
+		}
+		if v, ok := variant.Select(info, req.Reasoning); ok {
+			sent = variant.Merge(body, variant.GoogleWire(v))
+		}
+	}
 
 	gen := map[string]any{}
 	if req.MaxOut > 0 {
@@ -236,7 +261,21 @@ func (p *Provider) buildBodyReasoning(req provider.Request) (map[string]any, boo
 	omitIDs := omitsCallIDs(req.Model)
 	names := map[string]string{} // tool call id -> name
 	var contents []content
+	// Gemini 2.5 ignores nested functionResponse parts; its tool images go in
+	// a user turn after the results (gemini.ts routesLegacyToolMedia).
+	legacyToolMedia := legacyToolMediaModel(req.Model)
+	var pendingMedia []part
+	flushMedia := func() {
+		if len(pendingMedia) == 0 {
+			return
+		}
+		contents = append(contents, content{Role: "user", Parts: append([]part{{"text": "Attached media from tool result:"}}, pendingMedia...)})
+		pendingMedia = nil
+	}
 	for _, m := range req.Messages {
+		if m.Role != provider.RoleToolResult {
+			flushMedia()
+		}
 		switch m.Role {
 		case provider.RoleAssistant:
 			var parts []part
@@ -274,6 +313,16 @@ func (p *Provider) buildBodyReasoning(req provider.Request) (map[string]any, boo
 			if !omitIDs {
 				fr["id"] = m.ToolCallID
 			}
+			for _, im := range m.ToolImages {
+				ip := part{"inlineData": map[string]any{
+					"mimeType": im.MediaType, "data": base64.StdEncoding.EncodeToString(im.Data)}}
+				if legacyToolMedia {
+					pendingMedia = append(pendingMedia, ip)
+				} else {
+					parts, _ := fr["parts"].([]part)
+					fr["parts"] = append(parts, ip)
+				}
+			}
 			pt := part{"functionResponse": fr}
 			// Every response to a parallel call batch joins one user turn.
 			if n := len(contents); n > 0 && contents[n-1].Role == "user" && hasFunctionResponse(contents[n-1].Parts) {
@@ -296,6 +345,7 @@ func (p *Provider) buildBodyReasoning(req provider.Request) (map[string]any, boo
 			contents = append(contents, content{Role: "user", Parts: parts})
 		}
 	}
+	flushMedia()
 	body["contents"] = contents
 
 	if len(req.Tools) > 0 {
@@ -305,7 +355,7 @@ func (p *Provider) buildBodyReasoning(req provider.Request) (map[string]any, boo
 			if schema == nil {
 				schema = map[string]any{"type": "object", "properties": map[string]any{}}
 			}
-			decls = append(decls, map[string]any{"name": t.Name, "description": t.Description, "parametersJsonSchema": schema})
+			decls = append(decls, map[string]any{"name": t.Name, "description": t.Description, "parametersJsonSchema": NormalizeSchema(schema)})
 		}
 		body["tools"] = []map[string]any{{"functionDeclarations": decls}}
 		if req.ToolChoice == provider.ToolChoiceNone {
@@ -324,8 +374,9 @@ func hasFunctionResponse(ps []part) bool {
 	return false
 }
 
-// fitThinking asks for thoughts unless includeThoughts is set, and keeps the
-// budget at least 512 and below maxOut when maxOut is known.
+// fitThinking asks for thoughts unless includeThoughts is set, and fits a
+// positive budget to at least 512 and below maxOut when maxOut is known.
+// Budgets 0 (off) and -1 (dynamic) pass through unchanged.
 func fitThinking(t any, maxOut int) map[string]any {
 	m, ok := t.(map[string]any)
 	if !ok {
@@ -349,6 +400,9 @@ func fitThinking(t any, maxOut int) map[string]any {
 	default:
 		return out
 	}
+	if budget <= 0 {
+		return out
+	}
 	if maxOut > 0 && budget >= maxOut {
 		budget = maxOut - 1
 	}
@@ -366,6 +420,7 @@ type usageMetadata struct {
 	ToolUsePromptTokenCount *int `json:"toolUsePromptTokenCount"`
 	CandidatesTokenCount    *int `json:"candidatesTokenCount"`
 	ThoughtsTokenCount      *int `json:"thoughtsTokenCount"`
+	CachedContentTokenCount *int `json:"cachedContentTokenCount"`
 }
 
 func val(n *int) int {
@@ -409,6 +464,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		haveUsage    bool
 		in, out      int
 		reasoning    int
+		cacheRead    int
 		seenIDs      = map[string]bool{}
 	)
 	br := bufio.NewReaderSize(r, 64<<10)
@@ -461,7 +517,11 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			in = val(u.PromptTokenCount) + val(u.ToolUsePromptTokenCount)
 			out = val(u.CandidatesTokenCount) + val(u.ThoughtsTokenCount)
 			reasoning = val(u.ThoughtsTokenCount)
-			if !yield(provider.Usage{InputTokens: in, OutputTokens: out, ReasoningTokens: reasoning}, nil) {
+			// Bellu contract: InputTokens is the total including cache reads
+			// (session cost subtracts CacheReadTokens itself), so the cached
+			// count is reported alongside, clamped to the input total.
+			cacheRead = min(max(val(u.CachedContentTokenCount), 0), max(in, 0))
+			if !yield(provider.Usage{InputTokens: in, OutputTokens: out, ReasoningTokens: reasoning, CacheReadTokens: cacheRead}, nil) {
 				return
 			}
 		}
@@ -533,7 +593,7 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 	case sawToolCalls:
 		reason = provider.FinishToolCalls
 	}
-	yield(provider.Finish{Reason: reason, InputTokens: in, OutputTokens: out, ReasoningTokens: reasoning}, nil)
+	yield(provider.Finish{Reason: reason, InputTokens: in, OutputTokens: out, ReasoningTokens: reasoning, CacheReadTokens: cacheRead}, nil)
 }
 
 var contentFiltered = map[string]bool{
@@ -563,3 +623,10 @@ func newCallID() string {
 	_, _ = rand.Read(b[:])
 	return "tool_" + hex.EncodeToString(b[:])
 }
+
+// legacyToolMediaModel reports Gemini 2.5 model ids.
+func legacyToolMediaModel(model string) bool {
+	return legacyMediaRE.MatchString(model)
+}
+
+var legacyMediaRE = regexp.MustCompile(`(?i)gemini-2[.-]5(?:[.-]|$)`)

@@ -7,7 +7,6 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	reasoningpkg "github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 	"github.com/dhana0123/bellu-code/internal/core/provider/streamprop"
 )
 
@@ -33,15 +32,12 @@ func TestPropertyReasoningTouchesOnlyReasoningKeys(t *testing.T) {
 		if _, ok := base.(map[string]any)["reasoning"]; ok && !streamprop.HasAny(keys, cfgOpts, req.Options) {
 			t.Fatalf("reasoning sent without a reasoning option: %v", base)
 		}
-		off := req
-		off.Reasoning = provider.EffortOff
-		if got := streamprop.JSONValue(build(off)); !reflect.DeepEqual(base, got) {
-			t.Fatalf("effort off changed the body:\n%v\n%v", base, got)
+		// Any effort, off included, may change only the reasoning key.
+		for _, e := range []provider.Effort{provider.EffortOff, streamprop.GenEffort(t, "effort")} {
+			act := req
+			act.Reasoning = e
+			got := build(act)
+			streamprop.CheckOnlyKeys(t, base, got, map[string]any{"reasoning": got["reasoning"]})
 		}
-
-		act := req
-		act.Reasoning = streamprop.GenEffort(t, "effort")
-		want := map[string]any{"reasoning": reasoningpkg.OpenAIResponses(act.Reasoning)["reasoning"]}
-		streamprop.CheckOnlyKeys(t, base, build(act), want)
 	})
 }

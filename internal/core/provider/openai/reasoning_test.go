@@ -36,13 +36,29 @@ func captureBody(t *testing.T, cfg openai.Config, req provider.Request, status i
 }
 
 func TestReasoningEffortMapped(t *testing.T) {
-	for _, e := range []provider.Effort{provider.EffortLow, provider.EffortMedium, provider.EffortHigh} {
-		body, err := captureBody(t, openai.Config{}, provider.Request{Model: "m", Reasoning: e}, 200)
+	for _, e := range []provider.Effort{provider.EffortMinimal, provider.EffortLow, provider.EffortMedium, provider.EffortHigh, provider.EffortXHigh} {
+		body, err := captureBody(t, openai.Config{}, provider.Request{Model: "gpt-5", Reasoning: e}, 200)
 		if err != nil {
 			t.Fatal(err)
 		}
 		want := map[string]any{"effort": string(e), "summary": "auto"}
 		if !reflect.DeepEqual(body["reasoning"], want) {
+			t.Fatalf("effort %q: reasoning = %#v", e, body["reasoning"])
+		}
+		if !reflect.DeepEqual(body["include"], []any{"reasoning.encrypted_content"}) {
+			t.Fatalf("effort %q: include = %#v", e, body["include"])
+		}
+	}
+}
+
+func TestReasoningNoReasoningEffort(t *testing.T) {
+	for _, e := range []provider.Effort{provider.EffortNoReasoning, provider.EffortOff} {
+		body, err := captureBody(t, openai.Config{}, provider.Request{Model: "gpt-5", Reasoning: e}, 200)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, _ := body["reasoning"].(map[string]any)
+		if r["effort"] != "none" {
 			t.Fatalf("effort %q: reasoning = %#v", e, body["reasoning"])
 		}
 	}
@@ -55,7 +71,7 @@ func TestReasoningEffortReplacesFoldedOptions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := map[string]any{"effort": "high", "summary": "auto"}; !reflect.DeepEqual(body["reasoning"], want) {
+	if want := map[string]any{"effort": "high", "summary": "auto", "generate_summary": "x"}; !reflect.DeepEqual(body["reasoning"], want) {
 		t.Fatalf("reasoning = %#v", body["reasoning"])
 	}
 	if _, ok := body["reasoning_effort"]; ok {
@@ -67,7 +83,7 @@ func TestReasoningEffortReplacesFoldedOptions(t *testing.T) {
 }
 
 func TestReasoningOffKeepsFoldedOptions(t *testing.T) {
-	for _, e := range []provider.Effort{provider.EffortNone, provider.EffortOff} {
+	for _, e := range []provider.Effort{provider.EffortNone} {
 		req := provider.Request{Model: "m", Reasoning: e, Options: map[string]any{"reasoning_effort": "low"}}
 		body, err := captureBody(t, openai.Config{}, req, 200)
 		if err != nil {
@@ -91,7 +107,8 @@ func TestReasoningSentOnError(t *testing.T) {
 		want   bool
 	}{
 		{"active effort", provider.EffortMedium, nil, true},
-		{"off", provider.EffortOff, nil, false},
+		{"off sends none variant", provider.EffortOff, nil, true},
+		{"no effort", provider.EffortNone, nil, false},
 		// Options the user set are not mapped reasoning options.
 		{"user options only", provider.EffortNone, map[string]any{"reasoning_effort": "high"}, false},
 	}

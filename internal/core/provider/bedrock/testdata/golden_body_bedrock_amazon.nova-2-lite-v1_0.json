@@ -1,0 +1,21 @@
+{
+  "additionalModelRequestFields": {
+    "reasoningConfig": {
+      "maxReasoningEffort": "medium",
+      "type": "enabled"
+    }
+  },
+  "inferenceConfig": {
+    "maxTokens": 32000
+  },
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "think about it"
+        }
+      ],
+      "role": "user"
+    }
+  ]
+}

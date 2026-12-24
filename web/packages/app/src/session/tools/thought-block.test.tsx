@@ -4,7 +4,7 @@ import { createSignal } from "solid-js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createExpansionMemory, ExpansionContext } from "../logic/expansion";
 import { setDetails, updateTimelineSettings, type Details } from "../logic/timeline-settings";
-import { ThoughtBlock } from "./thought-block";
+import { ThoughtBlock, thoughtTopic } from "./thought-block";
 
 const part = (data: unknown): Part => ({ id: "r", message_id: "m", ordinal: 0, type: "reasoning", data, session_id: "s", time_created: 1000, time_updated: 1000 });
 
@@ -130,5 +130,26 @@ describe("ThoughtBlock", () => {
     const second = mount();
     expect(second.container.querySelector("button")?.getAttribute("aria-expanded")).toBe("true");
     second.unmount();
+  });
+  // Req 16: topic from a leading bold heading.
+  const label = (text: string, extra: object = {}) => {
+    const { container } = render(() => <ThoughtBlock part={part({ text, ...extra })} />);
+    return container.querySelector("[data-thought-label]")?.textContent;
+  };
+  it("shows Thinking - <topic> while streaming with a complete heading", () => {
+    expect(label("**Planning the fix**\nbody")).toBe("Thinking - Planning the fix");
+  });
+  it("shows plain Thinking without a heading", () => {
+    expect(label("just thoughts **later**")).toBe("Thinking…");
+  });
+  it("shows plain Thinking while the heading is incomplete", () => {
+    expect(label("**Planning the")).toBe("Thinking…");
+  });
+  it("limits a multi-line heading to one line", () => {
+    expect(thoughtTopic("**Planning\n  the   fix**\nbody")).toBe("Planning the fix");
+    expect(thoughtTopic("****")).toBeUndefined();
+  });
+  it("keeps the elapsed header once done", () => {
+    expect(label("**Topic**\nx", { time_start: 1000, time_end: 3500 })).toBe("Thought 2s");
   });
 });

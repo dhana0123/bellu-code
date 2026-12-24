@@ -82,8 +82,33 @@ export function saveSessionPick(sessionId: string, change: SessionPick, store?: 
 
 /** The Reasoning_Effort values a composer can pick, in menu order. */
 export const EFFORTS = ["off", "low", "medium", "high"] as const;
-export type Effort = (typeof EFFORTS)[number];
+/** Every effort value a model's list can hold, in menu order. */
+export const ALL_EFFORTS = ["off", "none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+export type Effort = (typeof ALL_EFFORTS)[number];
 export const DEFAULT_EFFORT: Effort = "medium";
+const isEffort = (v: unknown): v is Effort => (ALL_EFFORTS as readonly unknown[]).includes(v);
+
+/** The model's effort list, filtered to known values with order kept. Missing or null means [] (no control). */
+export function effortsOf(m: { efforts?: readonly string[] | null } | undefined): Effort[] {
+  return (m?.efforts ?? []).filter(isEffort);
+}
+
+/**
+ * `current` when the list has it, else the list default: medium when listed, else the lowest active
+ * effort (first entry other than off/none), else the first entry. undefined for an empty list.
+ */
+export function effortFor(current: string | null | undefined, list: readonly Effort[]): Effort | undefined {
+  if (list.length === 0) return undefined;
+  if (current && (list as readonly string[]).includes(current)) return current as Effort;
+  if (list.includes("medium")) return "medium";
+  return list.find((e) => e !== "off" && e !== "none") ?? list[0];
+}
+
+/** The stored effort for a model if it is a known value, else undefined. Never writes. */
+export function loadStoredEffort(modelKey: string, store?: PickStore): Effort | undefined {
+  const raw = read(effortKey(modelKey), store);
+  return isEffort(raw) ? raw : undefined;
+}
 /** `bellu.composer.effort.<provider_id>/<model_id>` */
 export const effortKey = (modelKey: string) => `bellu.composer.effort.${modelKey}`;
 /** Exact lowercase match of one of EFFORTS, else "medium". */

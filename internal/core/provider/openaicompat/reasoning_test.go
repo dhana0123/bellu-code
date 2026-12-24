@@ -107,3 +107,66 @@ func TestReasoningSentOnErrors(t *testing.T) {
 		}
 	}
 }
+
+func userReq(e provider.Effort, info *provider.ModelInfo, maxOut int) provider.Request {
+	return provider.Request{Model: "m", Reasoning: e, Info: info, MaxOut: maxOut,
+		Messages: []provider.Message{{Role: provider.RoleUser, Text: "hi"}}}
+}
+
+// Req 4.13: the DeepSeek package sends reasoning_effort and thinking.
+func TestVariantDeepSeekPackage(t *testing.T) {
+	var body map[string]any
+	srv := reasoningServer(t, &body, okReply)
+	p := openaicompat.New(openaicompat.Config{BaseURL: srv.URL})
+	info := &provider.ModelInfo{Package: "@opencode/ai/providers/deepseek", ID: "deepseek-reasoner", Reasoning: true}
+	if _, err := collect(t, p, userReq(provider.EffortHigh, info, 0)); err != nil {
+		t.Fatal(err)
+	}
+	th, _ := body["thinking"].(map[string]any)
+	if body["reasoning_effort"] != "high" || th["type"] != "enabled" {
+		t.Fatalf("body %v", body)
+	}
+}
+
+// Req 4.14: OpenRouter sends reasoning{effort}.
+func TestVariantOpenRouterReasoning(t *testing.T) {
+	var body map[string]any
+	srv := reasoningServer(t, &body, okReply)
+	p := openaicompat.New(openaicompat.Config{ID: "openrouter", BaseURL: srv.URL})
+	if _, err := collect(t, p, userReq(provider.EffortHigh, nil, 0)); err != nil {
+		t.Fatal(err)
+	}
+	r, _ := body["reasoning"].(map[string]any)
+	if r["effort"] != "high" {
+		t.Fatalf("body %v", body)
+	}
+	if _, ok := body["reasoning_effort"]; ok {
+		t.Fatalf("body %v", body)
+	}
+}
+
+// Req 4.15, 4.16: MaxTokensField picks the one field; default max_tokens.
+func TestMaxTokensField(t *testing.T) {
+	var body map[string]any
+	srv := reasoningServer(t, &body, okReply)
+	p := openaicompat.New(openaicompat.Config{BaseURL: srv.URL})
+	info := &provider.ModelInfo{ID: "m", MaxTokensField: "max_completion_tokens"}
+	if _, err := collect(t, p, userReq(provider.EffortNone, info, 100)); err != nil {
+		t.Fatal(err)
+	}
+	if body["max_completion_tokens"] != float64(100) {
+		t.Fatalf("body %v", body)
+	}
+	if _, ok := body["max_tokens"]; ok {
+		t.Fatalf("max_tokens present: %v", body)
+	}
+	if _, err := collect(t, p, userReq(provider.EffortNone, nil, 100)); err != nil {
+		t.Fatal(err)
+	}
+	if body["max_tokens"] != float64(100) {
+		t.Fatalf("body %v", body)
+	}
+	if _, ok := body["max_completion_tokens"]; ok {
+		t.Fatalf("body %v", body)
+	}
+}

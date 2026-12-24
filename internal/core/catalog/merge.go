@@ -72,6 +72,9 @@ func MergeProviders(base Snapshot, overrides map[string]config.Provider) []Provi
 }
 
 func applyOverride(m *Model, o config.ModelOverride) {
+	if o.MaxTokensField != "" {
+		m.MaxTokensField = o.MaxTokensField
+	}
 	if o.Name != "" {
 		m.Name = o.Name
 	}

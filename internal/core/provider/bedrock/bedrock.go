@@ -29,7 +29,7 @@ import (
 	"github.com/aws/smithy-go"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 const (
@@ -531,7 +531,22 @@ func (p *Provider) build(req provider.Request) (*bedrockruntime.ConverseStreamIn
 
 	effort, _ := opts["effort"].(string)
 	maxOut := req.MaxOut
-	if isNova2(req.Model) && (effort == "high" || reasoningEffortHigh(opts)) {
+
+	// The selected variant supplies the reasoning fields. Anthropic budgets
+	// need a positive output limit, so an unset limit counts as 32000 here.
+	info := variant.InfoFor(req, variant.PkgBedrock)
+	info.OutputLimit = maxOut
+	if info.OutputLimit <= 0 {
+		info.OutputLimit = 32000
+	}
+	var vextra map[string]any
+	picked := false
+	if v, ok := variant.Select(info, req.Reasoning); ok {
+		picked = true
+		vextra, _ = variant.BedrockWire(v)
+	}
+	sent := len(vextra) > 0
+	if isNova2(req.Model) && (effort == "high" || reasoningEffortHigh(opts) || variantEffortHigh(vextra)) {
 		maxOut = 0 // Nova 2 rejects maxTokens at high reasoning effort
 	}
 	inf := &types.InferenceConfiguration{}
@@ -552,23 +567,29 @@ func (p *Provider) build(req provider.Request) (*bedrockruntime.ConverseStreamIn
 		in.InferenceConfig = inf
 	}
 
-	// The mapped effort replaces a caller "thinking" option and then passes
-	// through thinkingFields and applyBindingDefault like one (Req 3.8, 3.11).
-	sent := reasoning.Merge(opts, reasoning.Bedrock(req.Model, req.Reasoning, maxOut))
-
 	extra := map[string]any{}
 	if t, ok := number(opts["topK"]); ok {
 		extra["top_k"] = int(t)
 	}
-	thinking := thinkingFields(opts["thinking"], maxOut)
-	if thinking == nil && effort != "" && supportsAdaptive(req.Model) {
-		thinking = map[string]any{"type": "adaptive"}
+	for k, v := range vextra {
+		extra[k] = v
+	}
+	// A variant's thinking replaces the caller's thinking option. A caller
+	// effort option applies only when no variant was selected.
+	var thinking map[string]any
+	if vt, ok := vextra["thinking"]; ok {
+		thinking = thinkingFields(vt, maxOut)
+	} else {
+		thinking = thinkingFields(opts["thinking"], maxOut)
+		if thinking == nil && !picked && effort != "" && supportsAdaptive(req.Model) {
+			thinking = map[string]any{"type": "adaptive"}
+		}
 	}
 	thinking = applyBindingDefault(req.Model, thinking)
 	if thinking != nil {
 		extra["thinking"] = thinking
 	}
-	if effort != "" {
+	if effort != "" && !picked {
 		for k, v := range effortFields(req.Model, effort) {
 			extra[k] = v
 		}
@@ -581,10 +602,23 @@ func (p *Provider) build(req provider.Request) (*bedrockruntime.ConverseStreamIn
 	}
 	// Stored reasoning blocks are replayed only to Anthropic models when
 	// this request sends thinking from the mapped effort (Req 6.6, 6.7).
-	thinkingOn := sent && thinking != nil && thinking["type"] != "disabled"
+	thinkingOn := sent && thinking != nil && (thinking["type"] == "enabled" || thinking["type"] == "adaptive")
 
 	var msgs []types.Message
+	// Models other than Claude and Nova get tool images beside the result,
+	// after the parallel results (bedrock-converse.ts keepToolImagesInline).
+	hoistImages := !strings.Contains(req.Model, "anthropic.claude-") && !strings.Contains(req.Model, "amazon.nova-")
+	var pendingImages []types.ContentBlock
+	flushImages := func() {
+		if len(pendingImages) > 0 && len(msgs) > 0 && msgs[len(msgs)-1].Role == types.ConversationRoleUser {
+			msgs[len(msgs)-1].Content = append(msgs[len(msgs)-1].Content, pendingImages...)
+		}
+		pendingImages = nil
+	}
 	for _, m := range req.Messages {
+		if m.Role != provider.RoleToolResult {
+			flushImages()
+		}
 		switch m.Role {
 		case provider.RoleAssistant:
 			var content []types.ContentBlock
@@ -610,10 +644,24 @@ func (p *Provider) build(req provider.Request) (*bedrockruntime.ConverseStreamIn
 			if m.IsError {
 				status = types.ToolResultStatusError
 			}
+			trContent := []types.ToolResultContentBlock{&types.ToolResultContentBlockMemberText{Value: text}}
+			for _, im := range m.ToolImages {
+				f, ok := imageFormat(im.MediaType)
+				if !ok {
+					continue
+				}
+				if hoistImages {
+					pendingImages = append(pendingImages, &types.ContentBlockMemberImage{Value: types.ImageBlock{
+						Format: f, Source: &types.ImageSourceMemberBytes{Value: im.Data}}})
+					continue
+				}
+				trContent = append(trContent, &types.ToolResultContentBlockMemberImage{Value: types.ImageBlock{
+					Format: f, Source: &types.ImageSourceMemberBytes{Value: im.Data}}})
+			}
 			msgs = addUser(msgs, &types.ContentBlockMemberToolResult{Value: types.ToolResultBlock{
 				ToolUseId: aws.String(normID(m.ToolCallID)),
 				Status:    status,
-				Content:   []types.ToolResultContentBlock{&types.ToolResultContentBlockMemberText{Value: text}},
+				Content:   trContent,
 			}})
 		default:
 			var blocks []types.ContentBlock
@@ -629,8 +677,12 @@ func (p *Provider) build(req provider.Request) (*bedrockruntime.ConverseStreamIn
 			msgs = addUser(msgs, blocks...)
 		}
 	}
+	flushImages()
 	marks := req.Cache.Marks(len(req.Tools), len(in.System), len(msgs))
-	point := cachePoint(req.Cache)
+	point, cacheOK := cachePointFor(req.Model, req.Cache)
+	if !cacheOK {
+		marks = provider.CacheMarks{}
+	}
 	if len(marks.System) > 0 {
 		sys := make([]types.SystemContentBlock, 0, len(in.System)+len(marks.System))
 		for i, b := range in.System {
@@ -767,11 +819,6 @@ func replayBlocks(bs []provider.Block, normID func(string) string) []types.Conte
 	return content
 }
 
-// cachePoint is the cache point block, with the plan's lifetime when set.
-func cachePoint(c provider.CachePlan) types.CachePointBlock {
-	return types.CachePointBlock{Type: types.CachePointTypeDefault, Ttl: types.CacheTTL(c.TTL)}
-}
-
 func number(v any) (float64, bool) {
 	switch n := v.(type) {
 	case int:
@@ -791,6 +838,13 @@ func number(v any) (float64, bool) {
 var nova2 = regexp.MustCompile(`\bamazon\.nova-2-`)
 
 func isNova2(model string) bool { return nova2.MatchString(model) }
+
+// variantEffortHigh reports a Nova 2 reasoningConfig at high effort in the
+// fields of the selected variant.
+func variantEffortHigh(extra map[string]any) bool {
+	rc, _ := extra["reasoningConfig"].(map[string]any)
+	return rc["maxReasoningEffort"] == "high"
+}
 
 // reasoningEffortHigh reports a caller-supplied reasoningConfig at high effort.
 func reasoningEffortHigh(opts map[string]any) bool {

@@ -32,6 +32,13 @@ type ReasoningResolver interface {
 	SupportsReasoning(providerID, modelID string) bool
 }
 
+// ModelInfoResolver is an optional ModelResolver extension that describes a
+// model for the adapters. *modelpick.Resolver implements it; nil means the
+// resolver cannot tell.
+type ModelInfoResolver interface {
+	Info(providerID, modelID string) *provider.ModelInfo
+}
+
 // TurnResolve returns a PromptInput.Resolve that reads the session's stored
 // model before every step, so a model switch or a new provider key applies
 // at the next step. agentModel is the agent's configured "provider/model".
@@ -56,6 +63,9 @@ func TurnResolve(res ModelResolver, store *session.Store, sessionID, agentModel 
 		}
 		if rr, ok := res.(ReasoningResolver); ok {
 			rm.Reasoning = rr.SupportsReasoning(c.ProviderID, c.ModelID)
+		}
+		if mr, ok := res.(ModelInfoResolver); ok {
+			rm.Info = mr.Info(c.ProviderID, c.ModelID)
 		}
 		if p, ok := res.Prices(c.ProviderID, c.ModelID); ok {
 			rm.Prices = &p

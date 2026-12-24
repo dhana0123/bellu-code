@@ -166,7 +166,7 @@ func (c *Core) submitPrompt(ctx context.Context, sess session.Session, req Promp
 }
 
 // promptEffort validates and resolves the effort of a prompt (Req 2.3–2.5).
-// A present value that is not exactly off/low/medium/high answers 400 before
+// A present value that is not exactly one of off/none/minimal/low/medium/high/xhigh/max answers 400 before
 // anything is stored. The capability check uses the model the turn would
 // run on, with a model switch of the same request applied to a copy of the
 // session; agent.RecordEffort then gives the value to record. A model that
@@ -176,7 +176,7 @@ func (c *Core) promptEffort(sess session.Session, model *session.ModelRef, ag ag
 	if raw != nil {
 		e, valid := provider.ParseEffort(*raw)
 		if !valid {
-			return provider.EffortNone, invalid("body.reasoning_effort", "must be one of off, low, medium, high")
+			return provider.EffortNone, invalid("body.reasoning_effort", "must be one of off, none, minimal, low, medium, high, xhigh, max")
 		}
 		requested = e
 	}

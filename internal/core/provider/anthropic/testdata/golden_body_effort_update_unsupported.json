@@ -1,0 +1,41 @@
+{
+  "max_tokens": 32000,
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "text": "question",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "text": "answer",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "cache_control": {
+            "type": "ephemeral"
+          },
+          "text": "question",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "model": "claude-opus-4-1",
+  "stream": true,
+  "thinking": {
+    "budget_tokens": 16000,
+    "type": "enabled"
+  }
+}

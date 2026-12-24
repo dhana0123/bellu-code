@@ -15,9 +15,10 @@ var keyEnvNames = map[string]string{
 }
 
 // keyEnv returns the environment variables that may hold the key of a
-// provider: providers.<id>.env of the live config first, then the built-in
-// name.
-func keyEnv(current func() coreconfig.Config) func(id string) []string {
+// provider, in priority order: providers.<id>.env of the live config, the
+// built-in name, then the catalog env list. catalogEnv may be nil. Names are
+// de-duplicated, keeping the first position.
+func keyEnv(current func() coreconfig.Config, catalogEnv func(id string) []string) func(id string) []string {
 	return func(id string) []string {
 		var names []string
 		if p, ok := current().Providers[id]; ok {
@@ -26,7 +27,19 @@ func keyEnv(current func() coreconfig.Config) func(id string) []string {
 		if n, ok := keyEnvNames[id]; ok {
 			names = append(names, n)
 		}
-		return names
+		if catalogEnv != nil {
+			names = append(names, catalogEnv(id)...)
+		}
+		seen := make(map[string]bool, len(names))
+		out := names[:0]
+		for _, n := range names {
+			if n == "" || seen[n] {
+				continue
+			}
+			seen[n] = true
+			out = append(out, n)
+		}
+		return out
 	}
 }
 

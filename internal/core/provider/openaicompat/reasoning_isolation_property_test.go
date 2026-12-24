@@ -7,8 +7,8 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 	"github.com/dhana0123/bellu-code/internal/core/provider/streamprop"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 // Feature: reasoning-timeline-parity, Property 5: Reasoning touches only reasoning keys
@@ -43,7 +43,8 @@ func TestPropertyReasoningTouchesOnlyReasoningKeys(t *testing.T) {
 
 		act := req
 		act.Reasoning = streamprop.GenEffort(t, "effort")
-		want := map[string]any{"reasoning_effort": reasoning.Compat(act.Reasoning)["reasoning_effort"]}
+		v, _ := variant.Select(variant.InfoFor(act, variant.PkgOpenAICompatible), act.Reasoning)
+		want := variant.ChatWire(v)
 		streamprop.CheckOnlyKeys(t, base, build(act), want)
 	})
 }

@@ -448,6 +448,14 @@ export type ContextUsagePart = {
   tokens: number;
 };
 
+export type CostTier = {
+  cache_read?: number;
+  cache_write?: number;
+  input?: number;
+  output?: number;
+  over_tokens: number;
+};
+
 export type CredentialRequest = {
   access?: string;
   /** Unix milliseconds */
@@ -1420,11 +1428,15 @@ export type MessageWithParts = {
 export type ModelEntry = {
   attachments: boolean;
   context_limit: number;
+  /** Reasoning efforts the model accepts, in order. Empty when the model has no reasoning */
+  efforts: null | string[];
   input_price: number;
   model_id: string;
   name: string;
   output_limit: number;
   output_price: number;
+  /** Context-size price overrides in USD per million tokens; omitted fields keep the base price */
+  price_tiers?: CostTier[];
   provider_id: string;
   reasoning: boolean;
   tool_call: boolean;

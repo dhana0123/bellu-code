@@ -8,20 +8,23 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/httpapi/contract"
 	"github.com/dhana0123/bellu-code/internal/core/modelpick"
+	"github.com/dhana0123/bellu-code/internal/core/provider"
 )
 
 // ModelEntry is one model of GET /api/model. Prices are USD per million tokens.
 type ModelEntry struct {
-	ProviderID   string  `json:"provider_id"`
-	ModelID      string  `json:"model_id"`
-	Name         string  `json:"name"`
-	ContextLimit int     `json:"context_limit"`
-	OutputLimit  int     `json:"output_limit"`
-	InputPrice   float64 `json:"input_price"`
-	OutputPrice  float64 `json:"output_price"`
-	ToolCall     bool    `json:"tool_call"`
-	Reasoning    bool    `json:"reasoning"`
-	Attachments  bool    `json:"attachments"`
+	ProviderID   string             `json:"provider_id"`
+	ModelID      string             `json:"model_id"`
+	Name         string             `json:"name"`
+	ContextLimit int                `json:"context_limit"`
+	OutputLimit  int                `json:"output_limit"`
+	InputPrice   float64            `json:"input_price"`
+	OutputPrice  float64            `json:"output_price"`
+	ToolCall     bool               `json:"tool_call"`
+	Reasoning    bool               `json:"reasoning"`
+	Attachments  bool               `json:"attachments"`
+	PriceTiers   []catalog.CostTier `json:"price_tiers,omitempty" jsonschema:"Context-size price overrides in USD per million tokens; omitted fields keep the base price"`
+	Efforts      []string           `json:"efforts" jsonschema:"Reasoning efforts the model accepts, in order. Empty when the model has no reasoning"`
 }
 
 // ModelListQuery filters GET /api/model.
@@ -71,6 +74,7 @@ func (c *Core) modelList(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	out := []ModelEntry{}
+	res := c.resolver()
 	for _, m := range c.models(c.cfg()) {
 		if m.Disabled || (q.Provider != "" && m.ProviderID != q.Provider) {
 			continue
@@ -78,10 +82,20 @@ func (c *Core) modelList(w http.ResponseWriter, r *http.Request) error {
 		out = append(out, ModelEntry{
 			ProviderID: m.ProviderID, ModelID: m.ID, Name: m.Name,
 			ContextLimit: m.Limit.Context, OutputLimit: m.Limit.Output,
-			InputPrice: m.Cost.Input, OutputPrice: m.Cost.Output,
+			InputPrice: m.Cost.Input, OutputPrice: m.Cost.Output, PriceTiers: m.Cost.Tiers,
 			ToolCall: m.Capabilities.Tools, Reasoning: m.Capabilities.Reasoning,
 			Attachments: m.Capabilities.Attachment,
+			Efforts:     effortNames(res.Efforts(m.ProviderID, m.ID)),
 		})
 	}
 	return ok(w, http.StatusOK, list(out))
+}
+
+// effortNames converts an effort list to its wire strings; never nil.
+func effortNames(in []provider.Effort) []string {
+	out := make([]string, 0, len(in))
+	for _, e := range in {
+		out = append(out, string(e))
+	}
+	return out
 }

@@ -39,6 +39,16 @@ func goldenRequests() map[string]provider.Request {
 			MaxOut:  4096,
 			Options: map[string]any{"temperature": 0.5},
 		},
+		"cache_ttl_1h": {
+			Model:    "anthropic.claude-sonnet-4-5-v1:0",
+			Messages: []provider.Message{{Role: provider.RoleUser, Text: "hi"}},
+			Cache:    provider.CachePlan{TTL: "1h"},
+		},
+		"cache_ttl_1h_ineligible": {
+			Model:    "anthropic.claude-sonnet-4-20250514-v1:0",
+			Messages: []provider.Message{{Role: provider.RoleUser, Text: "hi"}},
+			Cache:    provider.CachePlan{TTL: "1h"},
+		},
 		"tool_choice_none_no_cache": {
 			Model:      "anthropic.claude-sonnet-4-5-v1:0",
 			Messages:   []provider.Message{{Role: provider.RoleUser, Text: "wrap up"}},

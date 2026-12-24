@@ -33,6 +33,8 @@ type ContextUsageInput struct {
 	Agent Agent
 	// ProviderID and ModelID pick the agent's prompt variant; empty for the default.
 	ProviderID, ModelID string
+	// ModelName and ModelFamily are the catalog name and family of the model, when known.
+	ModelName, ModelFamily string
 	// Entries are the instruction entries the Instruction_Baseline holds
 	// (the stored baseline, or the current entries before the first turn).
 	Entries []InstructionEntry
@@ -48,7 +50,7 @@ type ContextUsageInput struct {
 func ContextUsage(in ContextUsageInput) (parts []ContextUsagePart, total int, measured bool) {
 	bytes := map[string]int{}
 	tools := FilterTools(in.Agent, in.Tools)
-	bytes[UsageSystem] += len(promptFor(in.Agent, in.ProviderID, in.ModelID))
+	bytes[UsageSystem] += len(promptForModel(in.Agent, in.ProviderID, in.ModelID, in.ModelName, in.ModelFamily))
 	for _, e := range in.Entries {
 		if strings.HasPrefix(e.Key, EntryFilePrefix) {
 			bytes[UsageRules] += len(e.Render())

@@ -8,12 +8,20 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
+
+// budgetInfo describes a Claude model that takes a thinking budget, which is
+// what a pre-4.6 Claude on Bedrock offers, so replay tests see thinking sent.
+func budgetInfo(model string) *provider.ModelInfo {
+	return &provider.ModelInfo{Package: variant.PkgBedrock, ID: model, Reasoning: true,
+		Supports: []provider.Support{{Type: provider.SupportBudget}}}
+}
 
 func replayReq(model string, effort provider.Effort) provider.Request {
 	call := provider.ToolCall{ID: "call_1", Name: "read", Arguments: []byte(`{"path":"a"}`)}
 	return provider.Request{
-		Model: model, MaxOut: 32000, Reasoning: effort,
+		Model: model, MaxOut: 32000, Reasoning: effort, Info: budgetInfo(model),
 		Messages: []provider.Message{
 			{Role: provider.RoleUser, Text: "hi"},
 			{Role: provider.RoleAssistant, Text: "look", ToolCalls: []provider.ToolCall{call}, Blocks: []provider.Block{

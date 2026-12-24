@@ -1,0 +1,58 @@
+{
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "read it"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "toolUse": {
+            "input": {
+              "path": "a.png"
+            },
+            "name": "read",
+            "toolUseId": "call_1"
+          }
+        }
+      ],
+      "role": "assistant"
+    },
+    {
+      "content": [
+        {
+          "toolResult": {
+            "content": [
+              {
+                "text": "Image read successfully"
+              },
+              {
+                "image": {
+                  "format": "png",
+                  "source": {
+                    "bytes": "iVBORw=="
+                  }
+                }
+              }
+            ],
+            "status": "success",
+            "toolUseId": "call_1"
+          }
+        },
+        {
+          "text": "what is it?"
+        },
+        {
+          "cachePoint": {
+            "type": "default"
+          }
+        }
+      ],
+      "role": "user"
+    }
+  ]
+}

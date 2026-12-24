@@ -11,11 +11,11 @@ import (
 // Converse has no "none" choice: the tools stay and no choice is sent.
 func TestToolChoiceNoneKeepsToolsWithoutChoice(t *testing.T) {
 	tools := []provider.ToolSpec{{Name: "read"}, {Name: "edit"}}
-	none, err := New(Config{}).buildInput(provider.Request{Model: "m", Tools: tools, ToolChoice: provider.ToolChoiceNone})
+	none, err := New(Config{}).buildInput(provider.Request{Model: "anthropic.claude-sonnet-4-5-v1:0", Tools: tools, ToolChoice: provider.ToolChoiceNone})
 	if err != nil {
 		t.Fatal(err)
 	}
-	auto, _ := New(Config{}).buildInput(provider.Request{Model: "m", Tools: tools})
+	auto, _ := New(Config{}).buildInput(provider.Request{Model: "anthropic.claude-sonnet-4-5-v1:0", Tools: tools})
 	// Two tool specs and the default cache point after the last one.
 	if none.ToolConfig == nil || len(none.ToolConfig.Tools) != 3 || none.ToolConfig.ToolChoice != nil {
 		t.Fatalf("tool config = %+v", none.ToolConfig)

@@ -161,3 +161,37 @@ func TestHTTPErrorAndDrop(t *testing.T) {
 		status = 200
 	}
 }
+
+func streamUsage(t *testing.T, usage string) provider.Finish {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, `data: {"candidates":[{"content":{"parts":[{"text":"x"}]},"finishReason":"STOP"}],"usageMetadata":`+usage+"}\n\n")
+	}))
+	defer srv.Close()
+	p := New(Config{BaseURL: srv.URL})
+	var fin provider.Finish
+	for part, err := range p.Stream(context.Background(), provider.Request{Model: "m"}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f, ok := part.(provider.Finish); ok {
+			fin = f
+		}
+	}
+	return fin
+}
+
+// InputTokens stays the total (Bellu contract); cache reads are reported alongside.
+func TestCachedContentTokenCountMapsToCacheRead(t *testing.T) {
+	f := streamUsage(t, `{"promptTokenCount":100,"cachedContentTokenCount":40,"candidatesTokenCount":5}`)
+	if f.InputTokens != 100 || f.CacheReadTokens != 40 || f.OutputTokens != 5 {
+		t.Fatalf("got %+v", f)
+	}
+}
+
+func TestMissingCachedContentTokenCountIsZero(t *testing.T) {
+	f := streamUsage(t, `{"promptTokenCount":100,"candidatesTokenCount":5}`)
+	if f.InputTokens != 100 || f.CacheReadTokens != 0 {
+		t.Fatalf("got %+v", f)
+	}
+}

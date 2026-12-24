@@ -33,6 +33,8 @@ func (p splitProvider) Stream(ctx context.Context, req provider.Request) iter.Se
 // requests and the cancellations it saw.
 type stallingSummary struct {
 	calls, cancelled atomic.Int32
+	// started is closed by the first request.
+	started chan struct{}
 }
 
 func (*stallingSummary) ID() string             { return fake.ID }
@@ -40,7 +42,9 @@ func (*stallingSummary) NeedsCredentials() bool { return false }
 
 func (b *stallingSummary) Stream(ctx context.Context, _ provider.Request) iter.Seq2[provider.Part, error] {
 	return func(yield func(provider.Part, error) bool) {
-		b.calls.Add(1)
+		if b.calls.Add(1) == 1 {
+			close(b.started)
+		}
 		<-ctx.Done()
 		b.cancelled.Add(1)
 		yield(nil, ctx.Err())
@@ -108,11 +112,12 @@ func TestPrecomputeSummaryIsUsedWhenDue(t *testing.T) {
 	sum := fake.New(say("PRE"))
 	r, _, bus, _ := setup(t, splitProvider{main, sum}, precomputeOn)
 
-	runWindow(t, r, "one", "two")
+	runWindow(t, r, "one")
 	if n := len(sum.Requests()); n != 0 {
 		t.Fatalf("summary requests before the start point = %d", n)
 	}
-	runWindow(t, r, "three")
+	// The session goes idle after "two" with 500 tokens: past the start point.
+	runWindow(t, r, "two", "three")
 	reqs := sum.Requests()
 	if len(reqs) != 1 {
 		t.Fatalf("background summary requests = %d, want 1", len(reqs))
@@ -195,12 +200,12 @@ func TestPrecomputeStopsAfterTwoFailures(t *testing.T) {
 		t.Fatalf("background summaries = %d, want 2 then none", n)
 	}
 	// p7 compacts (the held summary failed, so a fresh one is written);
-	// p9 is past the start point of the new cycle (300 → 575).
-	runWindow(t, r, "p7", "p8")
+	// p8 goes idle past the start point of the new cycle (300 → 575).
+	runWindow(t, r, "p7")
 	if n := len(sum.Requests()); n != 3 {
 		t.Fatalf("summary requests after compaction = %d, want 3", n)
 	}
-	runWindow(t, r, "p9")
+	runWindow(t, r, "p8", "p9")
 	if n := len(sum.Requests()); n != 4 {
 		t.Fatalf("summary requests in the new cycle = %d, want 4", n)
 	}
@@ -215,15 +220,21 @@ func TestPrecomputeStops(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			main := fake.New(measuredReply("a", 10), measuredReply("b", 500), measuredReply("c", 550), say("d"))
-			sum := &stallingSummary{}
+			sum := &stallingSummary{started: make(chan struct{})}
 			r, _, _, _ := setup(t, splitProvider{main, sum}, precomputeOn)
-			for _, text := range []string{"one", "two", "three"} {
+			for _, text := range []string{"one", "two"} {
 				in := ask(text)
 				in.ContextLimit = 1000
 				if _, err := r.Start(context.Background(), in); err != nil {
 					t.Fatal(err)
 				}
 				waitIdle(t, r)
+			}
+			// The summary starts in a goroutine after the session is idle.
+			select {
+			case <-sum.started:
+			case <-time.After(5 * time.Second):
+				t.Fatal("background summary did not start")
 			}
 			if sum.calls.Load() != 1 {
 				t.Fatalf("background summaries = %d", sum.calls.Load())
@@ -243,5 +254,57 @@ func TestPrecomputeStops(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A prompt that arrives while the background summary runs cancels it.
+func TestPrecomputeCancelledByNewPrompt(t *testing.T) {
+	main := fake.New(measuredReply("a", 10), measuredReply("b", 500), say("c"))
+	sum := &stallingSummary{started: make(chan struct{})}
+	r, _, _, _ := setup(t, splitProvider{main, sum}, precomputeOn)
+	for _, text := range []string{"one", "two"} {
+		in := ask(text)
+		in.ContextLimit = 1000
+		if _, err := r.Start(context.Background(), in); err != nil {
+			t.Fatal(err)
+		}
+		waitIdle(t, r)
+	}
+	select {
+	case <-sum.started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("background summary did not start at idle")
+	}
+	in := ask("three")
+	in.ContextLimit = 1000
+	if _, err := r.Start(context.Background(), in); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, r)
+	deadline := time.Now().Add(5 * time.Second)
+	for sum.cancelled.Load() < 1 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if sum.cancelled.Load() < 1 {
+		t.Fatal("background summary was not cancelled by the new prompt")
+	}
+	if err := r.PrecomputeError(); err != nil {
+		t.Fatalf("a cancelled summary is not a failure: %v", err)
+	}
+}
+
+// A failed background summary is recorded and the session keeps working.
+func TestPrecomputeFailureIsRecorded(t *testing.T) {
+	bad := fake.Turn{Err: provider.NewError(fake.ID, "", 500, provider.KindServer, "boom")}
+	main := fake.New(measuredReply("a", 10), measuredReply("b", 500), say("c"))
+	sum := fake.New(bad)
+	r, _, _, _ := setup(t, splitProvider{main, sum}, precomputeOn)
+	runWindow(t, r, "one", "two")
+	if r.PrecomputeError() == nil {
+		t.Fatal("the failure of the background summary was not recorded")
+	}
+	runWindow(t, r, "three")
+	if got := lastMainText(main); !strings.HasSuffix(got, "three") {
+		t.Fatalf("session unusable after a failed summary: %q", got)
 	}
 }

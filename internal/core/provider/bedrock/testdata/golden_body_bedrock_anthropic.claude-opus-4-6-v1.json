@@ -1,0 +1,29 @@
+{
+  "additionalModelRequestFields": {
+    "output_config": {
+      "effort": "high"
+    },
+    "thinking": {
+      "display": "summarized",
+      "type": "adaptive"
+    }
+  },
+  "inferenceConfig": {
+    "maxTokens": 32000
+  },
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "think about it"
+        },
+        {
+          "cachePoint": {
+            "type": "default"
+          }
+        }
+      ],
+      "role": "user"
+    }
+  ]
+}

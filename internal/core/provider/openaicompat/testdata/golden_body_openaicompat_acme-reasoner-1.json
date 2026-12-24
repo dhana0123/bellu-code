@@ -1,0 +1,15 @@
+{
+  "max_tokens": 32000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "think about it"
+    }
+  ],
+  "model": "acme-reasoner-1",
+  "reasoning_effort": "medium",
+  "stream": true,
+  "stream_options": {
+    "include_usage": true
+  }
+}

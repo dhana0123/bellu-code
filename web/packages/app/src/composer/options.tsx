@@ -6,10 +6,10 @@ import type { BelluClient } from "../events/provider";
 import { AgentIcon, agentLabel } from "./agent-icon";
 import {
   DEFAULT_AGENT,
-  DEFAULT_EFFORT,
-  EFFORTS,
+  effortFor,
+  effortsOf,
   initialPicks,
-  loadEffort,
+  loadStoredEffort,
   loadLastModel,
   loadSessionPick,
   saveEffort,
@@ -143,13 +143,15 @@ export function createComposerOptions(client: BelluClient, scope?: ComposerScope
     for (const g of groups()) for (const m of g.models) if (modelKey(m) === key) return m;
     return undefined;
   });
-  const reasoningCapable = () => selected()?.reasoning === true;
+  const efforts = createMemo(() => effortsOf(selected()));
+  const reasoningCapable = () => efforts().length > 0;
   // Bumped on every effort pick so `effort` re-reads the store; derived, so a model change shows its effort at once.
   const [effortRev, bumpEffort] = createSignal(0);
-  const effort = createMemo<Effort>(() => {
+  // A stored effort the model's list lacks is shown as the list default; the stored value stays until the user picks.
+  const effort = createMemo<Effort | undefined>(() => {
     effortRev();
     const m = selected();
-    return m ? loadEffort(modelKey(m)) : DEFAULT_EFFORT;
+    return effortFor(m ? loadStoredEffort(modelKey(m)) : undefined, efforts());
   });
   const setEffort = (e: Effort) => {
     const m = selected();
@@ -157,7 +159,7 @@ export function createComposerOptions(client: BelluClient, scope?: ComposerScope
     saveEffort(modelKey(m), e);
     bumpEffort((n) => n + 1);
   };
-  return { agents, groups, agent, setAgent, model, setModel, fallback, noModel, modelLabel, selected, reasoningCapable, effort, setEffort };
+  return { agents, groups, agent, setAgent, model, setModel, fallback, noModel, modelLabel, selected, efforts, reasoningCapable, effort, setEffort };
 }
 
 export type ComposerOptions = ReturnType<typeof createComposerOptions>;
@@ -298,35 +300,51 @@ export function AgentPicker(props: { options: ComposerOptions; class?: string })
     </Show>
   );
 }
-const EFFORT_LABEL: Record<Effort, string> = { off: "Off", low: "Low", medium: "Medium", high: "High" };
-/** Reasoning effort chip for the selected model: off, low, medium or high, with the current one checked. */
+const EFFORT_LABEL: Record<Effort, string> = {
+  off: "Off",
+  none: "None",
+  minimal: "Minimal",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "Extra high",
+  max: "Max",
+};
+/** A list of exactly off and medium is a toggle: shown as Off and On. */
+const isToggle = (list: readonly Effort[]) => list.length === 2 && list[0] === "off" && list[1] === "medium";
+export const effortLabel = (e: Effort, list: readonly Effort[]) => (isToggle(list) && e === "medium" ? "On" : EFFORT_LABEL[e]);
+/** Reasoning effort chip for the selected model: exactly the model's effort list, with the current one checked. */
 export function EffortPicker(props: { options: ComposerOptions; class?: string }) {
   const o = props.options;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        data-effort-chip
-        data-effort={o.effort()}
-        aria-label={`Reasoning effort: ${EFFORT_LABEL[o.effort()]}`}
-        title="Reasoning effort"
-        class={cn(CHIP, props.class)}
-      >
-        <Brain size={12} class="text-icon-muted" />
-        {EFFORT_LABEL[o.effort()]}
-        <ChevronUp size={12} class="text-icon-muted" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent class="w-40">
-        <For each={EFFORTS}>
-          {(e) => (
-            <DropdownMenuItem data-effort-option={e} class={ITEM} onSelect={() => o.setEffort(e)}>
-              <span class="min-w-0 flex-1 truncate text-foreground">{EFFORT_LABEL[e]}</span>
-              <Show when={o.effort() === e}>
-                <Check size={13} class="text-foreground" />
-              </Show>
-            </DropdownMenuItem>
-          )}
-        </For>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Show when={o.efforts().length > 0 && o.effort()}>
+      {(current) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            data-effort-chip
+            data-effort={current()}
+            aria-label={`Reasoning effort: ${effortLabel(current(), o.efforts())}`}
+            title="Reasoning effort"
+            class={cn(CHIP, props.class)}
+          >
+            <Brain size={12} class="text-icon-muted" />
+            {effortLabel(current(), o.efforts())}
+            <ChevronUp size={12} class="text-icon-muted" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent class="w-40">
+            <For each={o.efforts()}>
+              {(e) => (
+                <DropdownMenuItem data-effort-option={e} class={ITEM} onSelect={() => o.setEffort(e)}>
+                  <span class="min-w-0 flex-1 truncate text-foreground">{effortLabel(e, o.efforts())}</span>
+                  <Show when={current() === e}>
+                    <Check size={13} class="text-foreground" />
+                  </Show>
+                </DropdownMenuItem>
+              )}
+            </For>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </Show>
   );
 }

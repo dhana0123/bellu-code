@@ -7,7 +7,6 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 	"github.com/dhana0123/bellu-code/internal/core/provider/streamprop"
 )
 
@@ -38,10 +37,10 @@ func TestPropertyReasoningTouchesOnlyReasoningKeys(t *testing.T) {
 		act := streamprop.WithoutBlocks(req)
 		act.Reasoning = streamprop.GenEffort(t, "effort")
 		want := map[string]any{}
-		if opts := reasoning.Anthropic(act.Reasoning, maxTokensOf(act)); opts != nil {
-			want["thinking"] = opts["thinking"]
+		for k, v := range reasoningOpts(act) {
+			want[k] = v
 		}
-		// An effort the mapper leaves out (max_tokens <= 1024) changes nothing.
+		// An effort the selector leaves out changes nothing.
 		streamprop.CheckOnlyKeys(t, base, p.buildBody(act), want)
 	})
 }

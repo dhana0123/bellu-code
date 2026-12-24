@@ -1,0 +1,64 @@
+{
+  "max_tokens": 32000,
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "text": "read it",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "id": "call_1",
+          "input": {
+            "path": "a.png"
+          },
+          "name": "read",
+          "type": "tool_use"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "content": [
+            {
+              "text": "Image read successfully",
+              "type": "text"
+            },
+            {
+              "source": {
+                "data": "iVBORw==",
+                "media_type": "image/png",
+                "type": "base64"
+              },
+              "type": "image"
+            }
+          ],
+          "tool_use_id": "call_1",
+          "type": "tool_result"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "cache_control": {
+            "type": "ephemeral"
+          },
+          "text": "what is it?",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "model": "claude-sonnet-4-5",
+  "stream": true
+}

@@ -16,7 +16,10 @@ import (
 type ErrKind string
 
 const (
-	KindRateLimit      ErrKind = "rate_limit"
+	KindRateLimit ErrKind = "rate_limit"
+	// KindQuota: the account is out of budget, credit or plan allowance.
+	// Waiting does not fix it, so it is not retried.
+	KindQuota          ErrKind = "quota"
 	KindTimeout        ErrKind = "timeout"
 	KindServer         ErrKind = "server"
 	KindDropped        ErrKind = "dropped"
@@ -102,7 +105,20 @@ func FromStatus(providerID, model string, status int, msg string) *Error {
 	if msg == "" {
 		msg = http.StatusText(status)
 	}
+	return FromBody(providerID, model, status, msg, "")
+}
+
+// FromBody is FromStatus for a response whose raw body is known. msg is the
+// message shown to the user; raw is scanned too, for the error codes the
+// message does not carry.
+func FromBody(providerID, model string, status int, msg, raw string) *Error {
+	if msg == "" {
+		msg = http.StatusText(status)
+	}
 	kind := KindForStatus(status)
+	if Classify(status, msg+"\n"+raw) == KindQuota {
+		kind = KindQuota
+	}
 	if kind == KindInvalidRequest && TooLong(status, msg) {
 		kind = KindContextOverflow
 	}
@@ -114,6 +130,9 @@ func FromStatus(providerID, model string, status int, msg string) *Error {
 // the failure; an invalid_request or server failure whose text says the
 // input is too long becomes a context overflow.
 func StreamError(providerID, model string, status int, kind ErrKind, msg string) *Error {
+	if Classify(status, msg) == KindQuota {
+		kind = KindQuota
+	}
 	if (kind == KindInvalidRequest || kind == KindServer) && TooLong(status, msg) {
 		kind = KindContextOverflow
 	}

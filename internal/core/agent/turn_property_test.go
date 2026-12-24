@@ -9,6 +9,7 @@ import (
 	"iter"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -121,6 +122,17 @@ func tomDrawAttempt(rt *rapid.T, label string, ids *int) tomAttempt {
 	// Weight towards normal ends so that tool loops get deep.
 	if a.end != tomEndNormal && rapid.IntRange(0, 2).Draw(rt, label+"_keep_failure") == 0 {
 		a.end = tomEndNormal
+	}
+	if a.end == tomEndNormal {
+		// A normal stop without visible output is an Empty_Response, which
+		// the turn continues; the model here covers visible answers only.
+		visible := false
+		for _, it := range a.items {
+			visible = visible || it.typ == "tool" || (it.typ == "text" && strings.TrimSpace(it.text) != "")
+		}
+		if !visible {
+			a.items = append(a.items, tomItem{typ: "text", text: "ok"})
+		}
 	}
 	if a.end == tomEndErr {
 		a.kind = rapid.SampledFrom(tomKinds).Draw(rt, label+"_err_kind")

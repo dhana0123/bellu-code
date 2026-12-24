@@ -304,3 +304,13 @@ func TestZeroRetriesDoesNotRetry(t *testing.T) {
 		t.Fatalf("delays %v, requests %d", clk.slept, len(p.Requests()))
 	}
 }
+func TestRetryPolicyQuotaIsNotRetried(t *testing.T) {
+	p := agent.NewRetryPolicy(10, &fakeClock{}, midJitter)
+	e := provider.FromBody("openai", "m", 429, "You exceeded your current quota", `{"error":{"code":"insufficient_quota"}}`)
+	if _, ok := p.Next(e); ok {
+		t.Fatal("a quota error must not be retried")
+	}
+	if _, ok := p.Next(provider.FromStatus("openai", "m", 429, "slow down")); !ok {
+		t.Fatal("a rate limit must be retried")
+	}
+}

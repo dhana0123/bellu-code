@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -67,7 +68,7 @@ func TestRefreshKeepsAllFields(t *testing.T) {
 		Limit: Limit{Context: 100, Input: 80, Output: 10},
 		Cost:  Cost{Input: 1, Output: 2, CacheRead: 0.1, CacheWrite: 1.5},
 	}
-	if m.Name != want.Name || m.ReleaseDate != want.ReleaseDate || m.Limit != want.Limit || m.Cost != want.Cost ||
+	if m.Name != want.Name || m.ReleaseDate != want.ReleaseDate || m.Limit != want.Limit || !reflect.DeepEqual(m.Cost, want.Cost) ||
 		!m.Capabilities.Tools || !m.Capabilities.Reasoning || !m.Capabilities.Attachment ||
 		strings.Join(m.Capabilities.Input, ",") != "text,image" {
 		t.Fatalf("fields lost: %+v", m)

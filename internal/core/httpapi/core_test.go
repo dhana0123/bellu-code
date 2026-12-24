@@ -360,3 +360,32 @@ func TestEventStreamSendsConnected(t *testing.T) {
 		t.Fatalf("body = %q", rec.Body)
 	}
 }
+
+// A key read from an environment variable is reported as a flag only.
+func TestEnvKeyNeverInProviderList(t *testing.T) {
+	e := newEnv(t)
+	e.core.d.Credentials.SetEnv(func(id string) []string {
+		if id == "fake" {
+			return []string{"CATALOG_FAKE_KEY"}
+		}
+		return nil
+	}, func(k string) string {
+		if k == "CATALOG_FAKE_KEY" {
+			return "sk-env-secret-value"
+		}
+		return ""
+	})
+	rec := e.do("GET", "/api/provider", "")
+	if strings.Contains(rec.Body.String(), "sk-env-secret-value") {
+		t.Fatalf("leak: %s", rec.Body)
+	}
+	var has bool
+	for _, p := range decode[DataList[ProviderEntry]](t, rec).Data {
+		if p.ID == "fake" {
+			has = p.HasCredentials
+		}
+	}
+	if !has {
+		t.Fatal("fake should have credentials from the environment")
+	}
+}

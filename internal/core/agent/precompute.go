@@ -196,7 +196,8 @@ func (t *turn) maybePrecompute(h CompactedHistory, est int, providerID, model st
 		s, err := bt.summarise(ctx, prior, msgs, target)
 		r.pmu.Lock()
 		p.summary, p.err = s, err
-		if err != nil {
+		// A cancelled summary (new prompt, stop) is not a failure.
+		if err != nil && ctx.Err() == nil {
 			p.failures++
 		}
 		r.pmu.Unlock()
@@ -249,4 +250,49 @@ func (r *Runner) StopPrecompute() {
 		r.pre.cancel()
 		r.pre = nil
 	}
+}
+
+// precomputeAtIdle starts the background summary when the session goes idle
+// after a completed turn: the history is read like a step reads it, and the
+// same start rules apply (maybePrecompute). The caller holds r.mu, so a
+// prompt cannot arrive between the read and the start.
+func (r *Runner) precomputeAtIdle(t *turn) {
+	if r.d.Store == nil || t.in.Model == "" {
+		return
+	}
+	ctx := context.Background()
+	history, err := r.d.Store.Messages(ctx, r.d.SessionID)
+	if err != nil {
+		return
+	}
+	if sess, err := r.d.Store.GetSession(ctx, r.d.SessionID); err == nil {
+		history = session.Visible(history, sess.Revert)
+	}
+	h := FromLastCompaction(history)
+	providerID, model := splitModel(t.in.Model)
+	t.maybePrecompute(h, EstimateTokens(h), providerID, model)
+}
+
+// cancelPrecompute stops a background summary that is still running and
+// drops it. A finished summary stays held for the next compaction. It is
+// called when a prompt arrives.
+func (r *Runner) cancelPrecompute() {
+	r.pmu.Lock()
+	defer r.pmu.Unlock()
+	if p := r.pre; p != nil && !p.finished() {
+		p.cancel()
+		r.pre = nil
+	}
+}
+
+// PrecomputeError returns the error of the held background summary when it
+// failed, else nil. The session stays usable: the next compaction writes
+// its own summary.
+func (r *Runner) PrecomputeError() error {
+	r.pmu.Lock()
+	defer r.pmu.Unlock()
+	if r.pre != nil && r.pre.finished() {
+		return r.pre.err
+	}
+	return nil
 }

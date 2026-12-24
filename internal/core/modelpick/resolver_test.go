@@ -9,6 +9,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/catalog"
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 	"github.com/dhana0123/bellu-code/internal/core/session"
 )
 
@@ -322,5 +323,44 @@ func TestUsableNeedsConfigured(t *testing.T) {
 	r := New(Inputs{Providers: reg, Credentials: creds{"azure": true, "ready": true}})
 	if r.Usable("azure") || !r.Usable("ready") {
 		t.Fatalf("azure %v ready %v", r.Usable("azure"), r.Usable("ready"))
+	}
+}
+
+func TestInfoFromCatalog(t *testing.T) {
+	m := model("openai", "gpt-x", "2026-01-01")
+	m.Family, m.Limit = "gpt", catalog.Limit{Context: 1000, Output: 100}
+	m.Capabilities.Reasoning, m.MaxTokensField = true, "max_completion_tokens"
+	r := fixture{models: []catalog.Model{m}}.resolver(t)
+	got := r.Info("openai", "gpt-x")
+	if got == nil || got.Family != "gpt" || got.ContextLimit != 1000 || got.OutputLimit != 100 ||
+		!got.Reasoning || got.MaxTokensField != "max_completion_tokens" || got.Package != variant.PkgOpenAI || got.Supports != nil {
+		t.Fatalf("info = %+v", got)
+	}
+	if r.Info("openai", "nope") != nil {
+		t.Fatal("unlisted model must give nil Info")
+	}
+}
+
+func TestUsableFalseWhenNoModelRoutable(t *testing.T) {
+	f := fixture{
+		creds:  creds{"a": true, "b": true},
+		keyed:  []string{"a", "b"},
+		models: []catalog.Model{model("a", "m1", "2025-01-01"), model("b", "m2", "2025-01-02"), model("b", "m3", "2025-01-03")},
+	}
+	r := f.resolver(t)
+	r.in.Routable = func(pid, mid string) bool { return pid == "b" && mid == "m2" }
+	if r.Usable("a") {
+		t.Fatal("a has only unroutable models")
+	}
+	if !r.Usable("b") {
+		t.Fatal("b has a routable model")
+	}
+	c, err := r.Turn(&session.ModelRef{ProviderID: "b", ModelID: "m3"}, "")
+	if err == nil {
+		t.Fatalf("unroutable model must not be available, got %v", c)
+	}
+	d, err := r.Default()
+	if err != nil || d.Ref() != "b/m2" {
+		t.Fatalf("default %v %v", d, err)
 	}
 }

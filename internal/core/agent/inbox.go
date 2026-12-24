@@ -54,6 +54,8 @@ func (r *Runner) Submit(ctx context.Context, in PromptInput, delivery string) (S
 			return Submitted{}, err
 		}
 	}
+	// A new prompt stops a background summary that still runs.
+	r.cancelPrecompute()
 	it, err := r.d.Store.AddInbox(ctx, session.InboxItem{
 		SessionID: r.d.SessionID, Kind: session.InboxPrompt, Delivery: delivery, Synthetic: in.Synthetic,
 		Text: in.Text, Agent: in.Agent.Name, Refs: in.Refs, ReasoningEffort: string(in.Reasoning),

@@ -8,8 +8,20 @@ import (
 
 // Registry holds providers keyed by provider id.
 type Registry struct {
-	mu sync.RWMutex
-	m  map[string]Provider
+	mu       sync.RWMutex
+	m        map[string]Provider
+	fallback Fallback
+}
+
+// Fallback returns a provider for an id that is not registered.
+type Fallback func(id string) (Provider, bool)
+
+// SetFallback installs a factory that Get consults when no provider is
+// registered under id. Registered providers always win.
+func (r *Registry) SetFallback(f Fallback) {
+	r.mu.Lock()
+	r.fallback = f
+	r.mu.Unlock()
 }
 
 // NewRegistry returns an empty registry.
@@ -32,9 +44,13 @@ func (r *Registry) Register(p Provider) error {
 // Get returns the provider with the given id.
 func (r *Registry) Get(id string) (Provider, bool) {
 	r.mu.RLock()
-	defer r.mu.RUnlock()
 	p, ok := r.m[id]
-	return p, ok
+	f := r.fallback
+	r.mu.RUnlock()
+	if ok || f == nil {
+		return p, ok
+	}
+	return f(id)
 }
 
 // IDs returns the registered ids in sorted order.

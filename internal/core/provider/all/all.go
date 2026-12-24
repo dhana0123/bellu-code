@@ -27,6 +27,13 @@ type Options struct {
 	// Store holds credentials. It is required for github-copilot and used to
 	// look up API keys for the other providers.
 	Store *credential.Store
+	// Fallback, when set, is installed as the registry fallback for provider
+	// ids no adapter claims (see route.Factory). Nil installs none.
+	Fallback provider.Fallback
+	// Endpoint, when set, returns providers.<id>.endpoint from the live
+	// config. A non-empty value replaces the default base URL of the
+	// anthropic, openai and google adapters on every request.
+	Endpoint func(id string) string
 }
 
 // Register adds anthropic, openai, google, amazon-bedrock and github-copilot
@@ -47,16 +54,25 @@ func Register(r *provider.Registry, o Options) error {
 			return c.Access.Reveal()
 		}
 	}
+	ep := func(id string) func() string {
+		if o.Endpoint == nil {
+			return nil
+		}
+		return func() string { return o.Endpoint(id) }
+	}
 	for _, p := range []provider.Provider{
-		anthropic.New(anthropic.Config{APIKey: key(anthropic.ID)}),
-		openai.New(openai.Config{APIKey: key(openai.ID)}),
-		google.New(google.Config{APIKey: key(google.ID)}),
+		anthropic.New(anthropic.Config{APIKey: key(anthropic.ID), BaseURLFunc: ep(anthropic.ID)}),
+		openai.New(openai.Config{APIKey: key(openai.ID), BaseURLFunc: ep(openai.ID)}),
+		google.New(google.Config{APIKey: key(google.ID), BaseURLFunc: ep(google.ID)}),
 		bedrock.New(bedrock.Config{}),
 		copilot.New(copilot.Config{Store: o.Store}),
 	} {
 		if err := r.Register(p); err != nil {
 			return err
 		}
+	}
+	if o.Fallback != nil {
+		r.SetFallback(o.Fallback)
 	}
 	return nil
 }

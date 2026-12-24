@@ -184,6 +184,10 @@ export function arbContextUsagePart(): fc.Arbitrary<T.ContextUsagePart> {
   return fc.record({ "kind": fc.string(), "tokens": fc.integer() }) as unknown as fc.Arbitrary<T.ContextUsagePart>;
 }
 
+export function arbCostTier(): fc.Arbitrary<T.CostTier> {
+  return fc.record({ "cache_read": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "cache_write": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "input": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "output": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "over_tokens": fc.integer() }, { requiredKeys: ["over_tokens"] }) as unknown as fc.Arbitrary<T.CostTier>;
+}
+
 export function arbCredentialRequest(): fc.Arbitrary<T.CredentialRequest> {
   return fc.record({ "access": fc.string({ minLength: 1 }), "expires": fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 1 })), "key": fc.string({ minLength: 1 }), "refresh": fc.string({ minLength: 1 }), "type": fc.constantFrom("key", "oauth") }, { requiredKeys: [] }) as unknown as fc.Arbitrary<T.CredentialRequest>;
 }
@@ -773,7 +777,7 @@ export function arbMessageWithParts(): fc.Arbitrary<T.MessageWithParts> {
 }
 
 export function arbModelEntry(): fc.Arbitrary<T.ModelEntry> {
-  return fc.record({ "attachments": fc.boolean(), "context_limit": fc.integer(), "input_price": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "model_id": fc.string(), "name": fc.string(), "output_limit": fc.integer(), "output_price": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "provider_id": fc.string(), "reasoning": fc.boolean(), "tool_call": fc.boolean() }) as unknown as fc.Arbitrary<T.ModelEntry>;
+  return fc.record({ "attachments": fc.boolean(), "context_limit": fc.integer(), "efforts": fc.oneof(fc.constant(null), fc.array(fc.string(), { maxLength: Math.max(0, 0) + 4 })), "input_price": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "model_id": fc.string(), "name": fc.string(), "output_limit": fc.integer(), "output_price": fc.double({ noNaN: true, noDefaultInfinity: true }).map((n) => (n === 0 ? 0 : n)), "price_tiers": fc.array(arbCostTier(), { minLength: 1, maxLength: Math.max(1, 0) + 4 }), "provider_id": fc.string(), "reasoning": fc.boolean(), "tool_call": fc.boolean() }, { requiredKeys: ["attachments", "context_limit", "efforts", "input_price", "model_id", "name", "output_limit", "output_price", "provider_id", "reasoning", "tool_call"] }) as unknown as fc.Arbitrary<T.ModelEntry>;
 }
 
 export function arbModelImage(): fc.Arbitrary<T.ModelImage> {
@@ -1275,6 +1279,7 @@ export const arbitraries = {
   "ConfigUpdatedPayload": arbConfigUpdatedPayload,
   "ConfigVuln": arbConfigVuln,
   "ContextUsagePart": arbContextUsagePart,
+  "CostTier": arbCostTier,
   "CredentialRequest": arbCredentialRequest,
   "DataListAgentEntry": arbDataListAgentEntry,
   "DataListArtifact": arbDataListArtifact,

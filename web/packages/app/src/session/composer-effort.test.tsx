@@ -7,8 +7,8 @@ import { Composer } from "./composer";
 
 // Each test uses its own provider so effort keys never leak between tests.
 const models = (p: string) => [
-  { provider_id: p, model_id: "think", name: "Thinker", reasoning: true },
-  { provider_id: p, model_id: "plain", name: "Plain", reasoning: false },
+  { provider_id: p, model_id: "think", name: "Thinker", reasoning: true, efforts: ["off", "low", "medium", "high"] },
+  { provider_id: p, model_id: "plain", name: "Plain", reasoning: false, efforts: [] },
 ];
 
 function setup(provider: string, defaultModel: "think" | "plain") {

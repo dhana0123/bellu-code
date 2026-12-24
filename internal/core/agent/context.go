@@ -284,17 +284,25 @@ var variantFS fs.FS = promptFS
 
 // promptFor returns the system prompt of a for the model: a prompt set in
 // the config as is, else the embedded prompts/<name>.<family>.txt when it
-// exists, else the agent's default prompt.
+// exists (else the agent's default prompt), with the Family_Prompts of the
+// model applied (see ApplyFamilyPrompts).
 func promptFor(a Agent, providerID, modelID string) string {
+	return promptForModel(a, providerID, modelID, "", "")
+}
+
+// promptForModel is promptFor with the catalog name and family of the model
+// where the caller has them; the kimi rule uses them.
+func promptForModel(a Agent, providerID, modelID, name, family string) string {
 	if a.PromptFile == "" {
 		return a.Prompt
 	}
+	base := a.Prompt
 	if f := ModelFamily(providerID, modelID); f != "" {
 		if b, err := fs.ReadFile(variantFS, "prompts/"+a.PromptFile+"."+f+".txt"); err == nil {
-			return string(b)
+			base = string(b)
 		}
 	}
-	return a.Prompt
+	return ApplyFamilyPrompts(base, ModelMatch{ID: modelID, Name: name, Family: family})
 }
 
 // guidance holds one usage note per built-in tool. Only notes of offered
@@ -307,7 +315,7 @@ var guidance = map[string]string{
 	"write":     "write: creates a file or replaces all of it; for an existing file read it first and prefer edit for small changes.",
 	"edit":      "edit: replaces an exact piece of text; include enough surrounding lines so that it matches once.",
 	"patch":     "patch: applies changes to several places or files in one call.",
-	"shell":     "shell: runs builds, tests, git and other commands; do not use it to read, search or edit files when a tool for that is on offer.",
+	"shell":     "shell: runs builds, tests, git and other commands; do not use it to read, search or edit files when a tool for that is on offer. Do not chain commands with separators like `echo \"====\";` or `printf '---'`; the extra output is noise for the user.",
 	"webfetch":  "webfetch: reads a web page from a URL you know.",
 	"seek":      "seek: looks up known CVEs and their fixes for weaknesses (CWE ids) a change may have; for security-sensitive code, prefer handing the task to the seek subagent.",
 	"findings":  "findings: the project's security findings. list and get read them; update sets in_progress, open, ignored or accepted_risk with a reason (never resolved: a rescan resolves a fixed finding); rescan scans the project again. Agents without update and rescan only read.",

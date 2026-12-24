@@ -110,9 +110,10 @@ func TestProperty20RequestContents(t *testing.T) {
 			}
 			var d struct{ Text string }
 			_ = json.Unmarshal(m.Parts[0].Data, &d)
-			want := provider.Message{Role: provider.RoleUser, Text: d.Text}
+			want := provider.Message{Role: provider.RoleUser, Text: d.Text, EffortSet: !m.Message.Synthetic}
 			if m.Message.Role == session.RoleAssistant {
 				want.Role = provider.RoleAssistant
+				want.EffortSet = false
 				want.Blocks = []provider.Block{{Kind: provider.BlockText, Text: d.Text}}
 			}
 			wantMsgs = append(wantMsgs, want)

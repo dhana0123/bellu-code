@@ -2,14 +2,17 @@ package google
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 func reasoningReq(e provider.Effort, maxOut int, opts map[string]any) provider.Request {
@@ -22,24 +25,38 @@ func reasoningReq(e provider.Effort, maxOut int, opts map[string]any) provider.R
 	}
 }
 
+func budgetInfo() *provider.ModelInfo {
+	return &provider.ModelInfo{Package: variant.PkgGoogle, ID: "gemini-2.5-flash", Reasoning: true,
+		OutputLimit: 65536, Supports: []provider.Support{{Type: provider.SupportBudget}}}
+}
+
+func toggleInfo() *provider.ModelInfo {
+	return &provider.ModelInfo{Package: variant.PkgGoogle, ID: "gemini-2.5-flash", Reasoning: true,
+		Supports: []provider.Support{{Type: provider.SupportToggle}}}
+}
+
 func TestReasoningEffortThinkingConfig(t *testing.T) {
 	cases := []struct {
 		name   string
+		model  string
+		info   *provider.ModelInfo
 		effort provider.Effort
 		maxOut int
 		want   map[string]any // generationConfig.thinkingConfig, nil = absent
 	}{
-		{"low", provider.EffortLow, 0, map[string]any{"includeThoughts": true, "thinkingBudget": 1024}},
-		{"medium", provider.EffortMedium, 0, map[string]any{"includeThoughts": true, "thinkingBudget": 8192}},
-		{"high", provider.EffortHigh, 0, map[string]any{"includeThoughts": true, "thinkingBudget": 24576}},
-		{"high clamped below maxOut", provider.EffortHigh, 4096, map[string]any{"includeThoughts": true, "thinkingBudget": 4095}},
-		{"tiny maxOut floors at 512", provider.EffortLow, 100, map[string]any{"includeThoughts": true, "thinkingBudget": 512}},
-		{"off", provider.EffortOff, 4096, nil},
-		{"empty", "", 4096, nil},
+		{"gemini 3 high", "gemini-3-pro", nil, provider.EffortHigh, 0, map[string]any{"includeThoughts": true, "thinkingLevel": "high"}},
+		{"toggle off", "gemini-2.5-flash", toggleInfo(), provider.EffortOff, 4096, map[string]any{"includeThoughts": false, "thinkingBudget": 0}},
+		{"toggle on", "gemini-2.5-flash", toggleInfo(), provider.EffortMedium, 4096, map[string]any{"includeThoughts": true, "thinkingBudget": -1}},
+		{"budget high fitted below maxOut", "gemini-2.5-flash", budgetInfo(), provider.EffortHigh, 4096, map[string]any{"includeThoughts": true, "thinkingBudget": 4095}},
+		{"budget unfitted without maxOut", "gemini-2.5-flash", budgetInfo(), provider.EffortHigh, 0, map[string]any{"includeThoughts": true, "thinkingBudget": 32768}},
+		{"none", "gemini-2.5-flash", toggleInfo(), provider.EffortNone, 4096, nil},
+		{"empty", "gemini-2.5-flash", toggleInfo(), "", 4096, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			body, sent := New(Config{}).buildBodyReasoning(reasoningReq(c.effort, c.maxOut, nil))
+			req := reasoningReq(c.effort, c.maxOut, nil)
+			req.Model, req.Info = c.model, c.info
+			body, sent := New(Config{}).buildBodyReasoning(req)
 			if sent != (c.want != nil) {
 				t.Fatalf("sent = %v, want %v", sent, c.want != nil)
 			}
@@ -64,14 +81,29 @@ func TestReasoningEffortThinkingConfig(t *testing.T) {
 	}
 }
 
+func TestToolSchemaNormalizedInRequest(t *testing.T) {
+	req := provider.Request{Model: "gemini-2.5-flash", Messages: []provider.Message{{Role: provider.RoleUser, Text: "hi"}},
+		Tools: []provider.ToolSpec{{Name: "t", Schema: map[string]any{
+			"type": "object", "properties": map[string]any{"a": map[string]any{"type": "string"}},
+			"required": []any{"a", "ghost"}}}}}
+	body := New(Config{}).buildBody(req)
+	decl := body["tools"].([]map[string]any)[0]["functionDeclarations"].([]map[string]any)[0]
+	got, _ := json.Marshal(decl["parametersJsonSchema"])
+	if strings.Contains(string(got), "ghost") {
+		t.Fatalf("dangling required kept: %s", got)
+	}
+}
+
 // The mapped thinkingConfig replaces a same-named user option; other options stay.
 func TestReasoningEffortReplacesUserThinkingConfig(t *testing.T) {
 	opts := map[string]any{"thinkingConfig": map[string]any{"thinkingBudget": 2048}, "temperature": 0.5}
-	body, sent := New(Config{}).buildBodyReasoning(reasoningReq(provider.EffortMedium, 0, opts))
+	r := reasoningReq(provider.EffortMedium, 0, opts)
+	r.Info = budgetInfo()
+	body, sent := New(Config{}).buildBodyReasoning(r)
 	if !sent {
 		t.Fatal("sent = false")
 	}
-	want := map[string]any{"includeThoughts": true, "thinkingBudget": 8192}
+	want := map[string]any{"includeThoughts": true, "thinkingBudget": 32768}
 	if got := body["generationConfig"].(map[string]any)["thinkingConfig"]; !reflect.DeepEqual(got, want) {
 		t.Fatalf("thinkingConfig = %v, want %v", got, want)
 	}

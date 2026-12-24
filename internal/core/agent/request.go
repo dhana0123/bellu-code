@@ -221,6 +221,9 @@ type toolData struct {
 	Status string          `json:"status"`
 	Output string          `json:"output"`
 	Error  string          `json:"error"`
+	// Metadata is the tool result metadata. A tool that returns an image
+	// (the read tool on an image file) stores mime, base64 and name here.
+	Metadata map[string]any `json:"metadata"`
 }
 
 type textData struct {
@@ -257,10 +260,17 @@ func toProviderMessagesImages(summary string, msgs []session.MessageWithParts, i
 		case session.RoleUser:
 			t, imgs := userContent(m.Parts, images)
 			if t != "" || len(imgs) > 0 {
-				out = append(out, provider.Message{Role: provider.RoleUser, Text: t, Images: imgs})
+				um := provider.Message{Role: provider.RoleUser, Text: t, Images: imgs}
+				if !m.Message.Synthetic {
+					// The recorded effort lets adapters with per-message
+					// effort updates place a marker where it changed.
+					um.Effort, _ = provider.ParseEffort(m.Message.ReasoningEffort)
+					um.EffortSet = true
+				}
+				out = append(out, um)
 			}
 		case session.RoleAssistant:
-			out = appendAssistant(out, m, providerID, modelID)
+			out = appendAssistantImages(out, m, images, providerID, modelID)
 		}
 	}
 	return out
@@ -326,6 +336,13 @@ func userContent(parts []session.Part, images bool) (string, []provider.Image) {
 // they sent before. A message with no text and no tool call is left out
 // whole, reasoning included (Req 6.8).
 func appendAssistant(out []provider.Message, m session.MessageWithParts, providerID, modelID string) []provider.Message {
+	return appendAssistantImages(out, m, false, providerID, modelID)
+}
+
+// appendAssistantImages is appendAssistant with the model's image
+// capability, which decides whether tool result images are sent or replaced
+// by a text note.
+func appendAssistantImages(out []provider.Message, m session.MessageWithParts, images bool, providerID, modelID string) []provider.Message {
 	replay := m.Message.ProviderID == providerID && m.Message.ModelID == modelID
 	var texts []string
 	var calls []provider.ToolCall
@@ -368,7 +385,7 @@ func appendAssistant(out []provider.Message, m session.MessageWithParts, provide
 			call := provider.ToolCall{ID: p.CallID, Name: d.Tool, Arguments: args}
 			calls = append(calls, call)
 			blocks = append(blocks, provider.Block{Kind: provider.BlockToolUse, Call: &call})
-			results = append(results, toolResult(p.CallID, d))
+			results = append(results, toolResult(p.CallID, d, images))
 		}
 	}
 	if len(texts) == 0 && len(calls) == 0 {
@@ -383,11 +400,17 @@ func appendAssistant(out []provider.Message, m session.MessageWithParts, provide
 	return append(out, results...)
 }
 
-func toolResult(callID string, d toolData) provider.Message {
+func toolResult(callID string, d toolData, images bool) provider.Message {
 	m := provider.Message{Role: provider.RoleToolResult, ToolCallID: callID}
 	switch d.Status {
 	case "completed":
 		m.Text = d.Output
+		if img, note, ok := toolImage(d.Metadata, images); ok {
+			m.ToolImages = append(m.ToolImages, img)
+		} else if note != "" {
+			m.Text = strings.TrimRight(m.Text, "\n") + "\n" + note
+			m.Text = strings.TrimLeft(m.Text, "\n")
+		}
 	case "error":
 		m.IsError, m.Text = true, orDefault(d.Error, "tool failed")
 	case "denied":
@@ -398,6 +421,27 @@ func toolResult(callID string, d toolData) provider.Message {
 		m.IsError, m.Text = true, "tool call was interrupted before it finished"
 	}
 	return m
+}
+
+// toolImage reads an image from tool result metadata (mime, base64, name).
+// It returns the image when the model accepts images, or a text note naming
+// the omitted image when it does not. PDFs and results without media give
+// neither.
+func toolImage(meta map[string]any, images bool) (provider.Image, string, bool) {
+	mime, _ := meta["mime"].(string)
+	b64, _ := meta["base64"].(string)
+	if !strings.HasPrefix(mime, "image/") || b64 == "" {
+		return provider.Image{}, "", false
+	}
+	name, _ := meta["name"].(string)
+	if !images {
+		return provider.Image{}, "[tool result image not sent, the model does not accept images: " + name + "]", false
+	}
+	data, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil || len(data) == 0 {
+		return provider.Image{}, "[tool result image not readable: " + name + "]", false
+	}
+	return provider.Image{MediaType: mime, Data: data}, "", true
 }
 
 func orDefault(s, def string) string {

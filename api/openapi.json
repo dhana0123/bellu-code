@@ -1513,6 +1513,30 @@
         ],
         "type": "object"
       },
+      "CostTier": {
+        "additionalProperties": false,
+        "properties": {
+          "cache_read": {
+            "type": "number"
+          },
+          "cache_write": {
+            "type": "number"
+          },
+          "input": {
+            "type": "number"
+          },
+          "output": {
+            "type": "number"
+          },
+          "over_tokens": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "over_tokens"
+        ],
+        "type": "object"
+      },
       "CredentialRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5131,6 +5155,16 @@
           "context_limit": {
             "type": "integer"
           },
+          "efforts": {
+            "description": "Reasoning efforts the model accepts, in order. Empty when the model has no reasoning",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "input_price": {
             "type": "number"
           },
@@ -5145,6 +5179,14 @@
           },
           "output_price": {
             "type": "number"
+          },
+          "price_tiers": {
+            "description": "Context-size price overrides in USD per million tokens; omitted fields keep the base price",
+            "items": {
+              "$ref": "#/components/schemas/CostTier"
+            },
+            "minItems": 1,
+            "type": "array"
           },
           "provider_id": {
             "type": "string"
@@ -5166,7 +5208,8 @@
           "output_price",
           "tool_call",
           "reasoning",
-          "attachments"
+          "attachments",
+          "efforts"
         ],
         "type": "object"
       },

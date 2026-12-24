@@ -1,0 +1,58 @@
+{
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "read it"
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "args": {
+              "path": "a.png"
+            },
+            "id": "call_1",
+            "name": "read"
+          },
+          "thoughtSignature": "skip_thought_signature_validator"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call_1",
+            "name": "read",
+            "parts": [
+              {
+                "inlineData": {
+                  "data": "iVBORw==",
+                  "mimeType": "image/png"
+                }
+              }
+            ],
+            "response": {
+              "content": "Image read successfully",
+              "name": "read"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "what is it?"
+        }
+      ]
+    }
+  ]
+}

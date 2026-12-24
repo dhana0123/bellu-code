@@ -1,10 +1,9 @@
 // Package copilot is the GitHub Copilot provider. The user signs in with the
 // GitHub device flow (oauth.go); the token is kept in core/credential and sent
-// to the Copilot chat completions endpoint, which speaks the OpenAI-compatible
-// wire format handled by package openaicompat.
-//
-// Only the /chat/completions route is used. Models that Copilot serves only on
-// /responses or /v1/messages are not reachable through this adapter.
+// to the Copilot API. GPT-5 and later, Grok and MAI Code models use /responses
+// (package openai); the others use /chat/completions (package openaicompat),
+// as route.Select decides. Models served only on /v1/messages are not
+// reachable through this adapter.
 package copilot
 
 import (
@@ -19,7 +18,9 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/core/credential"
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/openai"
 	"github.com/dhana0123/bellu-code/internal/core/provider/openaicompat"
+	"github.com/dhana0123/bellu-code/internal/core/provider/route"
 )
 
 // ProviderID is the provider id of GitHub Copilot.
@@ -85,7 +86,7 @@ func BaseURL(c credential.Credential) string {
 	return DefaultBaseURL
 }
 
-// Stream sends req to the Copilot chat completions endpoint.
+// Stream sends req to the Copilot Responses or chat completions endpoint.
 func (p *Provider) Stream(ctx context.Context, req provider.Request) iter.Seq2[provider.Part, error] {
 	return func(yield func(provider.Part, error) bool) {
 		var cred credential.Credential
@@ -111,14 +112,28 @@ func (p *Provider) Stream(ctx context.Context, req provider.Request) iter.Seq2[p
 		if base == "" {
 			base = BaseURL(cred)
 		}
-		inner := openaicompat.New(openaicompat.Config{
-			ID:          ProviderID,
-			BaseURL:     base,
-			APIKey:      func() string { return token },
-			RequireKey:  true,
-			IdleTimeout: p.cfg.IdleTimeout,
-			Client:      p.client,
-		})
+		api, pkg := route.Select(ProviderID, req.Model, req.Info)
+		req = route.Retarget(req, pkg)
+		var inner provider.Provider
+		if api == route.APIResponses {
+			inner = openai.New(openai.Config{
+				ID:          ProviderID,
+				BaseURL:     base,
+				APIKey:      func() string { return token },
+				Package:     pkg,
+				IdleTimeout: p.cfg.IdleTimeout,
+				Client:      p.client,
+			})
+		} else {
+			inner = openaicompat.New(openaicompat.Config{
+				ID:          ProviderID,
+				BaseURL:     base,
+				APIKey:      func() string { return token },
+				RequireKey:  true,
+				IdleTimeout: p.cfg.IdleTimeout,
+				Client:      p.client,
+			})
+		}
 		for part, err := range inner.Stream(ctx, req) {
 			if !yield(part, err) {
 				return
@@ -159,20 +174,34 @@ func (t headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return t.next.RoundTrip(r2)
 }
 
-// agentInitiated reports whether a chat completions body continues an agent
-// turn: the last message is not from the user, or follows a tool message.
+// agentInitiated reports whether a request body continues an agent turn: the
+// last message is not from the user, or follows a tool message. It reads the
+// chat completions "messages" and the Responses "input" lists.
 func agentInitiated(body []byte) bool {
 	var b struct {
 		Messages []struct {
 			Role string `json:"role"`
 		} `json:"messages"`
+		Input []struct {
+			Type string `json:"type"`
+			Role string `json:"role"`
+		} `json:"input"`
 	}
-	if len(bytes.TrimSpace(body)) == 0 || json.Unmarshal(body, &b) != nil || len(b.Messages) == 0 {
+	if len(bytes.TrimSpace(body)) == 0 || json.Unmarshal(body, &b) != nil {
 		return false
 	}
-	n := len(b.Messages)
-	if b.Messages[n-1].Role != "user" {
-		return true
+	if n := len(b.Messages); n > 0 {
+		if b.Messages[n-1].Role != "user" {
+			return true
+		}
+		return n >= 2 && b.Messages[n-2].Role == "tool"
 	}
-	return n >= 2 && b.Messages[n-2].Role == "tool"
+	if n := len(b.Input); n > 0 {
+		isUser := func(i int) bool { return b.Input[i].Role == "user" }
+		if !isUser(n - 1) {
+			return true
+		}
+		return n >= 2 && b.Input[n-2].Type == "function_call_output"
+	}
+	return false
 }

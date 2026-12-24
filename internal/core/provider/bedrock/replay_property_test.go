@@ -151,6 +151,9 @@ func TestPropertySignedThinkingReplay(t *testing.T) {
 		if rapid.Bool().Draw(t, "thinking") {
 			req.Reasoning = rapid.SampledFrom([]provider.Effort{provider.EffortLow, provider.EffortMedium, provider.EffortHigh}).Draw(t, "effort")
 			req.MaxOut = rapid.IntRange(1025, 64000).Draw(t, "max")
+			if !supportsAdaptive(req.Model) {
+				req.Info = budgetInfo(req.Model)
+			}
 			got := assistantContents(t, req)
 			if len(got) != len(stored) {
 				t.Fatalf("assistant messages = %d, want %d (messages without text or tool call must be absent)", len(got), len(stored))
@@ -162,15 +165,14 @@ func TestPropertySignedThinkingReplay(t *testing.T) {
 			}
 			return
 		}
-		// Thinking off: effort off or unset, or max tokens leaves no budget.
+		// Thinking off: effort off or unset.
 		switch rapid.IntRange(0, 2).Draw(t, "off") {
 		case 0:
 			req.Reasoning, req.MaxOut = provider.EffortOff, rapid.IntRange(0, 64000).Draw(t, "max")
 		case 1:
 			req.MaxOut = rapid.IntRange(0, 64000).Draw(t, "max")
 		default:
-			req.Reasoning = rapid.SampledFrom([]provider.Effort{provider.EffortLow, provider.EffortMedium, provider.EffortHigh}).Draw(t, "effort")
-			req.MaxOut = rapid.IntRange(1, 1024).Draw(t, "max")
+			req.Reasoning, req.MaxOut = provider.EffortNone, rapid.IntRange(1, 1024).Draw(t, "max")
 		}
 		got := assistantContents(t, req)
 		for i, c := range got {

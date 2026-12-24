@@ -74,6 +74,7 @@ func TestStreamFixtureOrder(t *testing.T) {
 	}
 	want := []provider.Part{
 		provider.ReasoningDelta{Text: "plan it"},
+		provider.ReasoningEnd{Signature: "openaicompat:text"},
 		provider.TextDelta{Text: "Let me look."},
 		provider.ToolCall{ID: "call_a", Name: "read", Arguments: []byte(`{"path":"a.go"}`)},
 		provider.ToolCall{ID: "call_b", Name: "ls", Arguments: []byte(`{}`)},

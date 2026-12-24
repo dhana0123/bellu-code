@@ -132,7 +132,10 @@ export function Composer(props: {
     const ref = modelRef(model());
     const delivery = deliveryFor(props.busy, opts.queue || mode() === "queue");
     // Only reasoning models get an effort; for others the field is left out (Req 2.1, 2.2).
-    const reasoning = options.reasoningCapable() ? { reasoning_effort: options.effort() } : {};
+    const reasoning = (() => {
+      const e = options.effort();
+      return options.reasoningCapable() && e ? { reasoning_effort: e } : {};
+    })();
     setSending(true);
     setError(null);
     try {

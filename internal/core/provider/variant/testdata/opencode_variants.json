@@ -1,0 +1,1330 @@
+{
+  "models": [
+    {
+      "name": "claude-3.7",
+      "input": {
+        "package": "@opencode/ai/providers/anthropic",
+        "providerID": "anthropic",
+        "modelID": "claude-3-7-sonnet-20250219",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 16000
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 31999
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "claude-4.5",
+      "input": {
+        "package": "@opencode/ai/providers/anthropic",
+        "providerID": "anthropic",
+        "modelID": "claude-sonnet-4-5",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 16000
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 31999
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "claude-opus-4.5",
+      "input": {
+        "package": "@opencode/ai/providers/anthropic",
+        "providerID": "anthropic",
+        "modelID": "claude-opus-4-5",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 16000
+            },
+            "effort": "low"
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 16000
+            },
+            "effort": "medium"
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 16000
+            },
+            "effort": "high"
+          }
+        }
+      ]
+    },
+    {
+      "name": "claude-4.6",
+      "input": {
+        "package": "@opencode/ai/providers/anthropic",
+        "providerID": "anthropic",
+        "modelID": "claude-opus-4-6",
+        "limit": {
+          "output": 128000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high",
+              "max"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "thinking": {
+              "type": "adaptive",
+              "display": "summarized"
+            },
+            "effort": "low"
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "thinking": {
+              "type": "adaptive",
+              "display": "summarized"
+            },
+            "effort": "medium"
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "adaptive",
+              "display": "summarized"
+            },
+            "effort": "high"
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinking": {
+              "type": "adaptive",
+              "display": "summarized"
+            },
+            "effort": "max"
+          }
+        }
+      ]
+    },
+    {
+      "name": "claude-4.6-small-output",
+      "input": {
+        "package": "@opencode/ai/providers/anthropic",
+        "providerID": "anthropic",
+        "modelID": "claude-sonnet-4-6",
+        "limit": {
+          "output": 1000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "thinking": {
+              "type": "adaptive",
+              "display": "summarized"
+            },
+            "effort": "low"
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "adaptive",
+              "display": "summarized"
+            },
+            "effort": "high"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bedrock-claude-4.6",
+      "input": {
+        "package": "@opencode/ai/providers/amazon-bedrock",
+        "providerID": "amazon-bedrock",
+        "modelID": "anthropic.claude-opus-4-6-v1",
+        "limit": {
+          "output": 128000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high",
+              "max"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "body": {
+            "additionalModelRequestFields": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "low"
+              }
+            }
+          }
+        },
+        {
+          "id": "medium",
+          "body": {
+            "additionalModelRequestFields": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "medium"
+              }
+            }
+          }
+        },
+        {
+          "id": "high",
+          "body": {
+            "additionalModelRequestFields": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "high"
+              }
+            }
+          }
+        },
+        {
+          "id": "max",
+          "body": {
+            "additionalModelRequestFields": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "max"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bedrock-claude-4.5",
+      "input": {
+        "package": "@opencode/ai/providers/amazon-bedrock",
+        "providerID": "amazon-bedrock",
+        "modelID": "anthropic.claude-sonnet-4-5-20250929-v1:0",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 16000
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 31999
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bedrock-nova-2",
+      "input": {
+        "package": "@opencode/ai/providers/amazon-bedrock",
+        "providerID": "amazon-bedrock",
+        "modelID": "amazon.nova-2-lite-v1:0",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoningConfig": {
+                "type": "enabled",
+                "maxReasoningEffort": "low"
+              }
+            }
+          }
+        },
+        {
+          "id": "medium",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoningConfig": {
+                "type": "enabled",
+                "maxReasoningEffort": "medium"
+              }
+            }
+          }
+        },
+        {
+          "id": "high",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoningConfig": {
+                "type": "enabled",
+                "maxReasoningEffort": "high"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bedrock-gpt-oss",
+      "input": {
+        "package": "@opencode/ai/providers/amazon-bedrock",
+        "providerID": "amazon-bedrock",
+        "modelID": "openai.gpt-oss-120b-1:0",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning_effort": "low"
+            }
+          }
+        },
+        {
+          "id": "medium",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning_effort": "medium"
+            }
+          }
+        },
+        {
+          "id": "high",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning_effort": "high"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bedrock-openai",
+      "input": {
+        "package": "@opencode/ai/providers/amazon-bedrock",
+        "providerID": "amazon-bedrock",
+        "modelID": "openai.gpt-5-mini-v1:0",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning": {
+                "effort": "low"
+              }
+            }
+          }
+        },
+        {
+          "id": "medium",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning": {
+                "effort": "medium"
+              }
+            }
+          }
+        },
+        {
+          "id": "high",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning": {
+                "effort": "high"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bedrock-xai",
+      "input": {
+        "package": "@opencode/ai/providers/amazon-bedrock",
+        "providerID": "amazon-bedrock",
+        "modelID": "xai.grok-4-v1:0",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning": {
+                "effort": "low"
+              }
+            }
+          }
+        },
+        {
+          "id": "medium",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning": {
+                "effort": "medium"
+              }
+            }
+          }
+        },
+        {
+          "id": "high",
+          "body": {
+            "additionalModelRequestFields": {
+              "reasoning": {
+                "effort": "high"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "gemini-2.5-toggle",
+      "input": {
+        "package": "@opencode/ai/providers/google",
+        "providerID": "google",
+        "modelID": "gemini-2.5-flash",
+        "limit": {
+          "output": 65536
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "thinkingConfig": {
+              "includeThoughts": false,
+              "thinkingBudget": 0
+            }
+          }
+        },
+        {
+          "id": "thinking",
+          "settings": {
+            "thinkingConfig": {
+              "includeThoughts": true,
+              "thinkingBudget": -1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "gemini-2.5-budget",
+      "input": {
+        "package": "@opencode/ai/providers/google",
+        "providerID": "google",
+        "modelID": "gemini-2.5-pro",
+        "limit": {
+          "output": 65536
+        },
+        "supports": [
+          {
+            "type": "budget_tokens",
+            "min": 128,
+            "max": 32768
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "high",
+          "settings": {
+            "thinkingConfig": {
+              "includeThoughts": true,
+              "thinkingBudget": 16384
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinkingConfig": {
+              "includeThoughts": true,
+              "thinkingBudget": 32768
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "gemini-3-effort",
+      "input": {
+        "package": "@opencode/ai/providers/google",
+        "providerID": "google",
+        "modelID": "gemini-3-pro-preview",
+        "limit": {
+          "output": 65536
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "thinkingConfig": {
+              "includeThoughts": true,
+              "thinkingLevel": "low"
+            }
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "thinkingConfig": {
+              "includeThoughts": true,
+              "thinkingLevel": "high"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "gpt-5-responses",
+      "input": {
+        "package": "@opencode/ai/providers/openai",
+        "providerID": "openai",
+        "modelID": "gpt-5",
+        "limit": {
+          "output": 128000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "minimal",
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "minimal",
+          "settings": {
+            "reasoningEffort": "minimal",
+            "reasoningSummary": "auto",
+            "include": [
+              "reasoning.encrypted_content"
+            ]
+          }
+        },
+        {
+          "id": "low",
+          "settings": {
+            "reasoningEffort": "low",
+            "reasoningSummary": "auto",
+            "include": [
+              "reasoning.encrypted_content"
+            ]
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "reasoningEffort": "medium",
+            "reasoningSummary": "auto",
+            "include": [
+              "reasoning.encrypted_content"
+            ]
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "reasoningEffort": "high",
+            "reasoningSummary": "auto",
+            "include": [
+              "reasoning.encrypted_content"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "gpt-5-codex-responses",
+      "input": {
+        "package": "@opencode/ai/providers/openai/responses",
+        "providerID": "openai",
+        "modelID": "gpt-5-codex",
+        "limit": {
+          "output": 128000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "reasoningEffort": "low",
+            "reasoningSummary": "auto",
+            "include": [
+              "reasoning.encrypted_content"
+            ]
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "reasoningEffort": "medium",
+            "reasoningSummary": "auto",
+            "include": [
+              "reasoning.encrypted_content"
+            ]
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "reasoningEffort": "high",
+            "reasoningSummary": "auto",
+            "include": [
+              "reasoning.encrypted_content"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deepseek",
+      "input": {
+        "package": "@opencode/ai/providers/deepseek",
+        "providerID": "deepseek",
+        "modelID": "deepseek-reasoner",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "effort",
+            "values": [
+              "high",
+              "max"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "body": {
+            "thinking": {
+              "type": "disabled"
+            }
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "reasoningEffort": "high"
+          },
+          "body": {
+            "thinking": {
+              "type": "enabled"
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "reasoningEffort": "max"
+          },
+          "body": {
+            "thinking": {
+              "type": "enabled"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "openai-compatible-effort",
+      "input": {
+        "package": "@opencode/ai/providers/openai-compatible",
+        "providerID": "acme",
+        "modelID": "acme-reasoner-1",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "reasoningEffort": "low"
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "reasoningEffort": "medium"
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "reasoningEffort": "high"
+          }
+        }
+      ]
+    },
+    {
+      "name": "openai-compatible-toggle",
+      "input": {
+        "package": "@opencode/ai/providers/openai-compatible",
+        "providerID": "acme",
+        "modelID": "acme-reasoner-1",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          }
+        ]
+      },
+      "variants": []
+    },
+    {
+      "name": "openrouter-effort",
+      "input": {
+        "package": "@opencode/ai/providers/openrouter",
+        "providerID": "openrouter",
+        "modelID": "openai/gpt-5",
+        "limit": {
+          "output": 128000
+        },
+        "supports": [
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "reasoning": {
+              "effort": "low"
+            }
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "reasoning": {
+              "effort": "medium"
+            }
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "reasoning": {
+              "effort": "high"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "openrouter-toggle",
+      "input": {
+        "package": "@opencode/ai/providers/openrouter",
+        "providerID": "openrouter",
+        "modelID": "z-ai/glm-4.6",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "reasoning": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "id": "thinking",
+          "settings": {
+            "reasoning": {
+              "enabled": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "openrouter-budget",
+      "input": {
+        "package": "@opencode/ai/providers/openrouter",
+        "providerID": "openrouter",
+        "modelID": "anthropic/claude-sonnet-4.5",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "high",
+          "settings": {
+            "reasoning": {
+              "max_tokens": 32000
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "reasoning": {
+              "max_tokens": 63999
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "moonshot-chat",
+      "input": {
+        "package": "@opencode/ai/providers/moonshot/chat",
+        "providerID": "moonshotai",
+        "modelID": "kimi-k2-thinking",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          }
+        ]
+      },
+      "variants": []
+    },
+    {
+      "name": "moonshot-messages",
+      "input": {
+        "package": "@opencode/ai/providers/moonshot/messages",
+        "providerID": "moonshotai",
+        "modelID": "k3",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "high",
+              "max"
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "effort": "low"
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "effort": "high"
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "effort": "max"
+          }
+        }
+      ]
+    },
+    {
+      "name": "zai-chat",
+      "input": {
+        "package": "@opencode/ai/providers/zai/chat",
+        "providerID": "zai",
+        "modelID": "glm-4.6",
+        "limit": {
+          "output": 98304
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "thinking": {
+              "type": "disabled"
+            }
+          }
+        },
+        {
+          "id": "thinking",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "clear_thinking": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "zai-coding-plan-messages",
+      "input": {
+        "package": "@opencode/ai/providers/zai-coding-plan/messages",
+        "providerID": "zai-coding-plan",
+        "modelID": "glm-4.6",
+        "limit": {
+          "output": 98304
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "thinking": {
+              "type": "disabled"
+            }
+          }
+        },
+        {
+          "id": "thinking",
+          "settings": {
+            "thinking": {
+              "type": "enabled"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "alibaba-chat",
+      "input": {
+        "package": "@opencode/ai/providers/alibaba/chat",
+        "providerID": "alibaba",
+        "modelID": "qwen3-max",
+        "limit": {
+          "output": 65536
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "enableThinking": false
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "enableThinking": true,
+            "thinkingBudget": 32000
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "enableThinking": true,
+            "thinkingBudget": 63999
+          }
+        }
+      ]
+    },
+    {
+      "name": "alibaba-messages",
+      "input": {
+        "package": "@opencode/ai/providers/alibaba/messages",
+        "providerID": "alibaba",
+        "modelID": "qwen3-coder-plus",
+        "limit": {
+          "output": 65536
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "thinking": {
+              "type": "disabled"
+            }
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 32000
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 63999
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "minimax-messages",
+      "input": {
+        "package": "@opencode/ai/providers/minimax/messages",
+        "providerID": "minimax",
+        "modelID": "MiniMax-M3",
+        "limit": {
+          "output": 64000
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "thinking": {
+              "type": "disabled"
+            }
+          }
+        },
+        {
+          "id": "thinking",
+          "settings": {
+            "thinking": {
+              "type": "adaptive"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "cohere",
+      "input": {
+        "package": "@opencode/ai/providers/cohere",
+        "providerID": "cohere",
+        "modelID": "command-a-reasoning-08-2025",
+        "limit": {
+          "output": 32000
+        },
+        "supports": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "budget_tokens",
+            "min": 1000,
+            "max": 32000
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "none",
+          "settings": {
+            "thinking": {
+              "type": "disabled"
+            }
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "tokenBudget": 16000
+            }
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "tokenBudget": 31999
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

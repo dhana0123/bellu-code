@@ -1564,6 +1564,30 @@ const schemas: { [name: string]: Schema } = {
     ],
     "type": "object"
   },
+  "CostTier": {
+    "additionalProperties": false,
+    "properties": {
+      "cache_read": {
+        "type": "number"
+      },
+      "cache_write": {
+        "type": "number"
+      },
+      "input": {
+        "type": "number"
+      },
+      "output": {
+        "type": "number"
+      },
+      "over_tokens": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "over_tokens"
+    ],
+    "type": "object"
+  },
   "CredentialRequest": {
     "additionalProperties": false,
     "properties": {
@@ -5078,6 +5102,15 @@ const schemas: { [name: string]: Schema } = {
       "context_limit": {
         "type": "integer"
       },
+      "efforts": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
       "input_price": {
         "type": "number"
       },
@@ -5092,6 +5125,13 @@ const schemas: { [name: string]: Schema } = {
       },
       "output_price": {
         "type": "number"
+      },
+      "price_tiers": {
+        "items": {
+          "$ref": "CostTier"
+        },
+        "minItems": 1,
+        "type": "array"
       },
       "provider_id": {
         "type": "string"
@@ -5113,7 +5153,8 @@ const schemas: { [name: string]: Schema } = {
       "output_price",
       "tool_call",
       "reasoning",
-      "attachments"
+      "attachments",
+      "efforts"
     ],
     "type": "object"
   },
@@ -8078,6 +8119,10 @@ export function decodeConfigVuln(x: unknown): Result<T.ConfigVuln> {
 
 export function decodeContextUsagePart(x: unknown): Result<T.ContextUsagePart> {
   return run<T.ContextUsagePart>({ $ref: "ContextUsagePart" }, x);
+}
+
+export function decodeCostTier(x: unknown): Result<T.CostTier> {
+  return run<T.CostTier>({ $ref: "CostTier" }, x);
 }
 
 export function decodeCredentialRequest(x: unknown): Result<T.CredentialRequest> {

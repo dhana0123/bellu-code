@@ -66,6 +66,7 @@ func TestStreamTextToolCallsUsage(t *testing.T) {
 	}
 	want := []provider.Part{
 		provider.ReasoningDelta{Text: "think"},
+		provider.ReasoningEnd{Signature: "openaicompat:text"},
 		provider.TextDelta{Text: "Hel"},
 		provider.TextDelta{Text: "lo"},
 		provider.ToolInputStart{ID: "c1", Name: "read"},

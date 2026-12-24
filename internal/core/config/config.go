@@ -325,6 +325,8 @@ type ModelOverride struct {
 	Capabilities *ModelCapabilities `json:"capabilities,omitempty"`
 	Options      map[string]any     `json:"options,omitempty"`
 	Headers      map[string]string  `json:"headers,omitempty"`
+	// MaxTokensField is "max_tokens" or "max_completion_tokens".
+	MaxTokensField string `json:"max_tokens_field,omitempty" jsonschema:"enum=max_tokens,enum=max_completion_tokens"`
 }
 
 // ModelLimit holds token limits.

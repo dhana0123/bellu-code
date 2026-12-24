@@ -9,13 +9,13 @@ import (
 )
 
 func TestParseEffort(t *testing.T) {
-	for _, s := range []string{"off", "low", "medium", "high"} {
+	for _, s := range []string{"off", "none", "minimal", "low", "medium", "high", "xhigh", "max"} {
 		e, ok := provider.ParseEffort(s)
 		if !ok || string(e) != s {
 			t.Errorf("ParseEffort(%q) = %q, %v", s, e, ok)
 		}
 	}
-	for _, s := range []string{"", "Low", " high", "max", "none", "minimal"} {
+	for _, s := range []string{"", "Low", " high", "ultra", "XHIGH"} {
 		if e, ok := provider.ParseEffort(s); ok || e != provider.EffortNone {
 			t.Errorf("ParseEffort(%q) = %q, %v, want rejected", s, e, ok)
 		}

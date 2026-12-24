@@ -7,8 +7,8 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 	"github.com/dhana0123/bellu-code/internal/core/provider/streamprop"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 // Feature: reasoning-timeline-parity, Property 5: Reasoning touches only reasoning keys
@@ -33,15 +33,20 @@ func TestPropertyReasoningTouchesOnlyReasoningKeys(t *testing.T) {
 		if _, ok := gen["thinkingConfig"]; ok && !streamprop.HasAny([]string{"thinkingConfig"}, cfgOpts, req.Options) {
 			t.Fatalf("thinkingConfig sent without a thinkingConfig option: %v", base)
 		}
-		off := req
-		off.Reasoning = provider.EffortOff
-		if got := streamprop.JSONValue(build(off)); !reflect.DeepEqual(base, got) {
-			t.Fatalf("effort off changed the body:\n%v\n%v", base, got)
-		}
 
 		act := req
 		act.Reasoning = streamprop.GenEffort(t, "effort")
-		want := map[string]any{"generationConfig.thinkingConfig": reasoning.Google(act.Reasoning, act.MaxOut)["thinkingConfig"]}
-		streamprop.CheckOnlyKeys(t, base, build(act), want)
+		got := build(act)
+		want := map[string]any{}
+		info := variant.InfoFor(act, variant.PkgGoogle)
+		if info.OutputLimit <= 0 {
+			info.OutputLimit = defaultOutputLimit
+		}
+		if v, ok := variant.Select(info, act.Reasoning); ok {
+			if tc, ok := variant.GoogleWire(v)["thinkingConfig"]; ok {
+				want["generationConfig.thinkingConfig"] = fitThinking(tc, act.MaxOut)
+			}
+		}
+		streamprop.CheckOnlyKeys(t, base, got, want)
 	})
 }

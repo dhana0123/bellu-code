@@ -1,0 +1,6 @@
+case anthropic/claude-sonnet-4-6
+  SEVERITY  FIELD               OPENCODE             BELLU
+  mismatch  thinking            {"type":"adaptive"}  {"budget_tokens":8000,"type":"enabled"}
+  mismatch  output_config       {"effort":"high"}    absent
+  mismatch  replayed reasoning  yes                  no
+summary: 1 ran, 0 skipped, 3 mismatches

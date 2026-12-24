@@ -29,3 +29,29 @@ func TestRegistry(t *testing.T) {
 		t.Fatalf("%v", ids)
 	}
 }
+
+func TestRegistryFallback(t *testing.T) {
+	r := provider.NewRegistry()
+	_ = r.Register(fake.New())
+	r.SetFallback(func(id string) (provider.Provider, bool) {
+		if id == "fake" || id == "dyn" {
+			return openrouter.New(openrouter.Config{}), true
+		}
+		return nil, false
+	})
+	if p, _ := r.Get("fake"); p.ID() != "fake" {
+		t.Fatal("registered provider must win over fallback")
+	}
+	if _, ok := r.Get("dyn"); !ok {
+		t.Fatal("fallback not used for unknown id")
+	}
+	if _, ok := r.Get("zzz"); ok {
+		t.Fatal("unexpected")
+	}
+	if ids := r.IDs(); len(ids) != 1 || ids[0] != "fake" {
+		t.Fatalf("IDs %v", ids)
+	}
+	if ids := r.Available(func(string) bool { return true }); len(ids) != 1 {
+		t.Fatalf("Available %v", ids)
+	}
+}

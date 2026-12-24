@@ -1,0 +1,15 @@
+case anthropic/claude-sonnet-4-6
+  SEVERITY  FIELD                    OPENCODE                       BELLU
+  mismatch  thinking                 {"type":"adaptive"}            absent
+  mismatch  output_config            {"effort":"high"}              absent
+  mismatch  max-token field          max_tokens                     none
+  mismatch  max-token value class    medium (<=32768)               none
+  note      tool schema envelope     description,input_schema,name  none
+  note      tool names               read                           none
+  note      tool call id shape       toolu_len8/hex                 none
+  note      replayed reasoning       yes                            n/a
+  mismatch  acceptance               accepted (200)                 no request
+  note      text between tool calls  yes                            n/a
+  note      tool calls               read,read                      none
+  note      finish reasons           tool_calls,tool_calls          none
+summary: 1 ran, 0 skipped, 5 mismatches

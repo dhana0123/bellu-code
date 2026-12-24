@@ -32,10 +32,18 @@ type Message struct {
 	ToolCallID string     // tool_result messages
 	IsError    bool       // tool_result messages
 	Images     []Image    // user messages only
+	// ToolImages are images a tool returned; tool_result messages only.
+	ToolImages []Image
 	// Blocks is the ordered content of an assistant message: text, tool
 	// calls and replayable thinking. Adapters that replay thinking use it
 	// when they send thinking; all others keep using Text and ToolCalls.
 	Blocks []Block
+	// Effort is the reasoning effort recorded on a user message. It is only
+	// meaningful when EffortSet is true (synthetic messages record none).
+	// Adapters whose API takes per-message effort updates place a marker
+	// where the effort changed; all others ignore both fields.
+	Effort    Effort
+	EffortSet bool
 }
 
 // BlockKind is the type of a Block.
@@ -62,20 +70,48 @@ type Block struct {
 type Effort string
 
 const (
-	EffortNone   Effort = ""
-	EffortOff    Effort = "off"
-	EffortLow    Effort = "low"
-	EffortMedium Effort = "medium"
-	EffortHigh   Effort = "high"
+	EffortNone        Effort = "" // unchanged: no effort
+	EffortOff         Effort = "off"
+	EffortNoReasoning Effort = "none" // alias of off, the OpenAI spelling
+	EffortMinimal     Effort = "minimal"
+	EffortLow         Effort = "low"
+	EffortMedium      Effort = "medium"
+	EffortHigh        Effort = "high"
+	EffortXHigh       Effort = "xhigh"
+	EffortMax         Effort = "max"
 )
 
-// ParseEffort accepts exactly "off", "low", "medium" and "high".
+// ParseEffort accepts exactly off, none, minimal, low, medium, high, xhigh
+// and max.
 func ParseEffort(s string) (Effort, bool) {
 	switch e := Effort(s); e {
-	case EffortOff, EffortLow, EffortMedium, EffortHigh:
+	case EffortOff, EffortNoReasoning, EffortMinimal, EffortLow, EffortMedium,
+		EffortHigh, EffortXHigh, EffortMax:
 		return e, true
 	}
 	return EffortNone, false
+}
+
+// Rank orders efforts for clamping: off and none 0, minimal 1, low 2,
+// medium 3, high 4, xhigh 5, max 6. The empty and unknown efforts rank -1.
+func (e Effort) Rank() int {
+	switch e {
+	case EffortOff, EffortNoReasoning:
+		return 0
+	case EffortMinimal:
+		return 1
+	case EffortLow:
+		return 2
+	case EffortMedium:
+		return 3
+	case EffortHigh:
+		return 4
+	case EffortXHigh:
+		return 5
+	case EffortMax:
+		return 6
+	}
+	return -1
 }
 
 // Image is an inline image attached to a user message.
@@ -108,6 +144,59 @@ type Request struct {
 	Cache CachePlan
 	// Reasoning is the effort of this request; "" and "off" map to nothing.
 	Reasoning Effort
+	// Info describes the model. Nil for requests built outside the agent
+	// loop (titles, summaries); adapters then use their own package as the
+	// default and treat the model as having protocol-default reasoning.
+	Info *ModelInfo
+}
+
+// EffortMarker says the reasoning effort changed from Previous to Effort
+// right before Messages[Before]. Both are wire values of the adapter.
+type EffortMarker struct {
+	Before   int
+	Effort   string
+	Previous string
+}
+
+// ResolveEffortUpdates ports resolveEffortUpdates of OpenCode. The
+// top-level effort of a request stays at the value of the first turn, and
+// each later change is a marker placed before the user message that changed
+// it, so a change never rewrites the cached prefix.
+//
+// wire maps an Effort to the adapter's wire value and reports false when the
+// effort cannot be sent (inactive efforts, unknown variants). markers is nil
+// and top is current when no marker applies: no change, an unmappable effort
+// anywhere in the history, or a last marker that disagrees with current
+// (reverted or forked history). Otherwise top is the effort the request
+// sends at the top level: that of the message before the first marker.
+func ResolveEffortUpdates(msgs []Message, current Effort, wire func(Effort) (string, bool)) (markers []EffortMarker, top Effort) {
+	cur, ok := wire(current)
+	if !ok {
+		return nil, current
+	}
+	var prev Effort
+	var prevWire string
+	have := false
+	for i, m := range msgs {
+		if m.Role != RoleUser || !m.EffortSet {
+			continue
+		}
+		w, ok := wire(m.Effort)
+		if !ok {
+			return nil, current
+		}
+		if have && w != prevWire {
+			if len(markers) == 0 {
+				top = prev
+			}
+			markers = append(markers, EffortMarker{Before: i, Effort: w, Previous: prevWire})
+		}
+		prev, prevWire, have = m.Effort, w, true
+	}
+	if len(markers) == 0 || markers[len(markers)-1].Effort != cur {
+		return nil, current
+	}
+	return markers, top
 }
 
 // ToolChoice tells the model whether it may call tools.

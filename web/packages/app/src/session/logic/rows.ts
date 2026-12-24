@@ -31,12 +31,15 @@ function toolName(part: Part): string {
   return view.kind === "tool" ? view.tool : "";
 }
 
+/** `hidden-finish` marks a `finish` part with reason `tool_calls`; it has no Placement setting and is never shown. */
+export type RowCategory = Category | "hidden-finish";
+
 /**
  * Category of a part, or undefined for parts no Placement controls (Req 10.5–10.7).
  * `next` holds the parts that follow `part` in the turn; a text part followed by a
  * tool part of the same message is commentary.
  */
-export function categoryOf(part: Part, next: readonly Part[]): Category | undefined {
+export function categoryOf(part: Part, next: readonly Part[]): RowCategory | undefined {
   switch (part.type) {
     case "reasoning":
       return "thinking";
@@ -52,6 +55,8 @@ export function categoryOf(part: Part, next: readonly Part[]): Category | undefi
     }
     case "text":
       return next.some((p) => p.type === "tool" && p.message_id === part.message_id) ? "commentary" : undefined;
+    case "finish":
+      return rec(part.data).reason === "tool_calls" ? "hidden-finish" : undefined;
     default:
       return undefined;
   }
@@ -69,7 +74,9 @@ function callId(part: Part): string {
  * have the following parts should pass them through `toRows` instead.
  */
 export function forcedVisible(part: Part, ctx: RowContext, next: readonly Part[] = []): boolean {
-  if (categoryOf(part, next) === undefined) return true;
+  const category = categoryOf(part, next);
+  if (category === undefined) return true;
+  if (category === "hidden-finish") return false;
   const data = rec(part.data);
   switch (part.type) {
     case "tool": {
@@ -128,6 +135,8 @@ export function toRows(parts: readonly Part[], detail: TimelineDetail, ctx: RowC
   parts.forEach((part, i) => {
     const next = parts.slice(i + 1);
     const category = categoryOf(part, next);
+    // A tool-call finish is dropped without ending the current run.
+    if (category === "hidden-finish") return;
     let placement: Placement = category === undefined ? "separate" : detail[category].placement;
     if (placement === "hidden") {
       if (!forcedVisible(part, ctx, next)) return;

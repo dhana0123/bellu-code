@@ -62,6 +62,11 @@ type turn struct {
 	// reasoningOff is set once a request was redone without reasoning: the
 	// rest of the turn is sent without it (Req 4.4).
 	reasoningOff bool
+	// mediaRecoveries counts the media recoveries of the turn (at most
+	// MaxMediaRecoveries); once one ran, every request of the turn keeps
+	// only the newest mediaKeep images. Stored messages are never changed.
+	mediaRecoveries int
+	mediaKeep       int
 	// effort is the effort sent on the current step; its tool calls carry
 	// it in their CallScope. Set before the step's tools start.
 	effort provider.Effort
@@ -90,6 +95,9 @@ type stepResult struct {
 	err     error  // set for failed
 	calls   []provider.ToolCall
 	finish  provider.FinishReason // set for completed
+	// empty: the step finished with stop and showed no text (beyond
+	// whitespace) and no tool call. Reasoning does not count.
+	empty bool
 	// retry: failed with a retryable error that the step's retry policy
 	// retries after delay. msgID is the failed attempt; output is set when
 	// it produced text, reasoning or a tool call before failing.
@@ -107,6 +115,10 @@ type stepResult struct {
 	// before any output (Req 4.1). The attempt msgID is completed without
 	// an error; the step is redone once without reasoning.
 	rejected bool
+	// media: the provider rejected the request's media before any output.
+	// The attempt msgID is completed without an error; the step is redone
+	// on a request with fewer images, without using the retry budget.
+	media bool
 }
 
 func (t *turn) run() {
@@ -128,6 +140,7 @@ func (t *turn) run() {
 		}
 	}
 	lengthRow := 0 // consecutive steps that finished with reason length
+	emptyRow := 0  // consecutive steps that were empty responses
 	// n counts the steps of the turn from 1; delivered input starts it again.
 	for n := 1; ; n++ {
 		// The model is resolved first, so a manual compaction at the
@@ -143,6 +156,7 @@ func (t *turn) run() {
 			t.in.Prices = rm.Prices
 			t.in.Images = rm.Images
 			t.in.reasoningCapable = rm.Reasoning
+			t.in.modelInfo = rm.Info
 			providerID, model = splitModel(rm.Model)
 		}
 		// Inbox boundary: pending steer items join the turn here.
@@ -152,6 +166,7 @@ func (t *turn) run() {
 		} else if k > 0 {
 			n = 1
 			lengthRow = 0
+			emptyRow = 0
 		}
 		if t.compactTurn {
 			// A turn of its own for a compact item ends after it.
@@ -187,6 +202,9 @@ func (t *turn) run() {
 					continue // redo the step on the compacted history
 				}
 				break
+			}
+			if res.media {
+				continue // redo on the trimmed request; no retry budget used
 			}
 			if res.rejected {
 				// Redo once without reasoning; the retry budget is not used.
@@ -237,6 +255,23 @@ func (t *turn) run() {
 			// The reply was cut at the output limit: ask for smaller pieces
 			// and take another step.
 			if err := t.addSynthetic(textSplit); err != nil {
+				outcome = session.OutcomeFailed
+				t.publishError(providerID, model, err)
+				return
+			}
+			continue
+		}
+		if !res.empty {
+			emptyRow = 0
+		} else {
+			emptyRow++
+			if emptyRow >= MaxEmptyInRow {
+				outcome = session.OutcomeFailed
+				t.publishError(providerID, model, emptyResponseError(providerID, model))
+				return
+			}
+			// Nothing visible came back: ask the model to continue.
+			if err := t.addSynthetic(textEmpty); err != nil {
 				outcome = session.OutcomeFailed
 				t.publishError(providerID, model, err)
 				return
@@ -313,7 +348,12 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		specs = d.Tools.Specs()
 	}
 	ag := t.in.Agent
-	ag.Prompt = promptFor(ag, providerID, model)
+	// The catalog name is not part of ResolvedModel; the family is.
+	family := ""
+	if t.in.modelInfo != nil {
+		family = t.in.modelInfo.Family
+	}
+	ag.Prompt = promptForModel(ag, providerID, model, "", family)
 	req, err := BuildRequest(RequestInput{
 		Agent: ag, Model: t.in.Model, Entries: entries, Baseline: baseline, History: history,
 		Tools: specs, MaxOut: t.in.MaxOut, Options: t.in.Option, Images: t.in.Images,
@@ -331,10 +371,27 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		req.ToolChoice = provider.ToolChoiceNone
 		req.Messages = append(req.Messages, provider.Message{Role: provider.RoleAssistant, Text: textWrapUp})
 	}
-	// The wrap-up step ends with an assistant prefill, which Anthropic does
-	// not accept with thinking on: it is sent without reasoning (D6).
-	req.Reasoning = StepEffort(t.in.Reasoning, t.in.reasoningCapable, t.reasoningOff, wrapUp)
+	// OpenCode keeps the turn's reasoning setting on the last step (Req 14).
+	// The one exception is the Anthropic family: the wrap-up message is an
+	// assistant-role message, and Anthropic rejects a request that ends with
+	// an assistant prefill while thinking is on (D6). Only there the
+	// wrap-up step is sent without reasoning.
+	req.Reasoning = StepEffort(t.in.Reasoning, t.in.reasoningCapable, t.reasoningOff,
+		wrapUp && wrapUpNeedsNoReasoning(providerID, model, t.in.modelInfo))
 	t.effort = req.Reasoning
+	if t.mediaRecoveries > 0 {
+		// Earlier recoveries of this turn: the request copy keeps only the
+		// newest images.
+		req.Messages = LimitMedia(req.Messages, t.mediaKeep)
+	}
+	req.Info = t.in.modelInfo
+	if req.MaxOut == 0 && providerID != "openai" {
+		// Main turns send the Output_Limit. No measured count is kept, so
+		// the whole request is estimated. OpenAI gets none: its Responses
+		// API counts a requested limit against rate limits and the ChatGPT
+		// backend rejects it, and OpenCode omits it for the same reasons.
+		req.MaxOut = OutputLimitFor(t.in.ContextLimit, t.in.OutputLimit, 0, requestTokens(req), windowHeadroom)
+	}
 	if err := d.Store.AppendMessage(bg, session.Message{
 		ID: msgID, SessionID: d.SessionID, Role: session.RoleAssistant, TurnID: t.id,
 		Agent: t.in.Agent.Name, ProviderID: providerID, ModelID: model,
@@ -359,6 +416,7 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		calls    []provider.ToolCall
 		streamEr error
 		output   bool // a text, reasoning or tool call part arrived
+		visible  bool // non-blank text or a tool call arrived
 	)
 	for part, err := range d.Provider.Stream(t.ctx, req) {
 		if err != nil {
@@ -368,6 +426,7 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		switch p := part.(type) {
 		case provider.TextDelta:
 			output = output || p.Text != ""
+			visible = visible || strings.TrimSpace(p.Text) != ""
 			sw.delta(session.PartText, p.Text)
 		case provider.ReasoningDelta:
 			output = output || p.Text != ""
@@ -384,6 +443,7 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 			sw.inputDelta(p.ID, p.Text)
 		case provider.ToolCall:
 			output = true
+			visible = true
 			calls = append(calls, p)
 			if tp := sw.toolCall(p); tp != nil && wrapUp {
 				tp.finish(t, "error", "", textToolsOff, nil)
@@ -430,6 +490,16 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		sched.Cancel()
 		sched.Join()
 		sw.abandonTools(res.outcome)
+		if res.outcome == session.OutcomeFailed && !output && t.getStoreErr() == nil &&
+			t.mediaRecoveries < MaxMediaRecoveries && provider.IsMediaLimit(res.err) {
+			if n := CountMedia(req.Messages); n > 0 {
+				// The attempt shows no error and no finish part.
+				t.mediaKeep = mediaKeep(n, t.mediaRecoveries)
+				t.mediaRecoveries++
+				complete(stepResult{outcome: session.OutcomeCompleted}, "")
+				return stepResult{outcome: res.outcome, err: res.err, media: true, msgID: msgID}
+			}
+		}
 		if res.outcome == session.OutcomeFailed && canOverflow && !output && t.getStoreErr() == nil && isOverflow(res.err) {
 			est := max(EstimateTokens(FromLastCompaction(history)), requestTokens(req))
 			return stepResult{outcome: res.outcome, err: res.err, overflow: true, estimate: est,
@@ -454,6 +524,7 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 	}
 	reason := string(finish.Reason)
 	res.finish = finish.Reason
+	res.empty = finish.Reason == provider.FinishStop && !visible
 	t.writeFinish(msgID, reason)
 	// Wait for every call the stream started. A call the user declined
 	// without feedback lets the other calls finish, then ends the turn as
@@ -1144,4 +1215,14 @@ func (t *turn) contextHook(req *provider.Request, specs []provider.ToolSpec) []p
 		}
 	}
 	return callable
+}
+
+// wrapUpNeedsNoReasoning reports that the wrap-up step of the model must be
+// sent without reasoning: the model is in the Anthropic family, which rejects
+// a trailing assistant message with thinking on.
+func wrapUpNeedsNoReasoning(providerID, model string, info *provider.ModelInfo) bool {
+	if info != nil && info.Family == FamilyAnthropic {
+		return true
+	}
+	return ModelFamily(providerID, model) == FamilyAnthropic
 }

@@ -9,6 +9,16 @@ import { MarkdownView } from "../markdown-view";
 import { describePart } from "../parts";
 
 const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+/**
+ * Topic of a reasoning block: the first `**bold**` heading when the text starts with one. A heading still being
+ * streamed (no closing `**` yet) gives no topic, and the result is limited to one line (Req 16.1-16.4).
+ */
+export function thoughtTopic(text: string): string | undefined {
+  const m = /^\s*\*\*([^*]+?)\*\*/.exec(text);
+  if (!m) return undefined;
+  const topic = m[1].replace(/\s+/g, " ").trim();
+  return topic === "" ? undefined : topic;
+}
 /** Header label and state of a reasoning part: streaming until its data carries `time_end`. */
 export function thoughtState(part: Part, streaming?: boolean): { text: string; done: boolean; label: string; redacted: boolean } {
   const view = describePart(part);
@@ -20,7 +30,7 @@ export function thoughtState(part: Part, streaming?: boolean): { text: string; d
   // Old stored parts have no time_end; once the message is complete they are done.
   if (end === undefined && streaming === false) return { text, done: true, label: "Thought", redacted: false };
   // In progress: spinner and no elapsed time (Req 7.5).
-  if (end === undefined) return { text, done: false, label: "Thinking…", redacted: false };
+  if (end === undefined) return { text, done: false, label: thoughtTopic(text) ? `Thinking - ${thoughtTopic(text)}` : "Thinking…", redacted: false };
   const start = num(d.time_start) ?? end - (part.time_updated - part.time_created);
   return { text, done: true, label: start <= end ? `Thought ${elapsedLabel(start, end)}` : "Thought", redacted: false };
 }

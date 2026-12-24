@@ -1,0 +1,24 @@
+{
+  "inferenceConfig": {
+    "temperature": 0.2
+  },
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "hi"
+        },
+        {
+          "cachePoint": {
+            "ttl": "1h",
+            "type": "default"
+          }
+        }
+      ],
+      "role": "user"
+    }
+  ],
+  "serviceTier": {
+    "type": "default"
+  }
+}

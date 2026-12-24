@@ -1,5 +1,6 @@
-// Package azure is the Azure OpenAI provider: OpenAI-compatible chat
-// completions at the v1 API of one Azure OpenAI resource. The key is sent in
+// Package azure is the Azure OpenAI provider: the Responses API, or chat
+// completions for models the catalog marks as chat, at the v1 API of one Azure
+// OpenAI resource. The key is sent in
 // the api-key header and the model id is the deployment name.
 //
 // Azure has no default address: the endpoint comes from
@@ -18,7 +19,9 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
+	"github.com/dhana0123/bellu-code/internal/core/provider/openai"
 	"github.com/dhana0123/bellu-code/internal/core/provider/openaicompat"
+	"github.com/dhana0123/bellu-code/internal/core/provider/route"
 )
 
 // ID is the provider id of Azure OpenAI.
@@ -52,6 +55,7 @@ type Provider struct {
 
 	mu   sync.Mutex
 	chat *openaicompat.Provider
+	resp *openai.Provider
 	base string
 }
 
@@ -100,24 +104,30 @@ func normalize(raw string) string {
 	return e
 }
 
-// Stream sends req to the configured resource.
+// Stream sends req to the configured resource: to the Responses API unless
+// the catalog says the model speaks chat completions (route.Select).
 func (p *Provider) Stream(ctx context.Context, req provider.Request) iter.Seq2[provider.Part, error] {
-	c := p.compat()
-	if c == nil {
+	chat, resp := p.adapters()
+	if chat == nil {
 		return func(yield func(provider.Part, error) bool) {
 			yield(nil, provider.NewError(ID, req.Model, 0, provider.KindInvalidRequest,
 				"no Azure OpenAI endpoint: set providers.azure.endpoint to https://<resource>.openai.azure.com/openai/v1"))
 		}
 	}
-	return c.Stream(ctx, req)
+	api, pkg := route.Select(ID, req.Model, req.Info)
+	req = route.Retarget(req, pkg)
+	if api == route.APIResponses {
+		return resp.Stream(ctx, req)
+	}
+	return chat.Stream(ctx, req)
 }
 
-// compat returns the openaicompat adapter for the current endpoint, or nil
-// when none is set.
-func (p *Provider) compat() *openaicompat.Provider {
+// adapters returns the chat and Responses adapters for the current endpoint,
+// or nil when none is set.
+func (p *Provider) adapters() (*openaicompat.Provider, *openai.Provider) {
 	base := p.BaseURL()
 	if base == "" {
-		return nil
+		return nil, nil
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -127,9 +137,14 @@ func (p *Provider) compat() *openaicompat.Provider {
 		p.chat = openaicompat.New(openaicompat.Config{
 			ID: ID, BaseURL: base, APIKey: p.cfg.APIKey, KeyHeader: KeyHeader, RequireKey: true,
 			Options: p.cfg.Options, IdleTimeout: p.cfg.IdleTimeout, Client: p.cfg.Client,
-			CacheKey: true,
+			CacheKey: true, Headers: provider.MergeHeaders(ID, nil),
+		})
+		p.resp = openai.New(openai.Config{
+			ID: ID, BaseURL: base, APIKey: p.cfg.APIKey, KeyHeader: KeyHeader,
+			Package: route.Prefix + "azure/responses", Headers: provider.MergeHeaders(ID, nil),
+			Options: p.cfg.Options, IdleTimeout: p.cfg.IdleTimeout, Client: p.cfg.Client,
 		})
 		p.base = base
 	}
-	return p.chat
+	return p.chat, p.resp
 }

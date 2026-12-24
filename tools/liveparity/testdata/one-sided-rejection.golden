@@ -1,0 +1,10 @@
+case anthropic/claude-sonnet-4-6
+  SEVERITY  FIELD                    OPENCODE               BELLU
+  note      tool call id shape       toolu_len8/hex         none
+  mismatch  replayed reasoning       yes                    no
+  mismatch  acceptance               accepted (200)         rejected (400)
+  note      reasoning-off fallback   no                     yes
+  note      text between tool calls  yes                    no
+  note      tool calls               read,read              read
+  note      finish reasons           tool_calls,tool_calls  tool_calls
+summary: 1 ran, 0 skipped, 2 mismatches

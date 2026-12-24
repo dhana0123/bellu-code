@@ -22,11 +22,25 @@ const (
 		"Resume the task from its current state and skip the steps that are already done."
 )
 
+// textEmpty follows a step that finished with stop and no visible output
+// (same text as OpenCode's CONTINUE_AFTER_EMPTY_RESPONSE).
+const textEmpty = "Your previous response had no visible output. Continue and produce a visible response."
+
+// MaxEmptyInRow is the number of consecutive empty responses after which
+// the turn fails.
+const MaxEmptyInRow = 3
+
+// emptyResponseError is the failure of a turn whose replies were empty
+// MaxEmptyInRow times in a row.
+func emptyResponseError(providerID, model string) *provider.Error {
+	return provider.NewError(providerID, model, 0, provider.KindServer,
+		fmt.Sprintf("the model returned an empty response %d times in a row", MaxEmptyInRow))
+}
+
 // textWrapUp ends the request of the step that reaches the agent's step
-// limit, as an assistant-role message. It is sent with that request only
-// and never stored.
-const textWrapUp = "This is the final step of this turn because the agent's step limit is reached. " +
-	"Tools are off now. Reply in text with what you did, what is still open, and what the user should do next."
+// limit, as an assistant-role message like OpenCode's MAX_STEPS_PROMPT
+// (runner/llm.ts). It is sent with that request only and never stored.
+const textWrapUp = "This is your last step: tools won't run. Reply with what you did, what's left, and what to do next."
 
 // textToolsOff is the error result of a tool call in the wrap-up step's
 // answer; the call is not run.

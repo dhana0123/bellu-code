@@ -24,6 +24,8 @@ func wantKind(status int) (ErrKind, bool) {
 		return KindAuth, false
 	case status == 404:
 		return KindUnknownModel, false
+	case status == 402:
+		return KindQuota, false
 	default:
 		return KindInvalidRequest, false
 	}

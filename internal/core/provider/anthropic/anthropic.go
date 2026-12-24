@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 const (
@@ -39,8 +39,11 @@ const (
 
 // Config configures one adapter instance.
 type Config struct {
-	ID          string            // defaults to ID
-	BaseURL     string            // defaults to DefaultBaseURL
+	ID      string // defaults to ID
+	BaseURL string // defaults to DefaultBaseURL
+	// BaseURLFunc, when set and non-empty, overrides BaseURL on every request
+	// (providers.<id>.endpoint read from the live config).
+	BaseURLFunc func() string
 	APIKey      func() string     // sent as x-api-key
 	AuthToken   func() string     // sent as Authorization: Bearer; used when APIKey is nil or empty
 	Headers     map[string]string // extra request headers
@@ -75,13 +78,23 @@ func New(cfg Config) *Provider {
 	return &Provider{cfg: cfg, client: c}
 }
 
+// baseURL returns the live BaseURLFunc value when it is non-empty, else the
+// configured base URL.
+func (p *Provider) baseURL() string {
+	if p.cfg.BaseURLFunc != nil {
+		if u := strings.TrimSpace(p.cfg.BaseURLFunc()); u != "" {
+			return u
+		}
+	}
+	return p.cfg.BaseURL
+}
 func (p *Provider) ID() string             { return p.cfg.ID }
 func (p *Provider) NeedsCredentials() bool { return true }
 
 // Endpoint returns the messages URL. The public API gets ?beta=true, as in the
 // reference adapter; other hosts get the plain path.
 func (p *Provider) Endpoint() string {
-	u := strings.TrimRight(p.cfg.BaseURL, "/") + "/messages"
+	u := strings.TrimRight(p.baseURL(), "/") + "/messages"
 	if p.cfg.ID == ID {
 		u += "?beta=true"
 	}
@@ -98,7 +111,7 @@ func (p *Provider) invalid(req provider.Request, msg string) error {
 }
 
 func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(provider.Part, error) bool) {
-	if reasoningOpts(req) != nil {
+	if len(reasoningOpts(req)) > 0 {
 		yield = markReasoningSent(yield)
 	}
 	body, err := json.Marshal(p.buildBody(req))
@@ -114,7 +127,11 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	hr.Header.Set("Content-Type", "application/json")
 	hr.Header.Set("Accept", "text/event-stream")
 	hr.Header.Set("anthropic-version", APIVersion)
-	hr.Header.Set("anthropic-beta", InterleavedThinkingBeta)
+	beta := InterleavedThinkingBeta
+	if _, markers := effortUpdates(req); len(markers) > 0 {
+		beta += "," + EffortUpdatesBeta
+	}
+	hr.Header.Set("anthropic-beta", beta)
 	for k, v := range p.cfg.Headers {
 		hr.Header.Set(k, v)
 	}
@@ -132,7 +149,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)).WithRetryAfter(resp.Header, time.Now()))
+		yield(nil, provider.FromBody(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw), string(raw)).WithRetryAfter(resp.Header, time.Now()))
 		return
 	}
 	rc := provider.NewIdleReader(resp.Body, p.cfg.IdleTimeout, p.cfg.ID, req.Model)
@@ -190,6 +207,44 @@ type block map[string]any
 type wireMessage struct {
 	Role    string  `json:"role"`
 	Content []block `json:"content"`
+	// OutputConfig is set on effort update markers only (role system).
+	OutputConfig map[string]any `json:"output_config,omitempty"`
+}
+
+// EffortUpdatesBeta lets a system message carry output_config.
+const EffortUpdatesBeta = "mid-conversation-output-config-2026-07-01"
+
+// effortUpdates resolves the effort markers of req for a model that takes
+// them (Claude Opus 5+, Claude 5.1+). It returns req with the top-level
+// effort frozen at the first turn's value, and the markers. Other models and
+// requests without a change return req and no markers.
+func effortUpdates(req provider.Request) (provider.Request, []provider.EffortMarker) {
+	id := req.Model
+	if req.Info != nil {
+		id = req.Info.ID
+	}
+	if !variant.SupportsEffortUpdates(variant.ProtoAnthropicMessages, id) {
+		return req, nil
+	}
+	markers, top := provider.ResolveEffortUpdates(req.Messages, req.Reasoning, func(e provider.Effort) (string, bool) {
+		if e.Rank() <= 0 {
+			return "", false
+		}
+		r := req
+		r.Reasoning = e
+		opts := reasoningOpts(r)
+		if t, ok := opts["thinking"].(map[string]any); ok && t["type"] == "disabled" {
+			return "", false
+		}
+		oc, _ := opts["output_config"].(map[string]any)
+		s, _ := oc["effort"].(string)
+		return s, s != ""
+	})
+	if len(markers) == 0 {
+		return req, nil
+	}
+	req.Reasoning = top
+	return req, markers
 }
 
 func (p *Provider) buildBody(req provider.Request) map[string]any {
@@ -201,7 +256,23 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 		body[k] = v
 	}
 	maxTokens := maxTokensOf(req)
-	reasoning.Merge(body, reasoningOpts(req))
+	topReq, markers := effortUpdates(req)
+	opts := reasoningOpts(topReq)
+	if oc, ok := opts["output_config"].(map[string]any); ok {
+		// Effort key wins over a caller output_config; other keys survive.
+		merged := map[string]any{}
+		if caller, ok := body["output_config"].(map[string]any); ok {
+			for k, v := range caller {
+				merged[k] = v
+			}
+		}
+		for k, v := range oc {
+			merged[k] = v
+		}
+		opts = copyMap(opts)
+		opts["output_config"] = merged
+	}
+	variant.Merge(body, opts)
 	body["model"] = req.Model
 	body["stream"] = true
 	body["max_tokens"] = maxTokens
@@ -211,7 +282,7 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 
 	// Stored thinking blocks are replayed only when this request sends
 	// thinking from the mapped effort (Req 6.6).
-	thinkingOn := reasoningOpts(req) != nil && isThinkingOn(body["thinking"])
+	thinkingOn := len(opts) > 0 && isThinkingOn(opts["thinking"])
 
 	var system []block
 	for _, s := range req.System {
@@ -224,7 +295,17 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 	}
 
 	var msgs []wireMessage
-	for _, m := range req.Messages {
+	// Markers go in after the cache marks, which index msgs without them.
+	type insertion struct {
+		at int
+		m  wireMessage
+	}
+	var inserts []insertion
+	markerBefore := map[int]provider.EffortMarker{}
+	for _, mk := range markers {
+		markerBefore[mk.Before] = mk
+	}
+	for mi, m := range req.Messages {
 		switch m.Role {
 		case provider.RoleAssistant:
 			var content []block
@@ -243,6 +324,14 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			}
 		case provider.RoleToolResult:
 			b := block{"type": "tool_result", "tool_use_id": scrubID(m.ToolCallID), "content": m.Text}
+			if len(m.ToolImages) > 0 {
+				parts := []block{{"type": "text", "text": m.Text}}
+				for _, im := range m.ToolImages {
+					parts = append(parts, block{"type": "image", "source": map[string]any{
+						"type": "base64", "media_type": im.MediaType, "data": base64.StdEncoding.EncodeToString(im.Data)}})
+				}
+				b["content"] = parts
+			}
 			if m.IsError {
 				b["is_error"] = true
 			}
@@ -264,6 +353,10 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			if len(content) == 0 {
 				continue
 			}
+			if mk, ok := markerBefore[mi]; ok {
+				inserts = append(inserts, insertion{at: len(msgs), m: wireMessage{
+					Role: "system", Content: []block{}, OutputConfig: map[string]any{"effort": mk.Effort}}})
+			}
 			msgs = append(msgs, wireMessage{Role: "user", Content: content})
 		}
 	}
@@ -282,6 +375,19 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 				break
 			}
 		}
+	}
+
+	if len(inserts) > 0 {
+		with := make([]wireMessage, 0, len(msgs)+len(inserts))
+		next := 0
+		for i, m := range msgs {
+			for next < len(inserts) && inserts[next].at == i {
+				with = append(with, inserts[next].m)
+				next++
+			}
+			with = append(with, m)
+		}
+		body["messages"] = with
 	}
 
 	if len(req.Tools) > 0 {
@@ -395,7 +501,37 @@ func maxTokensOf(req provider.Request) int {
 // reasoningOpts is the thinking option mapped from req.Reasoning, or nil when
 // the effort is inactive or max_tokens leaves no room for a budget (Req 3.3, 3.4).
 func reasoningOpts(req provider.Request) map[string]any {
-	return reasoning.Anthropic(req.Reasoning, maxTokensOf(req))
+	info := variant.InfoFor(req, variant.PkgAnthropic)
+	// The adapter's effective max_tokens bounds budget variants.
+	info.OutputLimit = maxTokensOf(req)
+	v, ok := variant.Select(info, req.Reasoning)
+	if !ok {
+		return nil
+	}
+	w := variant.AnthropicWire(v)
+	// A manual budget needs 1024 <= budget < max_tokens; without room the
+	// thinking key is dropped (Req 3.4).
+	if t, ok := w["thinking"].(map[string]any); ok && t["type"] == "enabled" {
+		if ft, _ := fitThinking(t, maxTokensOf(req)).(map[string]any); ft != nil {
+			if b, _ := ft["budget_tokens"].(int); b >= maxTokensOf(req) {
+				delete(w, "thinking")
+			} else {
+				w["thinking"] = ft
+			}
+		}
+	}
+	if len(w) == 0 {
+		return nil
+	}
+	return w
+}
+
+func copyMap(m map[string]any) map[string]any {
+	out := make(map[string]any, len(m))
+	for k, v := range m {
+		out[k] = v
+	}
+	return out
 }
 
 // markReasoningSent sets ReasoningSent on every *provider.Error passed to

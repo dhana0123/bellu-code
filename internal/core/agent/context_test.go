@@ -132,11 +132,11 @@ func TestPromptForVariants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := promptFor(b, "anthropic", "claude-sonnet-4-5"); got != "BUILD FOR CLAUDE" {
+	if got := promptFor(b, "anthropic", "claude-sonnet-4-5"); got != "BUILD FOR CLAUDE\n\n"+familyText("anthropic") {
 		t.Fatalf("variant = %q", got)
 	}
 	// No variant for the family, or no family: the default prompt.
-	if got := promptFor(b, "openai", "gpt-5"); got != b.Prompt {
+	if got := promptFor(b, "openai", "qwen"); got != b.Prompt {
 		t.Fatalf("openai = %q", got)
 	}
 	if got := promptFor(b, "groq", "llama"); got != b.Prompt {
@@ -148,7 +148,7 @@ func TestPromptForVariants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := promptFor(m, "anthropic", "claude-x"); got != "BUILD FOR CLAUDE" {
+	if got := promptFor(m, "anthropic", "claude-x"); got != "BUILD FOR CLAUDE\n\n"+familyText("anthropic") {
 		t.Fatalf("custom agent = %q", got)
 	}
 	// A prompt set in the config wins over the variant.
@@ -245,5 +245,24 @@ func TestUpdateTextCarriesContentAndRemovals(t *testing.T) {
 		if !strings.Contains(got, s) {
 			t.Errorf("update text lacks %q:\n%s", s, got)
 		}
+	}
+}
+
+// The build prompt does not tell the model to narrate, and the shell note
+// about chained separators is sent only when the shell tool is offered.
+func TestBuildPromptNoNarrateShellNote(t *testing.T) {
+	b, err := promptFS.ReadFile("prompts/build.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "Narrate as you work") {
+		t.Error("build.txt still has the narrate line")
+	}
+	with := toolGuidance([]provider.ToolSpec{{Name: "shell"}})
+	if !strings.Contains(with, `echo "===="`) || !strings.Contains(with, "printf '---'") {
+		t.Errorf("shell note missing: %q", with)
+	}
+	if got := toolGuidance([]provider.ToolSpec{{Name: "read"}}); strings.Contains(got, "printf") {
+		t.Errorf("note without shell: %q", got)
 	}
 }

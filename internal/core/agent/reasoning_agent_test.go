@@ -10,9 +10,9 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/session"
 )
 
-// The wrap-up step at the agent's step limit is sent without reasoning,
-// while the steps before it carry the effort (D6, Req 3.1).
-func TestWrapUpStepSendsNoReasoning(t *testing.T) {
+// The wrap-up step at the agent's step limit of a non-Anthropic model keeps
+// the effort (Req 14.2); the Anthropic exception is in laststep_test.go.
+func TestWrapUpStepKeepsReasoning(t *testing.T) {
 	p := fake.New(toolStep(), toolStep(), say("never"))
 	tools := &scopeTools{}
 	r, _, _, _ := setup(t, p, func(d *agent.Deps) { d.Tools = tools })
@@ -23,8 +23,8 @@ func TestWrapUpStepSendsNoReasoning(t *testing.T) {
 	}
 	waitIdle(t, r)
 	got := efforts(p)
-	if len(got) != 2 || got[0] != provider.EffortHigh || got[1] != "" {
-		t.Fatalf("efforts = %v, want [high \"\"]", got)
+	if len(got) != 2 || got[0] != provider.EffortHigh || got[1] != provider.EffortHigh {
+		t.Fatalf("efforts = %v, want [high high]", got)
 	}
 	if last := p.Requests()[1]; last.ToolChoice != provider.ToolChoiceNone {
 		t.Fatalf("step 2 is not the wrap-up step: tool choice %q", last.ToolChoice)
@@ -55,6 +55,7 @@ func TestErrorDuringReasoningSetsTimeEnd(t *testing.T) {
 func TestCompletionClosesOpenReasoning(t *testing.T) {
 	p := fake.New(fake.Turn{Parts: []provider.Part{
 		provider.ReasoningDelta{Text: "thinking"},
+		provider.TextDelta{Text: "done"},
 		provider.Finish{Reason: provider.FinishStop},
 	}})
 	r, st, _, sid := setup(t, p)

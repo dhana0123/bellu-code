@@ -1,0 +1,23 @@
+{
+  "max_tokens": 32000,
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "cache_control": {
+            "type": "ephemeral"
+          },
+          "text": "think about it",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "model": "claude-sonnet-4-5",
+  "stream": true,
+  "thinking": {
+    "budget_tokens": 31999,
+    "type": "enabled"
+  }
+}

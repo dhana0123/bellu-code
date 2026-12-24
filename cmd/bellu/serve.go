@@ -44,6 +44,7 @@ import (
 	providerall "github.com/dhana0123/bellu-code/internal/core/provider/all"
 	providerbellu "github.com/dhana0123/bellu-code/internal/core/provider/bellu"
 	"github.com/dhana0123/bellu-code/internal/core/provider/openrouter"
+	"github.com/dhana0123/bellu-code/internal/core/provider/route"
 	"github.com/dhana0123/bellu-code/internal/core/question"
 	"github.com/dhana0123/bellu-code/internal/core/schedule"
 	"github.com/dhana0123/bellu-code/internal/core/session"
@@ -155,18 +156,26 @@ func serve(args []string, stdout io.Writer) error {
 	creds := credential.Open(dataDir)
 	liveConfig := func() coreconfig.Config { return snap.Current().Config }
 	// A provider key may also come from its environment variables.
-	creds.SetEnv(keyEnv(liveConfig), os.Getenv)
+	// The catalog is built below; its env list is read lazily.
+	var cat *catalog.Catalog
+	catalogEnv := func(id string) []string {
+		if cat == nil {
+			return nil
+		}
+		return cat.Snapshot()[id].Env
+	}
+	creds.SetEnv(keyEnv(liveConfig, catalogEnv), os.Getenv)
 	cur := snap.Current().Config
 	var catURL string
 	if cur.Endpoints != nil {
 		catURL = cur.Endpoints.Catalog
 	}
-	cat, err := catalog.New(catalog.Options{URL: catURL, Logger: log.New(os.Stderr, "", log.LstdFlags)})
+	cat, err = catalog.New(catalog.Options{URL: catURL, CacheDir: filepath.Join(dataDir, "catalog"), Logger: log.New(os.Stderr, "", log.LstdFlags)})
 	if err != nil {
 		_ = db.Close()
 		return err
 	}
-	reg, err := newProviders(liveConfig, creds)
+	reg, err := newProviders(liveConfig, creds, cat)
 	if err == nil {
 		err = parity.registerProvider(reg)
 	}
@@ -193,6 +202,7 @@ func serve(args []string, stdout io.Writer) error {
 	// A plugin's config layer (agents, providers, models, MCP servers, ...)
 	// takes effect through a config reload; reloads run one at a time.
 	layerReload := make(chan struct{}, 1)
+	provider.Version = version
 	plugins := plugin.New(plugin.Options{Publisher: bus, Dir: projectDir, Version: version, Logf: logger.Printf,
 		Asker: pluginAsker{store: store, perms: pm}, Providers: reg,
 		OnLayers: func() {
@@ -259,7 +269,8 @@ func serve(args []string, stdout io.Writer) error {
 	// prompts and subagents alike; it reads config, keys and catalog live.
 	models := modelpick.New(modelpick.Inputs{
 		Config: current, Providers: reg, Credentials: creds, Active: locals.Active,
-		Models: func(c coreconfig.Config) []catalog.Model { return cat.Models(c.Providers) },
+		Models:   func(c coreconfig.Config) []catalog.Model { return cat.Models(c.Providers) },
+		Routable: modelRoutable(reg, current, cat),
 	})
 	subs := &agent.SubagentHost{
 		Store: store, Bus: bus, Provider: router, Tools: toolbox,
@@ -677,11 +688,70 @@ func coreFirst(core *http.ServeMux, rest http.Handler) http.Handler {
 	})
 }
 
-// newProviders registers every native provider plus the hosted ones.
-func newProviders(current func() coreconfig.Config, creds *credential.Store) (*provider.Registry, error) {
+// routeFallback returns the registry fallback that serves catalog providers
+// by SDK package and Custom_Providers by endpoint. Lookup and Models read the
+// live catalog merged with the live config on every call. A nil cat gives no
+// fallback.
+func routeFallback(current func() coreconfig.Config, cat *catalog.Catalog, key func(id string) func() string) provider.Fallback {
+	if cat == nil {
+		return nil
+	}
+	return route.Factory(route.Config{
+		Models: func(id string) []catalog.Model {
+			var out []catalog.Model
+			for _, m := range cat.Models(current().Providers) {
+				if m.ProviderID == id {
+					out = append(out, m)
+				}
+			}
+			return out
+		},
+		Lookup: func(pid, mid string) (catalog.Model, bool) {
+			for _, m := range cat.Models(current().Providers) {
+				if m.ProviderID == pid && m.ID == mid {
+					return m, true
+				}
+			}
+			return catalog.Model{}, false
+		},
+		Key:     key,
+		Options: func(id string) coreconfig.Provider { return current().Providers[id] },
+	})
+}
+
+// modelRoutable returns the Routable input of modelpick: a model of a
+// registered (dedicated) provider is routable; a model of a fallback
+// provider is routable when route can serve it.
+func modelRoutable(reg *provider.Registry, current func() coreconfig.Config, cat *catalog.Catalog) func(pid, mid string) bool {
+	return func(pid, mid string) bool {
+		for _, id := range reg.IDs() {
+			if id == pid {
+				return true
+			}
+		}
+		p, ok := reg.Get(pid)
+		if !ok {
+			return false
+		}
+		rp, ok := p.(*route.Provider)
+		if !ok {
+			return true
+		}
+		for _, m := range cat.Models(current().Providers) {
+			if m.ProviderID == pid && m.ID == mid {
+				return rp.Serves(m)
+			}
+		}
+		return false
+	}
+}
+
+// newProviders registers every native provider plus the hosted ones, and
+// installs the route fallback for catalog providers and Custom_Providers.
+func newProviders(current func() coreconfig.Config, creds *credential.Store, cat *catalog.Catalog) (*provider.Registry, error) {
 	cfg := current()
 	reg := provider.NewRegistry()
-	if err := providerall.Register(reg, providerall.Options{Store: creds}); err != nil {
+	if err := providerall.Register(reg, providerall.Options{Store: creds, Endpoint: func(id string) string { return current().Providers[id].Endpoint }}); err != nil {
 		return nil, err
 	}
 	key := func(id string) func() string {
@@ -696,7 +766,8 @@ func newProviders(current func() coreconfig.Config, creds *credential.Store) (*p
 			return c.Access.Reveal()
 		}
 	}
-	orCfg := openrouter.Config{APIKey: key(openrouter.ID)}
+	orCfg := openrouter.Config{APIKey: key(openrouter.ID),
+		BaseURLFunc: func() string { return current().Providers[openrouter.ID].Endpoint }}
 	if p, ok := cfg.Providers[openrouter.ID]; ok {
 		orCfg.BaseURL = p.Endpoint
 	}
@@ -706,6 +777,7 @@ func newProviders(current func() coreconfig.Config, creds *credential.Store) (*p
 	if err := registerKeyProviders(reg, current, key); err != nil {
 		return nil, err
 	}
+	reg.SetFallback(routeFallback(current, cat, key))
 	if cfg.Endpoints != nil {
 		if p, ok := providerbellu.New(providerbellu.Config{Inference: cfg.Endpoints.Inference, APIKey: key(providerbellu.ID)}); ok {
 			if err := reg.Register(p); err != nil {

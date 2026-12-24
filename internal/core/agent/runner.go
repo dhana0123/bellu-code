@@ -143,6 +143,8 @@ type PromptInput struct {
 	// reasoningCapable is ResolvedModel.Reasoning of the current step's
 	// model; Resolve sets it at every step.
 	reasoningCapable bool
+	// modelInfo is ResolvedModel.Info of the current step's model.
+	modelInfo *provider.ModelInfo
 }
 
 // ResolvedModel is the model of one step.
@@ -158,6 +160,9 @@ type ResolvedModel struct {
 	// Reasoning reports that the model is reasoning capable
 	// (Capabilities.Reasoning of the step's model).
 	Reasoning bool
+	// Info describes the model for the adapters; nil when the resolver
+	// cannot tell (a model the catalog does not list).
+	Info *provider.ModelInfo
 }
 
 // TurnInfo identifies an accepted prompt.
@@ -265,6 +270,9 @@ func (r *Runner) finish(t *turn, outcome string) {
 	}
 	if next == nil && !r.closing && r.idleHookLocked(t, outcome) && outcome == session.OutcomeCompleted {
 		next, _, _ = r.startNextLocked()
+	}
+	if next == nil && !r.closing && outcome == session.OutcomeCompleted {
+		r.precomputeAtIdle(t)
 	}
 	if next == nil && r.d.Bus != nil {
 		_, _ = r.d.Bus.PublishJSON(event.TypeSessionIdle, map[string]any{

@@ -182,3 +182,61 @@ func TestMissingFinishIsRetriedWithContinue(t *testing.T) {
 		t.Fatalf("messages = %v, requests %d", got, len(p.Requests()))
 	}
 }
+
+func TestEmptyResponseContinues(t *testing.T) {
+	p, msgs, bus := runScript(t,
+		fake.Ended(provider.FinishStop, ""),
+		fake.Ended(provider.FinishStop, "ok"))
+	want := []string{"u", "a:completed:stop", "s", "a:completed:stop"}
+	if got := shape(msgs); !equal(got, want) || len(p.Requests()) != 2 {
+		t.Fatalf("messages = %v, requests %d", got, len(p.Requests()))
+	}
+	if partText(t, msgs[2]) != "Your previous response had no visible output. Continue and produce a visible response." {
+		t.Fatalf("continuation text = %q", partText(t, msgs[2]))
+	}
+	if count(bus, event.TypeSessionError) != 0 {
+		t.Fatal("one empty response must not fail the turn")
+	}
+}
+
+func TestTwoEmptyResponsesStillContinue(t *testing.T) {
+	_, msgs, bus := runScript(t,
+		fake.Ended(provider.FinishStop, "  \n"),
+		fake.Ended(provider.FinishStop, ""),
+		fake.Ended(provider.FinishStop, "ok"))
+	want := []string{"u", "a:completed:stop", "s", "a:completed:stop", "s", "a:completed:stop"}
+	if got := shape(msgs); !equal(got, want) {
+		t.Fatalf("messages = %v, want %v", got, want)
+	}
+	if count(bus, event.TypeSessionError) != 0 {
+		t.Fatal("two empty responses must not fail the turn")
+	}
+}
+
+func TestThirdEmptyResponseInARowFails(t *testing.T) {
+	p, msgs, bus := runScript(t, fake.Ended(provider.FinishStop, ""))
+	want := []string{"u", "a:completed:stop", "s", "a:completed:stop", "s", "a:completed:stop"}
+	if got := shape(msgs); !equal(got, want) || len(p.Requests()) != 3 {
+		t.Fatalf("messages = %v, requests %d", got, len(p.Requests()))
+	}
+	if count(bus, event.TypeSessionError) != 1 {
+		t.Fatal("the third empty response must fail the turn")
+	}
+}
+
+func TestEmptyRowResetByNonEmpty(t *testing.T) {
+	call := provider.ToolCall{ID: "c1", Name: "nope", Arguments: []byte(`{}`)}
+	_, msgs, bus := runScript(t,
+		fake.Ended(provider.FinishStop, ""),
+		fake.Ended(provider.FinishStop, ""),
+		fake.Turn{Parts: []provider.Part{call, provider.Finish{Reason: provider.FinishToolCalls}}},
+		fake.Ended(provider.FinishStop, ""),
+		fake.Ended(provider.FinishStop, ""),
+		fake.Ended(provider.FinishStop, "done"))
+	if count(bus, event.TypeSessionError) != 0 {
+		t.Fatalf("turn failed: %v", shape(msgs))
+	}
+	if got := shape(msgs); got[len(got)-1] != "a:completed:stop" {
+		t.Fatalf("messages = %v", got)
+	}
+}

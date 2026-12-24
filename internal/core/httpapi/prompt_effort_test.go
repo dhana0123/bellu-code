@@ -85,7 +85,7 @@ func effortField(v string) string {
 func TestPromptEffortInvalidIs400AndStoresNothing(t *testing.T) {
 	e := effortEnv(t)
 	writeCommand(t, e.dir, "ship", "Ship $ARGUMENTS")
-	for _, v := range []string{"", "HIGH", "Medium", "max", " low", "none"} {
+	for _, v := range []string{"", "HIGH", "Medium", "ultra", " low", "XHigh"} {
 		for route, body := range map[string]string{
 			"prompt":  `{"text":"hi",` + effortField(v) + `}`,
 			"skill":   `{"name":"alpha",` + effortField(v) + `}`,
@@ -98,7 +98,7 @@ func TestPromptEffortInvalidIs400AndStoresNothing(t *testing.T) {
 			}
 			eb := decode[ErrorBody](t, rec)
 			if len(eb.Error.Fields) != 1 || eb.Error.Fields[0].Path != "body.reasoning_effort" ||
-				!strings.Contains(eb.Error.Message, "off, low, medium, high") {
+				!strings.Contains(eb.Error.Message, "off, none, minimal, low, medium, high, xhigh, max") {
 				t.Fatalf("%s %q: error = %+v", route, v, eb.Error)
 			}
 			e.storedNothing(t, sid)
@@ -107,7 +107,7 @@ func TestPromptEffortInvalidIs400AndStoresNothing(t *testing.T) {
 	// A rejected prompt with a model switch leaves the session model as it was.
 	sid := e.sessionOn("m")
 	rec := e.do("POST", "/api/session/"+sid+"/prompt",
-		`{"text":"hi","model":{"provider_id":"fake","model_id":"plain"},"reasoning_effort":"max"}`)
+		`{"text":"hi","model":{"provider_id":"fake","model_id":"plain"},"reasoning_effort":"ultra"}`)
 	if rec.Code != 400 {
 		t.Fatalf("switch + invalid: %d %s", rec.Code, rec.Body)
 	}

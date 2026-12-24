@@ -8,8 +8,8 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
 	"github.com/dhana0123/bellu-code/internal/core/provider/streamprop"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 var isolationModels = []string{
@@ -79,16 +79,36 @@ func TestPropertyReasoningTouchesOnlyReasoningKeys(t *testing.T) {
 		act := streamprop.WithoutBlocks(req)
 		act.Reasoning = streamprop.GenEffort(t, "effort")
 		actExtra, actRest := build(act)
+		// Nova 2 rejects maxTokens at high effort, so that field may go.
+		if isNova2(act.Model) && act.Reasoning == provider.EffortHigh {
+			noMax := req
+			noMax.MaxOut = 0
+			_, baseRest = build(noMax)
+		}
 		if !reflect.DeepEqual(baseRest, actRest) {
 			t.Fatalf("effort changed fields outside additionalModelRequestFields")
 		}
+		// The selected variant writes its fields; thinking goes through
+		// thinkingFields and applyBindingDefault.
+		maxOut := act.MaxOut
+		info := variant.InfoFor(act, variant.PkgBedrock)
+		info.OutputLimit = maxOut
+		if maxOut <= 0 {
+			info.OutputLimit = 32000
+		}
 		want := map[string]any{}
-		if opts := reasoning.Bedrock(act.Model, act.Reasoning, act.MaxOut); opts != nil {
-			th := applyBindingDefault(act.Model, opts["thinking"].(map[string]any))
-			want["thinking"] = th
-			want["anthropic_beta"] = nil
-			if th["block_binding"] != nil {
-				want["anthropic_beta"] = []string{ThinkingBindingBeta}
+		if v, ok := variant.Select(info, act.Reasoning); ok {
+			vextra, _ := variant.BedrockWire(v)
+			for k, val := range vextra {
+				want[k] = val
+			}
+			if vt, has := vextra["thinking"]; has {
+				th := applyBindingDefault(act.Model, thinkingFields(vt, maxOut))
+				want["thinking"] = th
+				want["anthropic_beta"] = nil
+				if th["block_binding"] != nil {
+					want["anthropic_beta"] = []string{ThinkingBindingBeta}
+				}
 			}
 		}
 		streamprop.CheckOnlyKeys(t, baseExtra, actExtra, want)

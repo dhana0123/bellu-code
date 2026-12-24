@@ -43,6 +43,7 @@ func (c *Core) sessionContext(w http.ResponseWriter, r *http.Request) error {
 		for _, m := range c.models(cfg) {
 			if m.ProviderID == choice.ProviderID && m.ID == choice.ModelID {
 				out.Limit = m.Limit.Context
+				in.ModelName, in.ModelFamily = m.Name, m.Family
 				break
 			}
 		}

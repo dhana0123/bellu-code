@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/provider"
-	"github.com/dhana0123/bellu-code/internal/core/provider/reasoning"
+	"github.com/dhana0123/bellu-code/internal/core/provider/variant"
 )
 
 // ID is the provider id of the generic adapter.
@@ -28,9 +28,11 @@ const ID = "openai-compatible"
 
 // Config configures one adapter instance.
 type Config struct {
-	ID      string        // provider id; defaults to ID
-	BaseURL string        // for example https://host/v1; "/chat/completions" is appended
-	APIKey  func() string // optional; called per request; empty means no Authorization header
+	ID      string // provider id; defaults to ID
+	BaseURL string // for example https://host/v1; "/chat/completions" is appended
+	// BaseURLFunc, when set and non-empty, overrides BaseURL on every request.
+	BaseURLFunc func() string
+	APIKey      func() string // optional; called per request; empty means no Authorization header
 	// KeyHeader names the header that carries the key as is (for example
 	// "api-key"). Empty sends it as "Authorization: Bearer <key>".
 	KeyHeader   string
@@ -45,6 +47,18 @@ type Config struct {
 	// are sent only for the models whose upstream needs them (see
 	// provider.CachePlan.GatewayMarks).
 	Gateway bool
+	// Compat carries the catalog compatibility hints of the model. The
+	// adapter acts on them in a later task; the zero value keeps today's
+	// behavior.
+	Compat Compat
+	// Mistral selects the Mistral chat dialect. Zero keeps today's behavior.
+	Mistral bool
+}
+
+// Compat carries the catalog compatibility hints of a model.
+type Compat struct {
+	ReasoningField string // interleaved field to echo back
+	MaxTokensField string // "max_tokens" | "max_completion_tokens"
 }
 
 // Provider is an OpenAI-compatible chat completions provider.
@@ -70,12 +84,21 @@ func New(cfg Config) *Provider {
 	return &Provider{cfg: cfg, client: c}
 }
 
+// baseURL returns the live BaseURLFunc value when non-empty, else BaseURL.
+func (p *Provider) baseURL() string {
+	if p.cfg.BaseURLFunc != nil {
+		if u := strings.TrimSpace(p.cfg.BaseURLFunc()); u != "" {
+			return u
+		}
+	}
+	return p.cfg.BaseURL
+}
 func (p *Provider) ID() string             { return p.cfg.ID }
 func (p *Provider) NeedsCredentials() bool { return p.cfg.RequireKey }
 
 // Endpoint returns the chat completions URL.
 func (p *Provider) Endpoint() string {
-	return strings.TrimRight(p.cfg.BaseURL, "/") + "/chat/completions"
+	return strings.TrimRight(p.baseURL(), "/") + "/chat/completions"
 }
 
 // Stream sends req and yields parts in arrival order, ending with one Finish.
@@ -126,7 +149,7 @@ func (p *Provider) stream(ctx context.Context, req provider.Request, yield func(
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		yield(nil, provider.FromStatus(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw)).WithRetryAfter(resp.Header, time.Now()))
+		yield(nil, provider.FromBody(p.cfg.ID, req.Model, resp.StatusCode, errorMessage(raw), string(raw)).WithRetryAfter(resp.Header, time.Now()))
 		return
 	}
 	rc := provider.NewIdleReader(resp.Body, p.cfg.IdleTimeout, p.cfg.ID, req.Model)
@@ -171,6 +194,44 @@ type wireMessage struct {
 	Content    any            `json:"content"`
 	ToolCalls  []wireToolCall `json:"tool_calls,omitempty"`
 	ToolCallID string         `json:"tool_call_id,omitempty"`
+	// Extra holds additional top-level fields (reasoning_content,
+	// reasoning_details, ...). It never overrides a field above.
+	Extra map[string]any `json:"-"`
+}
+
+// MarshalJSON writes the message; with an empty Extra the output is the
+// plain struct encoding. Extra keys follow the struct fields in sorted order.
+func (m wireMessage) MarshalJSON() ([]byte, error) {
+	type plain wireMessage
+	b, err := json.Marshal(plain(m))
+	if err != nil || len(m.Extra) == 0 {
+		return b, err
+	}
+	keys := make([]string, 0, len(m.Extra))
+	for k := range m.Extra {
+		switch k {
+		case "role", "content", "tool_calls", "tool_call_id":
+			continue
+		}
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	b = b[:len(b)-1] // drop the closing brace
+	for _, k := range keys {
+		kb, err := json.Marshal(k)
+		if err != nil {
+			return nil, err
+		}
+		vb, err := json.Marshal(m.Extra[k])
+		if err != nil {
+			return nil, err
+		}
+		b = append(b, ',')
+		b = append(b, kb...)
+		b = append(b, ':')
+		b = append(b, vb...)
+	}
+	return append(b, '}'), nil
 }
 
 type wireToolCall struct {
@@ -199,7 +260,46 @@ func markReasoningSent(yield func(provider.Part, error) bool) func(provider.Part
 // whether the merge wrote a key.
 func (p *Provider) requestBody(req provider.Request) (map[string]any, bool) {
 	body := p.buildBody(req)
-	return body, reasoning.Merge(body, reasoning.Compat(req.Reasoning))
+	return body, variant.Merge(body, p.reasoningOpts(req))
+}
+
+// defaultPackage is the route package of a request built outside the agent
+// loop: OpenRouter for the openrouter provider or host, else the generic
+// chat-completions package.
+func (p *Provider) defaultPackage() string {
+	if p.cfg.ID == "openrouter" || strings.Contains(p.baseURL(), "openrouter.ai") {
+		return variant.PkgOpenRouter
+	}
+	return variant.PkgOpenAICompatible
+}
+
+// reasoningOpts is the body fields of the variant selected for req.Reasoning,
+// or nil when the effort selects none (Req 4.13, 4.14).
+func (p *Provider) reasoningOpts(req provider.Request) map[string]any {
+	if req.Info == nil && req.MaxOut == 0 {
+		// Synthesized info needs an output limit for budget variants.
+		req.MaxOut = defaultOutputLimit
+	}
+	v, ok := variant.Select(variant.InfoFor(req, p.defaultPackage()), req.Reasoning)
+	if !ok {
+		return nil
+	}
+	return variant.ChatWire(v)
+}
+
+// defaultOutputLimit bounds budget variants of a request without model info
+// or max output; it is not sent as max_tokens.
+const defaultOutputLimit = 32000
+
+// maxTokensField is the body field that carries req.MaxOut (Req 4.15, 4.16).
+func (p *Provider) maxTokensField(req provider.Request) string {
+	if req.Info != nil && req.Info.MaxTokensField != "" {
+		return req.Info.MaxTokensField
+	}
+	if p.cfg.Compat.MaxTokensField != "" {
+		return p.cfg.Compat.MaxTokensField
+	}
+	return "max_tokens"
 }
 
 // buildBody builds the body without reasoning options.
@@ -218,15 +318,48 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 		}
 	}
 	nsys := len(msgs)
+	providerID := p.cfg.ID
+	if req.Info != nil && req.Info.ProviderID != "" && p.cfg.ID == ID {
+		providerID = req.Info.ProviderID
+	}
+	family := familyOf(providerID, req.Model, p.cfg.Mistral)
+	var ids []string
 	for _, m := range req.Messages {
+		for _, tc := range m.ToolCalls {
+			ids = append(ids, tc.ID)
+		}
+		if m.Role == provider.RoleToolResult {
+			ids = append(ids, m.ToolCallID)
+		}
+	}
+	norm := idNormalizer(family, ids)
+	field := p.cfg.Compat.ReasoningField
+	if req.Info != nil && req.Info.ReasoningField != "" {
+		field = req.Info.ReasoningField
+	}
+	openrouter := p.cfg.ID == "openrouter" || p.defaultPackage() == variant.PkgOpenRouter ||
+		(req.Info != nil && req.Info.Package == variant.PkgOpenRouter)
+	// Tool images ride in one user message after the tool results
+	// (openai-chat.ts flushAttachments).
+	var pendingImages []map[string]any
+	flushImages := func() {
+		if len(pendingImages) > 0 {
+			msgs = append(msgs, wireMessage{Role: "user", Content: pendingImages})
+			pendingImages = nil
+		}
+	}
+	for _, m := range req.Messages {
+		if m.Role != provider.RoleToolResult {
+			flushImages()
+		}
 		switch m.Role {
 		case provider.RoleAssistant:
-			wm := wireMessage{Role: "assistant"}
+			wm := wireMessage{Role: "assistant", Extra: lowerReasoning(m.Blocks, field, openrouter, req.Reasoning)}
 			if m.Text != "" || len(m.ToolCalls) == 0 {
 				wm.Content = m.Text
 			}
 			for _, tc := range m.ToolCalls {
-				w := wireToolCall{ID: tc.ID, Type: "function"}
+				w := wireToolCall{ID: norm(tc.ID), Type: "function"}
 				w.Function.Name = tc.Name
 				w.Function.Arguments = string(tc.Arguments)
 				if w.Function.Arguments == "" {
@@ -236,7 +369,11 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			}
 			msgs = append(msgs, wm)
 		case provider.RoleToolResult:
-			msgs = append(msgs, wireMessage{Role: "tool", Content: m.Text, ToolCallID: m.ToolCallID})
+			msgs = append(msgs, wireMessage{Role: "tool", Content: m.Text, ToolCallID: norm(m.ToolCallID)})
+			for _, im := range m.ToolImages {
+				pendingImages = append(pendingImages, map[string]any{"type": "image_url", "image_url": map[string]any{
+					"url": "data:" + im.MediaType + ";base64," + base64.StdEncoding.EncodeToString(im.Data)}})
+			}
 		default:
 			if len(m.Images) == 0 {
 				msgs = append(msgs, wireMessage{Role: "user", Content: m.Text})
@@ -249,6 +386,10 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 			}
 			msgs = append(msgs, wireMessage{Role: "user", Content: parts})
 		}
+	}
+	flushImages()
+	if family == idFamilyMistral {
+		msgs = append(msgs[:nsys], mistralRules(msgs[nsys:])...)
 	}
 	var marks provider.CacheMarks
 	if p.cfg.Gateway {
@@ -268,7 +409,7 @@ func (p *Provider) buildBody(req provider.Request) map[string]any {
 	body["stream"] = true
 	body["stream_options"] = map[string]any{"include_usage": true}
 	if req.MaxOut > 0 {
-		body["max_tokens"] = req.MaxOut
+		body[p.maxTokensField(req)] = req.MaxOut
 	}
 	if len(req.Tools) > 0 {
 		tools := make([]map[string]any, 0, len(req.Tools))
@@ -315,16 +456,20 @@ func markContent(m *wireMessage, c provider.CachePlan) {
 	m.Content = []map[string]any{{"type": "text", "text": text, "cache_control": cacheControl(c)}}
 }
 
+// textMarker is the ReasoningEnd signature of reasoning that streamed only as
+// plain text. The agent stores and replays only signed reasoning parts, so
+// the marker makes such text replayable; decodeDetails reads it as no details.
+const textMarker = "openaicompat:text"
+
 // ---- response ----
 
 type chunk struct {
 	Error   json.RawMessage `json:"error"`
 	Choices []struct {
 		Delta struct {
-			Content          string `json:"content"`
-			ReasoningContent string `json:"reasoning_content"`
-			Reasoning        string `json:"reasoning"`
-			ToolCalls        []struct {
+			Content string `json:"content"`
+			reasoningFields
+			ToolCalls []struct {
 				Index    int    `json:"index"`
 				ID       string `json:"id"`
 				Function struct {
@@ -419,7 +564,25 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		sawToolCalls bool
 		use          provider.Usage
 		done         bool
+		// Open reasoning block: scalar text seen, details collected.
+		rText   bool
+		rScalar bool
+		rOpen   bool
+		details []detail
 	)
+	// endReasoning closes the open block with its signature: the encoded
+	// details, or textMarker when only plain text streamed.
+	endReasoning := func() bool {
+		if !rOpen {
+			return true
+		}
+		sig := encodeDetails(details)
+		if sig == "" && rText {
+			sig = textMarker
+		}
+		rText, rScalar, rOpen, details = false, false, false, nil
+		return yield(provider.ReasoningEnd{Signature: sig}, nil)
+	}
 	flushCalls := func() bool {
 		idx := make([]int, 0, len(calls))
 		for i := range calls {
@@ -482,17 +645,32 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 		}
 		for _, c := range ch.Choices {
 			d := c.Delta
-			rs := d.ReasoningContent
-			if rs == "" {
-				rs = d.Reasoning
+			_, rs := reasoningDelta(d.reasoningFields)
+			if rs != "" {
+				rScalar = true
 			}
-			if rs != "" && !yield(provider.ReasoningDelta{Text: rs}, nil) {
-				return
+			if len(d.Details) > 0 {
+				details = appendDetails(details, d.Details)
+				rOpen = true
+				if rs == "" {
+					rs = detailText(d.Details, rScalar)
+				}
 			}
-			if d.Content != "" && !yield(provider.TextDelta{Text: d.Content}, nil) {
-				return
+			if rs != "" {
+				rText, rOpen = true, true
+				if !yield(provider.ReasoningDelta{Text: rs}, nil) {
+					return
+				}
+			}
+			if d.Content != "" {
+				if !endReasoning() || !yield(provider.TextDelta{Text: d.Content}, nil) {
+					return
+				}
 			}
 			for _, tc := range d.ToolCalls {
+				if !endReasoning() {
+					return
+				}
 				pc := calls[tc.Index]
 				if pc == nil {
 					pc = &pendingCall{}
@@ -529,6 +707,9 @@ func (p *Provider) parse(ctx context.Context, req provider.Request, r io.Reader,
 			return
 		}
 		yield(nil, provider.Dropped(p.cfg.ID, req.Model))
+		return
+	}
+	if !endReasoning() {
 		return
 	}
 	yield(provider.Finish{Reason: mapReason(reason, sawToolCalls), InputTokens: use.InputTokens, OutputTokens: use.OutputTokens,

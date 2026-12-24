@@ -308,3 +308,42 @@ func TestStreamReasoningSignatureAndRedacted(t *testing.T) {
 		}
 	}
 }
+
+func TestCacheTTLEligibility(t *testing.T) {
+	cases := []struct {
+		model          string
+		wantTTL        string
+		wantOK, wantSC bool
+	}{
+		{"anthropic.claude-sonnet-4-5-v1:0", "1h", true, true},
+		{"us.anthropic.claude-opus-4-6-v1", "1h", true, true},
+		{"anthropic.claude-sonnet-4-20250514-v1:0", "", false, true},
+		{"eu.anthropic.claude-3-7-sonnet-20250219-v1:0", "", false, true},
+		{"anthropic.claude-3-haiku-20240307-v1:0", "1h", true, false},
+		{"amazon.nova-2-lite-v1:0", "1h", true, false},
+	}
+	for _, c := range cases {
+		ttl, ok, sc := CacheTTL(c.model)
+		if ttl != c.wantTTL || ok != c.wantOK || sc != c.wantSC {
+			t.Errorf("%s: got (%q,%v,%v)", c.model, ttl, ok, sc)
+		}
+	}
+}
+
+func TestCachePointFor(t *testing.T) {
+	pt, ok := cachePointFor("anthropic.claude-sonnet-4-5-v1:0", provider.CachePlan{TTL: "1h"})
+	if !ok || pt.Ttl != "1h" {
+		t.Fatalf("eligible: %+v %v", pt, ok)
+	}
+	pt, ok = cachePointFor("anthropic.claude-sonnet-4-20250514-v1:0", provider.CachePlan{TTL: "1h"})
+	if !ok || pt.Ttl != "" {
+		t.Fatalf("ineligible: %+v %v", pt, ok)
+	}
+	pt, ok = cachePointFor("anthropic.claude-sonnet-4-20250514-v1:0", provider.CachePlan{TTL: "5m"})
+	if !ok || pt.Ttl != "5m" {
+		t.Fatalf("5m: %+v %v", pt, ok)
+	}
+	if _, ok = cachePointFor("amazon.nova-2-lite-v1:0", provider.CachePlan{}); ok {
+		t.Fatal("unsupported model got a cache point")
+	}
+}

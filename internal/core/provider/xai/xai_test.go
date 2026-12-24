@@ -39,16 +39,12 @@ const okStream = "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}\n\n" +
 	"data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":2,\"prompt_tokens_details\":{\"cached_tokens\":4}}}\n\n" +
 	"data: [DONE]\n\n"
 
+var chatInfo = &provider.ModelInfo{ProviderID: "xai", ID: "grok-4", Package: "@opencode/ai/providers/openai-compatible"}
+
 func TestDefaults(t *testing.T) {
 	p := xai.New(xai.Config{})
 	if p.ID() != "xai" || !p.NeedsCredentials() {
 		t.Fatalf("id %q needs %v", p.ID(), p.NeedsCredentials())
-	}
-	if got := p.Endpoint(); got != "https://api.x.ai/v1/chat/completions" {
-		t.Fatalf("endpoint %q", got)
-	}
-	if got := xai.New(xai.Config{BaseURL: " https://proxy.example/v1/ "}).Endpoint(); got != "https://proxy.example/v1/chat/completions" {
-		t.Fatalf("override %q", got)
 	}
 }
 
@@ -57,7 +53,7 @@ func TestDefaults(t *testing.T) {
 func TestStream(t *testing.T) {
 	srv, ch := newServer(t, http.StatusOK, okStream)
 	p := xai.New(xai.Config{BaseURL: srv.URL + "/v1", APIKey: func() string { return "xk" }})
-	req := provider.Request{Model: "grok-4", System: []string{"s"}, Tools: []provider.ToolSpec{{Name: "read"}},
+	req := provider.Request{Model: "grok-4", Info: chatInfo, System: []string{"s"}, Tools: []provider.ToolSpec{{Name: "read"}},
 		Messages: []provider.Message{{Role: provider.RoleUser, Text: "q"}}, Cache: provider.CachePlan{Key: "ses_1"}}
 	parts, err := streamprop.Collect(p.Stream(context.Background(), req))
 	if err != nil {
@@ -88,9 +84,26 @@ func TestStream(t *testing.T) {
 func TestStatusErrors(t *testing.T) {
 	srv, _ := newServer(t, http.StatusUnauthorized, `{"error":{"message":"bad key"}}`)
 	p := xai.New(xai.Config{BaseURL: srv.URL, APIKey: func() string { return "xk" }})
-	_, err := streamprop.Collect(p.Stream(context.Background(), provider.Request{Model: "grok-4"}))
+	_, err := streamprop.Collect(p.Stream(context.Background(), provider.Request{Model: "grok-4", Info: chatInfo}))
 	pe, ok := err.(*provider.Error)
 	if !ok || pe.Kind != provider.KindAuth || pe.Provider != "xai" {
 		t.Fatalf("err %#v", err)
+	}
+}
+
+// Without a chat catalog package the model goes to /responses with a bearer
+// key and the Responses body.
+func TestStreamResponses(t *testing.T) {
+	reply := "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hi\"}\n\n" +
+		"data: {\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":{\"input_tokens\":3,\"output_tokens\":1}}}\n\n"
+	srv, ch := newServer(t, http.StatusOK, reply)
+	p := xai.New(xai.Config{BaseURL: srv.URL + "/v1", APIKey: func() string { return "xk" }})
+	req := provider.Request{Model: "grok-4", Messages: []provider.Message{{Role: provider.RoleUser, Text: "q"}}}
+	if _, err := streamprop.Collect(p.Stream(context.Background(), req)); err != nil {
+		t.Fatal(err)
+	}
+	s := <-ch
+	if s.path != "/v1/responses" || s.auth != "Bearer xk" || !strings.Contains(s.body, `"input":[`) {
+		t.Fatalf("path %q auth %q body %s", s.path, s.auth, s.body)
 	}
 }
