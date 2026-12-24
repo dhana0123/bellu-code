@@ -57,7 +57,8 @@ describe("starting a scan", () => {
       await store.load();
       await store.start();
       expect(body).toMatchObject({ directory: "/p" });
-      expect((body as { engines: string[] }).engines).not.toContain("code");
+      // Every engine is checked by default, Code analysis included.
+      expect((body as { engines: string[] }).engines).toContain("code");
       expect(store.project()?.status).toBe("running");
       store.applyEvent({
         type: "scan.progress",

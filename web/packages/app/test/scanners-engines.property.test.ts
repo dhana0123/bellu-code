@@ -39,12 +39,12 @@ const isSubsequence = (items: readonly Engine[]) => {
 describe("engine picker properties", () => {
   // Feature: scan-findings-parity, Property 3: Available engines are a fixed-order subsequence
   // **Validates: Requirements 3.2, 3.3**
-  it("available engines keep picker order and default selection drops code", () => {
+  it("available engines keep picker order and the default selection is every available engine", () => {
     fc.assert(
       fc.property(fc.array(entry, { maxLength: 6 }), root, (scanners, r) => {
         const available = availableEngines(scanners, r);
         expect(isSubsequence(available)).toBe(true);
-        expect(selectedEngines(undefined, available)).toEqual(available.filter((e) => e !== "code"));
+        expect(selectedEngines(undefined, available)).toEqual(available);
       }),
       runs,
     );

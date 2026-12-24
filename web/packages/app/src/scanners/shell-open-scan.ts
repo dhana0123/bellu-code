@@ -1,4 +1,5 @@
 import { createRequester, createScansApi, type ScanRoot, type ScansApi, type StartProjectBody } from "@bellucode/client";
+import { savedEngines } from "./engine-choice";
 import { createOpenScan, type OpenScan } from "./open-scan";
 
 export interface ShellOpenScanOptions {
@@ -7,6 +8,8 @@ export interface ShellOpenScanOptions {
   /** How long fetched roots stay fresh, in milliseconds. */
   ttlMs?: number;
   now?: () => number;
+  /** The engine choice of a directory; defaults to the one saved by the Scanners page. */
+  engines?: (dir: string) => readonly string[] | undefined;
   log?: (message: string, detail?: unknown) => void;
 }
 
@@ -45,6 +48,7 @@ export function createShellOpenScan(options: ShellOpenScanOptions = {}): OpenSca
       return api.startProject(body);
     },
     rootsOf: () => roots,
+    engines: options.engines ?? ((dir) => savedEngines(dir)),
     log: options.log,
   });
   return {

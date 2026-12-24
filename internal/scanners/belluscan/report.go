@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+
+	"github.com/dhana0123/bellu-code/internal/scanners"
 )
 
 // SupportedMajor is the only schema major version this package reads (Req 32.9).
@@ -41,6 +43,9 @@ type Report struct {
 	// is true for diff, staged and baseline runs (see ScanOptions.Partial).
 	mode    string
 	partial bool
+	// covers, when not nil, are the only Kinds that are complete in a stage
+	// report (ScanOptions.Covers).
+	covers map[scanners.Kind]bool
 	// vuln is the vulnerability source of the run that made the report.
 	vuln vulnRun
 
@@ -133,6 +138,13 @@ type Dependency struct {
 // Partial reports whether the run left out findings that exist. Adapters must
 // not let the job close findings the report does not list.
 func (r *Report) Partial() bool { return r.partial }
+
+// PartialFor reports whether the report leaves out findings of kind: when the
+// run is partial, or when it is a stage that does not cover kind. A job that
+// reads a stage report for another Kind must then not close findings.
+func (r *Report) PartialFor(kind scanners.Kind) bool {
+	return r.partial || (r.covers != nil && !r.covers[kind])
+}
 
 // Mode is the scan mode of the run: full, incremental, diff or staged.
 func (r *Report) Mode() string { return r.mode }

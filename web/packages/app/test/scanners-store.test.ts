@@ -17,10 +17,14 @@ const memory = () => {
 };
 
 describe("scanner engines", () => {
-  it("defaults to every engine except the slow one", () => {
+  it("defaults to every engine, the slow one included", () => {
     const all = availableEngines([], undefined);
-    expect(selectedEngines(undefined, all)).not.toContain("code");
-    expect(selectedEngines(undefined, all)).toHaveLength(all.length - 1);
+    expect(selectedEngines(undefined, all)).toEqual(all);
+    expect(selectedEngines(undefined, all)).toContain("code");
+  });
+  it("keeps an unchecked engine off once the choice is saved", () => {
+    const all = availableEngines([], undefined);
+    expect(selectedEngines(["secrets", "vuln"], all)).toEqual(["secrets", "vuln"]);
   });
 
   it("offers no engine when the server reports bellu-scan unavailable", () => {

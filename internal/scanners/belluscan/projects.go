@@ -261,6 +261,29 @@ type projectScan struct {
 	force  bool
 	digest string
 	opts   SubmitOptions
+	// lo and hi are the part of the bar the running stage fills, guarded by
+	// Projects.mu. hi == 0 means the whole bar (0..100).
+	lo, hi int
+}
+
+// stageOneShare is the percent of the bar the first (fast) stage of a staged
+// scan fills; the second stage fills the rest.
+const stageOneShare = 35
+
+// stageRange returns the part of the bar that stage i of n fills.
+func stageRange(i, n int) (lo, hi int) {
+	if n <= 1 {
+		return 0, 100
+	}
+	if i == 0 {
+		return 0, stageOneShare
+	}
+	// The stages after the first split the rest evenly.
+	rest := n - 1
+	span := 100 - stageOneShare
+	lo = stageOneShare + (i-1)*span/rest
+	hi = stageOneShare + i*span/rest
+	return lo, hi
 }
 
 // Projects runs project scans: one bellu-scan run per root, then one job per
@@ -450,13 +473,31 @@ func (p *Projects) finish(e *projectScan, started time.Time, status, msg string,
 // reports progress under the root path; this maps it to the project scan
 // queued or running for that root and records it in the store. Lines for a
 // root with no project scan (adapter-driven scans) are ignored.
-func (p *Projects) OnProgress(root string, line ProgressLine) {
+//
+// A percent is mapped into the range of the running stage, so a staged scan
+// shows one bar from 0 to 100. The mapped line is returned for publishing;
+// with no project scan the line is returned unchanged.
+func (p *Projects) OnProgress(root string, line ProgressLine) ProgressLine {
 	p.mu.Lock()
 	e := p.active[root]
-	p.mu.Unlock()
+	var lo, hi int
 	if e != nil {
-		p.o.Roots.ApplyProgress(e.id, line)
+		lo, hi = e.lo, e.hi
 	}
+	p.mu.Unlock()
+	if e == nil {
+		return line
+	}
+	if hi == 0 {
+		hi = 100
+	}
+	if line.Percent != nil {
+		v := min(max(*line.Percent, 0), 100)
+		mapped := lo + v*(hi-lo)/100
+		line.Percent = &mapped
+	}
+	p.o.Roots.ApplyProgress(e.id, line)
+	return line
 }
 
 func (p *Projects) run(e *projectScan) {
@@ -466,33 +507,90 @@ func (p *Projects) run(e *projectScan) {
 		p.o.Roots.MarkScanEnded(e.id, StatusFailed, "root removed")
 		return // the root was removed while queued
 	}
-	rep, err := p.o.Coord.ScanWith(p.ctx, e.root, e.opts.scan())
-	if err != nil {
-		msg := p.o.Coord.sanitize(err.Error(), e.root)
-		if p.ctx.Err() != nil {
-			msg = "shutdown"
-		}
-		p.finish(e, started, StatusFailed, msg, nil)
-		return
+	kinds := p.o.Coord.Kinds()
+	engines := e.opts.Engines
+	if len(engines) > 0 {
+		// Only the Kinds the chosen engines feed have a slice in the report.
+		kinds = KindsWithEngines(kinds, engines)
+	} else {
+		engines = EnginesForKinds(kinds)
 	}
-	sum := Summarize(rep)
-	sum.Baseline = e.opts.Baseline != ""
 	tid, err := TargetID(e.root)
 	if err != nil {
 		p.finish(e, started, StatusFailed, err.Error(), nil)
 		return
 	}
 	target := scanners.Target{Type: scanners.TargetRepository, ID: tid}
-	var ids []string
-	var problems []string
-	kinds := p.o.Coord.Kinds()
-	if len(e.opts.Engines) > 0 {
-		// Only the Kinds the chosen engines feed have a slice in the report.
-		kinds = KindsWithEngines(kinds, e.opts.Engines)
+	stages := planStages(kinds, engines)
+	// One stage runs as before: one bellu-scan run with the scan options and
+	// jobs for every Kind.
+	staged := len(stages) > 1
+	if !staged {
+		stages[0].Kinds = kinds
 	}
+	reps := make([]*Report, 0, len(stages))
+	for i, sg := range stages {
+		opts := e.opts.scan()
+		if staged {
+			opts.Engines = sg.Engines
+			opts.Covers = sg.Kinds
+			opts.Subset = len(e.opts.Engines) > 0
+			if i > 0 {
+				// Never reuse the report of the stage before (Req 3.3).
+				opts.Force = true
+			}
+		}
+		lo, hi := stageRange(i, len(stages))
+		p.mu.Lock()
+		e.lo, e.hi = lo, hi
+		p.mu.Unlock()
+		rep, err := p.o.Coord.ScanWith(p.ctx, e.root, opts)
+		if err != nil {
+			// A failed stage ends the scan; the findings stored by the stages
+			// before stay, and so does their summary (Req 3.5, 3.6).
+			msg := p.o.Coord.sanitize(err.Error(), e.root)
+			if p.ctx.Err() != nil {
+				msg = "shutdown"
+			}
+			p.finish(e, started, StatusFailed, msg, nil)
+			return
+		}
+		reps = append(reps, rep)
+		if i < len(stages)-1 {
+			// The counts of this stage show while the next one runs, before the
+			// jobs' events make the browser refresh (Req 5.1).
+			sum := summarizeStages(stages[:i+1], reps, e.opts)
+			if err := p.o.Roots.SetRun(p.ctx, e.root, RunUpdate{Status: StatusRunning, ScanID: e.id, StartedAt: &st, Summary: &sum}); err != nil && p.ctx.Err() == nil {
+				p.finish(e, started, StatusFailed, p.o.Coord.sanitize(err.Error(), e.root), nil)
+				return
+			}
+		}
+		if problems := p.runJobs(sg.Kinds, target, e.force); len(problems) > 0 || p.ctx.Err() != nil {
+			msg := "shutdown"
+			if p.ctx.Err() == nil {
+				msg = p.o.Coord.sanitize(strings.Join(problems, "; "), e.root)
+			}
+			p.finish(e, started, StatusFailed, msg, nil)
+			return
+		}
+	}
+	var sum RunSummary
+	if staged {
+		sum = summarizeStages(stages, reps, e.opts)
+	} else {
+		sum = Summarize(reps[0])
+		sum.Baseline = e.opts.Baseline != ""
+	}
+	p.finish(e, started, StatusSucceeded, "", &sum)
+}
+
+// runJobs enqueues one job per Kind for target and waits for them. It returns
+// one problem per job that could not be queued or did not succeed.
+func (p *Projects) runJobs(kinds []scanners.Kind, target scanners.Target, force bool) []string {
+	var ids, problems []string
 	for _, k := range kinds {
 		enq := p.o.Jobs.Enqueue
-		if e.force {
+		if force {
 			enq = p.o.Jobs.EnqueueForced
 		}
 		j, err := enq(p.ctx, k, target)
@@ -502,15 +600,74 @@ func (p *Projects) run(e *projectScan) {
 		}
 		ids = append(ids, j.ID)
 	}
-	problems = append(problems, p.wait(ids)...)
-	switch {
-	case p.ctx.Err() != nil:
-		p.finish(e, started, StatusFailed, "shutdown", nil)
-	case len(problems) > 0:
-		p.finish(e, started, StatusFailed, p.o.Coord.sanitize(strings.Join(problems, "; "), e.root), nil)
-	default:
-		p.finish(e, started, StatusSucceeded, "", &sum)
+	return append(problems, p.wait(ids)...)
+}
+
+// summarizeStages merges the reports of the stages run so far into one
+// RunSummary: tool versions from the last report; engine statuses by name, a
+// failed status winning, else the later stage; severity counted per stage
+// for the findings of its covered Kinds only, so each finding counts once;
+// warnings (skipped files included) without exact duplicates. Mode and
+// partial follow the scan options of the whole scan.
+func summarizeStages(stages []stage, reps []*Report, opts SubmitOptions) RunSummary {
+	so := opts.scan()
+	s := RunSummary{Severity: map[string]int{}, Mode: so.Mode, Partial: so.Partial(), Baseline: opts.Baseline != ""}
+	if s.Mode == "" {
+		s.Mode = ModeFull
 	}
+	pos := map[string]int{}   // index in s.Engines by name
+	own := map[string]bool{}  // the entry comes from a stage that ran the engine
+	seen := map[string]bool{} // warnings already listed
+	for i, rep := range reps {
+		if rep == nil {
+			continue
+		}
+		s.ToolVersion, s.RulePackVersion = rep.Tool.Version, rep.Tool.RulePackVersion
+		ran := map[string]bool{} // engines of this stage
+		covered := map[string]bool{}
+		if i < len(stages) {
+			for _, e := range stages[i].Engines {
+				ran[e] = true
+			}
+			for _, k := range stages[i].Kinds {
+				covered[string(k)] = true
+			}
+		}
+		for _, e := range rep.Engines {
+			j, ok := pos[e.Name]
+			switch {
+			case !ok:
+				pos[e.Name] = len(s.Engines)
+				s.Engines = append(s.Engines, e)
+				own[e.Name] = ran[e.Name]
+			case !ran[e.Name]:
+				// The stage did not run the engine; its entry says nothing new.
+				continue
+			case !own[e.Name] || s.Engines[j].Status != "failed":
+				s.Engines[j] = e
+				own[e.Name] = true
+			default:
+				// An earlier failed entry wins over this one.
+				continue
+			}
+			if e.Name == EngineVuln {
+				// The vuln data source follows the stored vuln entry.
+				s.DataSource, s.UnresolvedPurls = e.DataSource, e.UnresolvedPurls
+			}
+		}
+		for _, f := range rep.Findings {
+			if covered[f.Kind] {
+				s.Severity[f.Severity]++
+			}
+		}
+		for _, w := range rep.warningLines() {
+			if !seen[w] {
+				seen[w] = true
+				s.Warnings = append(s.Warnings, w)
+			}
+		}
+	}
+	return s
 }
 
 // wait polls the jobs until all ended and returns one problem per job that did

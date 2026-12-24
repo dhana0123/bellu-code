@@ -27,6 +27,20 @@ describe("open-scan examples", () => {
     await createOpenScan({ scan, rootsOf: () => [], log: quiet }).openProject("/a");
     expect(scan).toHaveBeenCalledWith({ directory: "/a", force: false });
   });
+  it("sends the saved engine choice of the directory", async () => {
+    const scan = vi.fn<(b: StartProjectBody) => Promise<StartProjectResult>>(async () => ({ scanId: "s" }));
+    const engines = (dir: string) => (dir === "/a" ? ["secrets", "vuln"] : undefined);
+    const o = createOpenScan({ scan, rootsOf: () => [], engines, log: quiet });
+    await o.openProject("/a");
+    await o.openProject("/b");
+    expect(scan).toHaveBeenNthCalledWith(1, { directory: "/a", force: false, engines: ["secrets", "vuln"] });
+    expect(scan).toHaveBeenNthCalledWith(2, { directory: "/b", force: false });
+  });
+  it("sends no engines for an empty choice", async () => {
+    const scan = vi.fn<(b: StartProjectBody) => Promise<StartProjectResult>>(async () => ({ scanId: "s" }));
+    await createOpenScan({ scan, rootsOf: () => [], engines: () => [], log: quiet }).openProject("/a");
+    expect(scan).toHaveBeenCalledWith({ directory: "/a", force: false });
+  });
   it("skips empty, missing and opted-out directories", async () => {
     const scan = vi.fn(async () => ({ scanId: "s" }));
     const o = createOpenScan({ scan, rootsOf: () => [root("/off", false)], log: quiet });
@@ -126,5 +140,16 @@ describe("Property 18", () => {
       }),
       { numRuns: 100 },
     );
+  });
+});
+describe("savedEngines", () => {
+  it("reads the Scanners page choice of one path and ignores unset or empty ones", async () => {
+    const { savedEngines, STORAGE_KEY } = await import("./engine-choice");
+    const data = new Map<string, string>([[STORAGE_KEY, JSON.stringify({ "/a": ["code"], "/b": [] })]]);
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: () => {} };
+    expect(savedEngines("/a", storage)).toEqual(["code"]);
+    expect(savedEngines("/b", storage)).toBeUndefined();
+    expect(savedEngines("/c", storage)).toBeUndefined();
+    expect(savedEngines("/a", { getItem: () => "not json", setItem: () => {} })).toBeUndefined();
   });
 });

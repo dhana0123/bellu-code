@@ -166,7 +166,9 @@ export function SeverityChips(props: { summary: RowSummary; assetId?: string }) 
           <HoverCardContent aria-label="Findings overview" class="w-64 p-0">
             <div data-slot="overview" class="flex flex-col text-[13px]">
               <div class="flex items-baseline justify-between px-3 pt-3 pb-2">
-                <span class="text-[12px] font-medium text-muted-foreground">Last scan</span>
+                <span class="text-[12px] font-medium text-muted-foreground">
+                  {props.summary.status === "queued" || props.summary.status === "running" ? "So far" : "Last scan"}
+                </span>
                 <span class="text-[15px] font-semibold tabular-nums text-foreground">{total()}</span>
               </div>
               <SeverityBar counts={counts()} total={total()} class="mx-3 mb-2 w-auto" />

@@ -6,7 +6,7 @@ export type Engine = (typeof ENGINES)[number];
 
 export const isEngine = (name: string): name is Engine => (ENGINES as readonly string[]).includes(name);
 
-/** Engines that start unchecked and carry the "slow" badge. */
+/** Engines that carry the "slow" badge. They are checked by default like every other engine. */
 export const SLOW: ReadonlySet<Engine> = new Set<Engine>(["code"]);
 
 /** Rough durations in ms. The API reports no per-engine time, so the picker labels them approximate. */
@@ -57,9 +57,9 @@ export function availableEngines(
   return ENGINES.filter((engine) => names.has(engine));
 }
 
-/** Checked engines: the stored choice limited to what can run, else everything except the slow engines. */
+/** Checked engines: the stored choice limited to what can run, else every engine that can run. */
 export function selectedEngines(stored: readonly string[] | undefined, available: readonly Engine[]): readonly Engine[] {
-  if (stored === undefined) return available.filter((engine) => !SLOW.has(engine));
+  if (stored === undefined) return available;
   return available.filter((engine) => stored.includes(engine));
 }
 

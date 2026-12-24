@@ -167,7 +167,7 @@ func (a *Adapter) Run(ctx context.Context, t scanners.Target, out scanners.Sink)
 		}
 		return fail(err)
 	}
-	a.setPartial(t.ID, rep.Partial())
+	a.setPartial(t.ID, rep.PartialFor(a.kind))
 	return a.Apply(ctx, t, rep, out)
 }
 

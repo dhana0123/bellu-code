@@ -142,14 +142,23 @@ type ScanOptions struct {
 	// subset of the engines of the enabled Kinds. Empty runs every engine of
 	// the enabled Kinds.
 	Engines []string
+	// Covers, when set, makes the run one stage of a project scan: Engines
+	// were narrowed by the server, and only these Kinds are complete in the
+	// report. Every other Kind reads as partial (Report.PartialFor).
+	Covers []scanners.Kind
+	// Subset says the project scan itself runs a user-chosen subset of the
+	// engines, so a stage of it is partial too.
+	Subset bool
 }
 
 // Partial reports whether the report of a run with these options leaves out
 // findings of files or findings that exist (diff, staged, baseline, or a
-// subset of the engines). Callers must not close findings the report does not
-// list.
+// subset of the engines). A stage of a full scan is not partial: its Kinds
+// are complete (see Covers). Callers must not close findings the report does
+// not list.
 func (o ScanOptions) Partial() bool {
-	return o.Mode == ModeDiff || o.Mode == ModeStaged || o.Baseline != "" || len(o.Engines) > 0
+	subset := len(o.Engines) > 0 && (o.Covers == nil || o.Subset)
+	return o.Mode == ModeDiff || o.Mode == ModeStaged || o.Baseline != "" || subset
 }
 
 // Coordinator runs bellu-scan once per project root at a time.
@@ -621,6 +630,12 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 		rep.Warn(w)
 	}
 	rep.mode, rep.partial = opts.Mode, opts.Partial()
+	if opts.Covers != nil {
+		rep.covers = map[scanners.Kind]bool{}
+		for _, k := range opts.Covers {
+			rep.covers[k] = true
+		}
+	}
 	rep.vuln = c.vulnRunFor(plan, vp)
 	if rep.mode == "" {
 		rep.mode = ModeFull

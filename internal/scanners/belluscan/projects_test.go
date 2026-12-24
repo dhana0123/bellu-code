@@ -107,9 +107,17 @@ func (f *fakeJobs) targets() map[string]int {
 
 func newProjects(t *testing.T, conc int, jobs *fakeJobs) (*Projects, *ScanRootStore) {
 	t.Helper()
-	bin, _ := fake(t, catFull())
+	// Kinds secret and misconfiguration: engines ai, iac, secrets. Without
+	// Kind code the scan runs in one stage, so both jobs are queued at once.
+	// Staged scans are tested with newStagedProjects.
+	return newProjectsWith(t, conc, jobs, catFull(), scanners.KindSecret, scanners.KindMisconfiguration)
+}
+
+func newProjectsWith(t *testing.T, conc int, jobs *fakeJobs, body string, kinds ...scanners.Kind) (*Projects, *ScanRootStore) {
+	t.Helper()
+	bin, _ := fake(t, body)
 	co := newCo(t, bin, func(o *Options) {
-		o.Kinds = []scanners.Kind{scanners.KindSecret, scanners.KindCode}
+		o.Kinds = kinds
 		o.ReuseWindow = -1
 	})
 	db := openDB(t, t.TempDir(), sqlitemigrations.FS)

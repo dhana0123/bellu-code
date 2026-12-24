@@ -171,7 +171,7 @@ func (w *findingsWiring) attachBelluScan(logger interface{ Println(...any) }, lo
 	opts := belluscan.Options{
 		OnProgress: func(root string, line belluscan.ProgressLine) {
 			if pr := projects.Load(); pr != nil {
-				pr.OnProgress(root, line)
+				line = pr.OnProgress(root, line)
 			}
 			if pub, ok := progressPublishers.Load(w); ok {
 				if raw, err := json.Marshal(line); err == nil {

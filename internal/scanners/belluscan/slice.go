@@ -188,3 +188,72 @@ func (r *Report) SliceAll(kinds []scanners.Kind) map[scanners.Kind]Slice {
 	}
 	return out
 }
+
+// stage is one bellu-scan run of a project scan.
+type stage struct {
+	// Engines are the --engines of the run.
+	Engines []string
+	// Kinds are the Kinds whose findings are stored from this run: every
+	// engine of the Kind that is part of the scan runs in this stage.
+	Kinds []scanners.Kind
+}
+
+// planStages splits a project scan so the findings of the fast engines are
+// stored before Code analysis ends. engines are the engines of the scan and
+// kinds the Kinds it stores. With `code` and at least one engine outside the
+// code Kind, stage 1 runs every engine but `code` and `crypto`, and stage 2
+// the engines of Kind code (`ai` runs in both, since it also feeds
+// misconfiguration and ai_inventory). Otherwise there is one stage. Each Kind
+// is covered by exactly one stage.
+func planStages(kinds []scanners.Kind, engines []string) []stage {
+	in := map[string]bool{}
+	for _, e := range engines {
+		in[e] = true
+	}
+	one := []stage{{Engines: append([]string(nil), engines...), Kinds: append([]scanners.Kind(nil), kinds...)}}
+	if !in[EngineCode] {
+		return one
+	}
+	var fast, slow []string
+	for _, e := range engines {
+		if e != EngineCode && e != EngineCrypto {
+			fast = append(fast, e)
+		}
+		if e == EngineCode || e == EngineCrypto || e == EngineAI {
+			slow = append(slow, e)
+		}
+	}
+	if len(fast) == 0 {
+		return one
+	}
+	stages := []stage{{Engines: fast}, {Engines: slow}}
+	for _, k := range kinds {
+		for i := range stages {
+			if covers(stages[i].Engines, k, in) {
+				stages[i].Kinds = append(stages[i].Kinds, k)
+				break
+			}
+		}
+	}
+	return stages
+}
+
+// covers reports whether every engine of kind that is in the scan runs in
+// run, and at least one does.
+func covers(run []string, kind scanners.Kind, scan map[string]bool) bool {
+	has := map[string]bool{}
+	for _, e := range run {
+		has[e] = true
+	}
+	any := false
+	for _, e := range kindEngines[kind] {
+		if !scan[e] {
+			continue
+		}
+		if !has[e] {
+			return false
+		}
+		any = true
+	}
+	return any
+}

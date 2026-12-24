@@ -1,0 +1,121 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "3.1 `Projects.run` loops over Stages; Stage 2 forced; mid-scan `SetRun(running, Summary)`; failure handling": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010730490
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010772458
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011089668
+      }
+    ],
+    "3.2 `summarizeStages` merged final summary": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010734559
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011104318
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011241378
+      }
+    ],
+    "3.4 Scaled progress in `OnProgress`, published line from `cmd/bellu/belluscan.go`": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010737815
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011253136
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011530238
+      }
+    ],
+    "3.6 Tests with a fake bellu-scan that records `--engines`": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010740891
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011548303
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011753488
+      }
+    ],
+    "4.1 Dock Findings section and row hover card show counts while running, marked \"so far\"": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010744170
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010759519
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011087129
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798010747406
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011765364
+      },
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798012209763
+      }
+    ],
+    "4. Live counts in the UI": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011091513
+      }
+    ],
+    "3. Two-stage project scan": [
+      {
+        "executionId": "d4d6dd0a-145f-420c-aaf1-ec9dd581c722",
+        "chatSessionId": "sess_a00f2a8a-2775-4108-bd07-6cfa66eeb68c",
+        "timestamp": 1798011756983
+      }
+    ]
+  }
+}

@@ -225,7 +225,7 @@ func (a *Adapter) applyVuln(ctx context.Context, t scanners.Target, rep *Report,
 	for _, f := range fs {
 		out.Seen(f.ID)
 	}
-	if !rep.Partial() && a.o.Gaps != nil {
+	if !rep.PartialFor(scanners.KindVulnerability) && a.o.Gaps != nil {
 		if err := a.o.Gaps.ReplaceGaps(ctx, t.ID, gapRows(gaps, run.source, t.ID, a.o.Now().UnixMilli())); err != nil {
 			if rerr := out.ScannerError(name, "warning: could not store lookup gaps: "+a.co.sanitize(err.Error(), t.Path)); rerr != nil {
 				return rerr

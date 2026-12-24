@@ -40,11 +40,17 @@ describe("Property 20: Basic banner visibility", () => {
   });
 
   it("fresh storage starts undismissed; dismissal persists in storage", async () => {
-    await fc.assert(
-      fc.asyncProperty(fc.dictionary(fc.string().filter((s) => s !== "bellu.basicBanner.dismissed"), fc.string()), async (junk) => {
-        const { mod, storage } = await load(junk);
+    // A fresh module reads its shared dismissed state from session storage once.
+    const fresh = await load({ other: "x" });
+    expect(fresh.mod.isDismissed()).toBe(false);
+    const stored = await load({ "bellu.basicBanner.dismissed": "1" });
+    expect(stored.mod.isDismissed()).toBe(true);
+    // Reading and writing take the storage explicitly, so the property needs no module reload per run.
+    const { mod } = fresh;
+    fc.assert(
+      fc.property(fc.dictionary(fc.string().filter((s) => s !== "bellu.basicBanner.dismissed"), fc.string()), (junk) => {
+        const storage = fakeStorage(junk);
         expect(mod.readDismissed(storage)).toBe(false);
-        expect(mod.isDismissed()).toBe(false);
         mod.writeDismissed(storage);
         expect(mod.readDismissed(storage)).toBe(true);
       }),
@@ -52,31 +58,29 @@ describe("Property 20: Basic banner visibility", () => {
     );
   });
 
-  it("dismissal applies to both pages and never affects the summary", async () => {
-    await fc.assert(
-      fc.asyncProperty(kindArb, fc.boolean(), async (kind, doDismiss) => {
-        const { mod, storage } = await load();
-        const api = { source: async () => ({ kind: kind ?? "hosted", label: "x" }) };
-        const findings = mod.createVulnSource(api, { pollMs: 1e9 });
-        const scanners = mod.createVulnSource(api, { pollMs: 1e9 });
-        await new Promise((r) => setTimeout(r, 0));
-        const effective = kind ?? "hosted";
+  // The input space is four sources times dismiss or not, so every case is checked once. Each case needs a fresh
+  // module, because the shared dismissed state only ever turns on.
+  const cases = (["basic", "hosted", "self_hosted", null] as const).flatMap((kind) => [false, true].map((doDismiss) => ({ kind, doDismiss })));
+  it.each(cases)("dismissal applies to both pages and never affects the summary (%o)", async ({ kind, doDismiss }) => {
+    const { mod, storage } = await load();
+    const api = { source: async () => ({ kind: kind ?? "hosted", label: "x" }) };
+    const findings = mod.createVulnSource(api, { pollMs: 1e9 });
+    const scanners = mod.createVulnSource(api, { pollMs: 1e9 });
+    await vi.waitFor(() => expect(findings.kind()).not.toBeNull());
+    await vi.waitFor(() => expect(scanners.kind()).not.toBeNull());
+    const effective = kind ?? "hosted";
 
-        expect(findings.bannerVisible()).toBe(effective === "basic");
-        expect(scanners.bannerVisible()).toBe(effective === "basic");
+    expect(findings.bannerVisible()).toBe(effective === "basic");
+    expect(scanners.bannerVisible()).toBe(effective === "basic");
 
-        if (doDismiss) findings.dismiss();
-        const dismissed = doDismiss;
-        expect(findings.bannerVisible()).toBe(effective === "basic" && !dismissed);
-        expect(scanners.bannerVisible()).toBe(effective === "basic" && !dismissed);
-        expect(findings.summaryVisible()).toBe(effective === "basic");
-        expect(scanners.summaryVisible()).toBe(effective === "basic");
-        expect(mod.readDismissed(storage)).toBe(dismissed);
+    if (doDismiss) findings.dismiss();
+    expect(findings.bannerVisible()).toBe(effective === "basic" && !doDismiss);
+    expect(scanners.bannerVisible()).toBe(effective === "basic" && !doDismiss);
+    expect(findings.summaryVisible()).toBe(effective === "basic");
+    expect(scanners.summaryVisible()).toBe(effective === "basic");
+    expect(mod.readDismissed(storage)).toBe(doDismiss);
 
-        findings.dispose();
-        scanners.dispose();
-      }),
-      { numRuns: 100 },
-    );
+    findings.dispose();
+    scanners.dispose();
   });
 });

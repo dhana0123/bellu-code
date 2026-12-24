@@ -105,7 +105,7 @@ function FindingsSection(props: { item: ScanItem }) {
     return out;
   };
   const empty = () => {
-    if (props.item.busy()) return "Findings appear when the scan finishes.";
+    if (props.item.busy()) return "Findings appear here as each stage finishes.";
     if (summary().status === "never") return "Not scanned yet. Run a scan to see findings.";
     if (summary().status === "failed") return "The last scan failed before it reported findings.";
     return "No findings in the last scan.";
@@ -126,6 +126,9 @@ function FindingsSection(props: { item: ScanItem }) {
         <p data-part="total" class="m-0 flex items-baseline gap-1.5">
           <span class="text-[20px] leading-6 font-semibold tabular-nums text-foreground">{summary().total}</span>
           <span class="text-[12px] text-muted-foreground">{summary().total === 1 ? "finding" : "findings"}</span>
+          <Show when={props.item.busy()}>
+            <span data-part="so-far" class="text-[12px] text-muted-foreground">· Found so far</span>
+          </Show>
         </p>
         <SeverityBar counts={counts()} total={summary().total} />
         <ul aria-label="By severity" class="m-0 grid list-none grid-cols-5 gap-1 p-0">

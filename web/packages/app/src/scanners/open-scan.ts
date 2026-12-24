@@ -10,6 +10,8 @@ export interface OpenScanInput {
   scan: (body: StartProjectBody) => Promise<StartProjectResult>;
   /** Current scan roots, read at each call. */
   rootsOf: () => readonly ScanRoot[];
+  /** The engines the user kept checked for `dir`; undefined or empty runs every enabled engine. */
+  engines?: (dir: string) => readonly string[] | undefined;
   log?: (message: string, detail?: unknown) => void;
 }
 
@@ -34,7 +36,10 @@ export function createOpenScan(input: OpenScanInput): OpenScan {
       asked.add(dir);
       let result: StartProjectResult | unknown;
       try {
-        result = await input.scan({ directory: dir, force: false });
+        const engines = input.engines?.(dir);
+        const body: StartProjectBody = { directory: dir, force: false };
+        if (engines && engines.length > 0) body.engines = [...engines];
+        result = await input.scan(body);
       } catch (err) {
         result = err;
       }

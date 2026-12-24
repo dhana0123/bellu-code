@@ -97,7 +97,7 @@ func TestSubmitOptionsValidateEngines(t *testing.T) {
 func TestSubmitWithEnginesRunsOnlyTheirKinds(t *testing.T) {
 	ctx := context.Background()
 	jobs := newFakeJobs()
-	// Kinds secret and code: engines ai, code, crypto, secrets.
+	// Kinds secret and misconfiguration: engines ai, iac, secrets.
 	p, roots := newProjects(t, 1, jobs)
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o644); err != nil {
@@ -149,7 +149,7 @@ func TestSubmitWithEnginesRunsOnlyTheirKinds(t *testing.T) {
 		t.Fatalf("subset scan replaced the digest: %q -> %q", full.Digest, after.Digest)
 	}
 	// Every enabled engine is a normal full scan, not a partial one.
-	o, err := SubmitOptions{Engines: []string{"secrets", "code", "crypto", "ai"}}.withEnabled(EnginesForKinds(p.o.Coord.Kinds()))
+	o, err := SubmitOptions{Engines: []string{"secrets", "iac", "ai"}}.withEnabled(EnginesForKinds(p.o.Coord.Kinds()))
 	if err != nil || o.Engines != nil {
 		t.Fatalf("all engines = %v, %v; want nil engines", o.Engines, err)
 	}

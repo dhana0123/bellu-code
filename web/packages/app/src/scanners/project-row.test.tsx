@@ -224,6 +224,22 @@ describe("ScanDock", () => {
     expect(screen.getByText("1m 30s")).toBeTruthy();
     expect(screen.getByText("2025.1.0")).toBeTruthy();
   });
+  it("shows the counts found so far while the scan runs", () => {
+    mountDock({
+      row: { kind: "project", project: project(), root: scanRoot({ status: "running", endedAt: undefined, severity: { high: 2 } }) },
+    });
+    expect(document.querySelector('[data-part="total"]')!.textContent).toContain("2");
+    expect(document.querySelector('[data-severity="high"]')!.textContent).toContain("2");
+    expect(screen.getByText(/Found so far/)).toBeTruthy();
+    cleanup();
+    mountDock({ row: running });
+    expect(screen.getByText("Findings appear here as each stage finishes.")).toBeTruthy();
+    expect(screen.queryByText(/Found so far/)).toBeNull();
+  });
+  it("does not mark finished counts as found so far", () => {
+    mountDock({ row: { kind: "project", project: project(), root: scanRoot({ severity: { high: 2 } }) } });
+    expect(screen.queryByText(/Found so far/)).toBeNull();
+  });
 });
 describe("parseWarning and scanDuration", () => {
   it("reads codes, counts and details, and keeps free text", () => {
