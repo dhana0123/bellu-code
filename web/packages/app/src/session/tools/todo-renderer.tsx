@@ -18,7 +18,7 @@ export function parseTodos(input: string, metadata?: Record<string, unknown>): T
   }
   return out;
 }
-/** Renderer for `todo`: the completed block `# Todos` with OpenCode markers, else one inline row. */
+/** Renderer for `todo`: the completed block `# Todos` with markers, else one inline row. */
 export function TodoRenderer(props: ToolRendererProps) {
   const todos = () => parseTodos(props.view.input, props.view.metadata);
   const block = () => {

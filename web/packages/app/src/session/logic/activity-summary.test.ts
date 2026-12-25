@@ -39,7 +39,7 @@ describe("activitySummary", () => {
   });
 
   it("Property 12: Activity label", () => {
-    // Feature: timeline-opencode-layout, Property 12: Activity label
+    // Feature: timeline-bellu-layout, Property 12: Activity label
     // **Validates: Requirements 6.4, 6.5, 6.6**
     const spec = fc.oneof(
       fc.record({ k: fc.constant("tool"), name: fc.constantFrom("shell", "execute", "bash", "edit", "write", "patch", "apply_patch", "read", "grep", "glob", "list", "seek", "subagent", "mcp_x"), status: fc.constantFrom("completed", "error", "running", "pending") }),

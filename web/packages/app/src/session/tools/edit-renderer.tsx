@@ -40,7 +40,7 @@ function cardHeader(view: ToolView, card: Card): string {
   return headerFor(view) ?? `← Edit ${displayPath(card.path)}`;
 }
 
-/** Renderer for `write`, `edit` and `patch`: one block card per changed file, with the OpenCode header. */
+/** Renderer for `write`, `edit` and `patch`: one block card per changed file, with the header. */
 export function EditRenderer(props: ToolRendererProps) {
   const cards = () => cardsFor(props.view.tool, props.view.input);
   const fileMeta = (path: string) => {

@@ -4,7 +4,7 @@ import { reasoningSummary } from "./reasoning-summary";
 
 describe("reasoningSummary", () => {
   it("Property 13: Reasoning title split", () => {
-    // Feature: timeline-opencode-layout, Property 13: Reasoning title split
+    // Feature: timeline-bellu-layout, Property 13: Reasoning title split
     // **Validates: Requirements 8.2, 8.7**
     const title = fc.string({ maxLength: 30 }).map((s) => s.replace(/[*\n\r]/g, "")).filter((s) => s.trim() !== "");
     fc.assert(

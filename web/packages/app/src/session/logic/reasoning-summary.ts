@@ -1,5 +1,5 @@
 /**
- * Splits a reasoning text into a bold title block and the body. Port of OpenCode's `reasoningSummary`.
+ * Splits a reasoning text into a bold title block and the body.
  * A complete title still awaiting its body while streaming also counts as a title.
  */
 export function reasoningSummary(text: string): { title: string | null; body: string } {

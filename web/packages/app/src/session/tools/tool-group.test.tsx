@@ -1,10 +1,11 @@
 import type { Part } from "@bellucode/client";
 import { fireEvent, render } from "@solidjs/testing-library";
 import { createSignal, Show } from "solid-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createExpansionMemory, ExpansionContext } from "../logic/expansion";
 import { DEFAULT_SETTINGS, updateTimelineSettings, type Verbosity } from "../logic/timeline-settings";
 import { ToolGroup } from "./tool-group";
+import { FollowContext } from "../follow-context";
 
 const tool = (id: string, name: string, status: string, extra: Record<string, unknown> = {}): Part => ({
   id, message_id: "m", ordinal: 0, type: "tool", data: { tool: name, status, input: {}, ...extra }, session_id: "s", time_created: 1, time_updated: 1,
@@ -132,5 +133,23 @@ describe("ToolGroup", () => {
       // One card for "a" and one for the pinned part, no extra copy below the header.
       expect(pinnedCount(container)).toBe(2);
     });
+  });
+});
+
+describe("ToolGroup follow anchor", () => {
+  it("runs the toggle through the provided anchor with the pressed header", () => {
+    const anchor = vi.fn((_h: HTMLElement, run: () => void) => run());
+    const { container } = render(() => <FollowContext.Provider value={anchor}>{<ToolGroup parts={[tool("a", "read", "completed"), tool("b", "grep", "completed")]} />}</FollowContext.Provider>);
+    const btn = container.querySelector("button") as HTMLButtonElement;
+    btn.click();
+    expect(anchor).toHaveBeenCalledTimes(1);
+    expect(anchor.mock.calls[0][0]).toBe(btn);
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+  });
+  it("still toggles without a provider", () => {
+    const { container } = render(() => <ToolGroup parts={[tool("a", "read", "completed"), tool("b", "grep", "completed")]} />);
+    const btn = container.querySelector("button") as HTMLButtonElement;
+    btn.click();
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
   });
 });

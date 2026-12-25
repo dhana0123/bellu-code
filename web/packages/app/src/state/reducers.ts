@@ -205,6 +205,59 @@ export function reduceJobs(state: JobsState, event: Event): JobsState {
   }
 }
 
+/** A `text.delta` or `reasoning.delta` event. */
+export type DeltaEvent = Extract<Event, { type: "text.delta" | "reasoning.delta" }>;
+
+/** True when the batch is non-empty and holds only text and reasoning deltas. */
+export function deltaOnly(events: readonly Event[]): events is DeltaEvent[] {
+  return events.length > 0 && events.every((e) => e.type === "text.delta" || e.type === "reasoning.delta");
+}
+
+/**
+ * The final result for one part after a delta-only batch. A store writes `text` at
+ * `parts[messageId][partIndex].data.text` and sets `streams[partId]` to `streamed`
+ * (deleting the key when `streamed` is undefined, as the reducer does).
+ * `part` is the whole updated part for stores that replace it instead.
+ */
+export interface DeltaWrite {
+  messageId: string;
+  partIndex: number;
+  partId: string;
+  text: string;
+  part: Part;
+  streamed?: string;
+}
+
+/**
+ * Plans the writes a delta-only batch makes, one per touched part, in order of first touch.
+ * Applying them equals `applyEvents(reduceSessions, state, events)`. Deltas for unknown parts
+ * produce no write. The state is not modified.
+ */
+export function planDeltas(state: SessionsState, events: readonly DeltaEvent[]): DeltaWrite[] {
+  const lists = new Map<string, readonly Part[]>();
+  const streams = new Map<string, string | undefined>();
+  const touched = new Map<string, string>(); // partId -> messageId, in first-touch order
+  for (const event of events) {
+    const { message_id: messageId, part_id: partId, delta } = event.data;
+    const list = lists.get(messageId) ?? state.parts[messageId];
+    const streamed = streams.has(partId) ? streams.get(partId) : state.streams?.[partId];
+    const next = applyPartDelta(list, streamed, partId, delta);
+    if (!next) continue;
+    lists.set(messageId, next.parts);
+    streams.set(partId, next.streamed);
+    if (!touched.has(partId)) touched.set(partId, messageId);
+  }
+  const writes: DeltaWrite[] = [];
+  for (const [partId, messageId] of touched) {
+    const list = lists.get(messageId)!;
+    const partIndex = list.findIndex((p) => p.id === partId);
+    const part = list[partIndex]!;
+    const streamed = streams.get(partId);
+    writes.push({ messageId, partIndex, partId, text: partText(part), part, ...(streamed !== undefined ? { streamed } : {}) });
+  }
+  return writes;
+}
+
 /** Folds events into a state in order. */
 export function applyEvents<S>(reducer: (state: S, event: Event) => S, state: S, events: readonly Event[]): S {
   return events.reduce(reducer, state);

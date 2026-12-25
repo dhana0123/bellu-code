@@ -1,8 +1,11 @@
-import { createEffect, createMemo, onCleanup } from "solid-js";
+import { createEffect, createMemo, createRenderEffect, Index, onCleanup, untrack } from "solid-js";
 import { render } from "solid-js/web";
 import "katex/dist/katex.min.css";
 import { cn } from "@bellucode/ui";
 import { annotateLinks } from "./logic/links";
+import { healBlock } from "./logic/md-heal";
+import { createBlockStream } from "./logic/md-block-stream";
+import { referenceDefs, usesReferences } from "./logic/md-blocks";
 import { fromBase64, renderMarkdown } from "./markdown";
 import { CodeBlock } from "./markdown/code-block";
 import { MermaidBlock } from "./markdown/mermaid-block";
@@ -39,27 +42,123 @@ export function hasOpenFence(text: string): boolean {
   return open !== null;
 }
 
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Upper bound on cached settled-block HTML strings per view. */
+const HTML_CACHE_MAX = 500;
+
+function sameBlocks(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
 /**
- * Renders markdown text with themed typography. Output is sanitised by `renderMarkdown`, then file and
- * session references are annotated in place (`targets` is the set from `fileLinkTargets`). Fenced code and
- * mermaid placeholders are upgraded to CodeBlock / MermaidBlock; while `streaming`, a trailing unclosed fence
- * and all mermaid fences stay plain.
+ * Renders markdown text with themed typography. The text is split into top-level blocks and each block renders
+ * into its own element, so a streamed delta only re-renders the blocks whose source changed. Output is sanitised
+ * by `renderMarkdown`, then file and session references are annotated in place (`targets` is the set from
+ * `fileLinkTargets`). Fenced code and mermaid placeholders are upgraded to CodeBlock / MermaidBlock once; while
+ * `streaming`, a trailing unclosed fence stays plain and a fence mounts as soon as it closes.
  */
 export function MarkdownView(props: { text: string; class?: string; targets?: Set<string>; streaming?: boolean }) {
-  const html = createMemo(() => renderMarkdown(props.text));
-  let el: HTMLDivElement | undefined;
+  const stream = createBlockStream();
+  const htmlCache = new Map<string, string>();
+  let prevText = "";
+  const blocks = createMemo(
+    () => {
+      const text = props.text;
+      // A replacement (not an append) restarts the stream, so cached HTML of the old text is dropped.
+      if (!text.startsWith(prevText)) {
+        stream.reset();
+        htmlCache.clear();
+      }
+      prevText = text;
+      return stream.update(text).slice();
+    },
+    [] as string[],
+    { equals: sameBlocks },
+  );
+  const settled = createMemo(() => {
+    blocks();
+    return stream.settled();
+  });
+  const cache = {
+    get: (key: string) => htmlCache.get(key),
+    set: (key: string, html: string) => {
+      if (htmlCache.size >= HTML_CACHE_MAX) htmlCache.delete(htmlCache.keys().next().value as string);
+      htmlCache.set(key, html);
+    },
+  };
+  const defs = createMemo(() => referenceDefs(props.text));
+  return (
+    <div data-markdown class={cn(STYLE, props.class)}>
+      <Index each={blocks()}>
+        {(src, i) => (
+          <MarkdownBlock
+            source={src()}
+            defs={defs()}
+            settled={i < settled()}
+            cache={cache}
+            targets={props.targets}
+            streaming={props.streaming === true}
+            last={i === blocks().length - 1}
+          />
+        )}
+      </Index>
+    </div>
+  );
+}
+
+interface HtmlCache {
+  get(key: string): string | undefined;
+  set(key: string, html: string): void;
+}
+
+function MarkdownBlock(props: { source: string; defs: string; settled: boolean; cache: HtmlCache; targets?: Set<string>; streaming: boolean; last: boolean }) {
+  const el = (<div data-md-block />) as HTMLDivElement;
   const mounted = new Map<Element, () => void>();
   const disposeAll = () => {
     for (const dispose of mounted.values()) dispose();
     mounted.clear();
   };
-  // Runs after innerHTML is applied for the current html (effects run after render effects).
+  // Used definitions are part of the key so a late definition re-renders only blocks that reference one.
+  // Only the streaming tail is healed. The key uses the healed text, so toggling streaming re-renders
+  // the block exactly when healing changes its output.
+  const healed = () => props.streaming && props.last;
+  // Trailing blank lines never change the output; trimming keeps a block's key stable when the next block starts.
+  const shown = createMemo(() => {
+    const source = props.source.trimEnd();
+    return healed() ? healBlock(source) : source;
+  });
+  const renderKey = createMemo(() => shown() + "\0" + (props.defs && usesReferences(props.source) ? props.defs : ""));
+
+  createRenderEffect(() => {
+    renderKey();
+    // Inputs are read untracked: only renderKey decides when this block re-renders.
+    untrack(() => {
+      const src = props.source;
+      const isHealed = healed();
+      const text = shown();
+      const withDefs = props.defs && usesReferences(src) ? text + "\n\n" + props.defs : text;
+      try {
+        const key = props.settled && !isHealed ? withDefs : undefined;
+        let html = key === undefined ? undefined : props.cache.get(key);
+        if (html === undefined) {
+          html = renderMarkdown(withDefs);
+          if (key !== undefined) props.cache.set(key, html);
+        }
+        el.innerHTML = html;
+      } catch {
+        el.innerHTML = "<pre>" + escapeHtml(src) + "</pre>";
+      }
+    });
+  });
+
+  // Runs after the render effect above wrote this block's HTML.
   createEffect(() => {
-    html();
+    renderKey();
     const known = props.targets;
-    const streaming = props.streaming === true;
-    const openTail = streaming && hasOpenFence(props.text);
-    if (!el) return;
+    const openTail = props.streaming && props.last && hasOpenFence(props.source);
     annotateLinks(el, known ?? new Set());
     for (const [host, dispose] of mounted) {
       if (!el.contains(host)) {
@@ -72,7 +171,6 @@ export function MarkdownView(props: { text: string; class?: string; targets?: Se
       if (mounted.has(host)) return;
       if (openTail && i === hosts.length - 1) return;
       const mermaid = host.dataset.mermaidB64;
-      if (mermaid !== undefined && streaming) return;
       const code = fromBase64(host.dataset.codeB64 ?? "");
       const lang = host.dataset.lang || undefined;
       host.textContent = "";
@@ -83,5 +181,5 @@ export function MarkdownView(props: { text: string; class?: string; targets?: Se
     });
   });
   onCleanup(disposeAll);
-  return <div ref={el} data-markdown class={cn(STYLE, props.class)} innerHTML={html()} />;
+  return el;
 }

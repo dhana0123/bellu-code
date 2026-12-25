@@ -2,6 +2,7 @@ import type { Part } from "@bellucode/client";
 import { cn, IsoLoader } from "@bellucode/ui";
 import { ChevronRight } from "lucide-solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
+import { useFollowAnchor } from "../follow-context";
 import { useExpansion } from "../logic/expansion";
 import { timelineSettings } from "../logic/timeline-settings";
 import { explorationLabel, failedCount } from "../logic/tool-summary";
@@ -22,6 +23,7 @@ const memoryKey = (parts: readonly Part[]) => `group:${parts[0]?.id ?? ""}`;
  */
 export function ToolGroup(props: { parts: readonly Part[]; pinned?: readonly Part[]; streaming?: boolean }) {
   const memory = useExpansion();
+  const anchor = useFollowAnchor();
   const [open, setOpenSignal] = createSignal(memory?.get(memoryKey(props.parts)) ?? timelineSettings().verbosity === "high");
   const setOpen = (value: boolean) => {
     setOpenSignal(value);
@@ -44,7 +46,11 @@ export function ToolGroup(props: { parts: readonly Part[]; pinned?: readonly Par
         <button
           type="button"
           aria-expanded={open()}
-          onClick={() => setOpen(!open())}
+          onClick={(e) => {
+            const toggle = () => setOpen(!open());
+            if (anchor) anchor(e.currentTarget as HTMLElement, toggle);
+            else toggle();
+          }}
           class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronRight class={cn("size-4 shrink-0 transition-transform duration-150", open() && "rotate-90")} />

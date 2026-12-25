@@ -1,4 +1,4 @@
-// Shared helpers for the tool renderers: OpenCode inline-row data and color roles mapped to Bellu tokens.
+// Shared helpers for the tool renderers: inline-row data and color roles mapped to Bellu tokens.
 import { blockHeader, canonicalToolName, inlineToolLabel, isDenied, toolDisplay } from "../logic/tool-display";
 import { parseInput } from "./read-renderer";
 import type { ToolView } from "./types";
@@ -10,7 +10,7 @@ export const displayPath = (path: string | undefined): string => path ?? "";
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v !== "" ? v : undefined);
 
-/** Bellu names its todo tool `todo`; OpenCode's display name is `todowrite`. */
+/** Bellu names its todo tool `todo`; the display name is `todowrite`. */
 const displayName = (tool: string): string => (tool === "todo" ? "todowrite" : tool);
 
 export const toolInput = (view: ToolView): Rec => parseInput(view.input) ?? {};
@@ -128,7 +128,7 @@ export interface ErrorView {
   showText: boolean;
 }
 
-/** OpenCode's failed-tool rule: danger when failed, error text only after a click and only when there is text. */
+/** Failed-tool rule: danger when failed, error text only after a click and only when there is text. */
 export function errorView(status: string, errorText: string | undefined, expanded: boolean): ErrorView {
   const danger = status === "error";
   const clickable = danger && !!errorText?.trim();

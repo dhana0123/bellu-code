@@ -3,6 +3,7 @@ import { cn } from "@bellucode/ui";
 import { createContext, type JSX, Match, Switch, useContext } from "solid-js";
 import { AttachmentView } from "./attachments";
 import { MarkdownView } from "./markdown-view";
+import { createPacedText } from "./logic/paced-text";
 import { describePart, type PartView } from "./parts";
 import { Collapsible } from "./tools/collapsible";
 import type { ToolView } from "./tools/registry";
@@ -40,6 +41,15 @@ function NoticeLine(props: { part: Part }) {
   );
 }
 
+/** A text part. While streaming, a large backlog is revealed progressively instead of in one jump. */
+function TextPart(props: { text: string; targets?: Set<string>; streaming?: boolean }) {
+  const paced = createPacedText(
+    () => props.text,
+    () => props.streaming === true,
+  );
+  return <MarkdownView text={paced()} targets={props.targets} streaming={props.streaming} />;
+}
+
 /** One part as a timeline row body. The Timeline and tool group rows both render parts through this. */
 export function PartRow(props: { part: Part; streaming?: boolean }) {
   const targets = useContext(LinkTargets);
@@ -49,7 +59,7 @@ export function PartRow(props: { part: Part; streaming?: boolean }) {
       <Match when={props.part.type === "notice"}>
         <NoticeLine part={props.part} />
       </Match>
-      <Match when={view().kind === "text" && view()}>{(v) => <MarkdownView text={(v() as Extract<PartView, { kind: "text" }>).text} targets={targets?.()} streaming={props.streaming} />}</Match>
+      <Match when={view().kind === "text" && view()}>{(v) => <TextPart text={(v() as Extract<PartView, { kind: "text" }>).text} targets={targets?.()} streaming={props.streaming} />}</Match>
       <Match when={view().kind === "reasoning"}>
         <ThoughtBlock part={props.part} streaming={props.streaming} />
       </Match>

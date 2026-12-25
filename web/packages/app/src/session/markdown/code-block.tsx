@@ -1,13 +1,17 @@
 import { createResource, Show } from "solid-js";
 import { useCopy } from "../use-copy";
-import { highlight } from "./highlight";
+import { getHighlightClient } from "./highlight-client";
 
 /** A fenced code block: plain text until Shiki output is ready (or forever when unsupported), with a copy button. */
 export function CodeBlock(props: { code: string; lang?: string }) {
   const { copy, state, message } = useCopy();
   const [html] = createResource(
     () => (props.lang ? { code: props.code, lang: props.lang } : null),
-    (src) => highlight(src.code, src.lang),
+    async (src) => {
+      const out = await getHighlightClient().highlight(src.code, src.lang);
+      // A late result after the environment is gone must not render into a missing document.
+      return typeof document === "undefined" ? undefined : out;
+    },
   );
   const label = () => (state() === "copied" ? "Copied" : state() === "failed" ? "Copy failed" : "Copy");
   return (

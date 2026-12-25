@@ -3,6 +3,7 @@ import { cn, CubeLoader } from "@bellucode/ui";
 import { ChevronRight } from "lucide-solid";
 import { createSignal, Show } from "solid-js";
 import { elapsedLabel } from "../logic/duration";
+import { useFollowAnchor } from "../follow-context";
 import { useExpansion } from "../logic/expansion";
 import { timelineSettings } from "../logic/timeline-settings";
 import { reasoningSummary } from "../logic/reasoning-summary";
@@ -39,6 +40,7 @@ export function thoughtState(
  */
 export function ThoughtBlock(props: { part: Part; streaming?: boolean }) {
   const memory = useExpansion();
+  const anchor = useFollowAnchor();
   const [open, setOpenSignal] = createSignal(memory?.get(props.part.id) ?? timelineSettings().thinking === "show");
   const setOpen = (value: boolean) => {
     setOpenSignal(value);
@@ -57,7 +59,11 @@ export function ThoughtBlock(props: { part: Part; streaming?: boolean }) {
           type="button"
           aria-expanded={state().redacted ? undefined : open()}
           disabled={state().redacted}
-          onClick={() => setOpen(!open())}
+          onClick={(e) => {
+            const toggle = () => setOpen(!open());
+            if (anchor) anchor(e.currentTarget as HTMLElement, toggle);
+            else toggle();
+          }}
           class="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Show when={!state().redacted}>
@@ -75,7 +81,7 @@ export function ThoughtBlock(props: { part: Part; streaming?: boolean }) {
           <div class={cn("grid transition-[grid-template-rows] duration-150", open() ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
             <div class="min-h-0 overflow-hidden" aria-hidden={!open()}>
               <div class="border-t border-hairline p-3">
-                <MarkdownView text={state().body} class="text-muted-foreground" />
+                <MarkdownView text={state().body} streaming={props.streaming} class="text-muted-foreground" />
               </div>
             </div>
           </div>

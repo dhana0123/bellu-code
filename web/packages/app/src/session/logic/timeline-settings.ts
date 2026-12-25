@@ -1,4 +1,4 @@
-// Timeline settings: OpenCode's three session settings (thinking, grouping,
+// Timeline settings: the three session settings (thinking, grouping,
 // verbosity) plus the per-turn changed-files toggle, the background activity
 // position and the timeline width. Stored as one JSON object under
 // `bellu.timeline.v1`. This module holds the types, the pure functions and

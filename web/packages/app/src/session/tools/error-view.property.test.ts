@@ -5,8 +5,8 @@ import { errorView } from "./tool-format";
 const STATUSES = ["pending", "running", "streaming", "awaiting_permission", "completed", "error"];
 
 describe("errorView", () => {
-  // Feature: timeline-opencode-followups, Property 1: Error text is visible only after a click
-  it("Feature: timeline-opencode-followups, Property 1: error text is visible only after a click", () => {
+  // Feature: timeline-followups, Property 1: Error text is visible only after a click
+  it("Feature: timeline-followups, Property 1: error text is visible only after a click", () => {
     fc.assert(
       fc.property(
         fc.oneof(fc.constantFrom(...STATUSES), fc.string()),

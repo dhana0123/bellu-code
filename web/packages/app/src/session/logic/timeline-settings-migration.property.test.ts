@@ -35,7 +35,7 @@ const oldArb = fc.record(
 
 describe("timeline settings old-shape migration", () => {
   it("Property 3: Old-shape migration", () => {
-    // Feature: timeline-opencode-layout, Property 3: Old-shape migration
+    // Feature: timeline-bellu-layout, Property 3: Old-shape migration
     // **Validates: Requirements 2.3, 2.4, 2.5**
     fc.assert(
       fc.property(oldArb, (old) => {

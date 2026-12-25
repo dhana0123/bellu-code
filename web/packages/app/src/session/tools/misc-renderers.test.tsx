@@ -78,7 +78,7 @@ describe("question renderer", () => {
   });
 });
 describe("todo renderer", () => {
-  it("shows a # Todos block with the OpenCode markers", () => {
+  it("shows a # Todos block with the markers", () => {
     const todos = [
       { content: "one", status: "completed" },
       { content: "two", status: "in_progress" },

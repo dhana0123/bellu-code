@@ -10,8 +10,8 @@ describe("tool-display", () => {
     expect(inlineToolLabel("glob", { pattern: "*.ts", path: "src" }, { count: 1 }, fmt).label).toBe(
       'Glob "*.ts" in src (1 match)',
     );
-    expect(inlineToolLabel("websearch", { query: "q" }, { provider: "opencode" }, fmt).label).toBe(
-      'Web Search via OpenCode "q"',
+    expect(inlineToolLabel("websearch", { query: "q" }, { provider: "bellu" }, fmt).label).toBe(
+      'Web Search via Bellu "q"',
     );
   });
   it("detects denied tools and headers", () => {

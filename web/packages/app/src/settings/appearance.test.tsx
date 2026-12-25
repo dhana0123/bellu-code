@@ -66,7 +66,7 @@ describe("AppearancePage Timeline section", () => {
       "timeline-width",
     ]);
   });
-  it("shows the Thinking, Tool grouping and Verbosity rows with OpenCode labels and descriptions (Req 3.2-3.4)", () => {
+  it("shows the Thinking, Tool grouping and Verbosity rows with Bellu labels and descriptions (Req 3.2-3.4)", () => {
     mount();
     const cases: [string, string, string, string[]][] = [
       ["timeline-thinking", "data-thinking-choice", "Whether model thinking is shown in the chat", ["Hide", "Show"]],

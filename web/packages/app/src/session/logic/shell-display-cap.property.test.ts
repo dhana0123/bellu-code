@@ -4,7 +4,7 @@ import { SHELL_COLUMNS, shellCharCap } from "./shell-display";
 
 describe("shellCharCap", () => {
   it("Property 2: Character cap formula", () => {
-    // Feature: timeline-opencode-followups, Property 2: Character cap formula
+    // Feature: timeline-bellu-followups, Property 2: Character cap formula
     // Validates: Requirements 2.1
     fc.assert(
       fc.property(fc.integer({ min: -1000, max: 5000 }), fc.boolean(), (columns, running) => {

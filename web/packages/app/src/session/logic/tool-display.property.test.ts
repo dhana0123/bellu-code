@@ -6,13 +6,13 @@ const fmt = (p: string | undefined) => p ?? "";
 const word = fc.string({ unit: fc.constantFrom(..."abcdef/._-é漢 "), minLength: 1, maxLength: 12 }).filter((s) => s.trim() !== "");
 const prim = fc.oneof(word, fc.integer({ min: -5, max: 500 }), fc.boolean());
 const input = fc.dictionary(fc.constantFrom("filePath", "path", "pattern", "url", "query", "offset", "limit", "description", "agent", "x", "y"), prim, { maxKeys: 6 });
-const meta = fc.record({ count: fc.integer({ min: 0, max: 50 }), matches: fc.integer({ min: 0, max: 50 }), provider: fc.constantFrom("opencode", "exa", undefined) }, { requiredKeys: [] });
+const meta = fc.record({ count: fc.integer({ min: 0, max: 50 }), matches: fc.integer({ min: 0, max: 50 }), provider: fc.constantFrom("bellu", "exa", undefined) }, { requiredKeys: [] });
 const tools = ["shell", "bash", "task", "subagent", "apply_patch", "patch", "read", "glob", "grep", "write", "edit", "webfetch", "websearch", "todowrite", "question", "skill", "mcp_thing", "custom"];
 const tool = fc.constantFrom(...tools);
 
 describe("tool-display properties", () => {
   it("Property 19: Inline label is deterministic per tool", () => {
-    // Feature: timeline-opencode-layout, Property 19: Inline label is deterministic per tool
+    // Feature: timeline-bellu-layout, Property 19: Inline label is deterministic per tool
     // Validates: Requirements 12.15, 12.16, 12.17, 12.18, 12.19
     fc.assert(
       fc.property(tool, input, meta, (t, i, m) => {
@@ -43,7 +43,7 @@ describe("tool-display properties", () => {
   });
 
   it("Property 20: Denied tools are not failures", () => {
-    // Feature: timeline-opencode-layout, Property 20: Denied tools are not failures
+    // Feature: timeline-bellu-layout, Property 20: Denied tools are not failures
     // Validates: Requirements 12.22, 12.23
     const markers = ["QuestionRejectedError", "rejected permission", "specified a rule", "user dismissed"];
     const noise = fc.string({ maxLength: 30 });
@@ -61,7 +61,7 @@ describe("tool-display properties", () => {
   });
 
   it("Property 21: Block headers", () => {
-    // Feature: timeline-opencode-layout, Property 21: Block headers
+    // Feature: timeline-bellu-layout, Property 21: Block headers
     // Validates: Requirements 12.24, 12.25, 12.26, 12.32
     fc.assert(
       fc.property(word, fc.string({ maxLength: 8 }), (p, other) => {
@@ -85,7 +85,7 @@ describe("tool-display properties", () => {
     );
   });
 
-  it("fixed OpenCode labels", () => {
+  it("fixed labels", () => {
     expect(inlineToolLabel("read", { filePath: "a.ts", offset: 5, limit: 10 }, {}, fmt).label).toBe("Read a.ts:5-14");
     expect(inlineToolLabel("glob", { pattern: "*.ts" }, { count: 3 }, fmt).label).toBe('Glob "*.ts" (3 matches)');
     expect(inlineToolLabel("websearch", { query: "q" }, { provider: "exa" }, fmt).label).toBe('Web Search via Exa "q"');

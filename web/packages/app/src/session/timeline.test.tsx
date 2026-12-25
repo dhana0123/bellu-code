@@ -2,11 +2,14 @@ import type { Message, Part } from "@bellucode/client";
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import fc from "fast-check";
 import { createSignal } from "solid-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS, updateTimelineSettings, type TimelineSettings } from "./logic/timeline-settings";
+import { initialLiveState } from "./logic/deltas";
 import { renderMarkdown } from "./markdown";
 import { describePart } from "./parts";
-import { Timeline } from "./timeline";
+import { Timeline, turnHeights } from "./timeline";
 import { MemoryRouter, Route, useLocation } from "@solidjs/router";
 import { DockProvider, useDock } from "../shell/right-dock";
 
@@ -249,6 +252,34 @@ describe("Timeline layout", () => {
     setParts({ m: [...turn().m, part("u", "m", 5, "text", { text: "more" })] });
     expect(container.querySelector("[data-tool-group]")?.getAttribute("data-state")).toBe("open");
   });
+  it("keeps the group element when its first part is replaced", () => {
+    const a = part("a", "m", 0, "tool", { tool: "read", status: "completed" });
+    const b = part("b", "m", 1, "tool", { tool: "grep", status: "completed" });
+    const c = part("c", "m", 2, "tool", { tool: "read", status: "completed" });
+    const t = part("t", "m", 3, "text", { text: "done" });
+    const [parts, setParts] = createSignal<Record<string, Part[]>>({ m: [a, b, t] });
+    const messages = [msg("m", 1)];
+    const { container } = render(() => <Timeline messages={messages} parts={parts()} />);
+    const before = container.querySelector("[data-tool-group]");
+    expect(before).not.toBeNull();
+    setParts({ m: [b, c, t] });
+    expect(container.querySelectorAll("[data-tool-group]")).toHaveLength(1);
+    expect(container.querySelector("[data-tool-group]")).toBe(before);
+  });
+  it("keeps an unchanged row's element when a later part arrives", () => {
+    const t = part("t", "m", 0, "text", { text: "first" });
+    const a = part("a", "m", 1, "tool", { tool: "read", status: "completed" });
+    const b = part("b", "m", 2, "tool", { tool: "grep", status: "completed" });
+    const [parts, setParts] = createSignal<Record<string, Part[]>>({ m: [t, a, b] });
+    const messages = [msg("m", 1)];
+    const { container } = render(() => <Timeline messages={messages} parts={parts()} />);
+    const text = container.querySelector('[data-markdown]');
+    const group = container.querySelector("[data-tool-group]");
+    expect(text).not.toBeNull();
+    setParts({ m: [t, a, b, part("c", "m", 3, "tool", { tool: "read", status: "completed" })] });
+    expect(container.querySelector('[data-markdown]')).toBe(text);
+    expect(container.querySelector("[data-tool-group]")).toBe(group);
+  });
   it("shows a failed tool's badge on a closed group", () => {
     const parts = { m: [part("a", "m", 0, "tool", { tool: "read", status: "error", error: "nope" }), part("b", "m", 1, "tool", { tool: "grep", status: "completed" })] };
     const { container } = mount(parts);
@@ -381,5 +412,204 @@ describe("Timeline separators", () => {
     const messages = [at(msg("u1", 1, "user"), t), at(msg("a1", 2), t), at(msg("u2", 3, "user"), t)];
     const { container } = render(() => <Timeline messages={messages} parts={{ a1: [part("x", "a1", 0, "text", { text: "hi" })] }} />);
     expect(seps(container)).toHaveLength(0);
+  });
+});
+describe("Timeline reactive rows", () => {
+  afterEach(() => updateTimelineSettings(() => ({ ...DEFAULT_SETTINGS })));
+  const tool = (id: string, ordinal: number, name: string) => part(id, "m", ordinal, "tool", { tool: name, status: "completed" });
+  const shape = (c: HTMLElement) => ({
+    groups: c.querySelectorAll("[data-tool-group]").length,
+    summary: c.querySelector("[data-group-summary]")?.textContent ?? null,
+    tools: c.querySelectorAll('[data-part="tool"]').length,
+  });
+  it("adds a grep to a lone read's exploration group, like a fresh mount", () => {
+    updateTimelineSettings((s) => ({ ...s, verbosity: "medium" }));
+    const first = [tool("a", 0, "read")];
+    const final = [...first, tool("b", 1, "grep")];
+    const [parts, setParts] = createSignal<Record<string, Part[]>>({ m: first });
+    const live = render(() => <Timeline messages={[msg("m", 1)]} parts={parts()} />);
+    expect(live.container.querySelector("[data-group-summary]")?.textContent).toBe("Explored: 1 read");
+    setParts({ m: final });
+    const fresh = render(() => <Timeline messages={[msg("m", 1)]} parts={{ m: final }} />);
+    expect(shape(live.container)).toEqual(shape(fresh.container));
+    expect(shape(live.container).groups).toBe(1);
+    expect(shape(live.container).summary).toBe("Explored: 1 read, 1 search");
+  });
+  it("keeps a sibling text row's DOM node when another row changes", () => {
+    updateTimelineSettings((s) => ({ ...s, verbosity: "medium" }));
+    const text = part("t", "m", 0, "text", { text: "intro" });
+    const [parts, setParts] = createSignal<Record<string, Part[]>>({ m: [text, tool("a", 1, "read")] });
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts()} />);
+    const before = container.querySelector("[data-markdown]");
+    expect(before).not.toBeNull();
+    setParts({ m: [text, tool("a", 1, "read"), tool("b", 2, "grep")] });
+    expect(container.querySelectorAll("[data-tool-group]")).toHaveLength(1);
+    expect(container.querySelector("[data-markdown]")).toBe(before);
+  });
+  it("keeps an opened group open after a part is added", () => {
+    updateTimelineSettings((s) => ({ ...s, verbosity: "medium" }));
+    const base = [tool("a", 0, "read"), tool("b", 1, "grep")];
+    const [parts, setParts] = createSignal<Record<string, Part[]>>({ m: base });
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={parts()} />);
+    (container.querySelector("[data-tool-group] button") as HTMLButtonElement).click();
+    expect(container.querySelector("[data-tool-group]")?.getAttribute("data-state")).toBe("open");
+    setParts({ m: [...base, tool("c", 2, "glob")] });
+    expect(container.querySelector("[data-tool-group]")?.getAttribute("data-state")).toBe("open");
+  });
+  it("updates a preparing row in place when its input grows", () => {
+    const prep = (input: string) => ({ partId: "y", messageId: "m", callId: "c1", tool: "write", input });
+    const mk = (input: string) => ({ ...initialLiveState(), preparing: [prep(input)] });
+    const [live, setLive] = createSignal(mk('{"path":"a'));
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={{}} live={live()} />);
+    const node = container.querySelector('[data-preparing="y"]');
+    expect(node).not.toBeNull();
+    setLive(mk('{"path":"a.ts","content":"hello'));
+    expect(container.querySelector('[data-preparing="y"]')).toBe(node);
+    expect(node!.querySelector("[data-tool-input]")?.textContent).toBe('{"path":"a.ts","content":"hello');
+  });
+});
+
+describe("Timeline preparing rows through ToolCall", () => {
+  const prep = (input: string) => ({ partId: "y", messageId: "m", callId: "c1", tool: "mytool", input });
+  const live = (list: ReturnType<typeof prep>[]) => ({ ...initialLiveState(), preparing: list });
+  it("renders a pending row with name and streaming input", () => {
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={{}} live={live([prep('{"a":1')])} />);
+    const node = container.querySelector('[data-preparing="y"]')!;
+    expect(node.getAttribute("data-status")).toBe("pending");
+    expect(node.textContent).toContain("mytool");
+    expect(node.querySelector("[data-tool-input]")?.textContent).toBe('{"a":1');
+  });
+  it("keeps the same element from pending to running to done", () => {
+    updateTimelineSettings((s) => ({ ...s, verbosity: "medium" }));
+    const [state, setState] = createSignal<{ parts: Record<string, Part[]>; live: ReturnType<typeof live> }>({ parts: {}, live: live([prep("{")]) });
+    const real = (status: string) => ({ m: [part("y", "m", 0, "tool", { tool: "mytool", status, input: { a: 1 } })] });
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={state().parts} live={state().live} />);
+    const node = container.querySelector('[data-tool-call]');
+    expect(node?.getAttribute("data-status")).toBe("pending");
+    setState({ parts: real("running"), live: live([prep("{}")]) });
+    expect(container.querySelector("[data-tool-call]")).toBe(node);
+    expect(node?.getAttribute("data-status")).toBeNull();
+    setState({ parts: real("completed"), live: live([]) });
+    expect(container.querySelector("[data-tool-call]")).toBe(node);
+    expect(container.querySelector('[data-part="tool"][data-status="completed"]')).not.toBeNull();
+  });
+  it("removes the row when the call ends without a part", () => {
+    const [l, setL] = createSignal(live([prep("{")]));
+    const { container } = render(() => <Timeline messages={[msg("m", 1)]} parts={{}} live={l()} />);
+    expect(container.querySelector("[data-preparing]")).not.toBeNull();
+    setL(live([]));
+    expect(container.querySelector("[data-preparing]")).toBeNull();
+  });
+});
+
+describe("Timeline turn window", () => {
+  const SID = "tw";
+  const m = (id: string, seq: number, role: string): Message => ({ id, role, seq, session_id: SID, time_created: 1, time_completed: 2 });
+  const messages = Array.from({ length: 5 }, (_, i) => [m(`u${i}`, i * 2, "user"), m(`a${i}`, i * 2 + 1, "assistant")]).flat();
+  const keys = messages.map((x) => x.id);
+  const parts: Record<string, Part[]> = Object.fromEntries(messages.map((x) => [x.id, [part(`p-${x.id}`, x.id, 0, "text", { text: x.id })]]));
+  const watchers: { cb: (entries: unknown[]) => void; seen: Set<Element> }[] = [];
+  class FakeResizeObserver {
+    seen = new Set<Element>();
+    constructor(public cb: (entries: unknown[]) => void) {
+      watchers.push(this);
+    }
+    observe(el: Element) {
+      this.seen.add(el);
+    }
+    unobserve(el: Element) {
+      this.seen.delete(el);
+    }
+    disconnect() {
+      this.seen.clear();
+    }
+  }
+  const fire = (el: Element, height: number) => {
+    for (const w of watchers) if (w.seen.has(el)) w.cb([{ target: el, contentRect: { height } }]);
+  };
+  const setup = (cached = true) => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.stubGlobal("requestAnimationFrame", (f: () => void) => (f(), 1));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    turnHeights.clear(SID);
+    if (cached) for (const k of keys) turnHeights.set(SID, k, 500);
+  };
+  const stubScroller = (c: HTMLElement, scrollTop: number, scrollHeight: () => number) => {
+    const el = c.querySelector<HTMLElement>("[data-timeline]")!;
+    let top = scrollTop;
+    Object.defineProperty(el, "clientHeight", { configurable: true, value: 768 });
+    Object.defineProperty(el, "scrollHeight", { configurable: true, get: scrollHeight });
+    Object.defineProperty(el, "scrollTop", { configurable: true, get: () => top, set: (v: number) => void (top = v) });
+    return el;
+  };
+  const mountedKeys = (c: HTMLElement) => [...c.querySelectorAll("[data-turn-key]")].map((e) => e.getAttribute("data-turn-key"));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    watchers.length = 0;
+    turnHeights.clear(SID);
+  });
+
+  it("mounts the tail first and renders far turns as spacers with the cached height", () => {
+    setup();
+    const { container } = render(() => <Timeline messages={messages} parts={parts} />);
+    expect(mountedKeys(container)).toEqual(["u3", "a3", "u4", "a4"]);
+    const spacer = container.querySelector<HTMLElement>('[data-turn-spacer="u0"]')!;
+    expect(spacer.style.height).toBe("500px");
+    expect(container.querySelectorAll("[data-turn-spacer]").length).toBe(6);
+  });
+
+  it("mounts every turn when no height is cached", () => {
+    setup(false);
+    const { container } = render(() => <Timeline messages={messages} parts={parts} />);
+    expect(mountedKeys(container)).toEqual(keys);
+    expect(container.querySelector("[data-turn-spacer]")).toBeNull();
+  });
+
+  it("mounts a spacer turn when scrolling brings it near, and keeps the latest turn mounted", () => {
+    setup();
+    const { container } = render(() => <Timeline messages={messages} parts={parts} />);
+    const el = stubScroller(container, 0, () => 5240);
+    el.scrollTop = 0;
+    fireEvent.scroll(el);
+    expect(container.querySelector('[data-turn-key="u0"]')).not.toBeNull();
+    expect(container.querySelector('[data-turn-spacer="u0"]')).toBeNull();
+    expect(container.querySelector('[data-turn-spacer="u4"]')).not.toBeNull();
+    expect(container.querySelector('[data-turn-key="a4"]')).not.toBeNull();
+  });
+
+  it("writes a measured height from the shared observer into the cache", () => {
+    setup(false);
+    const { container } = render(() => <Timeline messages={messages} parts={parts} />);
+    fire(container.querySelector('[data-turn-key="u1"]')!, 321);
+    expect(turnHeights.get(SID, "u1")).toBe(321);
+  });
+
+  it("revealRef mounts a spacer turn and returns true", () => {
+    setup();
+    let reveal: (id: string) => boolean = () => false;
+    const { container } = render(() => <Timeline messages={messages} parts={parts} revealRef={(r) => (reveal = r)} />);
+    expect(container.querySelector('[data-message-id="u1"]')).toBeNull();
+    expect(reveal("u1")).toBe(true);
+    expect(container.querySelector('[data-message-id="u1"]')).not.toBeNull();
+    expect(reveal("missing")).toBe(false);
+  });
+
+  it("moves scrollTop by the height that earlier turns add when they mount", () => {
+    setup();
+    const { container } = render(() => <Timeline messages={messages} parts={parts} />);
+    // Mounted turns are really 700px tall; spacers hold the cached 500px.
+    const total = () => container.querySelectorAll("[data-turn-key]").length * 700 + container.querySelectorAll("[data-turn-spacer]").length * 500;
+    const el = stubScroller(container, 3000, total);
+    const mountedBefore = container.querySelectorAll("[data-turn-key]").length;
+    fireEvent.scroll(el);
+    const added = container.querySelectorAll("[data-turn-key]").length - mountedBefore;
+    expect(added).toBeGreaterThan(0);
+    expect(el.scrollTop).toBe(3000 + added * 200);
+  });
+
+  it("app.css has no fixed intrinsic size for turns", () => {
+    const css = readFileSync(join(__dirname, "..", "styles", "app.css"), "utf8");
+    expect(css).not.toContain("contain-intrinsic-size: auto 200px");
+    expect(css).not.toContain("content-visibility-auto");
   });
 });

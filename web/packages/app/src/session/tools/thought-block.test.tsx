@@ -1,10 +1,11 @@
 import type { Part } from "@bellucode/client";
 import { render } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createExpansionMemory, ExpansionContext } from "../logic/expansion";
 import { updateTimelineSettings, type Thinking } from "../logic/timeline-settings";
 import { ThoughtBlock } from "./thought-block";
+import { FollowContext } from "../follow-context";
 
 const part = (data: unknown): Part => ({ id: "r", message_id: "m", ordinal: 0, type: "reasoning", data, session_id: "s", time_created: 1000, time_updated: 1000 });
 
@@ -161,6 +162,19 @@ describe("ThoughtBlock", () => {
     const { container } = render(() => <ThoughtBlock part={part({ text: "hmm", time_start: 1000 })} streaming />);
     expect(container.querySelector("[data-thought-duration]")).toBeNull();
   });
+  // Req 8.1: an open trailing fence stays plain while streaming, then upgrades once closed.
+  it("keeps an open trailing fence plain while streaming and upgrades it once closed", async () => {
+    setThinking("show");
+    const [p, setP] = createSignal(part({ text: "plan\n\n```ts\nconst a = 1" }));
+    const [streaming, setStreaming] = createSignal(true);
+    const { container } = render(() => <ThoughtBlock part={p()} streaming={streaming()} />);
+    expect(container.querySelector("[data-code-b64] pre")?.textContent).toContain("const a = 1");
+    await Promise.resolve();
+    expect(container.querySelector("[data-code-lang]")).toBeNull();
+    setP(part({ text: "plan\n\n```ts\nconst a = 1\n```", time_end: 2000 }));
+    setStreaming(false);
+    await vi.waitFor(() => expect(container.querySelector("[data-code-b64] [data-code-lang]")).not.toBeNull());
+  });
   it("Thinking show opens a thought and hide collapses it", () => {
     setThinking("show");
     const a = render(() => <ThoughtBlock part={part({ text: "hmm", time_end: 2000 })} />);
@@ -172,5 +186,25 @@ describe("ThoughtBlock", () => {
     expect(b.container.querySelector('[data-part="reasoning"]')?.getAttribute("data-state")).toBe("closed");
     expect(b.container.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
     b.unmount();
+  });
+});
+
+describe("ThoughtBlock follow anchor", () => {
+  it("runs the toggle through the provided anchor with the pressed header", () => {
+    const anchor = vi.fn((_h: HTMLElement, run: () => void) => run());
+    const { container } = render(() => <FollowContext.Provider value={anchor}>{<ThoughtBlock part={part({ text: "hmm", time_start: 1000, time_end: 3500 })} />}</FollowContext.Provider>);
+    const btn = container.querySelector("button") as HTMLButtonElement;
+    const before = btn.getAttribute("aria-expanded");
+    btn.click();
+    expect(anchor).toHaveBeenCalledTimes(1);
+    expect(anchor.mock.calls[0][0]).toBe(btn);
+    expect(btn.getAttribute("aria-expanded")).toBe(before === "true" ? "false" : "true");
+  });
+  it("still toggles without a provider", () => {
+    const { container } = render(() => <ThoughtBlock part={part({ text: "hmm", time_start: 1000, time_end: 3500 })} />);
+    const btn = container.querySelector("button") as HTMLButtonElement;
+    const before = btn.getAttribute("aria-expanded");
+    btn.click();
+    expect(btn.getAttribute("aria-expanded")).toBe(before === "true" ? "false" : "true");
   });
 });

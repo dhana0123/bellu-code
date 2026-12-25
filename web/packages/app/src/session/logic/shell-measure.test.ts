@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe("columnsFor", () => {
   it("Property 3: Columns from measurement", () => {
-    // Feature: timeline-opencode-followups, Property 3: Columns from measurement
+    // Feature: timeline-bellu-followups, Property 3: Columns from measurement
     // Validates: Requirements 2.4, 2.7
     const pos = fc.double({ min: 0.001, max: 100000, noNaN: true });
     const bad = fc.constantFrom(0, -0, -1, -250.5, NaN, Infinity, -Infinity);

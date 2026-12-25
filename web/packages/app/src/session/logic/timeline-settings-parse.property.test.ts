@@ -47,7 +47,7 @@ const objectArb = fc
 
 describe("timeline settings parsing", () => {
   it("Property 2: Parsing is total with per-field fallback (any string or null)", () => {
-    // Feature: timeline-opencode-layout, Property 2: Parsing is total with per-field fallback
+    // Feature: timeline-bellu-layout, Property 2: Parsing is total with per-field fallback
     // **Validates: Requirements 2.1**
     fc.assert(
       fc.property(fc.oneof(fc.constant(null), fc.string(), fc.jsonValue().map((v) => JSON.stringify(v))), (raw) => {
@@ -58,7 +58,7 @@ describe("timeline settings parsing", () => {
   });
 
   it("Property 2: valid fields are kept and others fall back to the default", () => {
-    // Feature: timeline-opencode-layout, Property 2: Parsing is total with per-field fallback
+    // Feature: timeline-bellu-layout, Property 2: Parsing is total with per-field fallback
     // **Validates: Requirements 2.2**
     fc.assert(
       fc.property(objectArb, (obj) => {

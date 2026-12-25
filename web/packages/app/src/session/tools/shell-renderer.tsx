@@ -15,7 +15,7 @@ import { displayPath, errorView } from "./tool-format";
 import type { ToolRendererProps } from "./types";
 
 /**
- * Renderer for `shell` in the OpenCode format: command line (`$ ` once finished, `cd <dir> && ` for a workdir), output
+ * Renderer for `shell` in the standard format: command line (`$ ` once finished, `cd <dir> && ` for a workdir), output
  * stripped of ANSI in `muted-foreground` and collapsed to its tail, click to expand, "Background" badge, stopped-shell
  * notice. The warning token marks a shell awaiting permission. A background shell (metadata `shellID`) polls
  * `/api/shell/{id}/output` while expanded and running, drains once after `shell.exited`, and offers Stop while expanded.

@@ -1,16 +1,14 @@
 import type { Message, Part } from "@bellucode/client";
-import { cn, IsoLoader } from "@bellucode/ui";
+import { cn } from "@bellucode/ui";
 import { ArrowDown, Check, Copy, GitFork, Loader2, Quote, ThumbsDown, ThumbsUp, Undo2 } from "lucide-solid";
 import { compactAge } from "../shell/logic/age";
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, Switch, Match } from "solid-js";
 import {
   compactionText,
   isSynthetic,
-  preparingFor,
   retryText,
   syntheticLine,
   type LiveState,
-  type PreparingTool,
   type RetryNote,
 } from "./logic/deltas";
 import { copyMarkdown } from "./parts";
@@ -19,13 +17,18 @@ import { LiveContext } from "./live-context";
 import { useCopy } from "./use-copy";
 import { ToolGroup } from "./tools/tool-group";
 import { ActivityRow } from "./tools/activity-row";
-import { rowKey, turnRows, turnsOf, type Row, type RowContext, type Turn } from "./logic/rows";
+import { rowKey, toRows, turnRows, turnsOf, type Row, type RowContext, type Turn } from "./logic/rows";
+import { withPreparing } from "./logic/preparing-part";
+import { createRowKeeper } from "./logic/row-keeper";
 import { timelineSettings } from "./logic/timeline-settings";
 import { createExpansionMemory, ExpansionContext } from "./logic/expansion";
 import { LinkTargets, Note, PartRow } from "./part-row";
 import { windowedTurns, windowToReveal, WINDOW_SIZE } from "./logic/render-window";
+import { createHeightCache, visibleTurns, type TurnLayout } from "./logic/turn-window";
 import { QuotePopover, selectedTextWithin } from "./quote-popover";
-import { shouldFollow } from "./view-helpers";
+import { FollowContext } from "./follow-context";
+import { BodyQueueContext, createBodyQueue } from "./tools/body-queue";
+import { createFollow } from "./use-follow";
 import { fileLinkTargets } from "./logic/links";
 import { dateLabel, separatorBefore } from "./logic/separators";
 import { useDock } from "../shell/right-dock";
@@ -33,22 +36,6 @@ import { sessionPath } from "../shell/nav";
 import { useNavigate } from "@solidjs/router";
 import { agentLabel } from "../composer/agent-icon";
 import { ChangedFilesRow } from "./changed-files-row";
-
-/** A tool call whose input is still streaming: the tool name and the arguments so far. */
-function PreparingRow(props: { tool: PreparingTool }) {
-  return (
-    <div data-part="tool" data-status="preparing" data-preparing={props.tool.partId} class="rounded-lg border border-hairline bg-layer-1 text-foreground">
-      <div class="flex items-center gap-2 px-3 py-2 text-[13px]">
-        <IsoLoader size={16} class="text-muted-foreground" data-icon="preparing" />
-        <span class="font-mono text-xs">{props.tool.tool}</span>
-        <span class="text-xs text-muted-foreground" data-tool-status>preparing</span>
-      </div>
-      <Show when={props.tool.input}>
-        <pre data-tool-input class="mx-3 mb-3 max-h-40 overflow-auto rounded bg-layer-2 p-2 font-mono text-xs">{props.tool.input}</pre>
-      </Show>
-    </div>
-  );
-}
 
 /** The retry wait, counting down each second. */
 function RetryNoteLine(props: { note: RetryNote }) {
@@ -65,26 +52,58 @@ function RetryNoteLine(props: { note: RetryNote }) {
   );
 }
 
+/** Measured turn heights, kept per session for as long as the app runs so a revisited session starts with its spacers. */
+export const turnHeights = createHeightCache();
+/** Vertical gap between turns in the content column (gap-6). */
+const TURN_GAP = 24;
+/** Turns farther than this many viewport heights from the viewport become spacers. */
+const OVERSCAN_VIEWPORTS = 1.5;
+
+const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every((k) => b.has(k));
+
+const arrayEqual = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+
 /** A message's rows. Rows are keyed by their first part id so a row keeps its state (open groups, thoughts) while parts update. */
 export function PartRows(props: { rows: Row[]; streaming?: boolean }) {
-  const rows = () => props.rows;
-  const keys = createMemo(() => rows().map(rowKey));
-  const rowFor = (key: string) => rows().find((r) => rowKey(r) === key);
+  const keeper = createRowKeeper();
+  const kept = createMemo(() => keeper.keep(props.rows));
+  const keys = createMemo(() => kept().keys, [], { equals: arrayEqual });
+  return <For each={keys()}>{(key) => <KeyedRow rowKey={key} kept={kept} streaming={props.streaming} />}</For>;
+}
+
+/** One row, looked up by its kept key on every change so its kind and parts stay current. */
+function KeyedRow(props: { rowKey: string; kept: () => { rows: Row[]; keys: string[] }; streaming?: boolean }) {
+  const row = createMemo(() => {
+    const { rows, keys } = props.kept();
+    const index = keys.indexOf(props.rowKey);
+    return index < 0 ? undefined : rows[index];
+  });
+  const exploration = createMemo(() => {
+    const r = row();
+    return r?.kind === "exploration" ? r : undefined;
+  });
+  const activity = createMemo(() => {
+    const r = row();
+    return r?.kind === "activity" ? r : undefined;
+  });
+  const leaf = createMemo(() => {
+    const r = row();
+    return r && r.kind !== "exploration" && r.kind !== "activity" ? r : undefined;
+  });
   return (
-    <For each={keys()}>
-      {(key) => (
-        <Show when={rowFor(key)}>
-          {(row) => {
-            const r = row();
-            if (r.kind === "exploration") return <ToolGroup parts={r.parts} pinned={r.pinned} streaming={props.streaming} />;
-            if (r.kind === "activity") {
-              return <ActivityRow row={r} streaming={props.streaming} renderRows={(rs, streaming) => <PartRows rows={rs} streaming={streaming} />} />;
-            }
-            return <PartRow part={r.part} streaming={props.streaming} />;
-          }}
-        </Show>
-      )}
-    </For>
+    <Switch>
+      <Match when={exploration()}>
+        {(r) => <ToolGroup parts={r().parts} pinned={r().pinned} streaming={props.streaming} />}
+      </Match>
+      <Match when={activity()}>
+        {(r) => {
+          // Built once per activity row so the nested rows keep one keeper (and their elements) while the row updates.
+          const nested = <PartRows rows={r().children} streaming={props.streaming} />;
+          return <ActivityRow row={r()} streaming={props.streaming} renderRows={() => nested} />;
+        }}
+      </Match>
+      <Match when={leaf()}>{(r) => <PartRow part={r().part} streaming={props.streaming} />}</Match>
+    </Switch>
   );
 }
 function workedFor(message: Message, since: Message = message): string {
@@ -233,9 +252,19 @@ export function Timeline(props: {
     return { grouping, verbosity };
   };
   const noOpenCalls: ReadonlySet<string> = new Set();
-  const rowContext = (): RowContext => ({ openCallIds: props.openCallIds ?? noOpenCalls });
+  // Preparing calls stay visible rows of their own, so their streamed input shows while they prepare.
+  const rowContext = (): RowContext => ({
+    openCallIds: props.openCallIds ?? noOpenCalls,
+    ownRowIds: new Set((props.live?.preparing ?? []).map((t) => t.partId)),
+  });
+  const orphanRows = createMemo(() => {
+    const first = props.messages[0]?.session_id ?? "";
+    return toRows(withPreparing([], orphans(), first), rowOptions(), rowContext());
+  });
   // Open/closed choices the user made for rows of this session view (Req 10.14); a new session starts fresh.
   const expansion = createExpansionMemory();
+  // One queue per Timeline; only used where animation frames exist, otherwise bodies mount immediately.
+  const bodyQueue = typeof requestAnimationFrame === "function" ? createBodyQueue() : undefined;
   createEffect(on(() => props.messages[0]?.session_id, () => expansion.clear(), { defer: true }));
   const dock = useDock();
   let navigate: ((to: string) => void) | undefined;
@@ -261,22 +290,28 @@ export function Timeline(props: {
   };
   let scroller: HTMLDivElement | undefined;
   let frame: HTMLDivElement | undefined;
-  const [following, setFollowingSignal] = createSignal(true);
-  const setFollowing = (value: boolean) => {
-    setFollowingSignal(value);
-    props.onFollowingChange?.(value);
-  };
-  const toBottom = () => scroller?.scrollTo?.({ top: scroller.scrollHeight });
-  props.jumpRef?.(() => {
-    setFollowing(true);
-    toBottom();
+  let content: HTMLDivElement | undefined;
+  const follow = createFollow({
+    scroller: () => scroller,
+    content: () => content,
+    paused: () => !!props.pauseFollow,
+    streaming: () => {
+      if (props.busy) return true;
+      const last = props.messages[props.messages.length - 1];
+      return !!last && last.role === "assistant" && !last.time_completed;
+    },
+    onFollowingChange: (value) => props.onFollowingChange?.(value),
   });
+  const following = follow.following;
+  props.jumpRef?.(() => follow.jump());
+  onMount(() => follow.attach());
   // True once the reader has scrolled down from the top; shows the top fade.
   const [scrolled, setScrolled] = createSignal(false);
   const onScroll = () => {
     if (!scroller) return;
-    setFollowing(shouldFollow(scroller));
+    follow.onScroll();
     setScrolled(scroller.scrollTop > 0);
+    schedule(true);
   };
   // Render window: only the latest turns are mounted; earlier ones come back in steps of WINDOW_SIZE.
   const turns = createMemo(() => turnsOf(props.messages));
@@ -310,19 +345,147 @@ export function Timeline(props: {
     if (!kind) return null;
     return { kind, label: kind === "date" ? dateLabel(turn.message.time_created, now(), typeof navigator === "undefined" ? "" : navigator.language) : "" };
   };
+  const sessionId = () => props.messages[0]?.session_id ?? "";
+  // Turn window: turns far from the viewport render as spacers of their measured height. A turn without a
+  // measured height is always mounted, so without layout (no ResizeObserver) every turn renders.
+  const [view, setView] = createSignal({ top: 0, viewport: 0, tail: true });
+  const [rev, setRev] = createSignal(0);
+  const [forced, setForced] = createSignal<ReadonlySet<string>>(new Set());
+  const layouts = (): TurnLayout[] =>
+    keys().map((key) => {
+      const h = turnHeights.get(sessionId(), key);
+      return { key, height: h === undefined ? undefined : h + TURN_GAP };
+    });
+  const natural = createMemo(() => {
+    rev();
+    const v = view();
+    const all = layouts();
+    const viewport = v.viewport || (typeof window === "undefined" ? 0 : window.innerHeight) || 800;
+    // First mount: the window sits at the end, where follow will scroll to.
+    const top = v.tail ? Math.max(0, all.reduce((sum, l) => sum + (l.height ?? 0), 0) - viewport) : v.top;
+    return visibleTurns(all, top, viewport, viewport * OVERSCAN_VIEWPORTS);
+  });
+  const mounted = createMemo<ReadonlySet<string>>(
+    () => {
+      const set = new Set(natural().mounted);
+      for (const key of forced()) set.add(key);
+      return set;
+    },
+    new Set(),
+    { equals: sameSet },
+  );
+  const spacerHeight = (key: string): number | undefined => {
+    if (mounted().has(key)) return undefined;
+    const h = natural().spacer.get(key);
+    return h === undefined ? undefined : Math.max(0, h - TURN_GAP);
+  };
+  /** Top offset of a turn from the cached heights; turns without a height count as 0. */
+  const offsetOf = (key: string): number => {
+    let offset = 0;
+    for (const l of layouts()) {
+      if (l.key === key) return offset;
+      offset += l.height ?? 0;
+    }
+    return offset;
+  };
+  /** Runs `change`, then moves scrollTop by the height that turns above the viewport added or removed. */
+  const keepPosition = (change: () => void) => {
+    const before = mounted();
+    const heightBefore = scroller?.scrollHeight ?? 0;
+    const top = scroller?.scrollTop ?? 0;
+    change();
+    const after = mounted();
+    if (!scroller || heightBefore <= 0) return;
+    const above = [...after].some((k) => !before.has(k) && offsetOf(k) < top) || [...before].some((k) => !after.has(k) && offsetOf(k) < top);
+    if (!above) return;
+    const delta = scroller.scrollHeight - heightBefore;
+    if (delta === 0) return;
+    scroller.scrollTop = top + delta;
+    follow.markProgrammatic();
+  };
+  const recompute = (fromScroll: boolean) => {
+    if (!scroller) return;
+    const top = scroller.scrollTop;
+    const viewport = scroller.clientHeight;
+    keepPosition(() => {
+      setView((v) => ({ top, viewport, tail: fromScroll ? false : v.tail }));
+      setRev((n) => n + 1);
+      // A revealed turn stays mounted only until the window reaches it by itself.
+      const keep = [...forced()].filter((k) => !natural().mounted.has(k));
+      if (keep.length !== forced().size) setForced(new Set<string>(keep));
+    });
+  };
+  // At most one recompute per frame.
+  let framePending = false;
+  let frameFromScroll = false;
+  let frameId: number | undefined;
+  const schedule = (fromScroll: boolean) => {
+    frameFromScroll ||= fromScroll;
+    if (framePending) return;
+    framePending = true;
+    const run = () => {
+      framePending = false;
+      const fs = frameFromScroll;
+      frameFromScroll = false;
+      recompute(fs);
+    };
+    if (typeof requestAnimationFrame === "function") frameId = requestAnimationFrame(run);
+    else frameId = setTimeout(run, 16) as unknown as number;
+  };
+  onCleanup(() => {
+    if (frameId === undefined) return;
+    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frameId);
+    clearTimeout(frameId);
+  });
+  // One observer for every mounted turn; it writes the height cache.
+  const heightObserver =
+    typeof ResizeObserver === "undefined"
+      ? undefined
+      : new ResizeObserver((entries) => {
+          let changed = false;
+          for (const entry of entries) {
+            const el = entry.target as HTMLElement;
+            const key = el.dataset.turnKey;
+            const h = entry.contentRect?.height ?? el.offsetHeight;
+            if (!key || !(h > 0) || turnHeights.get(sessionId(), key) === h) continue;
+            turnHeights.set(sessionId(), key, h);
+            changed = true;
+          }
+          if (changed) schedule(false);
+        });
+  onCleanup(() => heightObserver?.disconnect());
+  const observeTurn = (el: HTMLElement) => {
+    heightObserver?.observe(el);
+    onCleanup(() => heightObserver?.unobserve(el));
+  };
+  // A new session starts at its tail again.
+  createEffect(
+    on(sessionId, () => {
+      setForced(new Set<string>());
+      setView((v) => ({ ...v, tail: true }));
+    }, { defer: true }),
+  );
+  // New turns change the layout list.
+  createEffect(on(keys, () => schedule(false), { defer: true }));
   const turnFor = (key: string) => win().shown.find((t) => turnKey(t) === key);
   /** Grows the window and keeps what the reader sees in place: scrollTop moves by the height the earlier turns added. */
   const growTo = (next: number) => {
     if (next <= size()) return;
     const before = scroller?.scrollHeight ?? 0;
     setSize(next);
-    if (scroller && before > 0) scroller.scrollTop += scroller.scrollHeight - before;
+    if (scroller && before > 0) {
+      scroller.scrollTop += scroller.scrollHeight - before;
+      follow.markProgrammatic();
+    }
   };
   const reveal = (messageId: string): boolean => {
     const index = turns().findIndex((t) => (t.kind === "user" ? t.message.id === messageId : t.messages.some((m) => m.id === messageId)));
     if (index < 0) return false;
     growTo(windowToReveal(turns().length, index, size()));
-    return true;
+    const target = turns()[index];
+    const key = target ? turnKey(target) : "";
+    if (key && !mounted().has(key)) keepPosition(() => setForced((f) => new Set<string>(f).add(key)));
+    return !key || mounted().has(key);
   };
   props.revealRef?.(reveal);
   /**
@@ -360,14 +523,20 @@ export function Timeline(props: {
     const inTurn = () => (p.messages.length > 0 ? p.messages : [message]);
     const last = () => inTurn()[inTurn().length - 1]!;
     const isLast = () => last().id === message.id;
+    // Each message's parts followed by its preparing calls as pending parts, so they go through the same row builder.
+    const merged = (): Record<string, readonly Part[]> => {
+      const out: Record<string, readonly Part[]> = {};
+      for (const m of inTurn()) out[m.id] = withPreparing(props.parts[m.id] ?? [], (props.live?.preparing ?? []).filter((t) => t.messageId === m.id), m.session_id);
+      return out;
+    };
     const rows = createMemo(() => {
-      if (p.messages.length === 0) return turnRows([message], props.parts, rowOptions(), rowContext());
+      const all = merged();
+      if (p.messages.length === 0) return turnRows([message], all, rowOptions(), rowContext());
       const owner = new Map<string, string>();
-      for (const m of p.messages) for (const part of props.parts[m.id] ?? []) owner.set(part.id, m.id);
-      return turnRows(p.messages, props.parts, rowOptions(), rowContext()).filter((r) => owner.get(rowKey(r)) === message.id);
+      for (const m of p.messages) for (const part of all[m.id] ?? []) owner.set(part.id, m.id);
+      return turnRows(p.messages, all, rowOptions(), rowContext()).filter((r) => owner.get(rowKey(r)) === message.id);
     });
-    const preparing = () => preparingFor(props.live?.preparing ?? [], message.id, props.parts[message.id]);
-    const empty = () => !isLast() && rows().length === 0 && preparing().length === 0 && !message.error;
+    const empty = () => !isLast() && rows().length === 0 && !message.error;
     return (
       <article data-message-id={message.id} data-role={message.role} tabindex="-1" class={cn("flex flex-col gap-2 focus-visible:outline-none", user() ? "items-end" : "items-start", empty() && "hidden")}>
         <span data-author class="sr-only">{user() ? "You" : message.agent ? agentLabel(message.agent) : "Assistant"}</span>
@@ -384,7 +553,6 @@ export function Timeline(props: {
           )}
         >
           <PartRows rows={rows()} streaming={!user() && !message.time_completed} />
-          <For each={preparing()}>{(tool) => <PreparingRow tool={tool} />}</For>
         </div>
         <Show when={message.error}>
           <p role="alert" data-message-error class="text-[13px] text-danger">This message ended with an error.</p>
@@ -414,7 +582,8 @@ export function Timeline(props: {
         props.live?.compaction,
       ],
       () => {
-        if (following() && !props.pauseFollow) queueMicrotask(toBottom);
+        // Without ResizeObserver nothing else sees the content grow.
+        if (typeof ResizeObserver === "undefined") follow.nudge();
       },
     ),
   );
@@ -422,12 +591,14 @@ export function Timeline(props: {
     <LiveContext.Provider value={() => props.live}>
     <ExpansionContext.Provider value={expansion}>
     <LinkTargets.Provider value={linkTargets}>
+    <BodyQueueContext.Provider value={bodyQueue}>
+    <FollowContext.Provider value={follow.anchor}>
     <div ref={frame} class="relative min-h-0 flex-1">
       <Show when={props.onQuote}>
         <QuotePopover root={() => frame} onQuote={(text) => props.onQuote?.(text)} />
       </Show>
       <div ref={scroller} onScroll={onScroll} onClick={activate} onKeyDown={onLinkKey} data-timeline class="relative h-full overflow-y-auto">
-        <div class={cn("flex flex-col gap-6 py-4", props.contentClass)}>
+        <div ref={content} class={cn("flex flex-col gap-6 py-4", props.contentClass)}>
           <Show when={win().hidden > 0}>
             <button
               type="button"
@@ -440,9 +611,17 @@ export function Timeline(props: {
           </Show>
           <For each={keys()}>
             {(key) => (
+              <Show
+                when={spacerHeight(key) === undefined}
+                fallback={<div
+                    data-turn-spacer={key}
+                    aria-hidden="true"
+                    ref={(el) => createEffect(() => { el.style.height = `${spacerHeight(key) ?? 0}px`; })}
+                  />}
+              >
               <Show when={turnFor(key)}>
                 {(turn) => (
-                  <div data-turn class={cn("flex flex-col gap-6", key !== keys()[keys().length - 1] && "content-visibility-auto")}>
+                  <div data-turn data-turn-key={key} ref={observeTurn} class="flex flex-col gap-6">
                     <Show when={separatorFor(turn())}>
                       {(sep) => (
                         <Show
@@ -473,11 +652,12 @@ export function Timeline(props: {
                   </div>
                 )}
               </Show>
+              </Show>
             )}
           </For>
           <Show when={orphans().length > 0}>
             <div class="flex w-full flex-col gap-3">
-              <For each={orphans()}>{(tool) => <PreparingRow tool={tool} />}</For>
+              <PartRows rows={orphanRows()} streaming />
             </div>
           </Show>
           <Show when={props.live?.compaction}>
@@ -506,8 +686,7 @@ export function Timeline(props: {
           type="button"
           aria-label="Jump to latest"
           onClick={() => {
-            setFollowing(true);
-            toBottom();
+            follow.jump();
           }}
           class="absolute bottom-2 left-1/2 inline-flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-hairline bg-background text-icon-muted shadow-float transition-colors duration-120 hover:text-foreground"
         >
@@ -515,6 +694,8 @@ export function Timeline(props: {
         </button>
       </Show>
     </div>
+    </FollowContext.Provider>
+    </BodyQueueContext.Provider>
     </LinkTargets.Provider>
     </ExpansionContext.Provider>
     </LiveContext.Provider>

@@ -48,7 +48,7 @@ function memStorage(seed: Record<string, string>) {
 
 describe("timeline settings legacy key migration", () => {
   it("Property 4: Legacy key migration", () => {
-    // Feature: timeline-opencode-layout, Property 4: Legacy key migration
+    // Feature: timeline-bellu-layout, Property 4: Legacy key migration
     // **Validates: Requirements 2.6, 2.7, 2.8**
     fc.assert(
       fc.property(fc.option(v1Present, { nil: null }), legacyArb, (v1, legacy) => {

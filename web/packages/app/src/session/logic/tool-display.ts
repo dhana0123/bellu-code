@@ -1,4 +1,4 @@
-// Pure inline-row labels and block headers, ported from OpenCode's util/tool-display.ts and
+// Pure inline-row labels and block headers, ported from the util/tool-display.ts and
 // routes/session/index.tsx. No colors here; renderers map roles to theme tokens.
 
 type Rec = Record<string, unknown>;
@@ -55,7 +55,6 @@ export function isDenied(error: string | undefined): boolean {
 export function webSearchProviderName(provider: unknown): string {
   const id = str(provider);
   if (!id) return "";
-  if (id === "opencode") return "OpenCode";
   return id.charAt(0).toUpperCase() + id.slice(1);
 }
 

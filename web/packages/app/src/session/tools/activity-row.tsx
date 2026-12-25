@@ -3,6 +3,7 @@ import { cn, IsoLoader } from "@bellucode/ui";
 import { ChevronRight } from "lucide-solid";
 import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 import { summarizeActivity } from "../logic/activity-summary";
+import { useFollowAnchor } from "../follow-context";
 import { useExpansion } from "../logic/expansion";
 import type { Row } from "../logic/rows";
 import { PartRow } from "../part-row";
@@ -21,6 +22,7 @@ export function ActivityRow(props: {
   renderRows: (rows: Row[], streaming?: boolean) => JSX.Element;
 }) {
   const memory = useExpansion();
+  const anchor = useFollowAnchor();
   const [open, setOpenSignal] = createSignal(memory?.get(memoryKey(props.row)) ?? false);
   const setOpen = (value: boolean) => {
     setOpenSignal(value);
@@ -34,7 +36,11 @@ export function ActivityRow(props: {
       <button
         type="button"
         aria-expanded={open()}
-        onClick={() => setOpen(!open())}
+        onClick={(e) => {
+            const toggle = () => setOpen(!open());
+            if (anchor) anchor(e.currentTarget as HTMLElement, toggle);
+            else toggle();
+          }}
         class="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronRight class={cn("size-4 shrink-0 transition-transform duration-150", open() && "rotate-90")} />

@@ -22,7 +22,7 @@ const settings: fc.Arbitrary<TimelineSettings> = fc.record({
 
 describe("timeline settings round trip", () => {
   it("Property 1: Settings round trip", () => {
-    // Feature: timeline-opencode-layout, Property 1: Settings round trip
+    // Feature: timeline-bellu-layout, Property 1: Settings round trip
     // **Validates: Requirements 1.4**
     fc.assert(
       fc.property(settings, (s) => {

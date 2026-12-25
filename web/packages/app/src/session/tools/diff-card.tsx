@@ -21,7 +21,7 @@ export type DiffCardReviewProps = {
 export type DiffCardProps = DiffCardReviewProps & {
   tool: string;
   path: string;
-  /** OpenCode block header (`# Wrote <path>`, `← Edit <path>`, ...). Defaults to `← Edit <path>`. */
+  /** Block header (`# Wrote <path>`, `← Edit <path>`, ...). Defaults to `← Edit <path>`. */
   header?: string;
   /** `+A -D line(s)` shown when the file has no hunks. */
   counts?: { additions: string; deletions: string; unit: string };

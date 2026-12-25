@@ -21,7 +21,7 @@ describe("tool-summary properties", () => {
     );
   });
   it("Property 11: Exploration label", () => {
-    // Feature: timeline-opencode-layout, Property 11: Exploration label
+    // Feature: timeline-bellu-layout, Property 11: Exploration label
     // **Validates: Requirements 5.5, 5.6, 5.7, 5.8**
     const explo = fc.record({
       tool: fc.constantFrom("read", "glob", "grep", "webfetch", "websearch", "list", "seek"),

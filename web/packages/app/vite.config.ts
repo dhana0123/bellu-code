@@ -19,6 +19,7 @@ export default defineConfig({
       ? { "/api": { target: proxyTarget, changeOrigin: true, ws: true } }
       : undefined,
   },
+  worker: { format: "es" },
   build: { target: "esnext", sourcemap: true, assetsDir: "_assets" },
   test: {
     environment: "jsdom",

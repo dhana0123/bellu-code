@@ -16,11 +16,6 @@
   }
 }
 
-/* Lets the browser skip layout and paint of off-screen turns; the size hint keeps the scrollbar steady. */
-@utility content-visibility-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 200px;
-}
 /* In-conversation search matches (CSS Custom Highlight API); see session/search-highlight.ts. */
 ::highlight(bellu-search) {
   background-color: var(--bellu-warning);

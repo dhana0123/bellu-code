@@ -18,7 +18,7 @@ const maxChars = fc.integer({ min: 200, max: 3000 });
 
 describe("shell-display properties", () => {
   it("Property 14: Shell collapse stays within the caps and keeps the command", () => {
-    // Feature: timeline-opencode-layout, Property 14: Shell collapse stays within the caps and keeps the command
+    // Feature: timeline-bellu-layout, Property 14: Shell collapse stays within the caps and keeps the command
     // Validates: Requirements 12.6, 12.8
     fc.assert(
       fc.property(command, longText, maxChars, (cmd, out, max) => {
@@ -40,7 +40,7 @@ describe("shell-display properties", () => {
   });
 
   it("Property 15: Collapsed output keeps the tail", () => {
-    // Feature: timeline-opencode-layout, Property 15: Collapsed output keeps the tail
+    // Feature: timeline-bellu-layout, Property 15: Collapsed output keeps the tail
     // Validates: Requirements 12.7
     fc.assert(
       fc.property(fc.array(text(60), { minLength: 15, maxLength: 60 }), fc.boolean(), maxChars, (ls, withCmd, max) => {
@@ -60,7 +60,7 @@ describe("shell-display properties", () => {
   });
 
   it("Property 16: ANSI is stripped", () => {
-    // Feature: timeline-opencode-layout, Property 16: ANSI is stripped
+    // Feature: timeline-bellu-layout, Property 16: ANSI is stripped
     // Validates: Requirements 12.5, 12.11, 12.12
     fc.assert(
       fc.property(ansiText, fc.constantFrom("running", "completed", "error", "streaming"), fc.boolean(), (a, status, bg) => {
@@ -87,7 +87,7 @@ describe("shell-display properties", () => {
   });
 
   it("Property 17: Command line format", () => {
-    // Feature: timeline-opencode-layout, Property 17: Command line format
+    // Feature: timeline-bellu-layout, Property 17: Command line format
     // Validates: Requirements 12.1, 12.2, 12.4
     const workdir = fc.oneof(fc.constant(""), fc.constant("."), fc.constant(undefined), fc.string({ unit: fc.constantFrom(..."ab/_-"), minLength: 1, maxLength: 12 }).filter((w) => w !== "."));
     fc.assert(
@@ -104,7 +104,7 @@ describe("shell-display properties", () => {
   });
 
   it("Property 18: Stopped shell split", () => {
-    // Feature: timeline-opencode-layout, Property 18: Stopped shell split
+    // Feature: timeline-bellu-layout, Property 18: Stopped shell split
     // Validates: Requirements 12.13, 12.14
     const notice = fc.string({ unit: fc.constantFrom(..."abc ()[]!."), minLength: 1, maxLength: 20 });
     const body = fc.string({ unit: fc.constantFrom(..."abc \n"), maxLength: 30 });

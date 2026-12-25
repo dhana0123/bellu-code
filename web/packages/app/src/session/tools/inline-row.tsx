@@ -6,7 +6,7 @@ import { ToolErrorCard } from "./tool-error-card";
 import { errorView, inlineRow, toneClass } from "./tool-format";
 import type { ToolView } from "./types";
 
-/** Icon (or spinner) and label of a tool, in the OpenCode inline format; fits inside a card header or stands alone. */
+/** Icon (or spinner) and label of a tool, in the inline format; fits inside a card header or stands alone. */
 export function InlineLine(props: { view: ToolView }) {
   const row = () => inlineRow(props.view);
   return (
@@ -23,7 +23,7 @@ const LOADING = new Set(["pending", "running", "streaming", "awaiting_permission
 
 /**
  * Block header text: `muted-foreground`, `warning` while awaiting permission, `danger` for a failed block. While the tool
- * loads, a spinner replaces the leading `# ` or arrow, as OpenCode strips `# ` while loading.
+ * loads, a spinner replaces the leading `# ` or arrow, as it strips `# ` while loading.
  */
 export function BlockHeaderText(props: { text: string; status: string; danger?: boolean }) {
   const loading = () => LOADING.has(props.status);

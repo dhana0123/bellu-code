@@ -2,9 +2,9 @@ import { describe, it } from "vitest";
 import fc from "fast-check";
 import { EMPTY_OUTPUT, mergeShellOutput, type ShellOutputState } from "./shell-output";
 
-// Feature: timeline-opencode-followups, Property 9: Output merging keeps a bounded tail
+// Feature: timeline-bellu-followups, Property 9: Output merging keeps a bounded tail
 // **Validates: Requirements 7.4, 7.5, 7.6, 7.7**
-describe("Feature: timeline-opencode-followups, Property 9", () => {
+describe("Feature: timeline-bellu-followups, Property 9", () => {
   const pageArb = fc.record({
     output: fc.string({ maxLength: 40 }).map((s) => s.replace(/\u001b/g, "")),
     advance: fc.nat(30),

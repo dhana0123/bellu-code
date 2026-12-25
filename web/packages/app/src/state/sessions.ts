@@ -1,8 +1,11 @@
 import type { Event, Message, MessageWithParts, PermissionRequest, SessionInfo } from "@bellucode/client";
+import { batch } from "solid-js";
 import { createStore, reconcile, unwrap } from "solid-js/store";
 import {
   applyEvents,
   createFrameBatcher,
+  deltaOnly,
+  planDeltas,
   initialSessionsState,
   mergeStreamed,
   reduceSessions,
@@ -18,7 +21,29 @@ export function createSessionsStore(scheduler?: FrameScheduler) {
   // Reads the raw state via unwrap so reducers see plain objects.
   const current = (): SessionsState => unwrap(state) as SessionsState;
 
-  const batcher = createFrameBatcher((events) => set(applyEvents(reduceSessions, current(), events)), scheduler);
+  const isPlain = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
+  // A delta-only batch writes the changed text and stream entries by path, so untouched parts keep their identity.
+  const applyDeltas = (events: Parameters<typeof planDeltas>[1]) => {
+    const writes = planDeltas(current(), events);
+    batch(() => {
+      for (const w of writes) {
+        const target = current().parts[w.messageId]?.[w.partIndex];
+        if (target && isPlain(target.data)) setState("parts", w.messageId, w.partIndex, "data", "text" as never, w.text as never);
+        else setState("parts", w.messageId, w.partIndex, w.part);
+        if (w.streamed !== undefined) {
+          if (current().streams) setState("streams", w.partId, w.streamed);
+          else setState("streams", { [w.partId]: w.streamed });
+        } else if (current().streams?.[w.partId] !== undefined) {
+          setState("streams", w.partId, undefined as never);
+          if (Object.keys(current().streams ?? {}).length === 0) setState("streams", undefined as never);
+        }
+      }
+    });
+  };
+  const batcher = createFrameBatcher((events) => {
+    if (deltaOnly(events)) applyDeltas(events);
+    else set(applyEvents(reduceSessions, current(), events));
+  }, scheduler);
 
   return {
     state,

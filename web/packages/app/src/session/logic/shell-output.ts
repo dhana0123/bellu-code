@@ -1,4 +1,4 @@
-// Background shell output polling, ported from OpenCode's ShellDisplay `loadBackgroundOutput`.
+// Background shell output polling, ported from the ShellDisplay `loadBackgroundOutput`.
 // A pure reducer plus a Solid hook. The fetch function is injected by the caller.
 import { createEffect, createMemo, createSignal, onCleanup, type Accessor } from "solid-js";
 import { stripAnsi } from "./ansi";

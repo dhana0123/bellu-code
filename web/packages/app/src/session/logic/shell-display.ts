@@ -1,11 +1,11 @@
-// Pure shell-card display logic, ported from OpenCode's util/collapse-tool-output.ts and
+// Pure shell-card display logic, ported from util/collapse-tool-output.ts and
 // routes/session/index.tsx (ShellDisplay, stoppedShell). One cell per code point.
 // No DOM, Solid or measurement code here; column measurement lives in shell-measure.ts.
 import { stripAnsi as stripAnsiSequences } from "./ansi";
 
 export const SHELL_MAX_LINES = 10;
 export const SHELL_COLUMNS = 100;
-/** OpenCode's cap on kept background output. */
+/** Cap on kept background output. */
 export const SHELL_DISPLAY_LIMIT = 1024 * 1024;
 
 export function stripAnsi(text: string): string {

@@ -1,6 +1,6 @@
 import { cn } from "@bellucode/ui";
 import { createEffect, createMemo, createResource, For, on, Show, type JSX } from "solid-js";
-import { highlight } from "./markdown/highlight";
+import { getHighlightClient } from "./markdown/highlight-client";
 
 /** Seam for syntax highlighting: maps one line of text to rendered content. Plain text when absent. */
 export type LineHighlighter = (line: string, path: string) => JSX.Element;
@@ -96,7 +96,7 @@ export function CodeView(props: {
       return lang && !props.highlight ? { content: lines().join("\n"), lang, count: lines().length } : null;
     },
     async (src) => {
-      const out = await highlight(src.content, src.lang);
+      const out = await getHighlightClient().highlight(src.content, src.lang);
       return out ? splitHighlighted(out, src.count) : null;
     },
   );

@@ -5,7 +5,7 @@ import { ErrorToggle, InlineLine } from "./inline-row";
 import type { ToolRendererProps } from "./types";
 
 /**
- * Renderer for `subagent`/`task`: one OpenCode row (`<Agent> Subagent — <description> · <model> · $<cost>`) and a link to
+ * Renderer for `subagent`/`task`: one row (`<Agent> Subagent — <description> · <model> · $<cost>`) and a link to
  * the child session. The label reads model and cost from the part metadata and the status from the part.
  */
 export function SubagentRenderer(props: ToolRendererProps) {

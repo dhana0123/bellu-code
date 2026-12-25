@@ -1,4 +1,4 @@
-// Feature: timeline-opencode-layout, Properties 5-10: row builder layout
+// Feature: timeline-bellu-layout, Properties 5-10: row builder layout
 import type { Message, Part } from "@bellucode/client";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

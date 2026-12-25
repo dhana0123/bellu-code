@@ -20,6 +20,8 @@ export interface RowOptions {
 export interface RowContext {
   /** Call ids of tool parts with an open permission request or open question. */
   openCallIds: ReadonlySet<string>;
+  /** Ids of parts that must stay rows of their own (calls still preparing), never folded into a group. */
+  ownRowIds?: ReadonlySet<string>;
 }
 
 const EMPTY_CONTEXT: RowContext = { openCallIds: new Set() };
@@ -69,20 +71,21 @@ type Node = { type: "entry"; part: Part } | { type: "group"; kind: GroupKind; ch
 
 const KNOWN = new Set(["text", "reasoning", "tool", "attachment", "notice", "compaction", "finish"]);
 
-function isStandalone(part: Part): boolean {
+function isStandalone(part: Part, ctx: RowContext): boolean {
+  if (ctx.ownRowIds?.has(part.id)) return true;
   if (part.type === "tool") return toolName(part) === "question";
   return part.type === "text" || part.type === "attachment" || part.type === "compaction" || part.type === "finish";
 }
 
-/** Port of OpenCode's `partPath`: the nesting path of group kinds a part belongs to. */
-function partPath(part: Part, opts: RowOptions): GroupKind[] {
-  if (isStandalone(part)) return [];
+/** The nesting path of group kinds a part belongs to. */
+function partPath(part: Part, opts: RowOptions, ctx: RowContext): GroupKind[] {
+  if (isStandalone(part, ctx)) return [];
   const activity: GroupKind[] = opts.verbosity === "low" ? ["activity"] : [];
   if (part.type === "tool" && opts.grouping === "auto" && EXPLORATION_TOOLS.has(toolName(part))) return [...activity, "exploration"];
   return activity;
 }
 
-/** Port of OpenCode's `groupEntries`: adjacent entries sharing a path prefix merge into one group; an empty path is a leaf. */
+/** Adjacent entries sharing a path prefix merge into one group; an empty path is a leaf. */
 function groupEntries(parts: readonly Part[], path: (part: Part) => GroupKind[]): Node[] {
   const result: Node[] = [];
   const add = (nodes: Node[], part: Part, p: GroupKind[], depth: number) => {
@@ -139,7 +142,7 @@ function toRow(node: Node, ctx: RowContext): Row {
  */
 export function toRows(parts: readonly Part[], opts: RowOptions, ctx: RowContext = EMPTY_CONTEXT): Row[] {
   const shown = parts.filter((p) => KNOWN.has(p.type) && !isHiddenFinish(p));
-  return groupEntries(shown, (p) => partPath(p, opts)).map((n) => toRow(n, ctx));
+  return groupEntries(shown, (p) => partPath(p, opts, ctx)).map((n) => toRow(n, ctx));
 }
 
 /** Every part of a row, in order (pinned parts are not repeated). */
