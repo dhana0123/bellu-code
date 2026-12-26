@@ -1,0 +1,47 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|The loop stops one early. The parser needs one more step.
+|▌ Fix the parser and add a test for the last token.
+|Done: the parser now reads the final token.
+|
+|
+|
+|
+|                        ┌──────────────────────────────────────────────────────────────────────┐
+|                        │ File changes found                                                   │
+|                        │ 4 changed file(s) in the session:                                    │
+|                        │   M  internal/parser/parser.go  +12 -3                               │
+|                        │   M  internal/parser/lexer.go  +4 -4                                 │
+|                        │   A  docs/NOTES.md  +20 -0                                           │
+|                        │   D  old/tokens.go  +0 -41                                           │
+|                        │                                                                      │
+|                        │ The Core keeps these changes in the old directory.                   │
+|                        │ Only the session moves; the changes stay where they are.             │
+|                        │                                                                      │
+|                        │ [ Move session ]     Cancel                                          │
+|                        │ ←/→ choose  enter confirm  y move  esc cancel                        │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        └──────────────────────────────────────────────────────────────────────┘
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 11 26 33 38;2;252;213;58
+@ 20 26 16 38;2;255;74;35
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

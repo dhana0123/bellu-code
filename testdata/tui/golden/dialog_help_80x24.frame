@@ -1,0 +1,26 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Help: actions and keys                                               │
+|    │ >                                                                    │
+|    │  Session                                                             │
+|    │   Interrupt                                                      esc │
+|    │   New session                                              <leader>n │
+|    │   Session list                                             <leader>l │
+|    │   Undo                                                     <leader>u │
+|    │   Redo                                                     <leader>r │
+|    │   Compact session                                          <leader>c │
+|    │   Export session                                           <leader>x │
+|    │   Copy session ID                                          <leader>I │
+|    │   Copy session transcript                                  <leader>Y │
+|    │   Subagent sessions                                     <leader>down │
+|    │   Clear session                                       <leader>ctrl+n │
+|    │   Fork session                                             <leader>U │
+|    │   View media                                          <leader>ctrl+e │
+|    │   Show jobs                                           <leader>ctrl+b │
+|    │ type to search  esc close                                            │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 5 6 68 7

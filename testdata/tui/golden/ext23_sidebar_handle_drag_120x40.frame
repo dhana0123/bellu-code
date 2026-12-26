@@ -1,0 +1,86 @@
+size 120x40
+|Sessions                                ┃Fix the parser · proj · build · Model One · 50%
+|▸ Fix the parser                        ┃▌ Why does the parser drop the last token?
+|  Write release notes                   ┃The loop stops one early. The parser needs one more step.
+|  Investigate flaky test                ┃▌ Fix the parser and add a test for the last token.
+|  Earlier parser notes                  ┃Done: the parser now reads the final token.
+|                                        ┃
+|Context                                 ┃
+|  Usage 50%                             ┃
+|  Tokens 500 in, 0 out                  ┃
+|  Cost $0.00                            ┃
+|                                        ┃
+|Changed files                           ┃
+|  none                                  ┃
+|                                        ┃
+|Projects                                ┃
+|  ▾ proj                                ┃
+|  * Fix the parser                      ┃
+|    Write release notes                 ┃
+|    Investigate flaky test              ┃
+|    + New session                       ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃
+|                                        ┃> Type a message, / for commands, ! for shell
+|                                        ┃build · Model One · 50%
+|/home/u/proj:main                       ┃idle · connected · 50%
+|dev                                     ┃enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 0 40 1 38;2;255;74;35
+@ 1 40 1 38;2;255;74;35
+@ 2 40 1 38;2;255;74;35
+@ 3 40 1 38;2;255;74;35
+@ 4 40 1 38;2;255;74;35
+@ 5 40 1 38;2;255;74;35
+@ 6 40 1 38;2;255;74;35
+@ 7 40 1 38;2;255;74;35
+@ 8 40 1 38;2;255;74;35
+@ 9 40 1 38;2;255;74;35
+@ 10 40 1 38;2;255;74;35
+@ 11 40 1 38;2;255;74;35
+@ 12 40 1 38;2;255;74;35
+@ 13 40 1 38;2;255;74;35
+@ 14 40 1 38;2;255;74;35
+@ 15 0 8 38;2;255;74;35
+@ 15 40 1 38;2;255;74;35
+@ 16 40 1 38;2;255;74;35
+@ 17 40 1 38;2;255;74;35
+@ 18 40 1 38;2;255;74;35
+@ 19 0 17 38;2;112;112;112
+@ 19 40 1 38;2;255;74;35
+@ 20 40 1 38;2;255;74;35
+@ 21 40 1 38;2;255;74;35
+@ 22 40 1 38;2;255;74;35
+@ 23 40 1 38;2;255;74;35
+@ 24 40 1 38;2;255;74;35
+@ 25 40 1 38;2;255;74;35
+@ 26 40 1 38;2;255;74;35
+@ 27 40 1 38;2;255;74;35
+@ 28 40 1 38;2;255;74;35
+@ 29 40 1 38;2;255;74;35
+@ 30 40 1 38;2;255;74;35
+@ 31 40 1 38;2;255;74;35
+@ 32 40 1 38;2;255;74;35
+@ 33 40 1 38;2;255;74;35
+@ 34 40 1 38;2;255;74;35
+@ 35 40 1 38;2;255;74;35
+@ 36 40 6 38;2;255;74;35
+@ 36 46 3 38;2;112;112;112
+@ 36 49 9 38;2;237;237;237
+@ 36 58 6 38;2;112;112;112
+@ 37 40 1 38;2;255;74;35
+@ 38 0 3 38;2;112;112;112
+@ 38 40 1 38;2;255;74;35

@@ -1,0 +1,32 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|▌ Run the tools
+|▸ Explored: 1 read (1 call)
+|$ go test ./...
+|  ok  parser 0.2s
+|← Edit parser.go
+|@@ -10,4 +10,5 @@ func parse() {
+|10 10      x := 1
+|11    -    y := 2
+|   11 +    y := 3
+|   12 +    z := 4
+|12 13      return x
+|▸ Explored: 1 search (1 call)
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 8 6 74 38;2;252;83;58
+@ 9 6 74 38;2;200;255;196
+@ 10 6 74 38;2;200;255;196
+@ 20 0 5 38;2;255;74;35
+@ 20 5 3 38;2;112;112;112
+@ 20 8 9 38;2;237;237;237
+@ 20 17 6 38;2;112;112;112

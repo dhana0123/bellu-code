@@ -1,0 +1,55 @@
+size 80x24
+|Sessions                            ┃Fix the p… · proj · build · Model One · 50%
+|> Fix the parser                    ┃▌ Why does the parser drop the last token?
+|  Write release notes               ┃The loop stops one early. The parser needs
+|  Investigate flaky test            ┃one more step.
+|  Earlier parser notes              ┃▌ Fix the parser and add a test for the
+|                                    ┃  last token.
+|Context                             ┃Done: the parser now reads the final token.
+|  Usage 50%                         ┃
+|  Tokens 500 in, 0 out              ┃
+|  Cost $0.00                        ┃
+|                                    ┃
+|Changed files                       ┃
+|  none                              ┃
+|                                    ┃
+|Projects                            ┃
+|  ▾ proj                            ┃
+|  * Fix the parser                  ┃
+|    Write release notes             ┃
+|    Investigate flaky test          ┃
+|    + New session                   ┃> Type a message, / for commands, ! for sh…
+|                                    ┃build · Model One · 50%
+|/home/u/proj:main                   ┃idle · connected · 50%
+|dev                                 ┃enter send  esc interrupt  ctrl+p commands…
+|
+@ 0 36 1 38;2;40;40;40
+@ 1 36 1 38;2;40;40;40
+@ 2 36 1 38;2;40;40;40
+@ 3 36 1 38;2;40;40;40
+@ 4 36 1 38;2;40;40;40
+@ 5 36 1 38;2;40;40;40
+@ 6 36 1 38;2;40;40;40
+@ 7 36 1 38;2;40;40;40
+@ 8 36 1 38;2;40;40;40
+@ 9 36 1 38;2;40;40;40
+@ 10 36 1 38;2;40;40;40
+@ 11 36 1 38;2;40;40;40
+@ 12 36 1 38;2;40;40;40
+@ 13 36 1 38;2;40;40;40
+@ 14 36 1 38;2;40;40;40
+@ 15 0 8 38;2;255;74;35
+@ 15 36 1 38;2;40;40;40
+@ 16 36 1 38;2;40;40;40
+@ 17 36 1 38;2;40;40;40
+@ 18 36 1 38;2;40;40;40
+@ 19 0 17 38;2;112;112;112
+@ 19 36 1 38;2;40;40;40
+@ 20 36 1 38;2;40;40;40
+@ 20 37 5 38;2;255;74;35
+@ 20 42 3 38;2;112;112;112
+@ 20 45 9 38;2;237;237;237
+@ 20 54 6 38;2;112;112;112
+@ 21 36 1 38;2;40;40;40
+@ 22 0 3 38;2;112;112;112
+@ 22 36 1 38;2;40;40;40

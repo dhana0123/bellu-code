@@ -1,0 +1,29 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Terminals  Shells  Subagents  (detached)                             │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │ ! Could not attach the terminal: no terminal is available in this    │
+|    │ build  n new terminal  r attach again, esc close                     │
+|    │ ctrl+] close  alt+` hide  alt+= full  alt+; select  alt+' new  alt+… │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 6 9 38;2;255;74;35
+@ 17 6 65 38;2;252;83;58
+@ 18 6 48 38;2;252;83;58
+@ 19 6 67 38;2;112;112;112

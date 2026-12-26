@@ -1,0 +1,44 @@
+{
+  "pages": [
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance"
+    },
+    {
+      "id": "models",
+      "label": "Models"
+    },
+    {
+      "id": "providers",
+      "label": "Providers"
+    },
+    {
+      "id": "knowledge-graph",
+      "label": "Security knowledge graph"
+    },
+    {
+      "id": "projects",
+      "label": "Projects"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP"
+    },
+    {
+      "id": "plugins",
+      "label": "Plugins"
+    },
+    {
+      "id": "skills",
+      "label": "Skills"
+    },
+    {
+      "id": "approvals",
+      "label": "Saved approvals"
+    }
+  ]
+}

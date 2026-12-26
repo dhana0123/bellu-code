@@ -1,0 +1,26 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Fork session                                                         │
+|    │ >                                                                    │
+|    │   Full session                                                       │
+|    │   Fix the parser and add a test.                                 now │
+|    │   Why does the parser drop the last token?                       now │
+|    │ enter fork  esc cancel                                               │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 4 6 68 7

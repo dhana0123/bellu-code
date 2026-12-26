@@ -1,0 +1,26 @@
+size 80x24
+|Customize
+| All   Plugins   MCPs  [Skills]  Subagents   Rules   Commands   Hooks
+|> [x] review  project  Reviews code
+|  [ ] notes  user  Writes notes
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|space enable/disable  e edit file  n create  i install  tab section  r reload  …
+|
+@ 22 0 80 38;2;112;112;112

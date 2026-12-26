@@ -1,0 +1,49 @@
+size 120x40
+|[○ Fix the parser] ! Write release notes  • Investigate flaky test
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|The loop stops one early. The parser needs one more step.
+|▌ Fix the parser and add a test for the last token.
+|Done: the parser now reads the final token.
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|                                                                                          x unknown error  [Go to error]
+|                                                                                       i Investigate flaky test finished
+|
+@ 0 1 1 38;2;112;112;112
+@ 0 19 1 38;2;252;83;58
+@ 0 42 1 38;2;255;74;35
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112
+@ 37 107 13 38;2;255;74;35

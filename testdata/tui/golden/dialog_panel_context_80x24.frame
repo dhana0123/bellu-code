@@ -1,0 +1,25 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Context                                                              │
+|    │ Model: none                                                          │
+|    │ Context: 0 tokens (window unknown)                                   │
+|    │   estimated                                                          │
+|    │                                                                      │
+|    │ Token statistics                                                     │
+|    │   input        0                                                     │
+|    │   output       0                                                     │
+|    │   reasoning    0                                                     │
+|    │   cache read   0                                                     │
+|    │   cache write  0                                                     │
+|    │   messages     0 from you, 0 from the assistant                      │
+|    │   cost         $0.0000                                               │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │ up/down scroll  r reload  esc close                                  │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|

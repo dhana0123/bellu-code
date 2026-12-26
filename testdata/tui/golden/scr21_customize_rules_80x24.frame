@@ -1,0 +1,27 @@
+size 80x24
+|Customize
+| All   Plugins   MCPs   Skills   Subagents  [Rules]  Commands   Hooks
+|  AGENTS.md in the project is always read
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|No rules.
+|tab section  r reload  esc back
+|
+@ 2 0 41 38;2;112;112;112
+@ 22 0 31 38;2;112;112;112

@@ -1,0 +1,27 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Shell output                                                         │
+|    │ $ make build                                                         │
+|    │ exited (exit 0)                                                      │
+|    │ earlier output omitted                                               │
+|    │ go build ./cmd/bellu                                                 │
+|    │ go vet ./...                                                         │
+|    │ build ok                                                             │
+|    │ c copy command  y copy output  j/k scroll  esc close                 │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 4 6 15 38;2;18;201;5
+@ 5 6 22 38;2;112;112;112

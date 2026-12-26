@@ -1,0 +1,26 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Theme                                                                │
+|    │ >                                                                    │
+|    │  Mode                                                                │
+|    │   Light                                                              │
+|    │   Dark                                                               │
+|    │ ● System                                        follows the terminal │
+|    │  Theme                                                               │
+|    │ ● Bellu                                                              │
+|    │   Terminal                                           terminal colors │
+|    │ enter choose  esc cancel                                             │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 7 6 68 7

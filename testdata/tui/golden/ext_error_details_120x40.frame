@@ -1,0 +1,48 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|The loop stops one early. The parser needs one more step.
+|▌ Fix the parser and add a test for the last token.
+|Done: the parser now reads the final token.
+|✗ rate limit exceeded, retry in 30 s
+|
+|
+|
+|                        ┌──────────────────────────────────────────────────────────────────────┐
+|                        │ Error details                                                        │
+|                        │ APIError                                                             │
+|                        │ HTTP 429                                                             │
+|                        │                                                                      │
+|                        │ rate limit exceeded, retry in 30 s                                   │
+|                        │                                                                      │
+|                        │ Response body:                                                       │
+|                        │ {"error":"too many requests"}                                        │
+|                        │ ctrl+y copy  up/down scroll  esc close                               │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        └──────────────────────────────────────────────────────────────────────┘
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|error · connected · 50%
+|                                                                     x rate limit exceeded, retry in 30 s  [Go to error]
+|
+@ 5 0 36 38;2;252;83;58
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112
+@ 37 0 23 38;2;252;83;58
+@ 38 107 13 38;2;255;74;35

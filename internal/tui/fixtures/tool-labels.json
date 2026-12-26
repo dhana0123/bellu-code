@@ -1,0 +1,2948 @@
+{
+  "tools": [
+    "read",
+    "write",
+    "edit",
+    "patch",
+    "shell",
+    "subagent",
+    "task",
+    "artifact",
+    "codemode",
+    "list",
+    "glob",
+    "grep",
+    "webfetch",
+    "websearch",
+    "worktree",
+    "schedule",
+    "skill",
+    "question",
+    "todo"
+  ],
+  "statuses": [
+    "pending",
+    "running",
+    "completed",
+    "error",
+    "awaiting_permission"
+  ],
+  "unregistered": "mystery",
+  "labels": [
+    {
+      "tool": "read",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "filePath": "src/a.go",
+        "offset": 5,
+        "limit": 3
+      },
+      "icon": "→",
+      "text": "Read src/a.go:5-7",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "src/a.go"
+    },
+    {
+      "tool": "read",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Reading file…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "read",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "filePath": "src/a.go",
+        "offset": 5,
+        "limit": 3
+      },
+      "icon": "→",
+      "text": "Read src/a.go:5-7",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "src/a.go"
+    },
+    {
+      "tool": "read",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Reading file…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "read",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "filePath": "src/a.go",
+        "offset": 5,
+        "limit": 3
+      },
+      "icon": "→",
+      "text": "Read src/a.go:5-7",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "src/a.go"
+    },
+    {
+      "tool": "read",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Reading file…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "read",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "filePath": "src/a.go",
+        "offset": 5,
+        "limit": 3
+      },
+      "icon": "→",
+      "text": "Read src/a.go:5-7",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": "src/a.go"
+    },
+    {
+      "tool": "read",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Read ",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "read",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "filePath": "src/a.go",
+        "offset": 5,
+        "limit": 3
+      },
+      "icon": "→",
+      "text": "Read src/a.go:5-7",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": "src/a.go"
+    },
+    {
+      "tool": "read",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Reading file…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "write",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "filePath": "src/b.go",
+        "content": "x"
+      },
+      "icon": "←",
+      "text": "Preparing write…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "src/b.go"
+    },
+    {
+      "tool": "write",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "←",
+      "text": "Preparing write…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "write",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "filePath": "src/b.go",
+        "content": "x"
+      },
+      "icon": "←",
+      "text": "Preparing write…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "src/b.go"
+    },
+    {
+      "tool": "write",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "←",
+      "text": "Preparing write…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "write",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "filePath": "src/b.go",
+        "content": "x"
+      },
+      "icon": "←",
+      "text": "Write src/b.go",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": "# Wrote src/b.go",
+      "path": "src/b.go"
+    },
+    {
+      "tool": "write",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "←",
+      "text": "Preparing write…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "# Wrote ",
+      "path": ""
+    },
+    {
+      "tool": "write",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "filePath": "src/b.go",
+        "content": "x"
+      },
+      "icon": "←",
+      "text": "Write src/b.go",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": "src/b.go"
+    },
+    {
+      "tool": "write",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "←",
+      "text": "Write ",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "write",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "filePath": "src/b.go",
+        "content": "x"
+      },
+      "icon": "←",
+      "text": "Preparing write…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": "src/b.go"
+    },
+    {
+      "tool": "write",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "←",
+      "text": "Preparing write…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "edit",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "filePath": "src/c.go",
+        "oldString": "a",
+        "newString": "b"
+      },
+      "icon": "✓",
+      "text": "edit",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "← Edit src/c.go",
+      "path": "src/c.go"
+    },
+    {
+      "tool": "edit",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "edit",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "# Preparing edit…",
+      "path": ""
+    },
+    {
+      "tool": "edit",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "filePath": "src/c.go",
+        "oldString": "a",
+        "newString": "b"
+      },
+      "icon": "✓",
+      "text": "edit",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "← Edit src/c.go",
+      "path": "src/c.go"
+    },
+    {
+      "tool": "edit",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "edit",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "# Preparing edit…",
+      "path": ""
+    },
+    {
+      "tool": "edit",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "filePath": "src/c.go",
+        "oldString": "a",
+        "newString": "b"
+      },
+      "icon": "✓",
+      "text": "edit [filePath=src/c.go, oldString=a, newString=b]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": "← Edit src/c.go",
+      "path": "src/c.go"
+    },
+    {
+      "tool": "edit",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "edit",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": "# Preparing edit…",
+      "path": ""
+    },
+    {
+      "tool": "edit",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "filePath": "src/c.go",
+        "oldString": "a",
+        "newString": "b"
+      },
+      "icon": "✓",
+      "text": "edit [filePath=src/c.go, oldString=a, newString=b]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": "← Edit src/c.go",
+      "path": "src/c.go"
+    },
+    {
+      "tool": "edit",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "edit",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": "# Preparing edit…",
+      "path": ""
+    },
+    {
+      "tool": "edit",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "filePath": "src/c.go",
+        "oldString": "a",
+        "newString": "b"
+      },
+      "icon": "✓",
+      "text": "edit",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": "← Edit src/c.go",
+      "path": "src/c.go"
+    },
+    {
+      "tool": "edit",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "edit",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": "# Preparing edit…",
+      "path": ""
+    },
+    {
+      "tool": "patch",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "path": "src/d.go"
+      },
+      "icon": "✓",
+      "text": "patch",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "Patching src/d.go",
+      "path": "src/d.go"
+    },
+    {
+      "tool": "patch",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "patch",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "Patching",
+      "path": ""
+    },
+    {
+      "tool": "patch",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "path": "src/d.go"
+      },
+      "icon": "✓",
+      "text": "patch",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "Patching src/d.go",
+      "path": "src/d.go"
+    },
+    {
+      "tool": "patch",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "patch",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": "Patching",
+      "path": ""
+    },
+    {
+      "tool": "patch",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "path": "src/d.go"
+      },
+      "icon": "✓",
+      "text": "patch [path=src/d.go]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": "Patching src/d.go",
+      "path": "src/d.go"
+    },
+    {
+      "tool": "patch",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "patch",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": "Patching",
+      "path": ""
+    },
+    {
+      "tool": "patch",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "path": "src/d.go"
+      },
+      "icon": "✓",
+      "text": "patch [path=src/d.go]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": "# Patch failed",
+      "path": "src/d.go"
+    },
+    {
+      "tool": "patch",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "patch",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": "# Patch failed",
+      "path": ""
+    },
+    {
+      "tool": "patch",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "path": "src/d.go"
+      },
+      "icon": "✓",
+      "text": "patch",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": "Patching src/d.go",
+      "path": "src/d.go"
+    },
+    {
+      "tool": "patch",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "patch",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": "Patching",
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "command": "ls -la"
+      },
+      "icon": "✓",
+      "text": "shell",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "shell",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "command": "ls -la"
+      },
+      "icon": "✓",
+      "text": "shell",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "shell",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "command": "ls -la"
+      },
+      "icon": "✓",
+      "text": "shell [command=ls -la]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "shell",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "command": "ls -la"
+      },
+      "icon": "✓",
+      "text": "shell [command=ls -la]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "shell",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "command": "ls -la"
+      },
+      "icon": "✓",
+      "text": "shell",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "shell",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "shell",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "agent": "explore",
+        "model": "m1"
+      },
+      "icon": "│",
+      "text": "Explore Subagent — Find usages · m1",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "agent": "explore",
+        "model": "m1"
+      },
+      "icon": "│",
+      "text": "Explore Subagent — Find usages · m1",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "agent": "explore",
+        "model": "m1"
+      },
+      "icon": "✓",
+      "text": "Explore Subagent — Find usages · m1",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "agent": "explore",
+        "model": "m1"
+      },
+      "icon": "│",
+      "text": "Explore Subagent — Find usages · m1",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "General Subagent — Subagent",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "agent": "explore",
+        "model": "m1"
+      },
+      "icon": "│",
+      "text": "Explore Subagent — Find usages · m1",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "subagent",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "subagent_type": "general"
+      },
+      "icon": "│",
+      "text": "General Subagent — Find usages",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "subagent_type": "general"
+      },
+      "icon": "│",
+      "text": "General Subagent — Find usages",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "subagent_type": "general"
+      },
+      "icon": "✓",
+      "text": "General Subagent — Find usages",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "subagent_type": "general"
+      },
+      "icon": "│",
+      "text": "General Subagent — Find usages",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "General Subagent — Subagent",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "description": "Find usages",
+        "subagent_type": "general"
+      },
+      "icon": "│",
+      "text": "General Subagent — Find usages",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "task",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "│",
+      "text": "Delegating…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "artifact",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "name": "report",
+        "path": "out/report.md"
+      },
+      "icon": "✓",
+      "text": "artifact",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "out/report.md"
+    },
+    {
+      "tool": "artifact",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "artifact",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "artifact",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "name": "report",
+        "path": "out/report.md"
+      },
+      "icon": "✓",
+      "text": "artifact",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "out/report.md"
+    },
+    {
+      "tool": "artifact",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "artifact",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "artifact",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "name": "report",
+        "path": "out/report.md"
+      },
+      "icon": "✓",
+      "text": "artifact [name=report, path=out/report.md]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "out/report.md"
+    },
+    {
+      "tool": "artifact",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "artifact",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "artifact",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "name": "report",
+        "path": "out/report.md"
+      },
+      "icon": "✗",
+      "text": "artifact [name=report, path=out/report.md]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": "out/report.md"
+    },
+    {
+      "tool": "artifact",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✗",
+      "text": "artifact",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "artifact",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "name": "report",
+        "path": "out/report.md"
+      },
+      "icon": "✓",
+      "text": "artifact",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": "out/report.md"
+    },
+    {
+      "tool": "artifact",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "artifact",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "code": "1+1"
+      },
+      "icon": "✓",
+      "text": "codemode",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "codemode",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "code": "1+1"
+      },
+      "icon": "✓",
+      "text": "codemode",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "codemode",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "code": "1+1"
+      },
+      "icon": "✓",
+      "text": "codemode [code=1+1]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "codemode",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "code": "1+1"
+      },
+      "icon": "✗",
+      "text": "codemode [code=1+1]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✗",
+      "text": "codemode",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "code": "1+1"
+      },
+      "icon": "✓",
+      "text": "codemode",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "codemode",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "codemode",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "list",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "path": "src"
+      },
+      "icon": "✓",
+      "text": "list",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "list",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "list",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "list",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "path": "src"
+      },
+      "icon": "✓",
+      "text": "list",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "list",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "list",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "list",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "path": "src"
+      },
+      "icon": "✓",
+      "text": "list [path=src]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "list",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "list",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "list",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "path": "src"
+      },
+      "icon": "✗",
+      "text": "list [path=src]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "list",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✗",
+      "text": "list",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "list",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "path": "src"
+      },
+      "icon": "✓",
+      "text": "list",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "list",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "list",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "glob",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "pattern": "*.go",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Glob \"*.go\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "glob",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Finding files…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "glob",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "pattern": "*.go",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Glob \"*.go\" in src",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "glob",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Finding files…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "glob",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "pattern": "*.go",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Glob \"*.go\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "glob",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Finding files…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "glob",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "pattern": "*.go",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Glob \"*.go\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "glob",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Glob \"\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "glob",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "pattern": "*.go",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Glob \"*.go\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "glob",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Finding files…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "grep",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "pattern": "TODO",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Grep \"TODO\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "grep",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Searching content…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "grep",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "pattern": "TODO",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Grep \"TODO\" in src",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "grep",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Searching content…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "grep",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "pattern": "TODO",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Grep \"TODO\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "grep",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Searching content…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "grep",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "pattern": "TODO",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Grep \"TODO\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "grep",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Grep \"\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "grep",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "pattern": "TODO",
+        "path": "src"
+      },
+      "icon": "✱",
+      "text": "Grep \"TODO\" in src",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": "src"
+    },
+    {
+      "tool": "grep",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✱",
+      "text": "Searching content…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "url": "https://example.com"
+      },
+      "icon": "%",
+      "text": "WebFetch https://example.com",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "%",
+      "text": "Fetching from the web…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "url": "https://example.com"
+      },
+      "icon": "%",
+      "text": "WebFetch https://example.com",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "%",
+      "text": "Fetching from the web…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "url": "https://example.com"
+      },
+      "icon": "%",
+      "text": "WebFetch https://example.com",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "%",
+      "text": "Fetching from the web…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "url": "https://example.com"
+      },
+      "icon": "%",
+      "text": "WebFetch https://example.com",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "%",
+      "text": "WebFetch ",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "url": "https://example.com"
+      },
+      "icon": "%",
+      "text": "WebFetch https://example.com",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "webfetch",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "%",
+      "text": "Fetching from the web…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "query": "bellu"
+      },
+      "icon": "◈",
+      "text": "Web Search \"bellu\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "◈",
+      "text": "Searching web…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "query": "bellu"
+      },
+      "icon": "◈",
+      "text": "Web Search \"bellu\"",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "◈",
+      "text": "Searching web…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "query": "bellu"
+      },
+      "icon": "◈",
+      "text": "Web Search \"bellu\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "◈",
+      "text": "Searching web…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "query": "bellu"
+      },
+      "icon": "◈",
+      "text": "Web Search \"bellu\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "◈",
+      "text": "Web Search \"\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "query": "bellu"
+      },
+      "icon": "◈",
+      "text": "Web Search \"bellu\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "websearch",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "◈",
+      "text": "Searching web…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "action": "create",
+        "name": "wt"
+      },
+      "icon": "✓",
+      "text": "worktree",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "worktree",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "action": "create",
+        "name": "wt"
+      },
+      "icon": "✓",
+      "text": "worktree",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "worktree",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "action": "create",
+        "name": "wt"
+      },
+      "icon": "✓",
+      "text": "worktree [action=create, name=wt]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "worktree",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "action": "create",
+        "name": "wt"
+      },
+      "icon": "✗",
+      "text": "worktree [action=create, name=wt]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✗",
+      "text": "worktree",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "action": "create",
+        "name": "wt"
+      },
+      "icon": "✓",
+      "text": "worktree",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "worktree",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "worktree",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "action": "list"
+      },
+      "icon": "✓",
+      "text": "schedule",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "schedule",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "action": "list"
+      },
+      "icon": "✓",
+      "text": "schedule",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "schedule",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "action": "list"
+      },
+      "icon": "✓",
+      "text": "schedule [action=list]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "schedule",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "action": "list"
+      },
+      "icon": "✗",
+      "text": "schedule [action=list]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✗",
+      "text": "schedule",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "action": "list"
+      },
+      "icon": "✓",
+      "text": "schedule",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "schedule",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "schedule",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "name": "review"
+      },
+      "icon": "→",
+      "text": "Skill \"review\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Loading skill…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "name": "review"
+      },
+      "icon": "→",
+      "text": "Skill \"review\"",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Loading skill…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "name": "review"
+      },
+      "icon": "→",
+      "text": "Skill \"review\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Loading skill…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "name": "review"
+      },
+      "icon": "→",
+      "text": "Skill \"review\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Skill \"\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "name": "review"
+      },
+      "icon": "→",
+      "text": "Skill \"review\"",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "skill",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Loading skill…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "questions": [
+          {
+            "question": "Proceed?"
+          }
+        ]
+      },
+      "icon": "→",
+      "text": "Asked 1 question",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Asking questions…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "questions": [
+          {
+            "question": "Proceed?"
+          }
+        ]
+      },
+      "icon": "→",
+      "text": "Asked 1 question",
+      "pending": false,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Asking questions…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "questions": [
+          {
+            "question": "Proceed?"
+          }
+        ]
+      },
+      "icon": "→",
+      "text": "Asked 1 question",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Asking questions…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "questions": [
+          {
+            "question": "Proceed?"
+          }
+        ]
+      },
+      "icon": "→",
+      "text": "Asked 1 question",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Asked 0 questions",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "questions": [
+          {
+            "question": "Proceed?"
+          }
+        ]
+      },
+      "icon": "→",
+      "text": "Asked 1 question",
+      "pending": false,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "question",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "→",
+      "text": "Asking questions…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "todos": [
+          {
+            "content": "a",
+            "status": "pending"
+          }
+        ]
+      },
+      "icon": "⚙",
+      "text": "Updating todos…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "⚙",
+      "text": "Updating todos…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "todos": [
+          {
+            "content": "a",
+            "status": "pending"
+          }
+        ]
+      },
+      "icon": "⚙",
+      "text": "Updating todos…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "⚙",
+      "text": "Updating todos…",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "todos": [
+          {
+            "content": "a",
+            "status": "pending"
+          }
+        ]
+      },
+      "icon": "⚙",
+      "text": "Cleared todos",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": "# Todos",
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "⚙",
+      "text": "Cleared todos",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "todos": [
+          {
+            "content": "a",
+            "status": "pending"
+          }
+        ]
+      },
+      "icon": "⚙",
+      "text": "Todo update failed",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "⚙",
+      "text": "Todo update failed",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "todos": [
+          {
+            "content": "a",
+            "status": "pending"
+          }
+        ]
+      },
+      "icon": "⚙",
+      "text": "Updating todos…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "todo",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "⚙",
+      "text": "Updating todos…",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "pending",
+      "variant": "full",
+      "input": {
+        "alpha": "x",
+        "n": 2,
+        "flag": true
+      },
+      "icon": "✓",
+      "text": "mystery",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "pending",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "mystery",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "running",
+      "variant": "full",
+      "input": {
+        "alpha": "x",
+        "n": 2,
+        "flag": true
+      },
+      "icon": "✓",
+      "text": "mystery",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "running",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "mystery",
+      "pending": true,
+      "spinner": true,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "completed",
+      "variant": "full",
+      "input": {
+        "alpha": "x",
+        "n": 2,
+        "flag": true
+      },
+      "icon": "✓",
+      "text": "mystery [alpha=x, n=2, flag=true]",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "completed",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "mystery",
+      "pending": false,
+      "spinner": false,
+      "tone": "muted",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "error",
+      "variant": "full",
+      "input": {
+        "alpha": "x",
+        "n": 2,
+        "flag": true
+      },
+      "icon": "✗",
+      "text": "mystery [alpha=x, n=2, flag=true]",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "error",
+      "variant": "empty",
+      "input": {},
+      "icon": "✗",
+      "text": "mystery",
+      "pending": false,
+      "spinner": false,
+      "tone": "danger",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "awaiting_permission",
+      "variant": "full",
+      "input": {
+        "alpha": "x",
+        "n": 2,
+        "flag": true
+      },
+      "icon": "✓",
+      "text": "mystery",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    },
+    {
+      "tool": "mystery",
+      "status": "awaiting_permission",
+      "variant": "empty",
+      "input": {},
+      "icon": "✓",
+      "text": "mystery",
+      "pending": true,
+      "spinner": false,
+      "tone": "warning",
+      "header": null,
+      "path": ""
+    }
+  ]
+}

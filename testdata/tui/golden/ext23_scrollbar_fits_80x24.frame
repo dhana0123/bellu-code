@@ -1,0 +1,29 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|▌ Message number 1 of the long conversation.
+|Message number 2 of the long conversation.
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 20 0 5 38;2;255;74;35
+@ 20 5 3 38;2;112;112;112
+@ 20 8 9 38;2;237;237;237
+@ 20 17 6 38;2;112;112;112

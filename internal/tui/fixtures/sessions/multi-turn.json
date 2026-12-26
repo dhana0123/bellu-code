@@ -1,0 +1,145 @@
+{
+  "name": "multi-turn",
+  "description": "Two assistant turns separated by a user message; a turn's group spans its messages.",
+  "options": {
+    "grouping": "auto",
+    "verbosity": "medium"
+  },
+  "openCallIds": [],
+  "messages": [
+    {
+      "id": "u1",
+      "role": "user"
+    },
+    {
+      "id": "a1",
+      "role": "assistant",
+      "turn_id": "t1"
+    },
+    {
+      "id": "a2",
+      "role": "assistant",
+      "turn_id": "t1"
+    },
+    {
+      "id": "u2",
+      "role": "user"
+    },
+    {
+      "id": "a3",
+      "role": "assistant",
+      "turn_id": "t2"
+    }
+  ],
+  "parts": {
+    "u1": [
+      {
+        "id": "p-u1",
+        "message_id": "u1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "text",
+        "data": {
+          "text": "1"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "a1": [
+      {
+        "id": "p1",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "tool",
+        "data": {
+          "tool": "list",
+          "status": "completed",
+          "input": {
+            "path": "."
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p1"
+      }
+    ],
+    "a2": [
+      {
+        "id": "p2",
+        "message_id": "a2",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "tool",
+        "data": {
+          "tool": "seek",
+          "status": "completed",
+          "input": {
+            "query": "q"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p2"
+      },
+      {
+        "id": "p3",
+        "message_id": "a2",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "text",
+        "data": {
+          "text": "a"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "u2": [
+      {
+        "id": "p-u2",
+        "message_id": "u2",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "text",
+        "data": {
+          "text": "2"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "a3": [
+      {
+        "id": "p4",
+        "message_id": "a3",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "tool",
+        "data": {
+          "tool": "task",
+          "status": "completed",
+          "input": {
+            "description": "d"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p4"
+      },
+      {
+        "id": "p5",
+        "message_id": "a3",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "text",
+        "data": {
+          "text": "b"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ]
+  }
+}

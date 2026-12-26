@@ -1,0 +1,86 @@
+size 120x40
+|Sessions                        ┃Fix the parser · proj · build · Model One · 50%
+|▸ Fix the parser                ┃▌ Why does the parser drop the last token?
+|  Write release notes           ┃The loop stops one early. The parser needs one more step.
+|  Investigate flaky test        ┃▌ Fix the parser and add a test for the last token.
+|  Earlier parser notes          ┃Done: the parser now reads the final token.
+|                                ┃
+|Context                         ┃
+|  Usage 50%                     ┃
+|  Tokens 500 in, 0 out          ┃
+|  Cost $0.00                    ┃
+|                                ┃
+|Changed files                   ┃
+|  none                          ┃
+|                                ┃
+|Projects                        ┃
+|  ▾ proj                        ┃
+|  * Fix the parser              ┃
+|    Write release notes         ┃
+|    Investigate flaky test      ┃
+|    + New session               ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃
+|                                ┃> Type a message, / for commands, ! for shell
+|                                ┃build · Model One · 50%
+|/home/u/proj:main               ┃idle · connected · 50%
+|dev                             ┃enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 0 32 1 38;2;255;74;35
+@ 1 32 1 38;2;255;74;35
+@ 2 32 1 38;2;255;74;35
+@ 3 32 1 38;2;255;74;35
+@ 4 32 1 38;2;255;74;35
+@ 5 32 1 38;2;255;74;35
+@ 6 32 1 38;2;255;74;35
+@ 7 32 1 38;2;255;74;35
+@ 8 32 1 38;2;255;74;35
+@ 9 32 1 38;2;255;74;35
+@ 10 32 1 38;2;255;74;35
+@ 11 32 1 38;2;255;74;35
+@ 12 32 1 38;2;255;74;35
+@ 13 32 1 38;2;255;74;35
+@ 14 32 1 38;2;255;74;35
+@ 15 0 8 38;2;255;74;35
+@ 15 32 1 38;2;255;74;35
+@ 16 32 1 38;2;255;74;35
+@ 17 32 1 38;2;255;74;35
+@ 18 32 1 38;2;255;74;35
+@ 19 0 17 38;2;112;112;112
+@ 19 32 1 38;2;255;74;35
+@ 20 32 1 38;2;255;74;35
+@ 21 32 1 38;2;255;74;35
+@ 22 32 1 38;2;255;74;35
+@ 23 32 1 38;2;255;74;35
+@ 24 32 1 38;2;255;74;35
+@ 25 32 1 38;2;255;74;35
+@ 26 32 1 38;2;255;74;35
+@ 27 32 1 38;2;255;74;35
+@ 28 32 1 38;2;255;74;35
+@ 29 32 1 38;2;255;74;35
+@ 30 32 1 38;2;255;74;35
+@ 31 32 1 38;2;255;74;35
+@ 32 32 1 38;2;255;74;35
+@ 33 32 1 38;2;255;74;35
+@ 34 32 1 38;2;255;74;35
+@ 35 32 1 38;2;255;74;35
+@ 36 32 6 38;2;255;74;35
+@ 36 38 3 38;2;112;112;112
+@ 36 41 9 38;2;237;237;237
+@ 36 50 6 38;2;112;112;112
+@ 37 32 1 38;2;255;74;35
+@ 38 0 3 38;2;112;112;112
+@ 38 32 1 38;2;255;74;35

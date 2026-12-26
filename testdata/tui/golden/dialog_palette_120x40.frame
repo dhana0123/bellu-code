@@ -1,0 +1,46 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|The loop stops one early.
+|
+|
+|
+|
+|
+|
+|                        ┌──────────────────────────────────────────────────────────────────────┐
+|                        │ Command palette                                                      │
+|                        │ >                                                                    │
+|                        │  Session                                                             │
+|                        │   Interrupt                                                      esc │
+|                        │   New session                                              <leader>n │
+|                        │   Session list                                             <leader>l │
+|                        │   Undo                                                     <leader>u │
+|                        │   Redo                                                     <leader>r │
+|                        │   Compact session                                          <leader>c │
+|                        │   Export session                                           <leader>x │
+|                        │   Copy session ID                                          <leader>I │
+|                        │   Copy session transcript                                  <leader>Y │
+|                        │   Subagent sessions                                     <leader>down │
+|                        │   Clear session                                       <leader>ctrl+n │
+|                        │   Fork session                                             <leader>U │
+|                        │   View media                                                disabled │
+|                        │   Show jobs                                           <leader>ctrl+b │
+|                        │ enter run  esc cancel                                                │
+|                        └──────────────────────────────────────────────────────────────────────┘
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 13 26 68 7
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

@@ -1,0 +1,27 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Export session                                                       │
+|    │   Format: markdown                                                   │
+|    │   [ ] Include thinking                                               │
+|    │   [x] Include tool details                                           │
+|    │   [ ] Include timestamps                                             │
+|    │   Export                                                             │
+|    │ space change  enter export  esc cancel                               │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 3 6 68 7
+@ 7 8 6 38;2;255;74;35

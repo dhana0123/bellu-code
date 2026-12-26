@@ -1,0 +1,31 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|▌ Continue with the lexer.
+|− Compaction summary
+|  The parser now reads the final token. The lexer still needs a faster scan
+|  loop, and the tests for both are in internal/parser.
+|Picking up with the lexer scan loop.
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 3 2 73 38;2;112;112;112
+@ 4 2 52 38;2;112;112;112
+@ 20 0 5 38;2;255;74;35
+@ 20 5 3 38;2;112;112;112
+@ 20 8 9 38;2;237;237;237
+@ 20 17 6 38;2;112;112;112

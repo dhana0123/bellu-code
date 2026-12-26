@@ -1,0 +1,25 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|┌─ Leader: press a key ────────────────────────────────────────────────────────┐
+|│ !  Error… 4  Go to… G  Show … Z       Stash … ctrl+w  Workin… q      Exit    │
+|│ "  Pane:… 5  Go to… H  Open … [       Previo… ctrl+y  Cycle … r      Redo    │
+|│ #  MCP s… 6  Go to… I  Copy … \       Sideba… ctrl+z  Suspend right  Next t… │
+|│ $  Sessi… 7  Go to… J  Jump … ]       Next u… d       Panel:… s      Status  │
+|│ %  Selec… 8  Go to… K  Skills ^       Jump t… down    Subage… t      Theme … │
+|│ &  Compo… 9  Go to… L  Stash… _       Go to … e       Open e… tab    Run th… │
+|│ '  Pane:… :  Sideb… M  Cycle… `       Termin… enter   Compos… u      Undo    │
+|│ (  Tab h… ;  Toggl… N  Cycle… a       Agent … f       Panel:… v      Panel:… │
+|│ )  Tab h… <  Back … O  Open … alt+n   Move d… g       Go home w      Panel:… │
+|│ *  Sideb… =  Creat… P  Go to… b       Toggle… h       Help    x      Export… │
+|│ +  View … >  Reloa… Q  Panel… c       Compac… i       Toggle… y      Copy s… │
+|│ ,  Cycle… ?  Find … R  Reope… ctrl+b  Show j… j       Panel:… z      Panel:… │
+|│ -  Go to… @  Conne… S  Go to… ctrl+d  View d… k       Toggle… {      Previo… │
+|│ .  Cycle… A  Toggl… T  Panel… ctrl+e  View m… l       Sessio… |      Sideba… │
+|│ /  Search B  Go to… U  Fork … ctrl+g  Show c… left    Previo… }      Next u… │
+|│ 0  Update C  Go to… V  Open … ctrl+k  Show s… m       Model … ~      Toggle… │
+|│ 1  Go to… D  Go to… W  Close… ctrl+n  Clear … n       New se…                │
+|│ 2  Go to… E  Toggl… X  Works… ctrl+o  Show t… o       Toggle…                │
+|│ 3  Go to… F  Go to… Y  Copy … ctrl+t  Clear … p       Panel:…                │
+|└──────────────────────────────────────────────────────────────────────────────┘
+|leader: waiting for key

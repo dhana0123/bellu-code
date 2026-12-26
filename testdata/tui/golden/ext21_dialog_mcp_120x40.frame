@@ -1,0 +1,51 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|The loop stops one early.
+|▌ Fix the parser and add a test.
+|Done.
+|
+|
+|
+|
+|                        ┌──────────────────────────────────────────────────────────────────────┐
+|                        │ MCP servers                                                          │
+|                        │ >                                                                    │
+|                        │ ● github                                         connected, 12 tools │
+|                        │   linear  connection refused                                  failed │
+|                        │   notion                                        needs authentication │
+|                        │   sentry                                                    disabled │
+|                        │ tab connect/disconnect  ctrl+r reload  esc close                     │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        └──────────────────────────────────────────────────────────────────────┘
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 12 26 49 7
+@ 12 75 19 7;38;2;18;201;5
+@ 13 36 18 38;2;252;83;58
+@ 13 88 6 38;2;252;83;58
+@ 14 74 20 38;2;252;213;58
+@ 15 86 8 38;2;112;112;112
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

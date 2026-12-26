@@ -1,0 +1,31 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|▌ Show me.
+|The loop runs $\sum_{i=1}^{n} x_i \le \frac{a}{b}$ times.
+|Build · Model One · 5s · 160.0 tok/s
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 3 0 5 1;38;2;255;74;35
+@ 3 5 31 38;2;112;112;112
+@ 20 0 5 38;2;255;74;35
+@ 20 5 3 38;2;112;112;112
+@ 20 8 9 38;2;237;237;237
+@ 20 17 6 38;2;112;112;112

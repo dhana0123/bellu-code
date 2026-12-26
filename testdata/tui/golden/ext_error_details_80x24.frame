@@ -1,0 +1,27 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Error details                                                        │
+|    │ APIError                                                             │
+|    │ HTTP 429                                                             │
+|    │                                                                      │
+|    │ rate limit exceeded, retry in 30 s                                   │
+|    │                                                                      │
+|    │ Response body:                                                       │
+|    │ {"error":"too many requests"}                                        │
+|    │ ctrl+y copy  up/down scroll  esc close                               │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|error · connected · 50%
+|                             x rate limit exceeded, retry in 30 s  [Go to error]
+|
+@ 21 0 23 38;2;252;83;58
+@ 22 67 13 38;2;255;74;35

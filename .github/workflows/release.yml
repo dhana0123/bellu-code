@@ -99,6 +99,7 @@ jobs:
         with:
           workspaces: bellu-scan
 
+      # The terminal UI (`bellu tui`) is part of this binary, so the archives need no extra files.
       - name: Build bellu
         env:
           CGO_ENABLED: "0"

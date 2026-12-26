@@ -1,0 +1,43 @@
+size 120x40
+|Customize
+|[All]  Plugins   MCPs   Skills   Subagents   Rules   Commands   Hooks
+|  Plugins (1)
+|> [x] fmt  running  1 tools  [Configured]
+|  MCP servers (1)
+|  [x] github  connected  12 tools  [Servers]
+|  Skills (2)
+|  [x] review  [Project]  Reviews code
+|  [ ] notes  [user]  Writes notes
+|  Subagents (1)
+|  review  [User]  Reviews a change
+|  Rules (0)
+|  AGENTS.md in the project is always read
+|  Commands (1)
+|  /init  [Built-in]  Create AGENTS.md
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|space enable/disable  tab section  r reload  esc back
+|
+@ 12 0 41 38;2;112;112;112
+@ 38 0 53 38;2;112;112;112

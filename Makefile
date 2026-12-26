@@ -5,7 +5,7 @@ PNPM ?= pnpm
 WEB_DIST := web/packages/app/dist
 EMBED_DIST := internal/webui/dist
 
-.PHONY: build build-dev web web-embed release test clean
+.PHONY: build build-dev web web-embed release test clean tui-check
 
 # Default build: no embedded app (the server answers app_build_missing).
 build:
@@ -43,3 +43,8 @@ test:
 
 clean:
 	rm -rf dist $(EMBED_DIST) $(WEB_DIST)
+# Terminal UI quick gate: fast forbidden-term scan and feature parity check.
+# CI (.github/workflows/tui.yml) runs the full-mode scan and the other TUI checks.
+tui-check:
+	$(GO) run ./tools/tuicheck forbidden --mode=fast
+	$(GO) run ./tools/tuicheck parity

@@ -1,0 +1,395 @@
+package session
+
+import (
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/dhana0123/bellu-code/internal/tui/api"
+	"github.com/dhana0123/bellu-code/internal/tui/app"
+	"github.com/dhana0123/bellu-code/internal/tui/keys"
+	"github.com/dhana0123/bellu-code/internal/tui/render"
+	"github.com/dhana0123/bellu-code/internal/tui/store"
+	"github.com/dhana0123/bellu-code/internal/tui/theme"
+	"github.com/dhana0123/bellu-code/internal/tui/wire"
+)
+
+// The Projects section of the sidebar (Requirements 21.149 to 21.151): the
+// projects of GET /api/project as rows with the current one in the primary
+// token, and under each expanded project the sessions of GET /api/session with
+// the `project` query, each with the busy mark and the pending badge.
+
+// Actions of the section. The sidebar is not a focus target of its own, so the
+// section keeps a row cursor that these actions move.
+const (
+	ActSidebarProjNext   keys.Action = "sidebar.projects_next"
+	ActSidebarProjPrev   keys.Action = "sidebar.projects_prev"
+	ActSidebarProjSelect keys.Action = "sidebar.projects_select"
+	ActSidebarProjNew    keys.Action = "sidebar.projects_new"
+)
+
+// SidebarProjectsHeading is the first line of the section.
+const SidebarProjectsHeading = "Projects"
+
+// SidebarNewSessionText is the row under an expanded project that creates a
+// session in it, as the Web_App's `New session in <project>` button does.
+const SidebarNewSessionText = "+ New session"
+
+func init() {
+	AddSidebarSection("projects", 15, projectsSidebar)
+	keys.RegisterGroup("sidebar-projects", []keys.ExtAction{
+		{ID: ActSidebarProjNext, Title: "Sidebar projects: next row", Ctx: keys.CtxSession, Key: "<leader>|"},
+		{ID: ActSidebarProjPrev, Title: "Sidebar projects: previous row", Ctx: keys.CtxSession, Key: `<leader>\`},
+		{ID: ActSidebarProjSelect, Title: "Sidebar projects: expand project or open session", Ctx: keys.CtxSession, Key: "<leader>*"},
+		{ID: ActSidebarProjNew, Title: "Sidebar projects: new session in project", Ctx: keys.CtxSession, Key: "<leader>:"},
+	})
+	app.RegisterHandlers(map[keys.Action]app.Handler{
+		ActSidebarProjNext:   func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.move(env, 1) },
+		ActSidebarProjPrev:   func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.move(env, -1) },
+		ActSidebarProjSelect: func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.selectRow(env) },
+		ActSidebarProjNew:    func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.newSession(env) },
+	})
+	app.RegisterMsgHandler("sidebar-projects", 20, func(_ *app.Model, env app.Env, msg any) (app.Outcome, bool) {
+		return projSide.message(env, msg)
+	})
+	app.RegisterStartEffects(func() []store.Effect { return []store.Effect{store.NewEffect(app.EffSidebarProjects)} })
+}
+
+// sideProj is the data of the section. It is read by the render goroutine and
+// written by the update goroutine, so a mutex guards it.
+type sideProj struct {
+	mu       sync.Mutex
+	loaded   bool
+	err, req string
+	projects []api.Project
+	sessions map[string][]wire.SessionInfo
+	sessErr  map[string]string
+	expanded map[string]bool
+	asked    map[string]bool // projects whose sessions were requested
+	seeded   bool
+	cursor   int // row of the cursor, -1 when the cursor is not in the section
+}
+
+var projSide = &sideProj{cursor: -1, sessions: map[string][]wire.SessionInfo{}, sessErr: map[string]string{},
+	expanded: map[string]bool{}, asked: map[string]bool{}}
+
+// ProjectRow is one row of the section.
+type ProjectRow struct {
+	Project   bool
+	New       bool   // the `+ New session` row under an expanded project
+	ID        string // project id, or session id
+	ProjectID string
+	Text      string
+	Current   bool
+	Expanded  bool
+	Busy      bool
+	Pending   int
+}
+
+// currentProject is the id of the current project: the first project of the
+// state (a switch in the terminal puts it there), or the one the Core marks.
+func currentProject(env app.Env, list []api.Project) string {
+	if len(env.State.Projects) > 0 {
+		return env.State.Projects[0].ID
+	}
+	for _, p := range list {
+		if p.Current {
+			return p.ID
+		}
+	}
+	return ""
+}
+
+// rows builds the rows. The caller holds s.mu.
+func (s *sideProj) rows(env app.Env) []ProjectRow {
+	cur := currentProject(env, s.projects)
+	live := map[string]store.SessionSummary{}
+	for _, x := range env.State.SessionList {
+		live[x.ID] = x
+	}
+	var out []ProjectRow
+	for _, p := range s.projects {
+		name := p.Name
+		if name == "" {
+			name = p.Root
+		}
+		exp := s.expanded[p.ID]
+		out = append(out, ProjectRow{Project: true, ID: p.ID, ProjectID: p.ID, Text: name, Current: p.ID == cur, Expanded: exp})
+		if !exp {
+			continue
+		}
+		for _, x := range s.sessions[p.ID] {
+			t := x.Title
+			if strings.TrimSpace(t) == "" {
+				t = "(untitled)"
+			}
+			busy := x.Busy
+			if l, ok := live[x.ID]; ok {
+				busy = l.Busy
+			}
+			out = append(out, ProjectRow{ID: x.ID, ProjectID: p.ID, Text: t, Busy: busy, Pending: env.State.PendingCount(x.ID)})
+		}
+		out = append(out, ProjectRow{New: true, ID: "new:" + p.ID, ProjectID: p.ID, Text: SidebarNewSessionText})
+	}
+	return out
+}
+
+// Rows returns the rows of the section for tests and the which-key help.
+func SidebarProjectRows(env app.Env) []ProjectRow {
+	projSide.mu.Lock()
+	defer projSide.mu.Unlock()
+	return projSide.rows(env)
+}
+
+func paintTok(env app.Env, tok theme.Token, s string) string {
+	paintThm := theme.Or(env.State.Theme.Colors)
+	if paintThm == nil || theme.NoColor(os.Getenv) {
+		return s
+	}
+	mode := theme.Dark
+	if env.State.Theme.Mode == "light" {
+		mode = theme.Light
+	}
+	c, err := paintThm.ColorAt(mode, tok, theme.Truecolor)
+	if err != nil {
+		return s
+	}
+	return render.FG(c.R, c.G, c.B) + s + "\x1b[0m"
+}
+
+// projectsSidebar draws the section. It is empty until the project list is
+// known, so a sidebar without projects keeps its earlier lines.
+func projectsSidebar(env app.Env, sessionID string, w int) []string {
+	projSide.mu.Lock()
+	defer projSide.mu.Unlock()
+	s := projSide
+	if !s.loaded && s.err == "" {
+		return nil
+	}
+	out := []string{SidebarProjectsHeading}
+	hit := []int{-1} // row index of each line of the section, for mouse clicks
+	defer func() {
+		sidebarGeom.mu.Lock()
+		sidebarGeom.proj = hit
+		sidebarGeom.mu.Unlock()
+	}()
+	if s.err != "" {
+		out = append(out, paintTok(env, "error", "  Could not load projects: "+s.err))
+		hit = append(hit, -1)
+		if s.req != "" {
+			out = append(out, paintTok(env, "error", "  "+s.req))
+			hit = append(hit, -1)
+		}
+		if !s.loaded {
+			return out
+		}
+	}
+	rows := s.rows(env)
+	if len(rows) == 0 {
+		hit = append(hit, -1)
+		return append(out, "  No projects")
+	}
+	for i, r := range rows {
+		mark := "  "
+		if i == s.cursor {
+			mark = "> "
+		}
+		hit = append(hit, i)
+		if r.New {
+			out = append(out, paintTok(env, "text-weak", render.Truncate(mark+"  "+r.Text, w)))
+			continue
+		}
+		if r.Project {
+			arrow := "▸ "
+			if r.Expanded {
+				arrow = "▾ "
+			}
+			txt := render.Truncate(mark+arrow+r.Text, w)
+			if r.Current {
+				txt = paintTok(env, "primary", txt)
+			}
+			out = append(out, txt)
+			if e := s.sessErr[r.ID]; e != "" && r.Expanded {
+				out = append(out, paintTok(env, "error", "      "+e))
+				hit = append(hit, -1)
+			}
+			continue
+		}
+		badge := ""
+		if r.Pending > 0 {
+			badge = " ●" + strconv.Itoa(r.Pending)
+		} else if r.Busy {
+			badge = " …"
+		}
+		lead := mark + "  "
+		if r.ID == sessionID {
+			lead = mark + "* " // the session this view shows
+		}
+		line := render.Truncate(lead+r.Text, w-render.Width(badge)) + badge
+		if r.Pending > 0 {
+			line = render.Truncate(lead+r.Text, w-render.Width(badge)) + paintTok(env, "warning", badge)
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// ---- actions ----
+
+func (s *sideProj) move(env app.Env, d int) app.Outcome {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := len(s.rows(env))
+	if n == 0 {
+		return app.Outcome{}
+	}
+	switch {
+	case s.cursor < 0 && d > 0:
+		s.cursor = 0
+	case s.cursor < 0:
+		s.cursor = n - 1
+	default:
+		s.cursor = max(0, min(n-1, s.cursor+d))
+	}
+	return app.Outcome{}
+}
+
+func (s *sideProj) rowAt(env app.Env) (ProjectRow, bool) {
+	rows := s.rows(env)
+	if s.cursor < 0 || s.cursor >= len(rows) {
+		return ProjectRow{}, false
+	}
+	return rows[s.cursor], true
+}
+
+// selectRow expands or collapses the project under the cursor, or opens the
+// session under it (Requirement 21.150).
+func (s *sideProj) selectRow(env app.Env) app.Outcome {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, ok := s.rowAt(env)
+	if !ok {
+		return app.Outcome{}
+	}
+	if r.New {
+		return app.Outcome{Effects: []store.Effect{store.NewEffect(app.EffSidebarNewSession, "project_id", r.ProjectID)}}
+	}
+	if !r.Project {
+		return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: r.ID}}}}
+	}
+	s.expanded[r.ID] = !s.expanded[r.ID]
+	if s.expanded[r.ID] {
+		return app.Outcome{Effects: s.loadSessions(r.ID)}
+	}
+	return app.Outcome{}
+}
+
+// loadSessions asks for the sessions of a project. It asks again each time the
+// project is expanded, so the list is as new as the last expansion.
+func (s *sideProj) loadSessions(id string) []store.Effect {
+	s.asked[id] = true
+	return []store.Effect{store.NewEffect(app.EffSidebarSessions, "project_id", id)}
+}
+
+// newSession creates a session in the project of the row under the cursor and
+// opens it (Requirement 21.151).
+func (s *sideProj) newSession(env app.Env) app.Outcome {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, ok := s.rowAt(env)
+	if !ok {
+		return app.Outcome{Msgs: []any{store.ToastShown{Level: store.ToastInfo, Text: "Select a project row first.", At: env.Now.UnixMilli()}}}
+	}
+	return app.Outcome{Effects: []store.Effect{store.NewEffect(app.EffSidebarNewSession, "project_id", r.ProjectID)}}
+}
+
+// message handles the answers of the section's effects.
+func (s *sideProj) message(env app.Env, msg any) (app.Outcome, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch m := msg.(type) {
+	case app.SidebarProjectsLoaded:
+		if m.Err != "" {
+			s.err, s.req = m.Err, m.Request
+			return app.Outcome{}, true
+		}
+		s.err, s.req, s.loaded, s.projects = "", "", true, m.Projects
+		var effs []store.Effect
+		if !s.seeded {
+			s.seeded = true
+			if cur := currentProject(env, m.Projects); cur != "" {
+				s.expanded[cur] = true
+				effs = s.loadSessions(cur)
+			}
+		}
+		return app.Outcome{Effects: effs}, true
+	case app.SidebarSessionsLoaded:
+		if m.Err != "" {
+			text := m.Err
+			if m.Request != "" {
+				text += " (" + m.Request + ")"
+			}
+			s.sessErr[m.ProjectID] = text
+			return app.Outcome{}, true
+		}
+		delete(s.sessErr, m.ProjectID)
+		s.sessions[m.ProjectID] = m.Sessions
+		return app.Outcome{}, true
+	case app.SidebarSessionCreated:
+		if m.Err != "" {
+			text := m.Err
+			if m.Request != "" {
+				text += " (" + m.Request + ")"
+			}
+			return app.Outcome{Msgs: []any{store.ToastShown{Level: store.ToastError, Text: store.ErrorToastText("Could not create the session: " + text), At: env.Now.UnixMilli()}}}, true
+		}
+		s.expanded[m.ProjectID] = true
+		return app.Outcome{
+			Msgs: []any{
+				store.SessionCreated{Data: wire.SessionData{Session: m.Session}},
+				store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: m.Session.ID}},
+			},
+			Effects: s.loadSessions(m.ProjectID),
+		}, true
+	}
+	return app.Outcome{}, false
+}
+
+// sidebarProjectsClick handles a left click at x, y (cells of the route body)
+// on a row of the Projects section: a project row expands or collapses the
+// project, a session row opens the session, a `+ New session` row creates a
+// session in its project (Requirements 21.149 and 21.150). It reports false for
+// a click outside the rows, so the click goes on to the other sections.
+func sidebarProjectsClick(env app.Env, x, y int) (app.Outcome, bool) {
+	sidebarGeom.mu.Lock()
+	ok, w, base, off := sidebarGeom.ok, sidebarGeom.width, sidebarGeom.base, sidebarGeom.off
+	head, found := sidebarGeom.start["projects"]
+	hit := sidebarGeom.proj
+	sidebarGeom.mu.Unlock()
+	if !ok || !found || x < 0 || x >= w {
+		return app.Outcome{}, false
+	}
+	line := y + off - (base + head)
+	if line < 0 || line >= len(hit) || hit[line] < 0 {
+		return app.Outcome{}, false
+	}
+	projSide.mu.Lock()
+	if hit[line] >= len(projSide.rows(env)) {
+		projSide.mu.Unlock()
+		return app.Outcome{}, false
+	}
+	projSide.cursor = hit[line]
+	projSide.mu.Unlock()
+	return projSide.selectRow(env), true
+}
+
+// resetSidebarProjects clears the section, for tests.
+func resetSidebarProjects() {
+	projSide.mu.Lock()
+	defer projSide.mu.Unlock()
+	s := projSide
+	s.loaded, s.err, s.req, s.projects, s.seeded, s.cursor = false, "", "", nil, false, -1
+	s.sessions, s.sessErr = map[string][]wire.SessionInfo{}, map[string]string{}
+	s.expanded, s.asked = map[string]bool{}, map[string]bool{}
+}

@@ -1,0 +1,25 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Status                                                               │
+|    │ Core                                                                 │
+|    │   Version                                                            │
+|    │ Providers                                                            │
+|    │   Acme AI  connected                                                 │
+|    │ MCP servers                                                          │
+|    │   none                                                               │
+|    │ Plugins                                                              │
+|    │   none                                                               │
+|    │ Configuration                                                        │
+|    │   /home/u/.config/bellu/bellu.json                                   │
+|    │ up/down scroll  ctrl+r reload  esc close                             │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|

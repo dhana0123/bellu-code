@@ -1,0 +1,59 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Count the users.
+|✓ codemode [code=const rows = await db.query('select id, name from users'); const names = rows.map(r => r.name); return…
+|
+|
+|
+|
+|
+|
+|                        ┌──────────────────────────────────────────────────────────────────────┐
+|                        │ execute                                                              │
+|                        │ Failed · 310ms                                                       │
+|                        │ Code                                                                 │
+|                        │ 1 │ const rows = await db.query('select id, name from users');       │
+|                        │ 2 │ const names = rows.map(r => r.name);                             │
+|                        │ 3 │ return { count: names.length, names };                           │
+|                        │                                                                      │
+|                        │ Output                                                               │
+|                        │ 1 │ TypeError: db is not defined                                     │
+|                        │ 2 │   at line 1                                                      │
+|                        │ ↑↓ scroll  c copy code  o copy output  esc close                     │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        └──────────────────────────────────────────────────────────────────────┘
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 0 120 58;2;64;235;168;59
+@ 9 0 120 58;2;64;235;168;59;58;2;192;235;168;59
+@ 10 0 120 58;2;64;235;168;59;58;2;192;235;168;59
+@ 11 0 26 58;2;64;235;168;59;58;2;192;235;168;59
+@ 11 26 14 58;2;64;235;168;59;58;2;192;235;168;59;38;2;252;83;58
+@ 12 26 4 38;2;112;112;112
+@ 13 26 4 38;2;112;112;112
+@ 14 26 4 38;2;112;112;112
+@ 15 26 4 38;2;112;112;112
+@ 17 26 6 38;2;112;112;112
+@ 18 26 4 38;2;112;112;112
+@ 18 30 28 38;2;252;83;58
+@ 19 26 4 38;2;112;112;112
+@ 19 30 11 38;2;252;83;58
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

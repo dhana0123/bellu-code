@@ -1,0 +1,143 @@
+{
+  "name": "forced-visible",
+  "description": "Failed tool, open permission call and error notice stay visible; unfinished compaction is a standalone row; attachment row.",
+  "options": {
+    "grouping": "auto",
+    "verbosity": "low"
+  },
+  "openCallIds": [
+    "c-p3"
+  ],
+  "messages": [
+    {
+      "id": "u1",
+      "role": "user"
+    },
+    {
+      "id": "a1",
+      "role": "assistant",
+      "turn_id": "t1"
+    }
+  ],
+  "parts": {
+    "u1": [
+      {
+        "id": "p-u1",
+        "message_id": "u1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "attachment",
+        "data": {
+          "name": "a.png",
+          "mime": "image/png"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p-u2",
+        "message_id": "u1",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "text",
+        "data": {
+          "text": "x"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "a1": [
+      {
+        "id": "p1",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "tool",
+        "data": {
+          "tool": "read",
+          "status": "error",
+          "input": {
+            "path": "a"
+          },
+          "error": "boom"
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p1"
+      },
+      {
+        "id": "p2",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "tool",
+        "data": {
+          "tool": "shell",
+          "status": "awaiting_permission",
+          "input": {
+            "command": "rm"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p2"
+      },
+      {
+        "id": "p3",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 2,
+        "type": "tool",
+        "data": {
+          "tool": "webfetch",
+          "status": "running",
+          "input": {
+            "url": "http://x"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p3"
+      },
+      {
+        "id": "p4",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 3,
+        "type": "notice",
+        "data": {
+          "level": "error",
+          "text": "bad"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p5",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 4,
+        "type": "compaction",
+        "data": {
+          "status": "running",
+          "summary": ""
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p6",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 5,
+        "type": "attachment",
+        "data": {
+          "name": "b.txt"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ]
+  }
+}

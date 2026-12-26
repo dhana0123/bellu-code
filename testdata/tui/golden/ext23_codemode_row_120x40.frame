@@ -1,0 +1,47 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Count the users.
+|✓ codemode [code=const rows = await db.query('select id, name from users'); const names = rows.map(r => r.name); return…
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 0 120 58;2;64;184;128;59
+@ 35 0 45 58;2;64;184;128;59;58;2;192;184;128;59
+@ 36 0 5 58;2;64;184;128;59;58;2;192;184;128;59;38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

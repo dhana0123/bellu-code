@@ -1,0 +1,27 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ File changes found                                                   │
+|    │ 4 changed file(s) in the session:                                    │
+|    │   M  internal/parser/parser.go  +12 -3                               │
+|    │   M  internal/parser/lexer.go  +4 -4                                 │
+|    │   A  docs/NOTES.md  +20 -0                                           │
+|    │   D  old/tokens.go  +0 -41                                           │
+|    │                                                                      │
+|    │ The Core keeps these changes in the old directory.                   │
+|    │ Only the session moves; the changes stay where they are.             │
+|    │                                                                      │
+|    │ [ Move session ]     Cancel                                          │
+|    │ ←/→ choose  enter confirm  y move  esc cancel                        │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 3 6 33 38;2;252;213;58
+@ 12 6 16 38;2;255;74;35

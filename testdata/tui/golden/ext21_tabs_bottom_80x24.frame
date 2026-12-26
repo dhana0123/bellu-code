@@ -1,0 +1,26 @@
+size 80x24
+|Write release notes · --%
+|This session has no messages yet.
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|--%
+|idle · connected · --%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+| 1 Fix the parser [2 Write release notes] 3 Investigate flaky test
+|
+@ 19 0 3 38;2;112;112;112

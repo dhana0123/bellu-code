@@ -1,0 +1,30 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|▌ Deploy the build.
+|? shell
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|─ Permission required · Fix the parser
+|  bash make deploy
+|▸ 1 Allow once
+|  2 Allow always
+|  3 Deny
+|  up/down choose · enter confirm · y once · a always · d deny
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|waiting for permission · connected · 50% · ● 1 pending
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 0 7 38;2;252;213;58
+@ 20 0 5 38;2;255;74;35
+@ 20 5 3 38;2;112;112;112
+@ 20 8 9 38;2;237;237;237
+@ 20 17 6 38;2;112;112;112

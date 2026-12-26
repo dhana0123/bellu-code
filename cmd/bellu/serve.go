@@ -71,6 +71,13 @@ var version = "dev"
 // serve runs the whole server in this process: core routes, the copied bellud
 // routes, the Event_Stream and the static app, on one port.
 func serve(args []string, stdout io.Writer) error {
+	return serveContext(context.Background(), true, args, stdout)
+}
+
+// serveContext is serve with an outer context. The server stops when parent
+// ends. handleSignals installs the SIGINT/SIGTERM handler; an embedded server
+// started by `bellu tui` leaves the signals to the terminal guard.
+func serveContext(parent context.Context, handleSignals bool, args []string, stdout io.Writer) error {
 	logger := logx.New(os.Stderr)
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	hostname := fs.String("hostname", "", "listen hostname")
@@ -523,7 +530,10 @@ func serve(args []string, stdout io.Writer) error {
 	pw := openPosture(logger, os.Getenv, os.LookupEnv, engine, fnd)
 	rt := openRuntime(logger, os.Getenv, fnd)
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := parent, context.CancelFunc(func() {})
+	if handleSignals {
+		ctx, stop = signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
+	}
 	defer stop()
 	ctx = withParentWatch(ctx, os.Getenv) // ends with the desktop app that started this server
 	bg, cancelBG := context.WithCancel(context.Background())

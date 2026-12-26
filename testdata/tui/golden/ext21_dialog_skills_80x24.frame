@@ -1,0 +1,29 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Skills                                                               │
+|    │ >                                                                    │
+|    │   review  Review a change for defects                        project │
+|    │   release-notes  Draft release notes from commits               user │
+|    │   triage  Sort incoming reports                               plugin │
+|    │ enter activate  ctrl+r reload  esc cancel                            │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 4 6 10 7
+@ 4 16 27 7;38;2;112;112;112
+@ 5 23 32 38;2;112;112;112
+@ 6 16 21 38;2;112;112;112

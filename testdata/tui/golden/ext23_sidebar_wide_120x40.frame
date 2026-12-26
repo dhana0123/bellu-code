@@ -1,0 +1,87 @@
+size 120x40
+|Sessions                                      ┃Fix the parser · proj · build · Model One · 50%
+|▸ Fix the parser                              ┃▌ Why does the parser drop the last token?
+|  Write release notes                         ┃The loop stops one early. The parser needs one more step.
+|  Investigate flaky test                      ┃▌ Fix the parser and add a test for the last token.
+|  Earlier parser notes                        ┃Done: the parser now reads the final token.
+|                                              ┃
+|Context                                       ┃
+|  Usage 50%                                   ┃
+|  Tokens 500 in, 0 out                        ┃
+|  Cost $0.00                                  ┃
+|                                              ┃
+|Changed files                                 ┃
+|  none                                        ┃
+|                                              ┃
+|Projects                                      ┃
+|  ▾ proj                                      ┃
+|  * Fix the parser                            ┃
+|    Write release notes                       ┃
+|    Investigate flaky test                    ┃
+|    + New session                             ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃
+|                                              ┃> Type a message, / for commands, ! for shell
+|                                              ┃build · Model One · 50%
+|/home/u/proj:main                             ┃idle · connected · 50%
+|dev                                           ┃enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h…
+|
+@ 0 46 1 38;2;40;40;40
+@ 1 46 1 38;2;40;40;40
+@ 2 46 1 38;2;40;40;40
+@ 3 46 1 38;2;40;40;40
+@ 4 46 1 38;2;40;40;40
+@ 5 46 1 38;2;40;40;40
+@ 6 46 1 38;2;40;40;40
+@ 7 46 1 38;2;40;40;40
+@ 8 46 1 38;2;40;40;40
+@ 9 46 1 38;2;40;40;40
+@ 10 46 1 38;2;40;40;40
+@ 11 46 1 38;2;40;40;40
+@ 12 46 1 38;2;40;40;40
+@ 13 46 1 38;2;40;40;40
+@ 14 46 1 38;2;40;40;40
+@ 15 0 8 38;2;255;74;35
+@ 15 46 1 38;2;40;40;40
+@ 16 46 1 38;2;40;40;40
+@ 17 46 1 38;2;40;40;40
+@ 18 46 1 38;2;40;40;40
+@ 19 0 17 38;2;112;112;112
+@ 19 46 1 38;2;40;40;40
+@ 20 46 1 38;2;40;40;40
+@ 21 46 1 38;2;40;40;40
+@ 22 46 1 38;2;40;40;40
+@ 23 46 1 38;2;40;40;40
+@ 24 46 1 38;2;40;40;40
+@ 25 46 1 38;2;40;40;40
+@ 26 46 1 38;2;40;40;40
+@ 27 46 1 38;2;40;40;40
+@ 28 46 1 38;2;40;40;40
+@ 29 46 1 38;2;40;40;40
+@ 30 46 1 38;2;40;40;40
+@ 31 46 1 38;2;40;40;40
+@ 32 46 1 38;2;40;40;40
+@ 33 46 1 38;2;40;40;40
+@ 34 46 1 38;2;40;40;40
+@ 35 46 1 38;2;40;40;40
+@ 36 46 1 38;2;40;40;40
+@ 36 47 5 38;2;255;74;35
+@ 36 52 3 38;2;112;112;112
+@ 36 55 9 38;2;237;237;237
+@ 36 64 6 38;2;112;112;112
+@ 37 46 1 38;2;40;40;40
+@ 38 0 3 38;2;112;112;112
+@ 38 46 1 38;2;40;40;40

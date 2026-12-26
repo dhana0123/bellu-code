@@ -1,0 +1,26 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Sessions                                                             │
+|    │ >                                                                    │
+|    │  proj                                                                │
+|    │ ● Fix the parser                                                  1m │
+|    │   Write release notes                                             1h │
+|    │   Investigate flaky test                                          1d │
+|    │ enter open  ctrl+o pin  ctrl+r rename  ctrl+d delete  esc cancel     │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 5 6 68 7

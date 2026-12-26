@@ -1,0 +1,31 @@
+size 80x24
+|Security Findings
+|critical 0  high 0  medium 0  low 0  info 0
+|severity: all  status: all  group: status  sort: -last_seen
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|No findings exist.
+|enter details/more  t status  f filter  / search  g group  s severity  c clear …
+|
+@ 1 0 10 38;2;252;83;58
+@ 1 12 6 38;2;252;83;58
+@ 1 20 8 38;2;252;213;58
+@ 1 30 5 38;2;237;178;241
+@ 1 37 6 38;2;237;178;241
+@ 22 0 80 38;2;112;112;112

@@ -1,0 +1,53 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Run the tools
+|▸ Explored: 1 read (1 call)  1 failed
+|  ✗ Read parser.go
+|    exit status 1: permission denied
+|    input: [filePath=parser.go]
+|✗ shell [command=go test ./..., description=Run tests]
+|  exit status 1: permission denied
+|  input: [command=go test ./..., description=Run tests]
+|✗ edit [filePath=parser.go, newString=y := 3, oldString=y := 2]
+|  exit status 1: permission denied
+|  input: [filePath=parser.go, newString=y := 3, oldString=y := 2]
+|▸ Explored: 1 search (1 call)  1 failed
+|  ✗ Grep "parse" in .
+|    exit status 1: permission denied
+|    input: [path=., pattern=parse]
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 3 2 16 38;2;252;83;58
+@ 4 4 32 38;2;252;83;58
+@ 6 0 54 38;2;252;83;58
+@ 7 2 32 38;2;252;83;58
+@ 9 0 63 38;2;252;83;58
+@ 10 2 32 38;2;252;83;58
+@ 13 2 19 38;2;252;83;58
+@ 14 4 32 38;2;252;83;58
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

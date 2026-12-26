@@ -1,0 +1,26 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Select model                                                         │
+|    │ >                                                                    │
+|    │  Acme AI                                                             │
+|    │   Model One                                                          │
+|    │   Model Two                                                          │
+|    │  Other Cloud                                                         │
+|    │   Other One                                                          │
+|    │ enter select  ctrl+f favorite  ctrl+e effort  ctrl+o providers  esc… │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 5 6 68 7

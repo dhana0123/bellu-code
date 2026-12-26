@@ -1,0 +1,30 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ execute                                                              │
+|    │ Receiving code…                                                      │
+|    │ Code                                                                 │
+|    │ 1 │ const rows = await db.qu                                         │
+|    │                                                                      │
+|    │ Output                                                               │
+|    │   (empty)                                                            │
+|    │ ↑↓ scroll  c copy code  o copy output  esc close                     │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 3 6 15 38;2;252;213;58
+@ 4 6 4 38;2;112;112;112
+@ 5 6 4 38;2;112;112;112
+@ 7 6 6 38;2;112;112;112
+@ 8 6 9 38;2;112;112;112

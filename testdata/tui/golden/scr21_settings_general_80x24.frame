@@ -1,0 +1,26 @@
+size 80x24
+|Settings                   | Settings: General
+|> General                  | > Default model (provider/model): (unset)
+|  Appearance               |   Title model (provider/model): (unset)
+|  Models                   |   Default agent: (unset)
+|  Providers                |   Automatic compaction: on
+|  Security knowledge graph |   Background summaries: off
+|  Projects                 |   Change tracking: on
+|  MCP                      |   Codemode: on
+|  Plugins                  |   Online vulnerability lookups: on
+|  Skills                   |   Web search: Exa
+|  Saved approvals          |   Formatters: Off
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           | enter change  tab page  r reload  esc back
+|
+@ 22 29 42 38;2;112;112;112

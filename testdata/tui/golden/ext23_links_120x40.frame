@@ -1,0 +1,50 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Show me.
+|The fix is documented at https://example.com/docs/parser?id=7, and the earlier discussion is in ses_other1. Unknown
+|ses_missing9 stays plain, and https://example.com/code inside code stays plain.
+|Build · Model One · 5s · 160.0 tok/s
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 25 36 4;38;2;237;178;241
+@ 2 96 10 4;38;2;237;178;241
+@ 3 30 24 38;2;147;233;246
+@ 4 0 5 1;38;2;255;74;35
+@ 4 5 31 38;2;112;112;112
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

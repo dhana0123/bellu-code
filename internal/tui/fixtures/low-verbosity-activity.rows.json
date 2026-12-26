@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "activity",
+    "id": "p1"
+  },
+  {
+    "kind": "tool",
+    "id": "p5"
+  },
+  {
+    "kind": "activity",
+    "id": "p6"
+  },
+  {
+    "kind": "text",
+    "id": "p7"
+  },
+  {
+    "kind": "finish",
+    "id": "p8"
+  }
+]

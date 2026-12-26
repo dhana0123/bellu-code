@@ -1,0 +1,57 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Compare these two shots and the spec.
+|  [image] before.png · image/png · 145 B
+|  [image] after.png · image/png · 217 B
+|  [file] spec.pdf · application/pdf
+|  [image] corrupt.png · image/png · 12 B
+|
+|
+|
+|                        ┌──────────────────────────────────────────────────────────────────────┐
+|                        │ Media 4/4  corrupt.png                                               │
+|                        │ image/png  12 B                                                      │
+|                        │ No preview                                                           │
+|                        │ left/right switch  c copy name  esc close                            │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        │                                                                      │
+|                        └──────────────────────────────────────────────────────────────────────┘
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 2 7 1;38;2;255;74;35
+@ 2 10 10 38;2;237;237;237
+@ 2 20 20 38;2;112;112;112
+@ 3 2 7 1;38;2;255;74;35
+@ 3 10 9 38;2;237;237;237
+@ 3 19 20 38;2;112;112;112
+@ 4 2 6 1;38;2;255;74;35
+@ 4 9 8 38;2;237;237;237
+@ 4 17 18 38;2;112;112;112
+@ 5 2 7 1;38;2;255;74;35
+@ 5 10 11 38;2;237;237;237
+@ 5 21 19 38;2;112;112;112
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

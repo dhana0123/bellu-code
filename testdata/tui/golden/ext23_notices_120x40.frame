@@ -1,0 +1,57 @@
+size 120x40
+|Fix the parser · proj · build · Model One · 50%
+|▌ Run the review and the checks.
+|↳ Review finished · Reviewed the parser change
+|! Subagent failed · Could not read the lexer
+|! Explore cancelled · Search stopped by the user
+|↳ Shell finished · go test ./... -run TestParser -count=1 -race -v
+|! Script failed · script exited with status 2
+|◎ ship the parser fix today
+|◈ saved a note about the lexer
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 0 17 38;2;237;178;241
+@ 2 17 29 38;2;112;112;112
+@ 3 0 17 38;2;252;83;58
+@ 3 17 27 38;2;112;112;112
+@ 4 0 19 38;2;252;213;58
+@ 4 19 29 38;2;112;112;112
+@ 5 0 16 38;2;237;178;241
+@ 5 16 50 38;2;112;112;112
+@ 6 0 15 38;2;252;83;58
+@ 6 15 30 38;2;112;112;112
+@ 7 0 27 38;2;112;112;112
+@ 8 0 30 38;2;112;112;112
+@ 36 0 5 38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

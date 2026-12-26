@@ -1,0 +1,41 @@
+size 120x40
+|┌─ Leader: press a key ────────────────────────────────────────────────────────────────────────────────────────────────┐
+|│ !  Error details                    F       Go to Security Findings        ctrl+o  Show tokens per second            │
+|│ "  Pane: right                      G       Show diagnostics               ctrl+t  Clear completed todos             │
+|│ #  MCP servers                      H       Open documentation             ctrl+w  Working directory                 │
+|│ $  Session statistics               I       Copy session ID                ctrl+y  Cycle turn summary                │
+|│ %  Select reasoning variant         J       Jump to message                ctrl+z  Suspend                           │
+|│ &  Component gallery                K       Skills                         d       Panel: changed files and diffs    │
+|│ '  Pane: session                    L       Stash list                     down    Subagent sessions                 │
+|│ (  Tab history back                 M       Cycle recent model             e       Open external editor              │
+|│ )  Tab history forward              N       Cycle recent model backward    enter   Composer: queue prompt            │
+|│ *  Sidebar projects: expand projec… O       Open recent session or project f       Panel: files                      │
+|│ +  View shell output                P       Go to Projects                 g       Go home                           │
+|│ ,  Cycle favorite model backward    Q       Panel: queued prompts          h       Help                              │
+|│ -  Go to error                      R       Reopen closed tab              i       Toggle timestamps                 │
+|│ .  Cycle favorite model             S       Go to Settings                 j       Panel: background tasks           │
+|│ /  Search                           T       Panel: terminal                k       Toggle thinking                   │
+|│ 0  Update                           U       Fork session                   l       Session list                      │
+|│ 1  Go to tab 1                      V       Open the diff viewer           left    Previous tab                      │
+|│ 2  Go to tab 2                      W       Close tab                      m       Model list                        │
+|│ 3  Go to tab 3                      X       Workspaces (worktrees)         n       New session                       │
+|│ 4  Go to tab 4                      Y       Copy session transcript        o       Toggle tool detail                │
+|│ 5  Go to tab 5                      Z       Stash prompt                   p       Panel: context and token statist… │
+|│ 6  Go to tab 6                      [       Previous user message          q       Exit                              │
+|│ 7  Go to tab 7                      \       Sidebar projects: previous row r       Redo                              │
+|│ 8  Go to tab 8                      ]       Next user message              right   Next tab                          │
+|│ 9  Go to tab 9                      ^       Jump to last user message      s       Status                            │
+|│ :  Sidebar projects: new session i… _       Go to request                  t       Theme list                        │
+|│ ;  Toggle markdown source           `       Terminal theme                 tab     Run the toast action              │
+|│ <  Back to parent session           a       Agent list                     u       Undo                              │
+|│ =  Create worktree                  alt+n   Move draft to new worktree     v       Panel: artifacts                  │
+|│ >  Reload configuration             b       Toggle sidebar                 w       Panel: worktrees                  │
+|│ ?  Find in session                  c       Compact session                x       Export session                    │
+|│ @  Connect provider                 ctrl+b  Show jobs                      y       Copy selection                    │
+|│ A  Toggle light/dark mode           ctrl+d  View debug info                z       Panel: schedules                  │
+|│ B  Go to Security BOM               ctrl+e  View media                     {       Previous unread tab               │
+|│ C  Go to Customize                  ctrl+g  Show completed todos           |       Sidebar projects: next row        │
+|│ D  Go to Security Scanners          ctrl+k  Show script details            }       Next unread tab                   │
+|│ E  Toggle terminal title            ctrl+n  Clear session                  ~       Toggle terminal panel             │
+|└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+|leader: waiting for key

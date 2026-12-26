@@ -1,0 +1,31 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ MCP servers                                                          │
+|    │ >                                                                    │
+|    │ ● github                                         connected, 12 tools │
+|    │   linear  connection refused                                  failed │
+|    │   notion                                        needs authentication │
+|    │   sentry                                                    disabled │
+|    │ tab connect/disconnect  ctrl+r reload  esc close                     │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 4 6 49 7
+@ 4 55 19 7;38;2;18;201;5
+@ 5 16 18 38;2;252;83;58
+@ 5 68 6 38;2;252;83;58
+@ 6 54 20 38;2;252;213;58
+@ 7 66 8 38;2;112;112;112

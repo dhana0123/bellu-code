@@ -1,0 +1,40 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|The loop stops one early. Use <= instead:
+|
+|• check the bound
+|• add a test
+|
+|  go
+|  for i := 0; i <= n; i++ {}
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|
+@ 2 15 9 1
+@ 2 30 2 38;2;147;233;246
+@ 4 0 2 38;2;112;112;112
+@ 5 0 2 38;2;112;112;112
+@ 7 0 4 2;38;2;80;80;80
+@ 8 2 3 38;2;247;153;198
+@ 8 6 1 38;2;255;193;164
+@ 8 11 1 38;2;150;227;166
+@ 8 14 1 38;2;255;193;164
+@ 8 19 1 38;2;255;193;164
+@ 8 22 1 38;2;255;193;164
+@ 20 0 5 38;2;255;74;35
+@ 20 5 3 38;2;112;112;112
+@ 20 8 9 38;2;237;237;237
+@ 20 17 6 38;2;112;112;112

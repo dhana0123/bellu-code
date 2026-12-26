@@ -1,0 +1,43 @@
+size 120x40
+|Security Scanners
+|  Scanners
+|> bellu-scan  sast  1.0  last run: never run
+|  Projects
+|  /home/u/proj  idle  critical 1 high 2  auto-scan
+|  /home/u/other  idle
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  r reload  esc back
+|
+@ 4 0 50 38;2;252;83;58
+@ 38 0 86 38;2;112;112;112
