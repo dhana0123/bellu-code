@@ -207,8 +207,8 @@ export function ModelPicker(props: { options: ComposerOptions }) {
       fitViewport
       gutter={8}
     >
-      <PopoverTrigger data-model-chip class={CHIP}>
-        <span class="max-w-[180px] truncate">{o.modelLabel()}</span>
+      <PopoverTrigger data-model-chip class={cn(CHIP, "min-w-0")}>
+        <span class="min-w-0 max-w-[180px] truncate">{o.modelLabel()}</span>
         <ChevronUp size={12} class="text-icon-muted" />
       </PopoverTrigger>
       <PopoverContent class="flex max-h-[min(24rem,var(--kb-popper-available-height,24rem))] w-72 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-hairline bg-layer-2 p-1 text-foreground shadow-float">

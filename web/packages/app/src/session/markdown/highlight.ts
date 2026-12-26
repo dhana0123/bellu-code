@@ -98,6 +98,10 @@ const ALIASES: Record<string, string> = {
   cts: "typescript",
 };
 
+/** Canonical names of every language the highlighter loads, in declaration order (read by the TUI fixture generator). */
+export const HIGHLIGHT_LANGUAGES: readonly string[] = Object.keys(GRAMMARS);
+/** Fence-language aliases and the canonical language each maps to (read by the TUI fixture generator). */
+export const HIGHLIGHT_ALIASES: Readonly<Record<string, string>> = ALIASES;
 /** Canonical grammar name for a fence language, or null when unsupported. */
 export function resolveLang(lang: string): string | null {
   const key = lang.trim().toLowerCase();
