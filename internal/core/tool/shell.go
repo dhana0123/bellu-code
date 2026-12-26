@@ -28,10 +28,9 @@ const (
 	ShellName = "shell"
 	// ShellDefaultTimeout applies when a call sets no timeout.
 	ShellDefaultTimeout = 2 * time.Minute
-	// ShellMaxTimeout caps the foreground wait (OpenCode MAX_TIMEOUT_MS).
+	// ShellMaxTimeout caps the foreground wait.
 	ShellMaxTimeout = 10 * time.Minute
-	// BackgroundInstruction follows the result of a background command
-	// (OpenCode BACKGROUND_INSTRUCTION).
+	// BackgroundInstruction follows the result of a background command.
 	BackgroundInstruction = "You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes."
 	// shellKillGrace is how long a command gets between SIGTERM and SIGKILL.
 	shellKillGrace = shell.KillGrace
@@ -268,7 +267,7 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 	return Result{Text: text, Metadata: meta}, nil
 }
 
-// backgroundText is OpenCode's text for a command that runs in the
+// backgroundText is the text for a command that runs in the
 // background. timeout is the foreground wait that elapsed, or 0.
 func backgroundText(info shell.Info, timeout time.Duration) string {
 	lines := []string{fmt.Sprintf("Command moved to the background (shell ID: %s).", info.ID)}

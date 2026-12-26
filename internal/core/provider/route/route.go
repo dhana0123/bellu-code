@@ -76,8 +76,8 @@ type Route struct {
 }
 
 // packageCompat are the compatibility defaults a native package declares for
-// every model it serves (the compatibility option of the OpenCode provider
-// files groq.ts, cerebras.ts, deepinfra.ts, togetherai.ts and deepseek.ts).
+// every model it serves (the compatibility option of the provider files
+// groq.ts, cerebras.ts, deepinfra.ts, togetherai.ts and deepseek.ts).
 // A catalog value of the model wins over them.
 var packageCompat = map[string]Compat{
 	Prefix + "groq":       {MaxTokensField: "max_completion_tokens", ReasoningField: "reasoning"},

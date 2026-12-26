@@ -158,7 +158,7 @@ type EffortMarker struct {
 	Previous string
 }
 
-// ResolveEffortUpdates ports resolveEffortUpdates of OpenCode. The
+// ResolveEffortUpdates ports resolveEffortUpdates. The
 // top-level effort of a request stays at the value of the first turn, and
 // each later change is a marker placed before the user message that changed
 // it, so a change never rewrites the cached prefix.

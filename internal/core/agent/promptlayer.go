@@ -7,9 +7,8 @@ import (
 	"strings"
 )
 
-// This file is the Prompt_Layer: per-model-family prompts ported from
-// OpenCode's core/src/plugin/optimize.ts. A matching rule's Family_Prompt is
-// combined onto the agent prompt by its mode. As in OpenCode, every rule is
+// This file is the Prompt_Layer: per-model-family prompts. A matching rule's Family_Prompt is
+// combined onto the agent prompt by its mode. Every rule is
 // tried in order and each match combines onto the result of the rules before
 // it; this is not first-match-only. Rules cannot overlap in practice (their
 // id conditions differ), except that a model id may hold both "gpt" and
@@ -41,11 +40,11 @@ type FamilyPrompt struct {
 	Mode PromptMode
 }
 
-// toolGuidancePlaceholder is OpenCode's template slot for tool notes
+// toolGuidancePlaceholder is the template slot for tool notes
 // (SessionSystemPrompt.render). Bellu sends its tool notes as a separate
 // system block (toolGuidance), so renderFamily drops the slot, with its
 // line, instead of rendering it a second time.
-const toolGuidancePlaceholder = "${OPENCODE_TOOL_GUIDANCE}"
+const toolGuidancePlaceholder = "${BELLU_TOOL_GUIDANCE}"
 
 var gpt62Ids = []string{"gpt-6.2", "gpt-6-2", "gpt-62", "gpt-latest", "gpt-sol-latest", "gpt-terra-latest"}
 

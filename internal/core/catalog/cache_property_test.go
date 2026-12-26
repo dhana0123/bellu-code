@@ -11,7 +11,7 @@ import (
 	catalogdata "github.com/dhana0123/bellu-code/catalog"
 )
 
-// Feature: opencode-parity-gaps, Property 1: Corrupt cache falls back to bundled
+// Feature: bellu-parity-gaps, Property 1: Corrupt cache falls back to bundled
 //
 // **Validates: Requirements 1.5**
 

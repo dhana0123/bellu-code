@@ -11,7 +11,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/provider/streamprop"
 )
 
-// Feature: opencode-parity-gaps, Property 7: Requests without tool images are unchanged
+// Feature: bellu-parity-gaps, Property 7: Requests without tool images are unchanged
 //
 // A tool result with no image (ToolImages nil or empty) encodes the same
 // body, and the body carries no image part. User images are removed so any

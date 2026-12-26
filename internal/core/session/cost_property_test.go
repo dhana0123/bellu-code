@@ -7,7 +7,7 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Feature: opencode-parity-gaps, Property 2: Tier selection
+// Feature: bellu-parity-gaps, Property 2: Tier selection
 //
 // **Validates: Requirements 2.2, 2.3, 2.4**
 

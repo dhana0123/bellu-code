@@ -105,7 +105,7 @@ func genModelID(t *rapid.T) string {
 	return randomCase(t, id, "case")
 }
 
-// Feature: opencode-parity-gaps, Property 3: Family prompt selection
+// Feature: bellu-parity-gaps, Property 3: Family prompt selection
 //
 // **Validates: Requirements 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9**
 func TestPropertyFamilyPromptSelection(t *testing.T) {
@@ -163,7 +163,7 @@ func oracleCombine(text, rendered string, mode PromptMode) string {
 const secureBase = "Intro line\nSecurity\nYou are Secure Build\n- keep secrets out\n- validate input\n\nCommunication\n- Answer plainly"
 const secureWant = "Security\nYou are Secure Build\n- keep secrets out\n- validate input"
 
-// Feature: opencode-parity-gaps, Property 4: Prompt modes compose
+// Feature: bellu-parity-gaps, Property 4: Prompt modes compose
 //
 // **Validates: Requirements 3.10, 3.12**
 func TestPropertyPromptModesCompose(t *testing.T) {
@@ -215,7 +215,7 @@ func TestPropertyPromptModesCompose(t *testing.T) {
 	})
 }
 
-// Feature: opencode-parity-gaps, Property 5: Config prompt is unchanged
+// Feature: bellu-parity-gaps, Property 5: Config prompt is unchanged
 //
 // **Validates: Requirements 3.11**
 func TestPropertyConfigPromptUnchanged(t *testing.T) {

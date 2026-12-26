@@ -22,7 +22,7 @@ func wireOf(e provider.Effort) provider.Effort {
 	return e
 }
 
-// oracleCount is an independent count of the markers OpenCode
+// oracleCount is an independent count of the markers Bellu
 // resolveEffortUpdates yields over set user messages: one per change between
 // consecutive set efforts, none when there is no change or the last changed
 // effort differs from current.
@@ -71,10 +71,10 @@ func canon(t *rapid.T, v any) string {
 }
 
 // TestProperty9EffortUpdateBody checks the openai body builder against the
-// oracle. Semantics follow OpenCode (relative to the history of set user
+// oracle. Semantics follow Bellu (relative to the history of set user
 // messages), not only the previous turn as design.md words it.
 //
-// Feature: opencode-parity-gaps, Property 9
+// Feature: bellu-parity-gaps, Property 9
 // **Validates: Requirements 8.1-8.5**
 func TestProperty9EffortUpdateBody(t *testing.T) {
 	p := New(Config{})

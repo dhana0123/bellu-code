@@ -13,7 +13,7 @@ import (
 
 // A reasoning item with encrypted content ends its reasoning part with a
 // signature, and a later request replays it before the tool call, as
-// OpenCode's openai-responses lowering does (found by the offline parity run).
+// Bellu's openai-responses lowering does (found by the offline parity run).
 func TestReasoningItemRoundTrip(t *testing.T) {
 	var bodies []map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

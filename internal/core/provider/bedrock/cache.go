@@ -8,7 +8,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 )
 
-// Ported from OpenCode ai/src/protocols/utils/bedrock-cache.ts.
+// Ported from ai/src/protocols/utils/bedrock-cache.ts.
 
 // legacyClaude lists Claude generations without explicit cache points.
 var legacyClaude = []string{"anthropic.claude-instant", "anthropic.claude-v1", "anthropic.claude-v2", "anthropic.claude-3-"}

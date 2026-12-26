@@ -47,9 +47,7 @@ func New(cfg Config) *openaicompat.Provider {
 		Client:      cfg.Client,
 		CacheKey:    true,
 		Gateway:     true,
-		// OpenCode sends max_completion_tokens to OpenRouter (the
-		// detectMaxTokensField fallback of openai-chat.ts); a catalog
-		// max_tokens_field still wins.
+		// A catalog max_tokens_field still wins.
 		Compat: openaicompat.Compat{MaxTokensField: "max_completion_tokens"},
 	})
 }
