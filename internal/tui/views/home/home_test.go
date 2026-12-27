@@ -14,6 +14,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/api"
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
+	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/termtest"
 	"github.com/dhana0123/bellu-code/internal/tui/views/dialogs"
@@ -139,87 +140,136 @@ func mustContain(t *testing.T, got string, want ...string) {
 	}
 }
 
-func TestHomeShowsLogoPathVersionAndRecentSessions(t *testing.T) {
-	f := &fakeAPI{}
-	for i := 0; i < 12; i++ {
-		f.sessions = append(f.sessions, session(i, fmt.Sprintf("task %d", i), time.Duration(i+1)*5*time.Minute))
-	}
-	f.sessions = append(f.sessions, wire.SessionInfo{ID: "other", ProjectID: "p2", Title: "other project", TimeUpdated: t0.UnixMilli()})
-	h, _ := rig(t, f, 80, 30)
-	s := text(h, 80, 30)
-	mustContain(t, s, "bellu code", projectPath, "v1.2.3", "Ask anything", "Recent sessions", "task 0", "5m ago", "task 9", "50m ago")
-	if strings.Contains(s, "task 10") || strings.Contains(s, "other project") {
-		t.Fatalf("more than 10 sessions or other project listed:\n%s", s)
-	}
-	if strings.Index(s, "task 0") > strings.Index(s, "task 9") {
-		t.Fatal("sessions not newest first")
-	}
-}
-
-func TestLongTitleIsTruncatedWithEllipsis(t *testing.T) {
-	f := &fakeAPI{sessions: []wire.SessionInfo{session(1, strings.Repeat("very long title ", 12), time.Hour)}}
-	h, _ := rig(t, f, 60, 20)
-	s := text(h, 60, 20)
-	mustContain(t, s, "…", "1h ago")
-}
-
-func TestEmptyAndErrorStatesWithRetry(t *testing.T) {
-	f := &fakeAPI{}
+func TestHomeShowsLogoPlaceholderFooterAndNoSessionList(t *testing.T) {
+	f := &fakeAPI{sessions: []wire.SessionInfo{session(1, "task one", 5*time.Minute)}}
 	h, _ := rig(t, f, 80, 24)
-	mustContain(t, text(h, 80, 24), "No sessions yet", "Ask anything")
-
-	f2 := &fakeAPI{listErr: errors.New("core unreachable")}
-	h, _ = rig(t, f2, 80, 24)
 	s := text(h, 80, 24)
-	mustContain(t, s, "Could not load sessions", "core unreachable", "ctrl+r")
-	typeText(h, "hi") // the composer stays usable
-	mustContain(t, text(h, 80, 24), "> hi")
-
-	f2.mu.Lock()
-	f2.listErr, f2.sessions = nil, []wire.SessionInfo{session(1, "recovered", time.Minute)}
-	f2.mu.Unlock()
-	h.Send(press("ctrl+r"))
-	mustContain(t, text(h, 80, 24), "recovered", "1m ago")
-}
-
-func TestSelectionDoesNotWrapAndEnterOpens(t *testing.T) {
-	f := &fakeAPI{sessions: []wire.SessionInfo{session(1, "alpha", time.Minute), session(2, "beta", 2*time.Minute), session(3, "gamma", 3*time.Minute)}}
-	h, _ := rig(t, f, 80, 24)
-	h.Send(press("up")) // nothing selected: stays
-	h.SendAll(press("down"), press("down"), press("down"), press("down"), press("down"))
-	s := text(h, 80, 24)
-	mustContain(t, s, "> gamma")
-	h.Send(press("up"))
-	mustContain(t, text(h, 80, 24), "> beta")
-	for i := 0; i < 5; i++ {
-		h.Send(press("up"))
-	}
-	mustContain(t, text(h, 80, 24), "> alpha")
-	h.SendAll(press("down"), press("enter"))
-	if r := h.State().Route; r.Kind != store.RouteSession || r.SessionID != "s02" {
-		t.Fatalf("route = %+v", r)
-	}
-}
-
-func TestSelectionStaysVisibleInShortList(t *testing.T) {
-	f := &fakeAPI{}
-	var infos []wire.SessionInfo
-	for i := 0; i < 10; i++ {
-		infos = append(infos, session(i, fmt.Sprintf("item%d", i), time.Duration(i+1)*time.Minute))
-	}
-	f.sessions = infos
-	_, v := rig(t, f, 60, 16)
-	st, _ := store.Reduce(store.NewState(), store.SessionsLoaded{Sessions: infos})
-	env := app.Env{State: st, Now: t0}
-	for i := 0; i < 20; i++ {
-		v.Action(env, keys.ActHistoryNext)
-		rows := v.Render(env, 40, 11)
-		if len(rows) != 11 {
-			t.Fatalf("%d rows", len(rows))
+	mustContain(t, s, "bellu code", "v1.2.3", `Ask anything… "Fix a TODO in the codebase"`, "shift+tab agents", "ctrl+p commands")
+	for _, no := range []string{"Recent sessions", "task one", projectPath, "Starting session", "Getting started", "ctrl+o"} {
+		if strings.Contains(s, no) {
+			t.Fatalf("%q shown:\n%s", no, s)
 		}
-		all := plain(rows)
-		want := fmt.Sprintf("> item%d", min(i, 9))
-		mustContain(t, all, want, "v1.2.3", "Ask anything")
+	}
+}
+
+func TestShellModePlaceholder(t *testing.T) {
+	h, _ := rig(t, &fakeAPI{}, 80, 24)
+	typeText(h, "!")
+	mustContain(t, text(h, 80, 24), `Run a command… "ls -la"`)
+}
+
+func TestUpdateNoticeUnderTheLogo(t *testing.T) {
+	_, v := rig(t, &fakeAPI{}, 80, 24)
+	st := store.NewState()
+	st.Update = &store.UpdateBanner{Version: "v1.4.0"}
+	rows := plain(v.Render(app.Env{State: st, Now: t0}, 80, 24))
+	mustContain(t, rows, "/update to install v1.4.0")
+	st.Update.Installed = true
+	got := plain(v.Render(app.Env{State: st, Now: t0}, 80, 24))
+	mustContain(t, got, "/exit restart to use v1.4.0")
+	lines := strings.Split(got, "\n")
+	logo, note := -1, -1
+	for i, l := range lines {
+		if strings.Contains(l, "bellu code") {
+			logo = i
+		}
+		if strings.Contains(l, "/exit restart") {
+			note = i
+		}
+	}
+	if logo < 0 || note <= logo {
+		t.Fatalf("notice not under the logo: logo %d notice %d", logo, note)
+	}
+}
+
+func TestFooterLineThresholdsAndMCPCount(t *testing.T) {
+	app.SetSidebarMCPServers([]api.MCPStatus{{Name: "a", Status: "connected"}, {Name: "b", Status: "connected"}, {Name: "c", Status: "disabled"}})
+	t.Cleanup(func() { app.SetSidebarMCPServers(nil) })
+	_, v := rig(t, &fakeAPI{}, 80, 24)
+	env := app.Env{State: store.NewState(), Now: t0}
+	mustContain(t, plain(v.Render(env, 80, 24)), "⊙ 2 MCP /mcps", "v1.2.3")
+	if got := plain(v.Render(env, 43, 24)); strings.Contains(got, "MCP") || strings.Contains(got, "v1.2.3") {
+		t.Fatalf("footer line shown below 44 columns:\n%s", got)
+	}
+	if got := plain(v.Render(env, 80, 13)); strings.Contains(got, "MCP") || strings.Contains(got, "v1.2.3") {
+		t.Fatalf("footer line shown below 14 rows:\n%s", got)
+	}
+	app.SetSidebarMCPServers([]api.MCPStatus{{Name: "a", Status: "failed"}})
+	mustContain(t, plain(v.Render(env, 80, 24)), "⊙ 1 MCP failed")
+	out := v.Mouse(env, dialogs.Mouse{X: 3, Y: footerRow(v.Render(env, 80, 24))})
+	if len(out.Msgs) != 1 {
+		t.Fatalf("click on the MCP count: %+v", out)
+	}
+	if ra, ok := out.Msgs[0].(app.RunAction); !ok || ra.Action != keys.ActMCPList {
+		t.Fatalf("click on the MCP count ran %+v", out.Msgs[0])
+	}
+}
+
+func footerRow(rows []string) int {
+	for i, l := range rows {
+		if strings.Contains(plain([]string{l}), "MCP") {
+			return i
+		}
+	}
+	return -1
+}
+
+func TestShortcutHintsSettingAndWidth(t *testing.T) {
+	_, v := rig(t, &fakeAPI{}, 80, 24)
+	st := store.NewState()
+	if got := plain(v.Render(app.Env{State: st, Now: t0}, 43, 24)); strings.Contains(got, "ctrl+p commands") {
+		t.Fatalf("hints below 44 columns:\n%s", got)
+	}
+	if got := plain(v.Render(app.Env{State: st, Now: t0}, 44, 24)); !strings.Contains(got, "ctrl+p commands") {
+		t.Fatalf("no hints at 44 columns:\n%s", got)
+	}
+	st.Prefs.Ext = map[string]any{prefs.KeyShortcutHints: false}
+	if got := plain(v.Render(app.Env{State: st, Now: t0}, 80, 24)); strings.Contains(got, "ctrl+p commands") {
+		t.Fatalf("hints with the setting off:\n%s", got)
+	}
+}
+
+func TestOnboardingHintWithoutProvider(t *testing.T) {
+	f := &fakeAPI{}
+	_, v := rig(t, f, 80, 24)
+	st := store.NewState()
+	st.Setup = store.SetupStatus{Known: true, HasProvider: false, NeedsOnboard: true, Notices: []string{"select a project"}}
+	env := app.Env{State: st, Now: t0}
+	rows := v.Render(env, 80, 24)
+	got := plain(rows)
+	mustContain(t, got, "Connect provider /connect")
+	for _, no := range []string{"No provider is connected", "Getting started", "ctrl+o"} {
+		if strings.Contains(got, no) {
+			t.Fatalf("%q shown:\n%s", no, got)
+		}
+	}
+	row := -1
+	for i, l := range rows {
+		if strings.Contains(plain([]string{l}), "Connect provider") {
+			row = i
+		}
+	}
+	out := v.Mouse(env, dialogs.Mouse{X: 3, Y: row})
+	if len(out.Msgs) != 1 {
+		t.Fatalf("mouse outcome = %+v", out)
+	}
+	if o, ok := out.Msgs[0].(store.DialogOpened); !ok || o.Dialog.Kind != home.DialogProvider {
+		t.Fatalf("click opened %+v", out.Msgs[0])
+	}
+	st.Setup = store.SetupStatus{Known: true, HasProvider: true}
+	if got := plain(v.Render(app.Env{State: st, Now: t0}, 80, 24)); strings.Contains(got, "Connect provider") {
+		t.Fatalf("hint shown with a provider:\n%s", got)
+	}
+}
+
+func TestHomeKeepsExactRowsAtSizes(t *testing.T) {
+	_, v := rig(t, &fakeAPI{}, 80, 24)
+	for _, sz := range [][2]int{{60, 16}, {80, 24}, {140, 40}, {40, 12}, {20, 5}} {
+		rows := v.Render(app.Env{State: store.NewState(), Now: t0}, sz[0], sz[1])
+		if len(rows) != sz[1] {
+			t.Fatalf("%v: %d rows", sz, len(rows))
+		}
+		mustContain(t, plain(rows), "Ask anything")
 	}
 }
 
@@ -274,70 +324,6 @@ func TestFailureKeepsTextShowsErrorAndRetryReusesSession(t *testing.T) {
 	h.Send(press("enter"))
 	if f.created != 1 || len(f.prompts) != 1 || h.State().Route.SessionID != "new1" {
 		t.Fatalf("created=%d prompts=%v route=%+v", f.created, f.prompts, h.State().Route)
-	}
-}
-
-func TestProviderNoticeAndSetupStatus(t *testing.T) {
-	f := &fakeAPI{}
-	_, v := rig(t, f, 80, 24)
-	st := store.NewState()
-	st.Setup = store.SetupStatus{Known: true, HasProvider: false, NeedsOnboard: true, Notices: []string{"select a project"}}
-	env := app.Env{State: st, Now: t0}
-	got := plain(v.Render(env, 80, 24))
-	mustContain(t, got, "No provider is connected", "ctrl+o", "Getting started: connect a provider; select a project")
-	out := v.Key(env, dialogs.Key{Chord: keys.Chord{Key: "o", Ctrl: true}})
-	opened, ok := out.Msgs[0].(store.DialogOpened)
-	if !ok || opened.Dialog.Kind != home.DialogProvider {
-		t.Fatalf("outcome = %+v", out)
-	}
-	// A click on the notice row runs the same action.
-	var row int
-	for i, l := range v.Render(env, 80, 24) {
-		if strings.Contains(plain([]string{l}), "No provider") {
-			row = i
-		}
-	}
-	if m := v.Mouse(env, dialogs.Mouse{Y: row}); len(m.Msgs) != 1 {
-		t.Fatalf("mouse outcome = %+v", m)
-	}
-
-	st.Setup = store.SetupStatus{Known: true, HasProvider: true, NeedsOnboard: false}
-	got = plain(v.Render(app.Env{State: st, Now: t0}, 80, 24))
-	if strings.Contains(got, "No provider") || strings.Contains(got, "Getting started") {
-		t.Fatalf("notices still shown:\n%s", got)
-	}
-}
-
-func TestProviderActionOpensDialogThroughRoot(t *testing.T) {
-	f := &fakeAPI{}
-	h, v := rig(t, f, 80, 24)
-	// Without setup data no notice shows and the view's notice action does
-	// nothing. At the root ctrl+o is now the global open-recent chord, so the
-	// view key runs directly.
-	out := v.Key(app.Env{State: h.State(), Now: t0}, dialogs.Key{Chord: keys.Chord{Key: "o", Ctrl: true}})
-	if len(out.Msgs) != 0 || len(h.State().Dialogs) != 0 {
-		t.Fatalf("dialog opened without a notice: %+v", out)
-	}
-}
-
-func TestMinimumSizeKeepsComposerAndVersion(t *testing.T) {
-	f := &fakeAPI{sessions: []wire.SessionInfo{session(1, "alpha", time.Minute)}}
-	for _, sz := range [][2]int{{40, 12}, {60, 16}, {100, 40}} {
-		h, v := rig(t, f, sz[0], sz[1])
-		st := store.NewState()
-		st.Setup = store.SetupStatus{Known: true, NeedsOnboard: true}
-		rows := v.Render(app.Env{State: st, Now: t0}, sz[0], sz[1]-1)
-		if len(rows) != sz[1]-1 {
-			t.Fatalf("%v: %d rows", sz, len(rows))
-		}
-		all := plain(rows)
-		mustContain(t, all, "Ask anything", "v1.2.3")
-		if !strings.Contains(plain(rows[len(rows)-1:]), "v1.2.3") {
-			t.Fatalf("%v: version not on the last row: %q", sz, rows[len(rows)-1])
-		}
-		if sz[0] >= 60 {
-			mustContain(t, text(h, sz[0], sz[1]), "Ask anything", "v1.2.3")
-		}
 	}
 }
 

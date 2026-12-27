@@ -49,41 +49,35 @@ func status(provider, intel, project, finished, dismissed bool) api.SetupStatus 
 	return s
 }
 
-func TestHomeShowsSetupCountAndSteps(t *testing.T) {
-	h, calls := setupRig(t, app.SetupLoaded{Status: status(true, false, true, false, false)})
+func TestHomeRequestsSetupStatusAndShowsOnlyTheOnboardingHint(t *testing.T) {
+	h, calls := setupRig(t, app.SetupLoaded{Status: status(false, false, true, false, false)})
 	if *calls == 0 {
 		t.Fatal("the setup status was not requested at start")
 	}
 	got := text(h, 100, 24)
-	mustContain(t, got, "Setup 2 of 3", "[x] provider", "[ ] intel", "[x] project")
-}
-
-func TestHomeHidesSetupWhenFinishedOrDismissed(t *testing.T) {
-	for name, st := range map[string]api.SetupStatus{
-		"finished":  status(true, true, true, true, false),
-		"dismissed": status(true, false, false, false, true),
-	} {
-		h, _ := setupRig(t, app.SetupLoaded{Status: st})
-		got := text(h, 100, 24)
-		if strings.Contains(got, "Setup ") || strings.Contains(got, "Getting started") {
-			t.Errorf("%s: the setup status shows:\n%s", name, got)
+	mustContain(t, got, "Connect provider /connect")
+	for _, no := range []string{"Setup ", "Getting started", "[ ] intel"} {
+		if strings.Contains(got, no) {
+			t.Fatalf("%q shown:\n%s", no, got)
 		}
 	}
 }
 
-func TestHomeSetupRequestFailureShowsTheLineWithoutCount(t *testing.T) {
-	h, _ := setupRig(t, app.SetupLoaded{Err: "setup is not available", Request: "GET /api/setup/status 503"})
-	got := text(h, 100, 24)
-	mustContain(t, got, "Getting started: finish setup")
-	if strings.Contains(got, "of 3") {
-		t.Fatalf("a count shows although the request failed:\n%s", got)
+func TestHomeHidesOnboardingWhenFinishedOrDismissed(t *testing.T) {
+	for name, st := range map[string]api.SetupStatus{
+		"finished":  status(false, true, true, true, false),
+		"dismissed": status(false, false, false, false, true),
+	} {
+		h, _ := setupRig(t, app.SetupLoaded{Status: st})
+		if got := text(h, 100, 24); strings.Contains(got, "Connect provider") {
+			t.Errorf("%s: the onboarding hint shows:\n%s", name, got)
+		}
 	}
 }
 
 // Feature: bellu-code-tui, Property 80: Setup count equals the finished steps
 // **Validates: Requirements 21.147, 21.148**
 func TestPropSetupCountEqualsFinishedSteps(t *testing.T) {
-	outer := t
 	termtest.Check(t, func(t *rapid.T) {
 		p, i, j := rapid.Bool().Draw(t, "provider"), rapid.Bool().Draw(t, "intel"), rapid.Bool().Draw(t, "project")
 		fin, dis := rapid.Bool().Draw(t, "finished"), rapid.Bool().Draw(t, "dismissed")
@@ -102,22 +96,6 @@ func TestPropSetupCountEqualsFinishedSteps(t *testing.T) {
 		}
 		if want := "Setup " + string(rune('0'+n)) + " of 3"; !strings.HasPrefix(home.SetupText(s), want) {
 			t.Fatalf("%q lacks %q", home.SetupText(s), want)
-		}
-		// The Home_View shows the count and the marks of the steps, or nothing.
-		h, _ := setupRig(outer, app.SetupLoaded{Status: s})
-		got := text(h, 100, 24)
-		shows := strings.Contains(got, "Setup ") && strings.Contains(got, " of 3")
-		if shows == (fin || dis) {
-			t.Fatalf("finished=%v dismissed=%v but the setup status shows=%v:\n%s", fin, dis, shows, got)
-		}
-		if !fin && !dis {
-			mark := func(b bool, name string) string {
-				if b {
-					return "[x] " + name
-				}
-				return "[ ] " + name
-			}
-			mustContain(outer, got, "Setup "+string(rune('0'+n))+" of 3", mark(p, "provider"), mark(i, "intel"), mark(j, "project"))
 		}
 	})
 }

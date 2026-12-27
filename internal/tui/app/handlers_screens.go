@@ -203,6 +203,19 @@ func screensMessage(m *Model, _ Env, msg any) (Outcome, bool) {
 		return m.lockTheme(v.Pick), true
 	case diagRetry:
 		return m.retryFailures(), true
+	case screens.UpdateChecked:
+		// A check that finds a newer version shows the home update notice.
+		if v.Err == "" && v.Available && m.st.Update == nil && !updateSkipped.Load() {
+			m.st.Update = &store.UpdateBanner{Version: v.Latest}
+		}
+		return Outcome{}, false
+	case screens.UpdateExited:
+		if v.Code == 0 && v.Err == "" && m.st.Update != nil {
+			u := *m.st.Update
+			u.Installed = true
+			m.st.Update = &u
+		}
+		return Outcome{}, false
 	case updateSkipPick:
 		updateSkipped.Store(true)
 		m.st.Update = nil

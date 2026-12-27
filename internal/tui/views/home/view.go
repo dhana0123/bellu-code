@@ -20,11 +20,9 @@ const DialogProvider store.DialogKind = "provider"
 // MaxSessions is the number of recent sessions the Home_View lists.
 const MaxSessions = 10
 
-// Key chords the view adds on top of the shared actions.
-const (
-	chordAction  = "ctrl+o" // provider or setup action
-	chordRefresh = "ctrl+r" // reload the session list
-)
+// Key chords the view adds on top of the shared actions. ctrl+o is the root's
+// open-recent chord, so the view has no chord for its notices.
+const chordRefresh = "ctrl+r" // reload the session list
 
 // Options configure the view.
 type Options struct {
@@ -38,14 +36,18 @@ type Options struct {
 	Scope Scope
 	// ProviderDialog is the dialog kind of the provider connection dialog.
 	ProviderDialog store.DialogKind
-	// NoColor renders without color (reverse video marks the selection).
+	// NoColor renders without color.
 	NoColor bool
+	// Rand returns a random index in [0, n) for the rotating placeholder
+	// examples. Nil keeps the first example.
+	Rand func(n int) int
 }
 
+// hit is a clickable cell range of the last frame. x1 == 0 means the whole row.
 type hit struct {
-	row       int
-	sessionID string
-	action    bool
+	row    int
+	kind   int
+	x0, x1 int
 }
 
 // View is the Home_View. It implements app.View and app.MouseView.
@@ -55,12 +57,12 @@ type View struct {
 	in   *composer.Input // used when the Env carries no shared input
 	ui   *composerui.UI
 
-	selID    string // selected session id, "" for none
-	top      int    // first visible list index
 	starting bool
 	startErr string
 	hits     []hit
 	setup    setupView
+
+	phIdx, shellIdx int // index of the placeholder examples
 }
 
 var (
@@ -74,7 +76,9 @@ func New(ctrl *Controller, opts Options) *View {
 	if opts.ProviderDialog == "" {
 		opts.ProviderDialog = DialogProvider
 	}
-	return &View{opts: opts, ctrl: ctrl, in: composer.NewInput(), ui: composerui.New(composerui.OwnerHome)}
+	v := &View{opts: opts, ctrl: ctrl, in: composer.NewInput(), ui: composerui.New(composerui.OwnerHome)}
+	v.rotate()
+	return v
 }
 
 // Register installs the view for the home route.
@@ -142,43 +146,6 @@ func (v *View) sessions(env app.Env) []store.SessionSummary {
 	return out
 }
 
-func (v *View) selIndex(list []store.SessionSummary) int {
-	for i, s := range list {
-		if s.ID == v.selID {
-			return i
-		}
-	}
-	return -1
-}
-
-func (v *View) moveSel(env app.Env, delta int) {
-	list := v.sessions(env)
-	if len(list) == 0 {
-		v.selID = ""
-		return
-	}
-	i := v.selIndex(list)
-	switch {
-	case i < 0 && delta > 0:
-		i = 0
-	case i < 0:
-		return
-	default:
-		i += delta
-	}
-	if i < 0 {
-		i = 0
-	}
-	if i > len(list)-1 {
-		i = len(list) - 1
-	}
-	v.selID = list[i].ID
-}
-
-func open(id string) app.Outcome {
-	return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: id}}}}
-}
-
 // providerMissing reports whether the Core has no usable provider.
 func providerMissing(st store.State) bool {
 	if st.Setup.Known {
@@ -230,9 +197,6 @@ func (v *View) submit(env app.Env) app.Outcome {
 	text := v.input(env).Expand()
 	pending := v.input(env).PendingAttachments()
 	if text == "" && len(pending) == 0 {
-		if list := v.sessions(env); v.selIndex(list) >= 0 {
-			return open(v.selID)
-		}
 		return app.Outcome{}
 	}
 	if strings.TrimSpace(text) == "" && len(pending) == 0 {
@@ -316,11 +280,6 @@ func (v *View) Action(env app.Env, a keys.Action) (app.Outcome, bool) {
 				return app.Outcome{Effects: v.ui.Sync(in, v.sessionForFiles(env))}, true
 			}
 		}
-		if up {
-			v.moveSel(env, -1)
-		} else {
-			v.moveSel(env, 1)
-		}
 		return app.Outcome{}, true
 	}
 	return app.Outcome{}, false
@@ -342,12 +301,13 @@ func (v *View) Key(env app.Env, k dialogs.Key) app.Outcome {
 	if !c.Ctrl && !c.Alt && k.Text != "" {
 		v.startErr = ""
 		in.Insert(k.Text)
+		if in.Buffer.Text() == "!" { // entering shell mode picks a new example
+			v.rotate()
+		}
 		return app.Outcome{Effects: v.ui.Sync(in, sid)}
 	}
 	b := in
 	switch {
-	case k.Is(chordAction):
-		return v.runAction(env)
 	case k.Is(chordRefresh):
 		return v.refresh()
 	case k.Is("esc"):
@@ -402,23 +362,31 @@ func (v *View) Message(env app.Env, msg any) app.Outcome {
 	return app.Outcome{}
 }
 
-// Mouse implements app.MouseView. A click on a session opens it, a click on a
-// notice runs its action, the wheel moves the selection.
+// Mouse implements app.MouseView. A click on the update notice opens the
+// update dialog (or exits once the update is installed), a click on the footer
+// MCP count opens the MCP list, a click on the onboarding hint runs its
+// action. A click elsewhere, including the prompt, does nothing: the prompt is
+// always focused.
 func (v *View) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 	v.sync(env)
-	if m.Wheel != 0 {
-		v.moveSel(env, m.Wheel)
+	if m.Wheel != 0 || m.Release {
 		return app.Outcome{}
 	}
 	for _, h := range v.hits {
-		if h.row != m.Y {
+		if h.row != m.Y || (h.x1 != 0 && (m.X < h.x0 || m.X >= h.x1)) {
 			continue
 		}
-		if h.action {
+		switch h.kind {
+		case hitOnboard:
 			return v.runAction(env)
+		case hitMCP:
+			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActMCPList}}}
+		case hitUpdate:
+			if u := env.State.Update; u != nil && u.Installed {
+				return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActExit}}}
+			}
+			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActUpdate}}}
 		}
-		v.selID = h.sessionID
-		return open(h.sessionID)
 	}
 	return app.Outcome{}
 }

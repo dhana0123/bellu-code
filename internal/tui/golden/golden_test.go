@@ -161,7 +161,16 @@ func check(t *testing.T, h *app.Headless, sz size, name string) {
 
 func eachSize(t *testing.T, name string, fn func(t *testing.T, sz size) *app.Headless) {
 	t.Helper()
-	for _, sz := range sizes {
+	eachSizeIn(t, sizes, name, fn)
+}
+
+// homeSizes are the sizes of the home frames: the usual two, a small terminal
+// and a wide one.
+var homeSizes = []size{{60, 16}, {80, 24}, {120, 40}, {140, 40}}
+
+func eachSizeIn(t *testing.T, list []size, name string, fn func(t *testing.T, sz size) *app.Headless) {
+	t.Helper()
+	for _, sz := range list {
 		sz := sz
 		t.Run(sizeName(sz), func(t *testing.T) {
 			h := fn(t, sz)
@@ -216,8 +225,21 @@ func toolPart(id, msg, tool, status string, input map[string]any, extra map[stri
 const sampleDiff = "--- a/parser.go\n+++ b/parser.go\n@@ -10,4 +10,5 @@ func parse() {\n \tx := 1\n-\ty := 2\n+\ty := 3\n+\tz := 4\n \treturn x\n"
 
 func TestHome(t *testing.T) {
-	eachSize(t, "home", func(t *testing.T, sz size) *app.Headless {
+	eachSizeIn(t, homeSizes, "home", func(t *testing.T, sz size) *app.Headless {
 		h := newApp(t, sz)
+		h.Send(store.Navigate{Route: store.Route{Kind: store.RouteHome}})
+		return h
+	})
+}
+
+// The home footer line with the MCP count and the update notice under the logo.
+func TestHomeFooterAndUpdateNotice(t *testing.T) {
+	t.Cleanup(func() { app.SetSidebarMCPServers(nil) })
+	eachSizeIn(t, homeSizes, "home_notice_mcp", func(t *testing.T, sz size) *app.Headless {
+		app.SetSidebarMCPServers([]api.MCPStatus{{Name: "github", Status: "connected"}, {Name: "docs", Status: "connected"}})
+		h := newExt21App(t, sz, ext21Opts{init: []func(*store.State){func(st *store.State) {
+			st.Update = &store.UpdateBanner{Version: "1.4.0"}
+		}}})
 		h.Send(store.Navigate{Route: store.Route{Kind: store.RouteHome}})
 		return h
 	})

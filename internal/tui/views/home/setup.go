@@ -16,7 +16,9 @@ const SetupSteps = 3
 func init() {
 	// The Home_View reads the setup status when the program starts and every
 	// time the Home_View is shown again.
-	app.RegisterStartEffects(func() []store.Effect { return []store.Effect{store.NewEffect(app.EffSetupStatus)} })
+	app.RegisterStartEffects(func() []store.Effect {
+		return []store.Effect{store.NewEffect(app.EffSetupStatus), store.NewEffect(app.EffSidebarMCP)}
+	})
 }
 
 // setupView is what the Home_View knows of GET /api/setup/status.
@@ -64,31 +66,9 @@ func (v *View) setupMessage(msg any) (app.Outcome, bool) {
 		return app.Outcome{}, true
 	case app.RouteChange:
 		if m.To.Kind == store.RouteHome && m.From.Kind != store.RouteHome {
-			return app.Outcome{Effects: []store.Effect{store.NewEffect(app.EffSetupStatus)}}, true
+			v.rotate()
+			return app.Outcome{Effects: []store.Effect{store.NewEffect(app.EffSetupStatus), store.NewEffect(app.EffSidebarMCP)}}, true
 		}
 	}
 	return app.Outcome{}, false
-}
-
-// setupNotice returns the setup row of the Home_View and whether the row of
-// 3.12, drawn from the store, is replaced. While the status is unknown nothing
-// changes. A failed request shows the 3.12 row without the count, and a status
-// the Core marks finished or dismissed shows nothing.
-func (v *View) setupNotice(env app.Env) (text string, replaces bool) {
-	weak := func(s string) string { return paint(env, v.opts.NoColor, "text-weak", s) }
-	switch {
-	case v.setup.failed:
-		return "Getting started: finish setup " + weak("("+chordAction+")"), true
-	case !v.setup.loaded:
-		return "", false
-	case SetupHidden(v.setup.status):
-		return "", true
-	}
-	steps := setupStepTexts(v.setup.status, func(done bool, t string) string {
-		if done {
-			return paint(env, v.opts.NoColor, "success", t)
-		}
-		return weak(t)
-	})
-	return "Setup " + strconv.Itoa(SetupCount(v.setup.status)) + " of " + strconv.Itoa(SetupSteps) + "  " + strings.Join(steps, "  ") + " " + weak("("+chordAction+")"), true
 }

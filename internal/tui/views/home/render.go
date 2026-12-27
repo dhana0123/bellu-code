@@ -6,6 +6,7 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/composer"
+	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/theme"
@@ -18,7 +19,7 @@ const (
 	logoText = "bellu code"
 )
 
-const maxContentW = 76
+const maxContentW = 75
 
 func paint(env app.Env, noColor bool, tok theme.Token, s string) string {
 	t := theme.Or(env.State.Theme.Colors)
@@ -112,6 +113,73 @@ func (v *View) projectPath(env app.Env) string {
 	return ""
 }
 
+// Layout sizes of the reference home page.
+const (
+	maxSpacer     = 3  // shrinkable rows above the logo
+	narrowW       = 44 // below this width the page pads by 1 column and drops the footer line
+	footerMinRows = 14 // below this height the footer line is hidden
+)
+
+// Placeholder examples of the Composer. The first of each list is the default
+// until the example is rotated.
+var (
+	placeholderNormal = []string{"Fix a TODO in the codebase", "What is the tech stack of this project?", "Fix broken tests"}
+	placeholderShell  = []string{"ls -la", "git status", "pwd"}
+)
+
+// placeholder is the text of the empty Composer. Shell mode is a prompt that
+// holds only the `!` mark.
+func (v *View) placeholder(text string) string {
+	if text == "!" {
+		return "Run a command… \"" + placeholderShell[v.shellIdx%len(placeholderShell)] + "\""
+	}
+	return "Ask anything… \"" + placeholderNormal[v.phIdx%len(placeholderNormal)] + "\""
+}
+
+// rotate picks new examples. The reference page picks them at random when the
+// page opens and when shell mode starts; a nil Options.Rand keeps index 0.
+func (v *View) rotate() {
+	if v.opts.Rand == nil {
+		return
+	}
+	v.phIdx = v.opts.Rand(len(placeholderNormal))
+	v.shellIdx = v.opts.Rand(len(placeholderShell))
+}
+
+func trimV(s string) string { return strings.TrimPrefix(strings.TrimSpace(s), "v") }
+
+// updateNotice is the text under the logo and whether an update was installed.
+func updateNotice(u *store.UpdateBanner) (cmd, rest string, ok bool) {
+	if u == nil || trimV(u.Version) == "" {
+		return "", "", false
+	}
+	if u.Installed {
+		return "/exit", " restart to use v" + trimV(u.Version), true
+	}
+	return "/update", " to install v" + trimV(u.Version), true
+}
+
+// mcpCounts reads the MCP servers last loaded from GET /api/mcp.
+func mcpCounts() (total, connected, failed int) {
+	for _, s := range app.SidebarMCPServers() {
+		total++
+		switch s.Status {
+		case "connected":
+			connected++
+		case "failed":
+			failed++
+		}
+	}
+	return
+}
+
+// Hit kinds.
+const (
+	hitOnboard = iota + 1
+	hitUpdate
+	hitMCP
+)
+
 // Render implements app.View. It returns exactly h rows of at most w cells.
 func (v *View) Render(env app.Env, w, h int) []string {
 	v.sync(env)
@@ -119,109 +187,214 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	if w <= 0 || h <= 0 {
 		return nil
 	}
-	cw := min(w-2, maxContentW)
+	nc := v.opts.NoColor
+	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
+	base := func(s string) string { return paint(env, nc, "text-strong", s) }
+	pad1 := 2
+	if w < narrowW {
+		pad1 = 1
+	}
+	cw := min(w-2*pad1, maxContentW)
 	if cw < 1 {
 		cw = w
 	}
 	left := (w - cw) / 2
 	ind := strings.Repeat(" ", left)
-	nc := v.opts.NoColor
-	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
-	out := make([]string, 0, h)
-	emit := func(s string) { out = append(out, ind+render.Truncate(s, cw)) }
+	emit := func(s string) string { return ind + render.Truncate(s, cw) }
 
-	// Fixed rows: version always, then the prompt.
-	budget := h - 1
-	composerRows := v.composerRows(env, cw, budget)
-	if budget-len(composerRows) >= 2 {
-		// agent, model and variant below the input; no context usage (Requirement 21.50)
+	// Footer area: the footer line, or only the onboarding hint on a small terminal.
+	onboard := providerMissing(env.State) || (v.setup.loaded && !SetupHidden(v.setup.status) && !v.setup.status.Steps.Provider)
+	footerLine := h >= footerMinRows && w >= narrowW
+	footerH := 0
+	switch {
+	case footerLine && h < 16:
+		footerH = 1
+	case footerLine:
+		footerH = 3
+	case onboard:
+		footerH = 1
+	}
+	avail := h - footerH
+
+	// Group rows, granted in priority order while there is room.
+	rem := avail
+	grant := func(n int) bool {
+		if rem >= n {
+			rem -= n
+			return true
+		}
+		return false
+	}
+	grant(1) // at least one input line
+	showAgent := grant(1)
+	showLogo := grant(1)
+	startErr := v.startErr != ""
+	showErr := startErr && grant(1)
+	ucmd, urest, hasUpdate := updateNotice(env.State.Update)
+	showUpdate := hasUpdate && grant(1)
+	hints := w >= narrowW && env.State.Prefs.Bool(prefs.KeyShortcutHints)
+	showHints := hints && grant(1)
+	showRule := grant(1)
+	gapPrompt := grant(1)
+	gapLogo := showLogo && grant(1)
+	extraLines := 0
+	for extraLines < 4 && grant(1) {
+		extraLines++
+	}
+	spacer := 0
+	for spacer < maxSpacer && grant(1) {
+		spacer++
+	}
+	inputBudget := 1 + extraLines
+	if showRule {
+		inputBudget++
+	}
+	composerRows := v.composerRows(env, cw, inputBudget)
+
+	var group []string // rows of the group, each already indented
+	var hits []hit     // rows relative to the group
+	for i := 0; i < spacer; i++ {
+		group = append(group, "")
+	}
+	if showLogo {
+		logo := paint(env, nc, "primary", logoMark) + " " + logoText
+		lw := render.Width(logoMark + " " + logoText)
+		group = append(group, strings.Repeat(" ", max((w-lw)/2, 0))+logo)
+	}
+	if gapLogo {
+		group = append(group, "")
+	}
+	if showUpdate {
+		txt := paint(env, nc, "primary", ucmd) + weak(urest)
+		tw := render.Width(ucmd + urest)
+		hits = append(hits, hit{row: len(group), kind: hitUpdate})
+		group = append(group, strings.Repeat(" ", max((w-tw)/2, 0))+render.Truncate(txt, w))
+	}
+	if gapPrompt {
+		group = append(group, "")
+	}
+	composerStart := len(group)
+	group = append(group, indentAll(ind, composerRows)...)
+	if showAgent {
 		painter := composerui.Painter(func(tok theme.Token, t string) string { return paint(env, nc, tok, t) })
 		if f := composerui.Footer(env.State, "", cw, painter); f != "" {
-			composerRows = append(composerRows, f)
+			group = append(group, ind+f)
+		} else {
+			group = append(group, "")
 		}
 	}
-	budget -= len(composerRows)
-	popupRows := v.ui.Rows(cw, min(composerui.MaxRows, max(budget-1, 0)))
-	budget -= len(popupRows)
+	if showHints {
+		group = append(group, ind+hintRow(cw, base, weak))
+	}
+	if showErr {
+		group = append(group, emit(paint(env, nc, "error", "x "+v.startErr)))
+	}
+	_ = composerStart
 
-	// Notices.
-	var notices []string
-	var noticeAction []bool
-	if providerMissing(env.State) {
-		notices = append(notices, paint(env, nc, "primary", "!")+" No provider is connected. "+weak(chordAction+": connect a provider"))
-		noticeAction = append(noticeAction, true)
-	}
-	setupRow, setupReplaces := v.setupNotice(env)
-	if setupRow != "" {
-		notices = append(notices, setupRow)
-		noticeAction = append(noticeAction, true)
-	}
-	if !setupReplaces && setupIncomplete(env.State) {
-		notices = append(notices, "Getting started: "+setupText(env.State)+" "+weak("("+chordAction+")"))
-		noticeAction = append(noticeAction, true)
-	}
-	if v.starting {
-		notices = append(notices, weak("Starting session…"))
-		noticeAction = append(noticeAction, false)
-	} else if v.startErr != "" {
-		notices = append(notices, paint(env, nc, "error", "x "+v.startErr))
-		noticeAction = append(noticeAction, false)
-	}
-	showNotices := notices
-	if len(showNotices) > budget {
-		showNotices = showNotices[:max(budget, 0)]
-	}
-	budget -= len(showNotices)
-
-	showPath := budget >= 1
-	if showPath {
-		budget--
-	}
-	showLogo := budget >= 1
-	if showLogo {
-		budget--
-	}
-
-	list := v.sessions(env)
-	listRows, listHits := v.sessionBlock(env, cw, budget, list)
-	budget -= len(listRows)
-	gapTop := showLogo && budget >= 1
-	if gapTop {
-		budget--
-	}
-	gapList := len(listRows) > 0 && budget >= 1
-
-	if showLogo {
-		emit(paint(env, nc, "primary", logoMark) + " " + logoText)
-	}
-	if gapTop {
-		emit("")
-	}
-	if showPath {
-		emit(weak(render.Truncate(v.projectPath(env), cw)))
-	}
-	out = append(out, indentAll(ind, composerRows)...)
-	out = append(out, indentAll(ind, popupRows)...)
-	for i, n := range showNotices {
-		if noticeAction[i] {
-			v.hits = append(v.hits, hit{row: len(out), action: true})
-		}
-		emit(render.Truncate(n, cw))
-	}
-	if gapList {
-		emit("")
-	}
-	for i, r := range listRows {
-		if id := listHits[i]; id != "" {
-			v.hits = append(v.hits, hit{row: len(out), sessionID: id})
-		}
-		emit(r)
-	}
-	for len(out) < h-1 {
+	top := max((avail-len(group))/2, 0)
+	out := make([]string, 0, h)
+	for i := 0; i < top; i++ {
 		out = append(out, "")
 	}
-	out = append(out[:min(len(out), h-1)], ind+render.Truncate(weak(versionText(v.opts.Version)), cw))
-	return out
+	for _, g := range hits {
+		g.row += top
+		v.hits = append(v.hits, g)
+	}
+	out = append(out, group...)
+	// The slash and mention popup overlays the free rows below the group.
+	if below := avail - len(out); below > 0 {
+		out = append(out, indentAll(ind, v.ui.Rows(cw, min(composerui.MaxRows, below)))...)
+	}
+	for len(out) < avail {
+		out = append(out, "")
+	}
+	out = out[:avail]
+
+	// Footer area.
+	if footerLine {
+		if h >= 16 {
+			out = append(out, "")
+		}
+		out = append(out, v.footerRow(env, w, onboard, base, weak, len(out)))
+		if h >= 16 {
+			out = append(out, "")
+		}
+	} else if onboard {
+		v.hits = append(v.hits, hit{row: len(out), kind: hitOnboard})
+		out = append(out, strings.Repeat(" ", pad1)+render.Truncate(onboardText(base, weak), w-pad1))
+	}
+	for len(out) < h {
+		out = append(out, "")
+	}
+	return out[:h]
+}
+
+func onboardText(base, weak func(string) string) string {
+	return base("Connect provider") + " " + weak("/connect")
+}
+
+// hintRow is `shift+tab agents  ctrl+p commands` right-aligned in cw cells.
+func hintRow(cw int, base, weak func(string) string) string {
+	plain := "shift+tab agents  ctrl+p commands"
+	txt := base("shift+tab") + " " + weak("agents") + "  " + base("ctrl+p") + " " + weak("commands")
+	if render.Width(plain) > cw {
+		return ""
+	}
+	return strings.Repeat(" ", cw-render.Width(plain)) + txt
+}
+
+// footerRow is the home footer line: the onboarding hint and the MCP count with
+// `/mcps` on the left, the version on the right. The `/mcps` text shows from 64
+// columns, the version from 64 columns (reference thresholds).
+func (v *View) footerRow(env app.Env, w int, onboard bool, base, weak func(string) string, row int) string {
+	nc := v.opts.NoColor
+	const padX = 2
+	var parts []string
+	x := padX
+	add := func(styled string, plainW int, kind int) {
+		if len(parts) > 0 {
+			x += 2
+		}
+		if kind != 0 {
+			v.hits = append(v.hits, hit{row: row, kind: kind, x0: x, x1: x + plainW})
+		}
+		parts = append(parts, styled)
+		x += plainW
+	}
+	if onboard {
+		t := onboardText(base, weak)
+		add(t, render.Width("Connect provider /connect"), hitOnboard)
+	}
+	if total, conn, failed := mcpCounts(); total > 0 {
+		var label, plain string
+		if failed > 0 {
+			plain = "⊙ " + itoa(int64(failed)) + " MCP failed"
+			label = paint(env, nc, "error", "⊙ ") + base(itoa(int64(failed))+" MCP failed")
+		} else {
+			tok := theme.Token("text-weak")
+			if conn > 0 {
+				tok = "success"
+			}
+			plain = "⊙ " + itoa(int64(conn)) + " MCP"
+			label = paint(env, nc, tok, "⊙ ") + base(itoa(int64(conn))+" MCP")
+		}
+		if w >= 64 {
+			label += " " + weak("/mcps")
+			plain += " /mcps"
+		}
+		add(label, render.Width(plain), hitMCP)
+	}
+	left := strings.Join(parts, "  ")
+	row0 := strings.Repeat(" ", padX) + left
+	if w >= 64 {
+		ver := versionText(v.opts.Version)
+		vw := render.Width(ver)
+		gap := w - padX - vw - render.Width(row0)
+		if gap >= 1 {
+			return row0 + strings.Repeat(" ", gap) + weak(ver)
+		}
+	}
+	return render.Truncate(row0, w)
 }
 
 func indentAll(ind string, rows []string) []string {
@@ -230,18 +403,6 @@ func indentAll(ind string, rows []string) []string {
 		out[i] = ind + r
 	}
 	return out
-}
-
-func setupText(st store.State) string {
-	var parts []string
-	if !st.Setup.HasProvider {
-		parts = append(parts, "connect a provider")
-	}
-	parts = append(parts, st.Setup.Notices...)
-	if len(parts) == 0 {
-		parts = append(parts, "finish setup")
-	}
-	return strings.Join(parts, "; ")
 }
 
 // composerRows draws the prompt: a rule and up to five input lines, fewer when
@@ -292,7 +453,9 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 		vis := rs[from:]
 		switch {
 		case text == "":
-			rows = append(rows, prefix+"\x1b[7m \x1b[0m"+paint(env, nc, "text-weak", clip("Ask anything…", avail-1)))
+			rows = append(rows, prefix+"\x1b[7m \x1b[0m"+paint(env, nc, "text-weak", clip(v.placeholder(text), avail-1)))
+		case text == "!" && cur:
+			rows = append(rows, prefix+"!\x1b[7m \x1b[0m"+paint(env, nc, "text-weak", clip(v.placeholder(text), avail-2)))
 		case cur:
 			before := clip(string(vis[:c-from]), avail-1)
 			rest := ""
@@ -322,119 +485,4 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 		}
 	}
 	return rows
-}
-
-// sessionBlock draws the list in at most budget rows. ids has one entry per
-// row, "" for rows that are not sessions.
-func (v *View) sessionBlock(env app.Env, cw, budget int, list []store.SessionSummary) (rows, ids []string) {
-	if budget < 1 {
-		return nil, nil
-	}
-	nc := v.opts.NoColor
-	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
-	ls := v.ctrl.listState()
-	add := func(s, id string) { rows, ids = append(rows, s), append(ids, id) }
-	header := budget >= 2
-	if header {
-		add(weak("Recent sessions"), "")
-	}
-	room := budget
-	if header {
-		room--
-	}
-	switch {
-	case len(list) == 0 && ls.err != "":
-		add(paint(env, nc, "error", "Could not load sessions: "+ls.err+" ")+weak("("+chordRefresh+" to retry)"), "")
-		return
-	case len(list) == 0 && !ls.loaded:
-		add(weak("Loading sessions…"), "")
-		return
-	case len(list) == 0:
-		add(weak("No sessions yet. Type a prompt to start one."), "")
-		return
-	}
-	// A stale list with a failed reload keeps its rows; the error takes the last row.
-	if ls.err != "" && room > 1 {
-		room--
-		defer func() {
-			rows = append(rows, paint(env, nc, "error", "Could not reload sessions ")+weak("("+chordRefresh+" to retry)"))
-			ids = append(ids, "")
-		}()
-	}
-	sel := v.selIndex(list)
-	if sel < 0 {
-		v.selID = ""
-	}
-	n := len(list)
-	if room > n {
-		room = n
-	}
-	if sel >= 0 {
-		if sel < v.top {
-			v.top = sel
-		}
-		if sel >= v.top+room {
-			v.top = sel - room + 1
-		}
-	}
-	v.top = max(0, min(v.top, n-room))
-	ageW := 0
-	ages := make([]string, n)
-	for i, s := range list {
-		ages[i] = Age(s.TimeUpdated, env.Now)
-		ageW = max(ageW, render.Width(ages[i]))
-	}
-	tw := cw - 2 - ageW - 1
-	if tw < 8 {
-		ageW, tw = 0, cw-2
-	}
-	for i := v.top; i < v.top+room; i++ {
-		s := list[i]
-		title := strings.Join(strings.Fields(s.Title), " ")
-		if title == "" {
-			title = "Untitled session"
-		}
-		// The pending badge takes the end of the title cell (Requirement 21.16).
-		badge, tcell := app.PendingRowBadge(env.State.PendingCount(s.ID)), max(tw, 1)
-		if bw := render.Width(badge); bw > 0 && tcell-bw-1 >= 4 {
-			tcell -= bw + 1
-		} else {
-			badge = ""
-		}
-		title = pad(render.Truncate(title, tcell), tcell)
-		if badge != "" {
-			title += " " + paint(env, nc, "warning", badge)
-		}
-		age := ""
-		if ageW > 0 {
-			age = " " + weak(pad(ages[i], ageW))
-			if s.Busy {
-				age = " " + paint(env, nc, "primary", pad(ages[i], ageW))
-			}
-		}
-		if i == sel {
-			if nc {
-				add("\x1b[7m> "+title+stripSGR(age)+"\x1b[0m", s.ID)
-			} else {
-				add(paint(env, nc, "primary", ">")+" \x1b[1m"+title+"\x1b[0m"+age, s.ID)
-			}
-		} else {
-			add("  "+title+age, s.ID)
-		}
-	}
-	return
-}
-
-func stripSGR(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		if s[i] == 0x1b {
-			for i < len(s) && s[i] != 'm' {
-				i++
-			}
-			continue
-		}
-		b.WriteByte(s[i])
-	}
-	return b.String()
 }

@@ -278,6 +278,8 @@ type SetupStatus struct {
 type UpdateBanner struct {
 	Version string
 	URL     string
+	// Installed is true once the update was installed and a restart is needed.
+	Installed bool
 }
 
 // State is the whole UI state. Reduce returns a new State; it never mutates
