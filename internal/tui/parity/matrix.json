@@ -1067,7 +1067,7 @@
           "12.6"
         ],
         "tests": [
-          "TestHelpShowsOverriddenKeys",
+          "TestHelpNamesThePaletteChordAndShowsTheMigrationNote",
           "TestPaletteAndHelpUseResolvedKeys"
         ],
         "exclusion": ""
@@ -1786,14 +1786,14 @@
         ],
         "tests": [
           "TestPendingListsCompletionsOnlyWhileArmed",
-          "TestWhichKeyPanelShowsWhilePendingAndGoesAway",
+          "TestWhichKeyPanelOpensOnChordOrTimeoutOnly",
           "TestWhichKeyLinesFitTheBox",
           "TestExtWhichKey"
         ],
         "exclusion": ""
       },
       "status": "same",
-      "notes": "Which-key panel lists each completing second key with its action name while the leader is pending and closes on completion, cancel or the 2 s deadline.",
+      "notes": "Which-key panel lists each completing second key with its action name. It opens on the which-key chord or after the leader timeout and stays until the next key or esc.",
       "gap": ""
     },
     {
@@ -2448,7 +2448,7 @@
           "12.6"
         ],
         "tests": [
-          "TestHelpShowsOverriddenKeys"
+          "TestHelpNamesThePaletteChordAndShowsTheMigrationNote"
         ],
         "exclusion": ""
       },

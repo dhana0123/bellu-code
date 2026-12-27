@@ -451,8 +451,14 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 	}
 	popup := v.ui.Rows(w, composerui.MaxRows)
 	text := in.Display()
+	dim := func(s string) string {
+		if env.LeaderPending {
+			return render.Dim(s) // a pending leader dims the prompt (Requirement 6.3)
+		}
+		return s
+	}
 	if text == "" {
-		return append(popup, render.Truncate("> Type a message, / for commands, ! for shell", w))
+		return append(popup, dim(render.Truncate("> Type a message, / for commands, ! for shell", w)))
 	}
 	line, col := in.DisplayCursor()
 	lines := strings.Split(text, "\n")
@@ -481,7 +487,7 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 		if start+i == 0 {
 			pre = "> "
 		}
-		out = append(out, render.Truncate(pre+l, w))
+		out = append(out, dim(render.Truncate(pre+l, w)))
 	}
 	return out
 }

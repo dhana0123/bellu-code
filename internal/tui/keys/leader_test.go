@@ -50,17 +50,49 @@ func TestLeaderDeadline(t *testing.T) {
 	if !m.IsArmed() {
 		t.Fatal("should still be armed")
 	}
-	fc.advance(time.Millisecond)
-	if m.IsArmed() {
-		t.Fatal("should have expired at 2s")
+	if m.WhichKeyOpen() {
+		t.Fatal("panel open before the timeout")
 	}
-	if r := m.Handle(CtxSession, ch("n")); r.Outcome != Cancelled {
+	fc.advance(time.Millisecond)
+	// After the timeout the sequence stays pending and the panel opens
+	// (Requirement 6.8).
+	if !m.IsArmed() || !m.WhichKeyOpen() {
+		t.Fatal("should stay armed with the panel open at 2s")
+	}
+	if !m.Tick() || m.Tick() {
+		t.Fatal("Tick should open the panel once")
+	}
+	if r := m.Handle(CtxSession, ch("n")); r.Outcome != Run || r.Action != ActSessionNew {
 		t.Fatalf("late key: %+v", r)
 	}
+	if m.IsArmed() {
+		t.Fatal("still armed after the key")
+	}
+}
+
+func TestLeaderEscBackspaceAndToggle(t *testing.T) {
+	for _, k := range []string{"esc", "backspace"} {
+		m, _, _ := newTestMachine(nil)
+		m.Handle(CtxSession, ch("ctrl+x"))
+		if r := m.Handle(CtxSession, ch(k)); r.Outcome != Cancelled || m.IsArmed() {
+			t.Fatalf("%s: %+v armed=%v", k, r, m.IsArmed())
+		}
+	}
+	m, _, _ := newTestMachine(nil)
+	if !m.ToggleWhichKey() || !m.IsArmed() || !m.WhichKeyOpen() || len(m.Pending()) == 0 {
+		t.Fatal("toggle should open the panel and arm the leader")
+	}
+	if r := m.Handle(CtxSession, ch("n")); r.Outcome != Run {
+		t.Fatalf("key after toggle: %+v", r)
+	}
+	m.ToggleWhichKey()
+	if m.ToggleWhichKey() || m.IsArmed() {
+		t.Fatal("second toggle should close the panel")
+	}
+	m.SetTimeout(500 * time.Millisecond)
 	m.Handle(CtxSession, ch("ctrl+x"))
-	fc.advance(3 * time.Second)
-	if !m.Tick() || m.Tick() {
-		t.Fatal("Tick should expire once")
+	if m.Timeout() != 500*time.Millisecond || m.Deadline().IsZero() {
+		t.Fatal("custom timeout not used")
 	}
 }
 
@@ -194,6 +226,11 @@ func TestPendingListsCompletionsOnlyWhileArmed(t *testing.T) {
 		t.Fatal("idle machine has pending completions")
 	}
 	m.Handle(CtxSession, res.Leader())
+	if m.Pending() != nil {
+		t.Fatal("the panel opened before the timeout or a chord")
+	}
+	now = now.Add(LeaderTimeout)
+	m.Tick()
 	found := map[string]Action{}
 	for _, c := range m.Pending() {
 		found[c.Key] = c.Action
@@ -203,9 +240,5 @@ func TestPendingListsCompletionsOnlyWhileArmed(t *testing.T) {
 	}
 	if found["1"] != ActTabSlot1 || found["n"] != ActSessionNew || found["right"] != ActPaneFocusRight {
 		t.Errorf("missing completions: %v", found)
-	}
-	now = now.Add(LeaderTimeout)
-	if m.Pending() != nil {
-		t.Fatal("expired sequence still pending")
 	}
 }

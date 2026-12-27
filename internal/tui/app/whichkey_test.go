@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"regexp"
 	"strings"
 	"testing"
@@ -10,24 +11,92 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 )
 
-func TestWhichKeyPanelShowsWhilePendingAndGoesAway(t *testing.T) {
+func TestWhichKeyPanelOpensOnChordOrTimeoutOnly(t *testing.T) {
 	h, _ := newHome(t, Options{})
 	h.Send(key("ctrl+x"))
+	if s := screen(h, 80, 24); strings.Contains(s, "Leader: press a key") || strings.Contains(s, "waiting for key") {
+		t.Fatalf("panel drawn before the timeout:\n%s", s)
+	}
+	h.Advance(keys.LeaderTimeout + time.Millisecond)
 	s := screen(h, 80, 24)
-	// Titles may be cut at 80 columns, so only their start is checked.
-	for _, want := range []string{"Leader", "New s", "Model"} {
+	for _, want := range []string{"Leader", "New session", "Switch model"} {
 		if !strings.Contains(s, want) {
-			t.Fatalf("which-key panel lacks %q:\n%s", want, s)
+			t.Fatalf("which-key panel lacks %q after the timeout:\n%s", want, s)
 		}
 	}
-	h.Send(key("z")) // cancelled by another key
-	if s := screen(h, 80, 24); strings.Contains(s, "Leader: press a key") {
-		t.Fatalf("panel stays after cancel:\n%s", s)
+	h.Advance(10 * time.Second)
+	if !strings.Contains(screen(h, 80, 24), "Leader: press a key") {
+		t.Fatal("panel closed without a key")
 	}
-	h.Send(key("ctrl+x"))
-	h.Advance(keys.LeaderTimeout + time.Millisecond)
+	h.Send(key("esc"))
 	if s := screen(h, 80, 24); strings.Contains(s, "Leader: press a key") {
-		t.Fatalf("panel stays after the deadline:\n%s", s)
+		t.Fatalf("panel stays after esc:\n%s", s)
+	}
+	h.Send(key("ctrl+alt+k"))
+	if !strings.Contains(screen(h, 80, 24), "Leader: press a key") {
+		t.Fatal("which-key chord did not open the panel")
+	}
+	h.Send(key("ctrl+alt+k"))
+	if s := screen(h, 80, 24); strings.Contains(s, "Leader: press a key") {
+		t.Fatalf("which-key chord did not close the panel:\n%s", s)
+	}
+}
+
+func TestLeaderPendingDimsSwallowsAndCancels(t *testing.T) {
+	h, _ := newHome(t, Options{})
+	typeText(h, "hi")
+	h.Send(key("ctrl+x"))
+	if !h.m.env().LeaderPending {
+		t.Fatal("the views are not told that the leader is pending")
+	}
+	h.Send(key("z")) // matches no sequence: swallowed
+	if h.m.env().LeaderPending || strings.Contains(h.m.comp.Display(), "z") {
+		t.Fatalf("unmatched key not swallowed: %q", h.m.comp.Display())
+	}
+	for _, k := range []string{"esc", "backspace"} {
+		h.Send(key("ctrl+x"))
+		h.Send(key(k))
+		h.Send(key("z"))
+		if h.m.env().LeaderPending || strings.Contains(h.m.comp.Display(), "z") {
+			t.Fatalf("%s did not end the pending state", k)
+		}
+	}
+}
+
+func TestWhichKeyTogglesAndLeaderTimeoutPref(t *testing.T) {
+	p := prefs.Default()
+	p.Ext = map[string]any{prefs.KeyLeaderTimeout: 500}
+	h, _ := newHome(t, Options{Prefs: p})
+	h.Send(key("ctrl+x"))
+	h.Advance(300 * time.Millisecond)
+	if strings.Contains(screen(h, 80, 24), "Leader: press a key") {
+		t.Fatalf("panel opened before leader.timeout: %v %v\n%s", h.m.mach.Timeout(), h.m.mach.Deadline(), screen(h, 80, 24))
+	}
+	h.Advance(300 * time.Millisecond)
+	if !strings.Contains(screen(h, 80, 24), "Leader: press a key") {
+		t.Fatal("panel did not open at leader.timeout")
+	}
+	h.Send(key("ctrl+alt+shift+p"))
+	if !strings.Contains(screen(h, 80, 24), "ctrl+x …") {
+		t.Fatal("pending preview not shown")
+	}
+}
+
+func TestWhichKeyFullTitlesAtMinimumSize(t *testing.T) {
+	res, _ := keys.Resolve(keys.Defaults(), nil)
+	comps := res.Completions(keys.CtxSession)
+	for _, size := range [][2]int{{60, 15}, {80, 23}, {140, 39}} {
+		for _, rows := range []bool{false, true} {
+			s := strings.Join(WhichKeyLines(comps, size[0], size[1], rows), "\n")
+			if strings.Contains(s, "…") {
+				t.Fatalf("%v rows-first=%v: a title is cut:\n%s", size, rows, s)
+			}
+			for _, e := range whichKeyEntries(comps) {
+				if !strings.Contains(s, e.Title) {
+					t.Fatalf("%v: %q missing:\n%s", size, e.Title, s)
+				}
+			}
+		}
 	}
 }
 

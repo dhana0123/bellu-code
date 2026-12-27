@@ -72,11 +72,33 @@ func TestPaletteFilterAndChoose(t *testing.T) {
 	}
 }
 
-func TestHelpShowsOverriddenKeys(t *testing.T) {
-	res, _ := keys.Resolve(keys.Defaults(), map[keys.Action][]string{keys.ActHelp: {"ctrl+g"}})
-	rows := strings.Join(NewHelp(res).Rows(), "\n")
-	if !strings.Contains(rows, "Help\tctrl+g") {
-		t.Fatalf("override missing:\n%s", rows)
+func TestHelpNamesThePaletteChordAndShowsTheMigrationNote(t *testing.T) {
+	res, _ := keys.Resolve(keys.Defaults(), map[keys.Action][]string{keys.ActPalette: {"ctrl+g"}})
+	out := strings.Join(NewHelp(res).Render(80, 20), "\n")
+	for _, want := range []string{"Help", "esc/enter", "Press ctrl+g to see all available actions and commands", "Migration note"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("help lacks %q:\n%s", want, out)
+		}
+	}
+	note := strings.Join(NewMigrationNote(res).Render(80, 20), "\n")
+	if strings.Contains(note, "Press ctrl+g") || !strings.Contains(note, "Migration note") {
+		t.Fatalf("note dialog:\n%s", note)
+	}
+}
+
+func TestHelpScrollsAndCloses(t *testing.T) {
+	res, _ := keys.Resolve(keys.Defaults(), nil)
+	h := NewHelp(res)
+	first := h.Render(60, 8)[2]
+	h.Key(k("pgdn"))
+	if h.Render(60, 8)[2] == first {
+		t.Fatal("pgdn did not scroll")
+	}
+	if r := h.Key(k("esc")); !r.Done || r.Accepted {
+		t.Fatalf("esc: %+v", r)
+	}
+	if r := h.Key(k("enter")); !r.Done || !r.Accepted {
+		t.Fatalf("enter: %+v", r)
 	}
 }
 

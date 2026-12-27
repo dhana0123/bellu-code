@@ -1,0 +1,17 @@
+size 60x16
+|Fix the parser · proj · build · Model One · 50%
+|  ┌──────────────────────────────────────────────────────┐
+|  │ Help                                       esc/enter │
+|  │ Press ctrl+p to see all available actions and        │
+|  │ commands in any context.                             │
+|  │                                                      │
+|  │ Migration note: default keys that changed            │
+|  │ Command palette: ctrl+p → ctrl+p, ctrl+shift+p,      │
+|  │   super+k                                            │
+|  │ Insert newline: shift+return, ctrl+j → shift+return, │
+|  │   ctrl+return, alt+return, ctrl+j                    │
+|  │ Next agent: tab → shift+tab                          │
+|  │ up/down scroll  enter ok                             │
+|  └──────────────────────────────────────────────────────┘
+|return send  esc interrupt  ctrl+p commands  <leader>b side…
+|

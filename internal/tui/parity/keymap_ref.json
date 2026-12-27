@@ -9,7 +9,7 @@
   {
    "id": "D2",
    "area": "Theme",
-   "behavior": "Bellu_Theme palettes (\u00a7G Default Theme)",
+   "behavior": "Bellu_Theme palettes (§G Default Theme)",
    "reason": "Brand"
   },
   {
@@ -21,49 +21,49 @@
   {
    "id": "D4",
    "area": "Animations default",
-   "behavior": "Animations on by default; the reference TUI is inconsistent between its dialog and its palette (\u00a7G Default Animations)",
+   "behavior": "Animations on by default; the reference TUI is inconsistent between its dialog and its palette (§G Default Animations)",
    "reason": "Reference behavior is ambiguous, keep Bellu's current default"
   },
   {
    "id": "D5",
    "area": "Copy selection",
-   "behavior": "`ctrl+shift+c` stays the default chord (\u00a7B Session Copy selection)",
+   "behavior": "`ctrl+shift+c` stays the default chord (§B Session Copy selection)",
    "reason": "Terminal convention; takes no reference chord"
   },
   {
    "id": "D6",
    "area": "Sign in toast",
-   "behavior": "\"Signed in to Bellu\" (\u00a7I Sign in)",
+   "behavior": "\"Signed in to Bellu\" (§I Sign in)",
    "reason": "Bellu-only feature"
   },
   {
    "id": "D7",
    "area": "Bellu group",
-   "behavior": "Command_Palette group \"Bellu\" with Bellu_Only_Actions, no chords (\u00a7C Bellu-only features)",
+   "behavior": "Command_Palette group \"Bellu\" with Bellu_Only_Actions, no chords (§C Bellu-only features)",
    "reason": "Bellu features without reference counterpart"
   },
   {
    "id": "D8",
    "area": "Settings page",
-   "behavior": "The Settings page route stays beside the Settings_Dialog (\u00a7G Settings)",
+   "behavior": "The Settings page route stays beside the Settings_Dialog (§G Settings)",
    "reason": "Bellu-only settings pages"
   },
   {
    "id": "D9",
    "area": "Which_Key_Panel",
-   "behavior": "Panel shown on the Which_Key_Chord and after the leader timeout; the reference TUI does not draw one (\u00a7D Which-key)",
+   "behavior": "Panel shown on the Which_Key_Chord and after the leader timeout; the reference TUI does not draw one (§D Which-key)",
    "reason": "Discoverability; recorded decision 1"
   },
   {
    "id": "D10",
    "area": "Limit section",
-   "behavior": "\"Limit\" section only when the Core reports a limit (\u00a7G Section 2)",
+   "behavior": "\"Limit\" section only when the Core reports a limit (§G Section 2)",
    "reason": "Data availability"
   },
   {
    "id": "D11",
    "area": "Super chords",
-   "behavior": "`super+` chords plus a Command_Palette row (\u00a7A `<leader>]`, \u00a7B Prompt)",
+   "behavior": "`super+` chords plus a Command_Palette row (§A `\u003cleader\u003e]`, §B Prompt)",
    "reason": "Terminals rarely report `super`"
   },
   {
@@ -75,19 +75,19 @@
   {
    "id": "D13",
    "area": "Slash alias priority",
-   "behavior": "Core_Commands win on a name clash with a Slash_Alias (\u00a7C Slash)",
+   "behavior": "Core_Commands win on a name clash with a Slash_Alias (§C Slash)",
    "reason": "Core commands stay authoritative"
   },
   {
    "id": "D14",
    "area": "Undo fallback",
-   "behavior": "`ctrl+z` is input undo where suspend is unavailable (\u00a7A `<leader>ctrl+z`)",
+   "behavior": "`ctrl+z` is input undo where suspend is unavailable (§A `\u003cleader\u003ectrl+z`)",
    "reason": "Windows has no suspend"
   },
   {
    "id": "D15",
    "area": "Tab layout values",
-   "behavior": "`bottom` is read as `horizontal` and `side` as `vertical` for saved configuration (\u00a7F Tab layout settings)",
+   "behavior": "`bottom` is read as `horizontal` and `side` as `vertical` for saved configuration (§F Tab layout settings)",
    "reason": "Existing saved settings keep working"
   },
   {
@@ -295,10 +295,10 @@
    "context": "global",
    "title": "New session",
    "reference": [
-    "<leader>n"
+    "\u003cleader\u003en"
    ],
    "bellu": [
-    "<leader>n"
+    "\u003cleader\u003en"
    ]
   },
   {
@@ -306,10 +306,10 @@
    "context": "global",
    "title": "Session list",
    "reference": [
-    "<leader>l"
+    "\u003cleader\u003el"
    ],
    "bellu": [
-    "<leader>l"
+    "\u003cleader\u003el"
    ]
   },
   {
@@ -317,10 +317,10 @@
    "context": "global",
    "title": "Model list",
    "reference": [
-    "<leader>m"
+    "\u003cleader\u003em"
    ],
    "bellu": [
-    "<leader>m"
+    "\u003cleader\u003em"
    ]
   },
   {
@@ -328,10 +328,10 @@
    "context": "global",
    "title": "Agent list",
    "reference": [
-    "<leader>a"
+    "\u003cleader\u003ea"
    ],
    "bellu": [
-    "<leader>a"
+    "\u003cleader\u003ea"
    ]
   },
   {
@@ -368,10 +368,10 @@
    "context": "global",
    "title": "Status",
    "reference": [
-    "<leader>s"
+    "\u003cleader\u003es"
    ],
    "bellu": [
-    "<leader>s"
+    "\u003cleader\u003es"
    ]
   },
   {
@@ -386,10 +386,10 @@
    "context": "session",
    "title": "Undo",
    "reference": [
-    "<leader>u"
+    "\u003cleader\u003eu"
    ],
    "bellu": [
-    "<leader>u"
+    "\u003cleader\u003eu"
    ]
   },
   {
@@ -397,10 +397,10 @@
    "context": "session",
    "title": "Redo",
    "reference": [
-    "<leader>r"
+    "\u003cleader\u003er"
    ],
    "bellu": [
-    "<leader>r"
+    "\u003cleader\u003er"
    ]
   },
   {
@@ -408,10 +408,10 @@
    "context": "session",
    "title": "Compact session",
    "reference": [
-    "<leader>c"
+    "\u003cleader\u003ec"
    ],
    "bellu": [
-    "<leader>c"
+    "\u003cleader\u003ec"
    ]
   },
   {
@@ -419,10 +419,10 @@
    "context": "session",
    "title": "Export session",
    "reference": [
-    "<leader>x"
+    "\u003cleader\u003ex"
    ],
    "bellu": [
-    "<leader>x"
+    "\u003cleader\u003ex"
    ]
   },
   {
@@ -430,10 +430,10 @@
    "context": "global",
    "title": "Open external editor",
    "reference": [
-    "<leader>e"
+    "\u003cleader\u003ee"
    ],
    "bellu": [
-    "<leader>e"
+    "\u003cleader\u003ee"
    ]
   },
   {
@@ -441,10 +441,10 @@
    "context": "session",
    "title": "Toggle sidebar",
    "reference": [
-    "<leader>b"
+    "\u003cleader\u003eb"
    ],
    "bellu": [
-    "<leader>b"
+    "\u003cleader\u003eb"
    ]
   },
   {
@@ -489,12 +489,12 @@
    "reference": [
     "ctrl+c",
     "ctrl+d",
-    "<leader>q"
+    "\u003cleader\u003eq"
    ],
    "bellu": [
     "ctrl+c",
     "ctrl+d",
-    "<leader>q"
+    "\u003cleader\u003eq"
    ]
   },
   {
@@ -628,11 +628,11 @@
    "context": "session",
    "title": "Find in session",
    "reference": [
-    "<leader>f",
+    "\u003cleader\u003ef",
     "super+f"
    ],
    "bellu": [
-    "<leader>f",
+    "\u003cleader\u003ef",
     "super+f"
    ]
   },
@@ -641,10 +641,10 @@
    "context": "session",
    "title": "Jump to message",
    "reference": [
-    "<leader>g"
+    "\u003cleader\u003eg"
    ],
    "bellu": [
-    "<leader>g"
+    "\u003cleader\u003eg"
    ]
   },
   {
@@ -710,11 +710,11 @@
    "context": "global",
    "title": "Go to tab 1",
    "reference": [
-    "<leader>1",
+    "\u003cleader\u003e1",
     "ctrl+1"
    ],
    "bellu": [
-    "<leader>1",
+    "\u003cleader\u003e1",
     "ctrl+1"
    ]
   },
@@ -723,11 +723,11 @@
    "context": "global",
    "title": "Go to tab 2",
    "reference": [
-    "<leader>2",
+    "\u003cleader\u003e2",
     "ctrl+2"
    ],
    "bellu": [
-    "<leader>2",
+    "\u003cleader\u003e2",
     "ctrl+2"
    ]
   },
@@ -736,11 +736,11 @@
    "context": "global",
    "title": "Go to tab 3",
    "reference": [
-    "<leader>3",
+    "\u003cleader\u003e3",
     "ctrl+3"
    ],
    "bellu": [
-    "<leader>3",
+    "\u003cleader\u003e3",
     "ctrl+3"
    ]
   },
@@ -749,11 +749,11 @@
    "context": "global",
    "title": "Go to tab 4",
    "reference": [
-    "<leader>4",
+    "\u003cleader\u003e4",
     "ctrl+4"
    ],
    "bellu": [
-    "<leader>4",
+    "\u003cleader\u003e4",
     "ctrl+4"
    ]
   },
@@ -762,11 +762,11 @@
    "context": "global",
    "title": "Go to tab 5",
    "reference": [
-    "<leader>5",
+    "\u003cleader\u003e5",
     "ctrl+5"
    ],
    "bellu": [
-    "<leader>5",
+    "\u003cleader\u003e5",
     "ctrl+5"
    ]
   },
@@ -775,11 +775,11 @@
    "context": "global",
    "title": "Go to tab 6",
    "reference": [
-    "<leader>6",
+    "\u003cleader\u003e6",
     "ctrl+6"
    ],
    "bellu": [
-    "<leader>6",
+    "\u003cleader\u003e6",
     "ctrl+6"
    ]
   },
@@ -788,11 +788,11 @@
    "context": "global",
    "title": "Go to tab 7",
    "reference": [
-    "<leader>7",
+    "\u003cleader\u003e7",
     "ctrl+7"
    ],
    "bellu": [
-    "<leader>7",
+    "\u003cleader\u003e7",
     "ctrl+7"
    ]
   },
@@ -801,11 +801,11 @@
    "context": "global",
    "title": "Go to tab 8",
    "reference": [
-    "<leader>8",
+    "\u003cleader\u003e8",
     "ctrl+8"
    ],
    "bellu": [
-    "<leader>8",
+    "\u003cleader\u003e8",
     "ctrl+8"
    ]
   },
@@ -814,11 +814,11 @@
    "context": "global",
    "title": "Go to tab 9",
    "reference": [
-    "<leader>9",
+    "\u003cleader\u003e9",
     "ctrl+9"
    ],
    "bellu": [
-    "<leader>9",
+    "\u003cleader\u003e9",
     "ctrl+9"
    ]
   },
@@ -827,11 +827,11 @@
    "context": "global",
    "title": "Go to tab 10",
    "reference": [
-    "<leader>0",
+    "\u003cleader\u003e0",
     "ctrl+0"
    ],
    "bellu": [
-    "<leader>0",
+    "\u003cleader\u003e0",
     "ctrl+0"
    ]
   },
@@ -866,10 +866,10 @@
    "context": "global",
    "title": "Close tab",
    "reference": [
-    "<leader>w"
+    "\u003cleader\u003ew"
    ],
    "bellu": [
-    "<leader>w"
+    "\u003cleader\u003ew"
    ]
   },
   {
@@ -1175,10 +1175,10 @@
    "context": "global",
    "title": "Composer: queue prompt",
    "reference": [
-    "<leader>return"
+    "\u003cleader\u003ereturn"
    ],
    "bellu": [
-    "<leader>return"
+    "\u003cleader\u003ereturn"
    ]
   },
   {
@@ -1513,10 +1513,10 @@
    "context": "session",
    "title": "View media",
    "reference": [
-    "<leader>i"
+    "\u003cleader\u003ei"
    ],
    "bellu": [
-    "<leader>i"
+    "\u003cleader\u003ei"
    ]
   },
   {
@@ -1531,10 +1531,10 @@
    "context": "global",
    "title": "Pane: session",
    "reference": [
-    "<leader>left"
+    "\u003cleader\u003eleft"
    ],
    "bellu": [
-    "<leader>left"
+    "\u003cleader\u003eleft"
    ]
   },
   {
@@ -1542,10 +1542,10 @@
    "context": "global",
    "title": "Pane: right",
    "reference": [
-    "<leader>right"
+    "\u003cleader\u003eright"
    ],
    "bellu": [
-    "<leader>right"
+    "\u003cleader\u003eright"
    ]
   },
   {
@@ -1553,10 +1553,10 @@
    "context": "session",
    "title": "Copy last assistant message",
    "reference": [
-    "<leader>y"
+    "\u003cleader\u003ey"
    ],
    "bellu": [
-    "<leader>y"
+    "\u003cleader\u003ey"
    ]
   },
   {
@@ -2201,10 +2201,10 @@
    "context": "session",
    "title": "Toggle terminal panel",
    "reference": [
-    "<leader>t"
+    "\u003cleader\u003et"
    ],
    "bellu": [
-    "<leader>t"
+    "\u003cleader\u003et"
    ]
   },
   {
@@ -2212,10 +2212,10 @@
    "context": "session",
    "title": "Hide terminal panel",
    "reference": [
-    "<leader>up"
+    "\u003cleader\u003eup"
    ],
    "bellu": [
-    "<leader>up"
+    "\u003cleader\u003eup"
    ]
   },
   {
@@ -2230,10 +2230,10 @@
    "context": "session",
    "title": "Terminal panel: select terminal",
    "reference": [
-    "<leader>down"
+    "\u003cleader\u003edown"
    ],
    "bellu": [
-    "<leader>down"
+    "\u003cleader\u003edown"
    ]
   },
   {
@@ -2360,6 +2360,46 @@
    "id": "timeline.activity.toggle",
    "context": "session",
    "title": "Toggle activity summary",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "which-key.toggle",
+   "context": "global",
+   "title": "Toggle which-key",
+   "reference": [
+    "ctrl+alt+k"
+   ],
+   "bellu": [
+    "ctrl+alt+k"
+   ]
+  },
+  {
+   "id": "which-key.layout.toggle",
+   "context": "global",
+   "title": "Toggle which-key layout",
+   "reference": [
+    "ctrl+alt+shift+k"
+   ],
+   "bellu": [
+    "ctrl+alt+shift+k"
+   ]
+  },
+  {
+   "id": "which-key.pending.toggle",
+   "context": "global",
+   "title": "Toggle which-key pending preview",
+   "reference": [
+    "ctrl+alt+shift+p"
+   ],
+   "bellu": [
+    "ctrl+alt+shift+p"
+   ]
+  },
+  {
+   "id": "help.migration_note",
+   "context": "global",
+   "title": "Show migration note",
    "reference": [],
    "bellu": []
   },

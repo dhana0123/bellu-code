@@ -25,6 +25,9 @@ type Env struct {
 	// it; it is nil only in tests that build an Env by hand.
 	Input *composer.Input
 	Now   time.Time
+	// LeaderPending is true while a leader sequence waits for its second key.
+	// The views dim the Composer text then (Requirement 6.3).
+	LeaderPending bool
 }
 
 // RouteChange is offered to the message views before the route changes, so a

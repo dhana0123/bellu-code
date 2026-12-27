@@ -1,41 +1,46 @@
 size 120x40
-|┌─ Leader: press a key ────────────────────────────────────────────────────────────────────────────────────────────────┐
-|│ *       Sidebar projects: expand project or open session                                                             │
-|│ 0       Go to tab 10                                                                                                 │
-|│ 1       Go to tab 1                                                                                                  │
-|│ 2       Go to tab 2                                                                                                  │
-|│ 3       Go to tab 3                                                                                                  │
-|│ 4       Go to tab 4                                                                                                  │
-|│ 5       Go to tab 5                                                                                                  │
-|│ 6       Go to tab 6                                                                                                  │
-|│ 7       Go to tab 7                                                                                                  │
-|│ 8       Go to tab 8                                                                                                  │
-|│ 9       Go to tab 9                                                                                                  │
-|│ :       Sidebar projects: new session in project                                                                     │
-|│ \       Sidebar projects: previous row                                                                               │
-|│ a       Agent list                                                                                                   │
-|│ b       Toggle sidebar                                                                                               │
-|│ c       Compact session                                                                                              │
-|│ down    Terminal panel: select terminal                                                                              │
-|│ e       Open external editor                                                                                         │
-|│ f       Find in session                                                                                              │
-|│ g       Jump to message                                                                                              │
-|│ i       View media                                                                                                   │
-|│ l       Session list                                                                                                 │
-|│ left    Pane: session                                                                                                │
-|│ m       Model list                                                                                                   │
-|│ n       New session                                                                                                  │
-|│ q       Exit                                                                                                         │
-|│ r       Redo                                                                                                         │
-|│ return  Composer: queue prompt                                                                                       │
-|│ right   Pane: right                                                                                                  │
-|│ s       Status                                                                                                       │
-|│ t       Toggle terminal panel                                                                                        │
-|│ u       Undo                                                                                                         │
-|│ up      Hide terminal panel                                                                                          │
-|│ w       Close tab                                                                                                    │
-|│ x       Export session                                                                                               │
-|│ y       Copy last assistant message                                                                                  │
-|│ |       Sidebar projects: next row                                                                                   │
-|└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-|leader: waiting for key
+|Fix the parser · proj · build · Model One · 50%
+|▌ Why does the parser drop the last token?
+|The loop stops one early. The parser needs one more step.
+|▌ Fix the parser and add a test for the last token.
+|Done: the parser now reads the final token.
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One · 50%
+|idle · connected · 50%
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|
+@ 35 0 45 2
+@ 36 0 5 2;22;38;2;255;74;35
+@ 36 5 3 38;2;112;112;112
+@ 36 8 9 38;2;237;237;237
+@ 36 17 6 38;2;112;112;112

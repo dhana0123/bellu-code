@@ -5,7 +5,9 @@ import (
 	"time"
 )
 
-// LeaderTimeout is how long the machine stays armed after the leader key.
+// LeaderTimeout is the default time the machine waits for the second key after
+// the leader key. When it elapses the Which_Key_Panel opens and the machine
+// stays armed until the next key or esc (Requirement 6.8).
 const LeaderTimeout = 2 * time.Second
 
 // Outcome tells the caller what to do with a key press.
@@ -44,7 +46,9 @@ type Machine struct {
 	res      Resolved
 	now      Clock
 	armed    bool
+	held     bool // armed with the Which_Key_Panel open: no deadline
 	deadline time.Time
+	timeout  time.Duration
 	seq      SeqPending
 }
 
@@ -53,42 +57,93 @@ func NewMachine(res Resolved, now Clock) *Machine {
 	if now == nil {
 		now = time.Now
 	}
-	return &Machine{res: res, now: now}
+	return &Machine{res: res, now: now, timeout: LeaderTimeout}
+}
+
+// SetTimeout sets how long the machine waits for the second key of a leader
+// sequence. A value of zero or less restores LeaderTimeout.
+func (m *Machine) SetTimeout(d time.Duration) {
+	if d <= 0 {
+		d = LeaderTimeout
+	}
+	m.timeout = d
+}
+
+// Timeout returns the current leader timeout.
+func (m *Machine) Timeout() time.Duration { return m.timeout }
+
+func (m *Machine) arm() {
+	m.seq.Reset()
+	m.armed = true
+	m.held = false
+	m.deadline = m.now().Add(m.timeout)
+}
+
+// disarm ends the pending leader state.
+func (m *Machine) disarm() {
+	m.armed = false
+	m.held = false
+}
+
+// ToggleWhichKey opens the Which_Key_Panel on a machine that is not armed (the
+// next key then completes a leader sequence) and closes it, ending the
+// pending state, on an armed one. It reports whether the panel is open after.
+func (m *Machine) ToggleWhichKey() bool {
+	if m.armed {
+		m.disarm()
+		return false
+	}
+	m.seq.Reset()
+	m.armed = true
+	m.held = true
+	return true
+}
+
+// WhichKeyOpen reports whether the Which_Key_Panel is open: the machine is
+// armed and either the which-key chord or the timeout opened the panel.
+func (m *Machine) WhichKeyOpen() bool {
+	return m.armed && (m.held || !m.now().Before(m.deadline))
 }
 
 // SetResolved replaces the bindings and returns the machine to Idle.
 func (m *Machine) SetResolved(res Resolved) {
 	m.res = res
-	m.armed = false
+	m.disarm()
 	m.seq.Reset()
 }
 
-// IsArmed reports whether a leader sequence is pending and not expired.
-func (m *Machine) IsArmed() bool {
-	return m.armed && m.now().Before(m.deadline)
-}
+// IsArmed reports whether a leader sequence is pending. It stays pending after
+// the timeout until the next key or esc.
+func (m *Machine) IsArmed() bool { return m.armed }
 
 // Deadline returns the pending deadline; the zero time when Idle.
 func (m *Machine) Deadline() time.Time {
 	if !m.armed {
 		return m.seq.Deadline()
 	}
+	if m.held {
+		return time.Time{}
+	}
 	return m.deadline
 }
 
-// Tick expires a pending leader sequence whose deadline has passed and
-// reports whether it did. Callers invoke it from a timer.
+// Tick opens the Which_Key_Panel for a pending leader sequence whose deadline
+// has passed, and expires a pending Key_Sequence. It reports whether the state
+// changed. Callers invoke it from a timer.
 func (m *Machine) Tick() bool {
-	if m.armed && !m.now().Before(m.deadline) {
-		m.armed = false
-		return true
+	if m.armed {
+		if !m.held && !m.now().Before(m.deadline) {
+			m.held = true
+			return true
+		}
+		return false
 	}
 	return m.seq.Expire(m.now())
 }
 
 // Reset discards any pending leader key.
 func (m *Machine) Reset() {
-	m.armed = false
+	m.disarm()
 	m.seq.Reset()
 }
 
@@ -104,7 +159,7 @@ func (m *Machine) IsPending() bool {
 // Opening a dialog discards a pending leader key.
 func (m *Machine) Handle(ctx Context, c Chord) Result {
 	if ctx == CtxDialog {
-		m.armed = false
+		m.disarm()
 		m.seq.Reset()
 		a, _ := m.res.LookupExact(CtxDialog, KeySeq{Chord: c})
 		return Result{Outcome: Captured, Action: a}
@@ -121,9 +176,7 @@ func (m *Machine) HandleLeaderDialog(ctx Context, c Chord) Result {
 		return m.handle(ctx, c)
 	}
 	if c == m.res.Leader() {
-		m.seq.Reset()
-		m.armed = true
-		m.deadline = m.now().Add(LeaderTimeout)
+		m.arm()
 		return Result{Outcome: Armed}
 	}
 	return m.Handle(CtxDialog, c)
@@ -131,9 +184,10 @@ func (m *Machine) HandleLeaderDialog(ctx Context, c Chord) Result {
 
 func (m *Machine) handle(ctx Context, c Chord) Result {
 	if m.armed {
-		expired := !m.now().Before(m.deadline)
-		m.armed = false
-		if expired {
+		m.disarm()
+		// esc cancels the pending sequence and backspace removes its last key;
+		// the sequence is the leader key alone, so both end it (Requirement 6.5).
+		if c.String() == "esc" || c.String() == "backspace" {
 			return Result{Outcome: Cancelled}
 		}
 		if a, ok := m.res.Lookup(ctx, KeySeq{Leader: true, Chord: c}); ok {
@@ -152,9 +206,7 @@ func (m *Machine) handle(ctx Context, c Chord) Result {
 		}
 	}
 	if c == m.res.Leader() {
-		m.seq.Reset()
-		m.armed = true
-		m.deadline = m.now().Add(LeaderTimeout)
+		m.arm()
 		return Result{Outcome: Armed}
 	}
 	switch k, a := m.seq.Step(m.res, ctx, m.now(), c); k {
@@ -214,7 +266,7 @@ func (m *Machine) PendingIn(ctx Context) []Completion {
 	if m.IsPending() && m.seq.ctx == ctx {
 		return m.res.SeqContinuations(ctx, m.seq.chords)
 	}
-	if !m.IsArmed() {
+	if !m.WhichKeyOpen() {
 		return nil
 	}
 	return m.res.Completions(ctx)
@@ -226,7 +278,7 @@ func (m *Machine) Pending() []Completion {
 	if m.IsPending() {
 		return m.res.SeqContinuations(m.seq.ctx, m.seq.chords)
 	}
-	if !m.IsArmed() {
+	if !m.WhichKeyOpen() {
 		return nil
 	}
 	home := m.res.Completions(CtxHome)

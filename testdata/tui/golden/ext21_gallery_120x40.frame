@@ -29,10 +29,10 @@ size 120x40
 |
 |Which-key panel
 |  ┌─ Leader: press a key ────────────────────┐
-|  │ n  New session                           │
-|  │ l  Sessions                              │
-|  │ m  Models                                │
-|  │ s  Status                                │
+|  │ n New session                            │
+|  │ l Sessions                               │
+|  │ m Models                                 │
+|  │ s Status                                 │
 |  └──────────────────────────────────────────┘
 |
 |Error screen

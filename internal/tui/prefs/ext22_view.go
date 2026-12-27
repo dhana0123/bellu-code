@@ -37,3 +37,26 @@ func init() {
 		Doc:  "Verbosity of the Timeline: low folds tool runs into summaries, high expands every group.",
 	})
 }
+
+// KeyLeaderTimeout is how many milliseconds the TUI waits for the second key
+// of a Leader_Sequence before it opens the Which_Key_Panel.
+const KeyLeaderTimeout = "leader.timeout"
+
+// DefaultLeaderTimeoutMS is the leader timeout when the setting is absent.
+const DefaultLeaderTimeoutMS = 2000
+
+func init() {
+	RegisterExt(Key{
+		Name: KeyLeaderTimeout, Env: "BELLU_TUI_LEADER_TIMEOUT", Kind: KindInt, Default: DefaultLeaderTimeoutMS,
+		Min: 100, Max: 10000,
+		Doc: "Milliseconds to wait for the second key of a leader sequence before the which-key panel opens.",
+	})
+}
+
+// LeaderTimeoutMS returns the leader timeout in milliseconds.
+func (p Prefs) LeaderTimeoutMS() int {
+	if n := p.Int(KeyLeaderTimeout); n > 0 {
+		return n
+	}
+	return DefaultLeaderTimeoutMS
+}

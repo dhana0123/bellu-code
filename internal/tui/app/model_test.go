@@ -248,8 +248,8 @@ func TestLeaderSequenceAndTimeout(t *testing.T) {
 	h, _ := newHome(t, Options{Registry: reg})
 	h.Send(store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: "s"}})
 	h.Send(key("ctrl+x"))
-	if !strings.Contains(screen(h, 80, 24), "leader") {
-		t.Fatal("armed state not shown")
+	if strings.Contains(screen(h, 80, 24), "waiting for key") {
+		t.Fatal("the footer must not show the leader wait text")
 	}
 	h.Send(key("b"))
 	if len(rec.actions) != 1 || rec.actions[0] != keys.ActSidebar {
@@ -258,11 +258,11 @@ func TestLeaderSequenceAndTimeout(t *testing.T) {
 	h.Send(key("ctrl+x"))
 	h.Advance(keys.LeaderTimeout + time.Millisecond)
 	h.Send(key("b"))
-	if len(rec.actions) != 1 || len(rec.forwarded) != 1 {
-		t.Fatalf("expired leader must forward b: actions=%v fwd=%v", rec.actions, rec.forwarded)
+	if len(rec.actions) != 2 || len(rec.forwarded) != 0 {
+		t.Fatalf("a leader past the timeout stays pending and b completes it: actions=%v fwd=%v", rec.actions, rec.forwarded)
 	}
 	h.SendAll(key("ctrl+x"), key("z"))
-	if len(rec.forwarded) != 1 {
+	if len(rec.forwarded) != 0 {
 		t.Fatalf("cancelled key leaked: %v", rec.forwarded)
 	}
 }

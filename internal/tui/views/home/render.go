@@ -312,6 +312,15 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 			rows[i] = strings.ReplaceAll(rows[i], composer.PendingMark, paint(env, nc, "warning", composer.PendingMark))
 		}
 	}
+	if env.LeaderPending {
+		// A pending leader sequence dims the prompt text, not its rule (Requirement 6.3).
+		for i := range rows {
+			if i == 0 && rule {
+				continue
+			}
+			rows[i] = render.Dim(rows[i])
+		}
+	}
 	return rows
 }
 

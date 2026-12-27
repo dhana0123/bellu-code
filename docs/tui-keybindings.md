@@ -213,6 +213,10 @@ chord is reachable from the command palette and can still be bound by the user.
 | Scroll on send | `view.submit_scroll.toggle` | session | palette only |
 | Toggle compaction summary | `timeline.compaction.toggle` | session | palette only |
 | Toggle activity summary | `timeline.activity.toggle` | session | palette only |
+| Toggle which-key | `which-key.toggle` | global | `ctrl+alt+k` |
+| Toggle which-key layout | `which-key.layout.toggle` | global | `ctrl+alt+shift+k` |
+| Toggle which-key pending preview | `which-key.pending.toggle` | global | `ctrl+alt+shift+p` |
+| Show migration note | `help.migration_note` | global | palette only |
 | Working directory | `workspace.workdir` | session | palette only |
 | Move draft to new worktree | `workspace.move_draft` | session | palette only |
 

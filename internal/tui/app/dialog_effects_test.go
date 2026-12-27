@@ -207,7 +207,7 @@ func TestPaletteRunsTheChosenAction(t *testing.T) {
 	if c.topDialog() != DialogHelp {
 		t.Fatalf("the palette did not run Help: %q", c.topDialog())
 	}
-	if s := c.screen(); !strings.Contains(s, "Help: actions and keys") {
+	if s := c.screen(); !strings.Contains(s, "esc/enter") || !strings.Contains(s, "to see all available actions") {
 		t.Fatalf("help not drawn:\n%s", s)
 	}
 }

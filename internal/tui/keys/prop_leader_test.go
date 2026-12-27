@@ -33,7 +33,6 @@ func TestPropLeaderSequences(tt *testing.T) {
 		m := NewMachine(res, fc.now)
 
 		armed := false
-		var deadline time.Time
 
 		n := rapid.IntRange(1, 40).Draw(t, "n")
 		for i := 0; i < n; i++ {
@@ -47,12 +46,6 @@ func TestPropLeaderSequences(tt *testing.T) {
 			switch {
 			case armed:
 				armed = false
-				if !fc.now().Before(deadline) {
-					if got.Outcome != Cancelled {
-						t.Fatalf("key at/after deadline: %+v", got)
-					}
-					break
-				}
 				if want, ok := res.Lookup(ctx, KeySeq{Leader: true, Chord: c}); ok {
 					if got.Outcome != Run || got.Action != want {
 						t.Fatalf("matching key: got %+v want Run %q", got, want)
@@ -65,7 +58,6 @@ func TestPropLeaderSequences(tt *testing.T) {
 					t.Fatalf("leader while idle: %+v", got)
 				}
 				armed = true
-				deadline = fc.now().Add(LeaderTimeout)
 			default:
 				if want, ok := res.Lookup(ctx, KeySeq{Chord: c}); ok {
 					if got.Outcome != Run || got.Action != want {
@@ -81,7 +73,7 @@ func TestPropLeaderSequences(tt *testing.T) {
 			if got.Outcome == Forward && armed {
 				t.Fatalf("forwarded while armed: %+v", got)
 			}
-			if m.IsArmed() != (armed && fc.now().Before(deadline)) {
+			if m.IsArmed() != armed {
 				t.Fatalf("IsArmed mismatch")
 			}
 		}

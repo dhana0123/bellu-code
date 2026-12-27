@@ -40,6 +40,9 @@ func RegisterCoreDialogs(reg *Registry, opt CoreDialogs) {
 	reg.Dialog(DialogHelp, func(env Env, _ store.DialogState) *DialogEntry {
 		return &DialogEntry{Dialog: dialogs.NewHelp(env.Keys)}
 	})
+	reg.Dialog(DialogMigrationNote, func(env Env, _ store.DialogState) *DialogEntry {
+		return &DialogEntry{Dialog: dialogs.NewMigrationNote(env.Keys)}
+	})
 	reg.Dialog(DialogSessions, func(env Env, _ store.DialogState) *DialogEntry {
 		return &DialogEntry{Dialog: dialogs.NewSessionList(env.State, env.Now), Done: func(_ Env, r dialogs.Result) Outcome {
 			if p, ok := r.Value.(dialogs.SessionPick); ok && r.Accepted {

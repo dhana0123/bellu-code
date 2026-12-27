@@ -9,24 +9,24 @@ size 120x40
 |
 |
 |                        ┌──────────────────────────────────────────────────────────────────────┐
-|                        │ Help: actions and keys                                               │
-|                        │ >                                                                    │
-|                        │  Session                                                             │
-|                        │   Interrupt                                                      esc │
-|                        │   New session                                              <leader>n │
-|                        │   Session list                                             <leader>l │
-|                        │   Undo                                                     <leader>u │
-|                        │   Redo                                                     <leader>r │
-|                        │   Compact session                                          <leader>c │
-|                        │   Export session                                           <leader>x │
-|                        │   Copy session ID                                            unbound │
-|                        │   Copy session transcript                                    unbound │
-|                        │   Subagent sessions                                             down │
-|                        │   Clear session                                              unbound │
-|                        │   Fork session                                               unbound │
-|                        │   View media                                               <leader>i │
-|                        │   Show jobs                                                  unbound │
-|                        │ type to search  esc close                                            │
+|                        │ Help                                                       esc/enter │
+|                        │ Press ctrl+p to see all available actions and commands in any        │
+|                        │ context.                                                             │
+|                        │                                                                      │
+|                        │ Migration note: default keys that changed                            │
+|                        │ Command palette: ctrl+p → ctrl+p, ctrl+shift+p, super+k              │
+|                        │ Insert newline: shift+return, ctrl+j → shift+return, ctrl+return,    │
+|                        │   alt+return, ctrl+j                                                 │
+|                        │ Next agent: tab → shift+tab                                          │
+|                        │   tab is now Composer: complete the suggestion                       │
+|                        │ Previous agent: shift+tab → palette only                             │
+|                        │   shift+tab is now Next agent                                        │
+|                        │ Page up: pgup → pgup, ctrl+alt+b                                     │
+|                        │ Page down: pgdn → pgdn, ctrl+alt+f                                   │
+|                        │ Half page up: ctrl+u → ctrl+alt+u                                    │
+|                        │   ctrl+u is now Composer: kill to line start; ctrl+u is now Diff     │
+|                        │   viewer: scroll up half a page                                      │
+|                        │ up/down scroll  enter ok                                             │
 |                        └──────────────────────────────────────────────────────────────────────┘
 |
 |
@@ -39,7 +39,6 @@ size 120x40
 |idle · connected · 50%
 |return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
-@ 13 26 68 7
 @ 36 0 5 38;2;255;74;35
 @ 36 5 3 38;2;112;112;112
 @ 36 8 9 38;2;237;237;237

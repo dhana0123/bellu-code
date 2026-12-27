@@ -89,6 +89,7 @@ func (m *Model) reloaded(q *queue, r ReloadResult) {
 	m.st.Prefs = p
 	m.res = res
 	m.mach = keys.NewMachine(res, m.now)
+	m.mach.SetTimeout(m.leaderTimeout())
 	m.diags = nil
 	m.st.Theme.Mode = string(theme.ResolveModePref(p.ThemeMode, m.scr.detectedMode(m.st.Theme.Background)))
 	m.applyDisplayPrefs()

@@ -27,13 +27,14 @@ import (
 // Dialog kinds the root opens for its own shortcuts. Later tasks register a
 // factory for each in the Registry. Other dialogs use kinds of their own.
 const (
-	DialogPalette  store.DialogKind = "palette"
-	DialogHelp     store.DialogKind = "help"
-	DialogSessions store.DialogKind = "sessions"
-	DialogModels   store.DialogKind = "models"
-	DialogAgents   store.DialogKind = "agents"
-	DialogThemes   store.DialogKind = "themes"
-	DialogStatus   store.DialogKind = "status"
+	DialogPalette       store.DialogKind = "palette"
+	DialogHelp          store.DialogKind = "help"
+	DialogMigrationNote store.DialogKind = "migration_note"
+	DialogSessions      store.DialogKind = "sessions"
+	DialogModels        store.DialogKind = "models"
+	DialogAgents        store.DialogKind = "agents"
+	DialogThemes        store.DialogKind = "themes"
+	DialogStatus        store.DialogKind = "status"
 )
 
 // Options configure a Model.
@@ -122,13 +123,17 @@ type Model struct {
 	cycleWant  int
 	draftUntil time.Time
 	draftArmed bool
-	now        func() time.Time
-	ctx        context.Context
-	events     <-chan any
-	frame      string
-	diags      []keys.Diagnostic
-	quit       bool
-	init       []any
+	// whichRows fills the Which_Key_Panel row by row instead of column by
+	// column; whichPreview shows the pending leader key in the footer.
+	whichRows    bool
+	whichPreview bool
+	now          func() time.Time
+	ctx          context.Context
+	events       <-chan any
+	frame        string
+	diags        []keys.Diagnostic
+	quit         bool
+	init         []any
 
 	tabs        Tabs
 	goos        string
@@ -193,6 +198,7 @@ func New(opts Options) *Model {
 		m.getenv = os.Getenv
 	}
 	m.st.Prefs = opts.Prefs
+	m.mach.SetTimeout(m.leaderTimeout())
 	if opts.Init != nil {
 		opts.Init(&m.st)
 	}
@@ -226,7 +232,12 @@ func (m *Model) Quitting() bool { return m.quit }
 func (m *Model) Frame() string { return m.frame }
 
 func (m *Model) env() Env {
-	return Env{State: m.st, Keys: m.res, Composer: m.comp.Buffer, Input: m.comp, Now: m.now()}
+	return Env{State: m.st, Keys: m.res, Composer: m.comp.Buffer, Input: m.comp, Now: m.now(), LeaderPending: m.mach.IsArmed()}
+}
+
+// leaderTimeout is the configured leader timeout (Requirement 6.8, 11.1).
+func (m *Model) leaderTimeout() time.Duration {
+	return time.Duration(m.st.Prefs.LeaderTimeoutMS()) * time.Millisecond
 }
 
 func (m *Model) nowMS() int64 { return m.now().UnixMilli() }
@@ -273,7 +284,7 @@ func (m *Model) toTea(cmds []command) tea.Cmd {
 		case c.isTick:
 			out = append(out, tea.Tick(c.frame, func(time.Time) tea.Msg { return frameTick{} }))
 		case c.leader:
-			out = append(out, tea.Tick(keys.LeaderTimeout, func(time.Time) tea.Msg { return leaderTick{} }))
+			out = append(out, tea.Tick(m.mach.Timeout(), func(time.Time) tea.Msg { return leaderTick{} }))
 		case c.draft:
 			out = append(out, tea.Tick(DraftTickInterval, func(time.Time) tea.Msg { return draftTick{} }))
 		case c.edit != nil:
@@ -638,6 +649,14 @@ func (m *Model) key(q *queue, k dialogs.Key) {
 		}
 		return
 	}
+	if m.mach.IsArmed() {
+		// The which-key chords work while the leader is pending and keep the
+		// pending state (Requirement 6.7, 6.11).
+		if a, ok := m.res.Lookup(m.routeContext(), keys.KeySeq{Chord: k.Chord}); ok && keys.IsWhichKeyAction(a) {
+			m.runAction(q, a)
+			return
+		}
+	}
 	r := m.mach.Handle(m.routeContext(), k.Chord)
 	switch r.Outcome {
 	case keys.Run:
@@ -660,13 +679,14 @@ func (m *Model) viewKey(q *queue, k dialogs.Key) {
 func (m *Model) size() term.Gate { return term.Gate{Cols: m.st.Size.Width, Rows: m.st.Size.Height} }
 
 var rootDialogs = map[keys.Action]store.DialogKind{
-	keys.ActPalette:     DialogPalette,
-	keys.ActHelp:        DialogHelp,
-	keys.ActSessionList: DialogSessions,
-	keys.ActModelList:   DialogModels,
-	keys.ActAgentList:   DialogAgents,
-	keys.ActThemeList:   DialogThemes,
-	keys.ActStatus:      DialogStatus,
+	keys.ActPalette:       DialogPalette,
+	keys.ActHelp:          DialogHelp,
+	keys.ActMigrationNote: DialogMigrationNote,
+	keys.ActSessionList:   DialogSessions,
+	keys.ActModelList:     DialogModels,
+	keys.ActAgentList:     DialogAgents,
+	keys.ActThemeList:     DialogThemes,
+	keys.ActStatus:        DialogStatus,
 }
 
 // sharedChord maps a contextual action to the action that shares its chord in
@@ -874,7 +894,7 @@ func (m *Model) render() string {
 	}
 	overlayToasts(rows, lay, m.st.Toasts)
 	if comps := m.mach.Pending(); len(comps) > 0 && len(m.live) == 0 {
-		overlayWhichKey(rows, comps, lay.Body.W) // Requirement 20.20
+		overlayWhichKey(rows, comps, lay.Body.W, m.whichRows) // Requirement 20.20
 	}
 	m.applyOverlays(rows, lay)
 	m.paneOverlay(rows, lay)
@@ -957,8 +977,8 @@ func overlayToasts(rows []string, lay Layout, toasts []store.Toast) {
 
 func (m *Model) footer(w int) string {
 	var parts []string
-	if m.mach.IsArmed() {
-		parts = append(parts, "leader: waiting for key")
+	if m.whichPreview && m.mach.IsArmed() {
+		parts = append(parts, m.res.Leader().String()+" …")
 	}
 	if m.st.Conn != store.ConnConnected {
 		parts = append(parts, "reconnecting")

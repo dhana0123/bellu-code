@@ -379,3 +379,15 @@ func TestHomeComposerEditActions(t *testing.T) {
 		t.Fatal("ctrl+. did not redo")
 	}
 }
+
+func TestPendingLeaderDimsThePromptText(t *testing.T) {
+	h, _ := rig(t, &fakeAPI{}, 80, 30)
+	h.Send(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
+	if !strings.Contains(h.View(), "\x1b[2m") {
+		t.Fatalf("prompt not dimmed while the leader is pending:\n%q", h.View())
+	}
+	h.Send(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if strings.Contains(h.View(), "\x1b[2m") {
+		t.Fatal("prompt still dimmed after esc")
+	}
+}

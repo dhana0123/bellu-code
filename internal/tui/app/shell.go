@@ -165,6 +165,12 @@ func (m *Model) shellAction(q *queue, a keys.Action) bool {
 		m.stashPush(q)
 	case keys.ActSearch:
 		m.openDialog(q, store.DialogState{Kind: DialogPalette})
+	case keys.ActWhichKeyToggle:
+		m.mach.ToggleWhichKey()
+	case keys.ActWhichKeyLayout:
+		m.whichRows = !m.whichRows
+	case keys.ActWhichKeyPending:
+		m.whichPreview = !m.whichPreview
 	default:
 		return false
 	}
@@ -445,7 +451,8 @@ func ActionHandled(a keys.Action) bool {
 	case keys.ActExit, keys.ActHome, keys.ActSessionNew, keys.ActEditor, keys.ActAgentNext, keys.ActAgentPrev,
 		keys.ActModelCycle, keys.ActModelCycleRev, keys.ActFavoriteNext, keys.ActFavoritePrev,
 		keys.ActThemeModeToggle, keys.ActTitleToggle, keys.ActSuspend, keys.ActOpenDocs, keys.ActStashPush,
-		keys.ActSearch, keys.ActTabNext, keys.ActTabPrev, keys.ActTabClose, keys.ActTabReopen:
+		keys.ActSearch, keys.ActTabNext, keys.ActTabPrev, keys.ActTabClose, keys.ActTabReopen,
+		keys.ActWhichKeyToggle, keys.ActWhichKeyLayout, keys.ActWhichKeyPending:
 		return true
 	}
 	if _, ok := tabSlot(string(a)); ok {
