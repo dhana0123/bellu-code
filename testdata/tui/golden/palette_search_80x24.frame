@@ -1,0 +1,26 @@
+size 80x24
+|Fix the parser · proj · build · Model One · 50%
+|    ┌──────────────────────────────────────────────────────────────────────┐
+|    │ Commands                                                             │
+|    │ > thinking                                                           │
+|    │   Thinking blocks                              Settings · Appearance │
+|    │   Toggle thinking blocks visibility                          Session │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    │                                                                      │
+|    └──────────────────────────────────────────────────────────────────────┘
+|idle · connected · 50%
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|
+@ 4 6 68 7

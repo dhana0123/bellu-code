@@ -310,6 +310,10 @@ func (v *View) submitDelivery(env app.Env, id, delivery string) app.Outcome {
 	if in == nil {
 		return app.Outcome{}
 	}
+	if act, ok := v.ui.Alias(in.Buffer.Text()); ok { // a Slash_Alias runs its palette action
+		in.SetText("")
+		return app.Outcome{Msgs: []any{app.RunAction{Action: act}}}
+	}
 	if pend := in.PendingAttachments(); len(pend) > 0 {
 		return app.Outcome{Effects: []store.Effect{composerui.UploadPendingEffect(id, pend, true)}}
 	}

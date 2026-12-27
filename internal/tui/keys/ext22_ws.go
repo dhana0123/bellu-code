@@ -14,7 +14,7 @@ const (
 
 func init() {
 	RegisterGroup("workspace22", []ExtAction{
-		{ID: ActWorkingDirectory, Title: "Working directory", Ctx: CtxSession},
+		{ID: ActWorkingDirectory, Title: "Change working directory", Ctx: CtxSession},
 		{ID: ActMoveDraft, Title: "Move draft to new worktree", Ctx: CtxSession},
 	})
 }

@@ -26,36 +26,33 @@ func TestPaletteListsEveryActionWithItsKey(t *testing.T) {
 	res := resolved(t)
 	p := NewPalette(res)
 	rows := p.Rows()
-	var listed []keys.Info // groups can hide actions from the palette
-	for _, info := range keys.Registry() {
-		if !keys.Hidden(info.Action) {
-			listed = append(listed, info)
-		}
+	want := keys.Palette(res, "").Items
+	if len(rows) != len(want) {
+		t.Fatalf("palette has %d rows, keys.Palette lists %d", len(rows), len(want))
 	}
-	if len(rows) != len(listed) {
-		t.Fatalf("palette has %d rows, registry lists %d actions", len(rows), len(listed))
-	}
-	for _, info := range listed {
-		want := info.Title + "\t" + res.Display(info.Action)
+	for _, it := range want {
+		row := it.Title + "\t" + it.Hint()
 		found := false
 		for _, r := range rows {
-			found = found || r == want
+			found = found || r == row
 		}
 		if !found {
-			t.Errorf("missing row %q", want)
+			t.Errorf("missing row %q", row)
 		}
 	}
 	out := strings.Join(p.Render(60, 20), "\n")
-	if !strings.Contains(out, "Session") || !strings.Contains(out, "Command palette") {
-		t.Fatalf("categories or title missing:\n%s", out)
+	if !strings.Contains(out, "Suggested") || !strings.Contains(out, "Commands") || !strings.Contains(out, "Search commands") {
+		t.Fatalf("title, placeholder or Suggested group missing:\n%s", out)
+	}
+	if strings.Contains(out, "enter run") || strings.Contains(out, "Command palette") {
+		t.Fatalf("old title or footer still shown:\n%s", out)
 	}
 }
-
 func TestPaletteFilterAndChoose(t *testing.T) {
 	p := NewPalette(resolved(t))
-	typeInto(p, "newl")
+	typeInto(p, "new ses")
 	r := p.Key(k("enter"))
-	if !r.Done || !r.Accepted || r.Value != keys.ActNewline {
+	if !r.Done || !r.Accepted || r.Value != keys.ActSessionNew {
 		t.Fatalf("got %+v", r)
 	}
 	p = NewPalette(resolved(t))
@@ -71,7 +68,19 @@ func TestPaletteFilterAndChoose(t *testing.T) {
 		t.Fatal("enter on an empty list must not close")
 	}
 }
-
+func TestPaletteSearchShowsTheGroupColumnAndHidesSuggested(t *testing.T) {
+	p := NewPalette(resolved(t))
+	typeInto(p, "switch model")
+	for _, row := range p.Rows() {
+		if strings.Contains(row, ":") && !strings.Contains(row, "Settings") {
+			t.Fatalf("title has a category prefix: %q", row)
+		}
+	}
+	out := strings.Join(p.Render(80, 12), "\n")
+	if strings.Contains(out, "Suggested") || !strings.Contains(out, "Agent") {
+		t.Fatalf("search must hide Suggested and show the group column:\n%s", out)
+	}
+}
 func TestHelpNamesThePaletteChordAndShowsTheMigrationNote(t *testing.T) {
 	res, _ := keys.Resolve(keys.Defaults(), map[keys.Action][]string{keys.ActPalette: {"ctrl+g"}})
 	out := strings.Join(NewHelp(res).Render(80, 20), "\n")

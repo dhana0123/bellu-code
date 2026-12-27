@@ -478,6 +478,8 @@ func (m *Model) handle(q *queue, msg any) {
 		m.resumed()
 	case StashPushed:
 		m.stashed(q, v)
+	case StashPopped:
+		m.stashPopped(q, v)
 	case leaderTick:
 		m.mach.Tick()
 	case draftTick:
@@ -991,7 +993,7 @@ func (m *Model) footer(w int) string {
 // composerMsg reports whether a message can change the composer text.
 func composerMsg(msg any) bool {
 	switch msg.(type) {
-	case tea.KeyPressMsg, tea.PasteMsg, RunAction, editDone, SessionOpResult, StashPushed:
+	case tea.KeyPressMsg, tea.PasteMsg, RunAction, editDone, SessionOpResult, StashPushed, StashPopped:
 		return true
 	case ComposerMessage:
 		return true

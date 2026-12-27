@@ -147,3 +147,19 @@ func TestWhichKeyColumnsKeepAGapAndAlignKeys(t *testing.T) {
 		t.Fatalf("titles of the first column are not aligned:\n%s", strings.Join(body, "\n"))
 	}
 }
+
+func TestLeaderEscAndUnmatchedKeyLeaveComposerUnchanged(t *testing.T) {
+	h, _ := newHome(t, Options{})
+	typeText(h, "hello")
+	want := h.m.comp.Display()
+	for _, k := range []string{"esc", "z"} {
+		h.Send(key("ctrl+x"))
+		h.Send(key(k))
+		if got := h.m.comp.Display(); got != want {
+			t.Fatalf("composer changed after leader+%s: %q want %q", k, got, want)
+		}
+		if h.m.env().LeaderPending {
+			t.Fatalf("leader still pending after %s", k)
+		}
+	}
+}

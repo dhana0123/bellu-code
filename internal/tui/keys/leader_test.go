@@ -159,17 +159,11 @@ func TestUserLeaderOverride(t *testing.T) {
 func TestPaletteRanking(t *testing.T) {
 	_, _, res := newTestMachine(nil)
 	all := Palette(res, "")
-	visible := 0 // groups can hide actions from the palette
-	for _, info := range Registry() {
-		if !Hidden(info.Action) {
-			visible++
-		}
+	if len(all.Items) == 0 || all.Empty {
+		t.Fatalf("empty query: %d items", len(all.Items))
 	}
-	if len(all.Items) != visible || all.Empty {
-		t.Fatalf("empty query: %d items, want %d", len(all.Items), visible)
-	}
-	if all.Items[0].Action != Registry()[0].Action {
-		t.Fatal("empty query must keep registry order")
+	if all.Items[0].Group != GroupSuggested {
+		t.Fatalf("empty query must start with the Suggested group, got %q", all.Items[0].Group)
 	}
 	r := Palette(res, "NEW SES")
 	if len(r.Items) == 0 || r.Items[0].Action != ActSessionNew {
@@ -180,7 +174,7 @@ func TestPaletteRanking(t *testing.T) {
 	}
 	// Prefix match outranks a later-word match.
 	r = Palette(res, "model")
-	if r.Items[0].Action != ActModelList {
+	if r.Items[0].Action != ActModelCycle {
 		t.Fatalf("got %v first", r.Items[0].Action)
 	}
 	for i := 1; i < len(r.Items); i++ {

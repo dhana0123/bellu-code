@@ -134,6 +134,7 @@ func Defaults() []Binding {
 		def(ActTabClose, CtxGlobal, "<leader>w"),
 		def(ActTabReopen, CtxGlobal, "ctrl+shift+t"),
 		def(ActStashPush, CtxGlobal),
+		def(ActStashPop, CtxGlobal),
 		def(ActStashList, CtxGlobal),
 		def(ActTitleToggle, CtxGlobal),
 		def(ActSuspend, CtxGlobal, suspendChords()...),

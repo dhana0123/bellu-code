@@ -27,11 +27,11 @@ const (
 
 func init() {
 	RegisterGroup("terminal", []ExtAction{
-		{ID: ActTerminalToggle, Title: "Toggle terminal panel", Ctx: CtxSession, Key: "<leader>t"},
-		{ID: ActTerminalHide, Title: "Hide terminal panel", Ctx: CtxSession, Key: "<leader>up"},
+		{ID: ActTerminalToggle, Title: "Show or hide terminal pane", Ctx: CtxSession, Key: "<leader>t"},
+		{ID: ActTerminalHide, Title: "Close terminal pane", Ctx: CtxSession, Key: "<leader>up"},
 		{ID: ActTerminalFullscreen, Title: "Terminal panel: full screen", Ctx: CtxDialog},
-		{ID: ActTerminalSelect, Title: "Terminal panel: select terminal", Ctx: CtxSession, Key: "<leader>down"},
-		{ID: ActTerminalNew, Title: "Terminal panel: new terminal", Ctx: CtxDialog},
+		{ID: ActTerminalSelect, Title: "Select terminal", Ctx: CtxSession, Key: "<leader>down"},
+		{ID: ActTerminalNew, Title: "New terminal", Ctx: CtxDialog},
 		{ID: ActTerminalTabs, Title: "Terminal panel: focus the tab row", Ctx: CtxDialog},
 	})
 }

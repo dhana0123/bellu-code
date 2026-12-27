@@ -151,6 +151,7 @@ var whichKeyShort = map[keys.Action]string{
 	"panel.terminal_hide":         "Terminal off",
 	"tab.close":                   "Close tab",
 	"session.export":              "Export",
+	"session.undo":                "Undo",
 	"session.copy_last_assistant": "Copy reply",
 }
 

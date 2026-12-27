@@ -1,55 +1,17 @@
 package dialogs
 
 import (
-	"sort"
 	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
 )
 
-// categoryOrder is the order of the palette and help headings.
-var categoryOrder = []string{"Session", "Model", "Agent", "Theme", "Prompt", "Timeline", "View", "App", "Dialog"}
-
-// Category is the heading of an action: its id prefix, named for display.
-func Category(a keys.Action) string {
-	prefix := string(a)
-	if i := strings.IndexByte(prefix, '.'); i >= 0 {
-		prefix = prefix[:i]
-	}
-	switch prefix {
-	case "session":
-		return "Session"
-	case "model":
-		return "Model"
-	case "agent":
-		return "Agent"
-	case "theme":
-		return "Theme"
-	case "composer":
-		return "Prompt"
-	case "timeline":
-		return "Timeline"
-	case "view":
-		return "View"
-	case "dialog":
-		return "Dialog"
-	}
-	return "App"
-}
-
-func categoryRank(c string) int {
-	for i, n := range categoryOrder {
-		if n == c {
-			return i
-		}
-	}
-	return len(categoryOrder)
-}
-
-// Palette is the command palette: every registered action with its current
-// key, a search field and, while the search is empty, headings by category
-// (Requirement 12.1). Choosing an action closes the palette with the keys.Action
-// as the result value; the app then runs it.
+// Palette is the Command_Palette: the commands of the reference groups with
+// their chords, a search field and, while the search is empty, a heading per
+// group with the Suggested group first. While searching the rows are ranked by
+// score, show the plain title and carry the group in the right column.
+// Choosing a row closes the palette with the keys.Action as the result value;
+// the app then runs it. A settings row has a keys.SettingAction value.
 type Palette struct {
 	list pickList
 	res  keys.Resolved
@@ -59,31 +21,29 @@ type Palette struct {
 func NewPalette(res keys.Resolved) *Palette {
 	p := &Palette{res: res}
 	p.list.Empty = "No matching command"
+	p.list.Placeholder = "Search commands"
 	p.list.refilter = p.rank
 	p.rank("")
 	return p
 }
 
-// rank rebuilds the rows for query: registry order grouped by category when the
-// query is empty, fuzzy score order otherwise.
+// rank rebuilds the rows for query.
 func (p *Palette) rank(query string) {
 	items := keys.Palette(p.res, query).Items
+	searching := strings.TrimSpace(query) != ""
 	rows := make([]listRow, 0, len(items))
 	for _, it := range items {
-		key := it.Key
-		r := listRow{ID: string(it.Action), Title: it.Title, Hint: key}
-		if keys.Disabled(it.Action) {
-			r.Disabled, r.Hint = true, "disabled" // Requirement 22.20
-		}
-		if strings.TrimSpace(query) == "" {
-			r.Group = Category(it.Action)
+		r := listRow{ID: string(it.Action), Title: it.Title, Hint: it.Hint()}
+		if searching {
+			if r.Hint == "" {
+				r.Hint = it.Group
+			} else {
+				r.Hint = it.Group + " · " + r.Hint
+			}
 		} else {
-			r.Title = Category(it.Action) + ": " + it.Title
+			r.Group = it.Group
 		}
 		rows = append(rows, r)
-	}
-	if strings.TrimSpace(query) == "" {
-		sort.SliceStable(rows, func(i, j int) bool { return categoryRank(rows[i].Group) < categoryRank(rows[j].Group) })
 	}
 	p.list.setRows(rows)
 }
@@ -126,5 +86,9 @@ func (p *Palette) Mouse(m Mouse) Result {
 
 // Render implements Dialog.
 func (p *Palette) Render(w, h int) []string {
-	return frame("Command palette", p.list.lines(w, h-2), "enter run  esc cancel", w, h)
+	body := p.list.lines(w, h-1)
+	if len(body) > h-1 {
+		body = body[:h-1]
+	}
+	return append([]string{fit("Commands", w)}, body...)
 }

@@ -24,11 +24,11 @@ const (
 
 func init() {
 	RegisterGroup("view22", []ExtAction{
-		{ID: ActVerbosityCycle, Title: "Verbosity: Medium", Ctx: CtxSession},
-		{ID: ActToggleScrollbar, Title: "Show session scrollbar", Ctx: CtxSession},
+		{ID: ActVerbosityCycle, Title: "Verbosity: Low", Ctx: CtxSession},
+		{ID: ActToggleScrollbar, Title: "Toggle session scrollbar", Ctx: CtxSession},
 		{ID: ActSubmitScrollToggle, Title: "Scroll on send", Ctx: CtxSession},
 		{ID: ActToggleCompaction, Title: "Toggle compaction summary", Ctx: CtxSession},
-		{ID: ActToggleActivity, Title: "Toggle activity summary", Ctx: CtxSession},
+		{ID: ActToggleActivity, Title: "Group related tool calls", Ctx: CtxSession},
 	})
 }
 

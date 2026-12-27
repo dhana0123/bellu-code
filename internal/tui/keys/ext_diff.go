@@ -38,7 +38,7 @@ func init() {
 		return ExtAction{ID: id, Title: title, Ctx: CtxDiff, Key: key, Fallbacks: fb, Hidden: true}
 	}
 	RegisterGroup("diff", []ExtAction{
-		{ID: ActDiffOpen, Title: "Open the diff viewer", Ctx: CtxGlobal},
+		{ID: ActDiffOpen, Title: "Open diff viewer", Ctx: CtxGlobal},
 		d(ActDiffHunkNext, "Diff viewer: next hunk", "]"),
 		d(ActDiffHunkPrev, "Diff viewer: previous hunk", "["),
 		d(ActDiffFileNext, "Diff viewer: next file", "n", "alt+down"),

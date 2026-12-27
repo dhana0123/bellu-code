@@ -27,14 +27,16 @@ type listRow struct {
 // set, whatever refilter decides (the command palette ranks with fuzzy scores).
 type pickList struct {
 	// Empty is the message shown when no row is visible.
-	Empty    string
-	rows     []listRow
-	filter   string
-	refilter func(query string)
-	vis      []int // indexes into rows
-	cursor   int   // index into vis
-	top      int   // first displayed line
-	shown    []int // vis index per displayed line of the last render, -1 for headings
+	Empty string
+	// Placeholder is shown in the search line while the filter is empty.
+	Placeholder string
+	rows        []listRow
+	filter      string
+	refilter    func(query string)
+	vis         []int // indexes into rows
+	cursor      int   // index into vis
+	top         int   // first displayed line
+	shown       []int // vis index per displayed line of the last render, -1 for headings
 }
 
 func containsFold(text, query string) bool {
@@ -208,7 +210,11 @@ func (l *pickList) lines(w, h int) []string {
 		}
 		all = append(all, disp{layoutRow(r, w), i})
 	}
-	out := []string{fit("> "+l.filter, w)}
+	search := "> " + l.filter
+	if l.filter == "" && l.Placeholder != "" {
+		search = "> " + l.Placeholder
+	}
+	out := []string{fit(search, w)}
 	l.shown = l.shown[:0]
 	if len(all) == 0 {
 		return append(out, fit(l.emptyText(), w))

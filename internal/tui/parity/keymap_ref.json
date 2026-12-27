@@ -155,7 +155,7 @@
   {
    "id": "agent.next",
    "context": "global",
-   "title": "Next agent",
+   "title": "Agent cycle",
    "reference": [
     "shift+tab"
    ],
@@ -166,7 +166,7 @@
   {
    "id": "agent.prev",
    "context": "global",
-   "title": "Previous agent",
+   "title": "Agent cycle reverse",
    "reference": [],
    "bellu": []
   },
@@ -304,7 +304,7 @@
   {
    "id": "session.list",
    "context": "global",
-   "title": "Session list",
+   "title": "Switch session",
    "reference": [
     "\u003cleader\u003el"
    ],
@@ -315,7 +315,7 @@
   {
    "id": "model.list",
    "context": "global",
-   "title": "Model list",
+   "title": "Switch model",
    "reference": [
     "\u003cleader\u003em"
    ],
@@ -326,7 +326,7 @@
   {
    "id": "agent.list",
    "context": "global",
-   "title": "Agent list",
+   "title": "Switch agent",
    "reference": [
     "\u003cleader\u003ea"
    ],
@@ -337,7 +337,7 @@
   {
    "id": "model.cycle_recent",
    "context": "global",
-   "title": "Cycle recent model",
+   "title": "Model cycle",
    "reference": [
     "f2"
    ],
@@ -348,7 +348,7 @@
   {
    "id": "model.cycle_recent_reverse",
    "context": "global",
-   "title": "Cycle recent model backward",
+   "title": "Model cycle reverse",
    "reference": [
     "shift+f2"
    ],
@@ -359,14 +359,14 @@
   {
    "id": "theme.list",
    "context": "global",
-   "title": "Theme list",
+   "title": "Switch theme",
    "reference": [],
    "bellu": []
   },
   {
    "id": "app.status",
    "context": "global",
-   "title": "Status",
+   "title": "View status",
    "reference": [
     "\u003cleader\u003es"
    ],
@@ -384,7 +384,7 @@
   {
    "id": "session.undo",
    "context": "session",
-   "title": "Undo",
+   "title": "Undo previous message",
    "reference": [
     "\u003cleader\u003eu"
    ],
@@ -417,7 +417,7 @@
   {
    "id": "session.export",
    "context": "session",
-   "title": "Export session",
+   "title": "Export session transcript",
    "reference": [
     "\u003cleader\u003ex"
    ],
@@ -428,7 +428,7 @@
   {
    "id": "composer.editor",
    "context": "global",
-   "title": "Open external editor",
+   "title": "Open editor",
    "reference": [
     "\u003cleader\u003ee"
    ],
@@ -439,7 +439,7 @@
   {
    "id": "app.sidebar.toggle",
    "context": "session",
-   "title": "Toggle sidebar",
+   "title": "Show or hide sidebar",
    "reference": [
     "\u003cleader\u003eb"
    ],
@@ -464,7 +464,7 @@
   {
    "id": "view.toggle_thinking",
    "context": "session",
-   "title": "Toggle thinking",
+   "title": "Toggle thinking blocks visibility",
    "reference": [],
    "bellu": []
   },
@@ -485,7 +485,7 @@
   {
    "id": "app.exit",
    "context": "global",
-   "title": "Exit",
+   "title": "Exit the app",
    "reference": [
     "ctrl+c",
     "ctrl+d",
@@ -524,7 +524,7 @@
   {
    "id": "nav.settings",
    "context": "global",
-   "title": "Go to Settings",
+   "title": "Open settings",
    "reference": [],
    "bellu": []
   },
@@ -580,7 +580,7 @@
   {
    "id": "panel.queue",
    "context": "session",
-   "title": "Panel: queued prompts",
+   "title": "View queued prompts",
    "reference": [],
    "bellu": []
   },
@@ -694,21 +694,21 @@
   {
    "id": "model.favorite_next",
    "context": "global",
-   "title": "Cycle favorite model",
+   "title": "Favorite cycle",
    "reference": [],
    "bellu": []
   },
   {
    "id": "model.favorite_prev",
    "context": "global",
-   "title": "Cycle favorite model backward",
+   "title": "Favorite cycle reverse",
    "reference": [],
    "bellu": []
   },
   {
    "id": "tab.slot_1",
    "context": "global",
-   "title": "Go to tab 1",
+   "title": "Switch to tab 1",
    "reference": [
     "\u003cleader\u003e1",
     "ctrl+1"
@@ -721,7 +721,7 @@
   {
    "id": "tab.slot_2",
    "context": "global",
-   "title": "Go to tab 2",
+   "title": "Switch to tab 2",
    "reference": [
     "\u003cleader\u003e2",
     "ctrl+2"
@@ -734,7 +734,7 @@
   {
    "id": "tab.slot_3",
    "context": "global",
-   "title": "Go to tab 3",
+   "title": "Switch to tab 3",
    "reference": [
     "\u003cleader\u003e3",
     "ctrl+3"
@@ -747,7 +747,7 @@
   {
    "id": "tab.slot_4",
    "context": "global",
-   "title": "Go to tab 4",
+   "title": "Switch to tab 4",
    "reference": [
     "\u003cleader\u003e4",
     "ctrl+4"
@@ -760,7 +760,7 @@
   {
    "id": "tab.slot_5",
    "context": "global",
-   "title": "Go to tab 5",
+   "title": "Switch to tab 5",
    "reference": [
     "\u003cleader\u003e5",
     "ctrl+5"
@@ -773,7 +773,7 @@
   {
    "id": "tab.slot_6",
    "context": "global",
-   "title": "Go to tab 6",
+   "title": "Switch to tab 6",
    "reference": [
     "\u003cleader\u003e6",
     "ctrl+6"
@@ -786,7 +786,7 @@
   {
    "id": "tab.slot_7",
    "context": "global",
-   "title": "Go to tab 7",
+   "title": "Switch to tab 7",
    "reference": [
     "\u003cleader\u003e7",
     "ctrl+7"
@@ -799,7 +799,7 @@
   {
    "id": "tab.slot_8",
    "context": "global",
-   "title": "Go to tab 8",
+   "title": "Switch to tab 8",
    "reference": [
     "\u003cleader\u003e8",
     "ctrl+8"
@@ -812,7 +812,7 @@
   {
    "id": "tab.slot_9",
    "context": "global",
-   "title": "Go to tab 9",
+   "title": "Switch to tab 9",
    "reference": [
     "\u003cleader\u003e9",
     "ctrl+9"
@@ -825,7 +825,7 @@
   {
    "id": "tab.slot_10",
    "context": "global",
-   "title": "Go to tab 10",
+   "title": "Switch to tab 10",
    "reference": [
     "\u003cleader\u003e0",
     "ctrl+0"
@@ -891,6 +891,13 @@
    "bellu": []
   },
   {
+   "id": "stash.pop",
+   "context": "global",
+   "title": "Stash pop",
+   "reference": [],
+   "bellu": []
+  },
+  {
    "id": "stash.list",
    "context": "global",
    "title": "Stash list",
@@ -907,7 +914,7 @@
   {
    "id": "app.suspend",
    "context": "global",
-   "title": "Suspend",
+   "title": "Suspend terminal",
    "reference": [
     "ctrl+z"
    ],
@@ -918,7 +925,7 @@
   {
    "id": "app.docs",
    "context": "global",
-   "title": "Open documentation",
+   "title": "Open docs",
    "reference": [],
    "bellu": []
   },
@@ -939,7 +946,7 @@
   {
    "id": "theme.toggle_mode",
    "context": "global",
-   "title": "Toggle light/dark mode",
+   "title": "Switch to light or dark mode",
    "reference": [],
    "bellu": []
   },
@@ -957,7 +964,7 @@
   {
    "id": "session.subagents",
    "context": "session",
-   "title": "Subagent sessions",
+   "title": "Toggle subagent picker",
    "reference": [
     "down"
    ],
@@ -975,7 +982,7 @@
   {
    "id": "app.provider_connect",
    "context": "global",
-   "title": "Connect provider",
+   "title": "Connect an integration",
    "reference": [],
    "bellu": []
   },
@@ -989,7 +996,7 @@
   {
    "id": "composer.redo",
    "context": "global",
-   "title": "Composer: redo",
+   "title": "Redo prompt edit",
    "reference": [
     "ctrl+.",
     "super+shift+z"
@@ -1151,7 +1158,7 @@
   {
    "id": "composer.clear",
    "context": "home",
-   "title": "Composer: clear input",
+   "title": "Clear prompt",
    "reference": [
     "ctrl+c"
    ],
@@ -1162,7 +1169,7 @@
   {
    "id": "composer.clear",
    "context": "session",
-   "title": "Composer: clear input",
+   "title": "Clear prompt",
    "reference": [
     "ctrl+c"
    ],
@@ -1195,7 +1202,7 @@
   {
    "id": "dialog.open_recent",
    "context": "global",
-   "title": "Open recent session or project",
+   "title": "Open session or project",
    "reference": [
     "ctrl+o"
    ],
@@ -1206,7 +1213,7 @@
   {
    "id": "variant.cycle",
    "context": "global",
-   "title": "Cycle reasoning variant",
+   "title": "Variant cycle",
    "reference": [
     "ctrl+t"
    ],
@@ -1217,7 +1224,7 @@
   {
    "id": "variant.list",
    "context": "global",
-   "title": "Select reasoning variant",
+   "title": "Switch model variant",
    "reference": [],
    "bellu": []
   },
@@ -1238,7 +1245,7 @@
   {
    "id": "workspace.list",
    "context": "global",
-   "title": "Workspaces (worktrees)",
+   "title": "Manage workspaces",
    "reference": [],
    "bellu": []
   },
@@ -1252,7 +1259,7 @@
   {
    "id": "diff.open",
    "context": "global",
-   "title": "Open the diff viewer",
+   "title": "Open diff viewer",
    "reference": [],
    "bellu": []
   },
@@ -1529,7 +1536,7 @@
   {
    "id": "pane.focus_left",
    "context": "global",
-   "title": "Pane: session",
+   "title": "Focus session pane",
    "reference": [
     "\u003cleader\u003eleft"
    ],
@@ -1540,7 +1547,7 @@
   {
    "id": "pane.focus_right",
    "context": "global",
-   "title": "Pane: right",
+   "title": "Focus right pane",
    "reference": [
     "\u003cleader\u003eright"
    ],
@@ -1573,7 +1580,7 @@
   {
    "id": "composer.undo",
    "context": "home",
-   "title": "Composer: undo",
+   "title": "Undo prompt edit",
    "reference": [
     "ctrl+-",
     "super+z"
@@ -1586,7 +1593,7 @@
   {
    "id": "composer.undo",
    "context": "session",
-   "title": "Composer: undo",
+   "title": "Undo prompt edit",
    "reference": [
     "ctrl+-",
     "super+z"
@@ -2082,7 +2089,7 @@
   {
    "id": "theme.lock",
    "context": "global",
-   "title": "Lock theme mode",
+   "title": "Lock or unlock theme mode",
    "reference": [],
    "bellu": []
   },
@@ -2199,7 +2206,7 @@
   {
    "id": "panel.terminal_toggle",
    "context": "session",
-   "title": "Toggle terminal panel",
+   "title": "Show or hide terminal pane",
    "reference": [
     "\u003cleader\u003et"
    ],
@@ -2210,7 +2217,7 @@
   {
    "id": "panel.terminal_hide",
    "context": "session",
-   "title": "Hide terminal panel",
+   "title": "Close terminal pane",
    "reference": [
     "\u003cleader\u003eup"
    ],
@@ -2228,7 +2235,7 @@
   {
    "id": "panel.terminal_select",
    "context": "session",
-   "title": "Terminal panel: select terminal",
+   "title": "Select terminal",
    "reference": [
     "\u003cleader\u003edown"
    ],
@@ -2239,7 +2246,7 @@
   {
    "id": "panel.terminal_new",
    "context": "dialog",
-   "title": "Terminal panel: new terminal",
+   "title": "New terminal",
    "reference": [],
    "bellu": []
   },
@@ -2292,7 +2299,7 @@
   {
    "id": "session.back_to_parent",
    "context": "session",
-   "title": "Back to parent session",
+   "title": "Go to parent session",
    "reference": [
     "up"
    ],
@@ -2331,14 +2338,14 @@
   {
    "id": "view.verbosity.cycle",
    "context": "session",
-   "title": "Verbosity: Medium",
+   "title": "Verbosity: Low",
    "reference": [],
    "bellu": []
   },
   {
    "id": "view.scrollbar.toggle",
    "context": "session",
-   "title": "Show session scrollbar",
+   "title": "Toggle session scrollbar",
    "reference": [],
    "bellu": []
   },
@@ -2359,7 +2366,7 @@
   {
    "id": "timeline.activity.toggle",
    "context": "session",
-   "title": "Toggle activity summary",
+   "title": "Group related tool calls",
    "reference": [],
    "bellu": []
   },
@@ -2406,7 +2413,7 @@
   {
    "id": "workspace.workdir",
    "context": "session",
-   "title": "Working directory",
+   "title": "Change working directory",
    "reference": [],
    "bellu": []
   },

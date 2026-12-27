@@ -66,7 +66,8 @@ type UI struct {
 
 // New creates the popups of the composer of owner.
 func New(owner string) *UI {
-	return &UI{owner: owner, slash: composer.NewPopup(composer.SlashPopup), mention: composer.NewPopup(composer.MentionPopup)}
+	return &UI{owner: owner, slash: composer.NewPopup(composer.SlashPopup), mention: composer.NewPopup(composer.MentionPopup),
+		slashItems: MergeAliases(nil)}
 }
 
 // Open reports whether a popup is showing.
@@ -153,8 +154,8 @@ func (u *UI) Message(msg any, in *composer.Input, sessionID string, now int64) [
 		if m.Err != "" {
 			return toast("Could not load the commands: " + m.Err)
 		}
-		u.slashItems = m.Items
-		u.slash.SetItems(m.Items)
+		u.slashItems = MergeAliases(m.Items)
+		u.slash.SetItems(u.slashItems)
 	case MentionFound:
 		if m.Owner != u.owner || !u.mention.Open() || m.Query != u.query {
 			return nil

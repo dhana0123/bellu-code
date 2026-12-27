@@ -38,12 +38,12 @@ func TestSetTitleChangesThePaletteTitle(t *testing.T) {
 		return ""
 	}
 	t.Cleanup(func() { SetTitle(ActVerbosityCycle, "") })
-	SetTitle(ActVerbosityCycle, "Verbosity: Low")
-	if got := title(); got != "Verbosity: Low" {
+	SetTitle(ActVerbosityCycle, "Verbosity: High")
+	if got := title(); got != "Verbosity: High" {
 		t.Fatalf("title %q", got)
 	}
 	SetTitle(ActVerbosityCycle, "")
-	if got := title(); got != "Verbosity: Medium" {
+	if got := title(); got != "Verbosity: Low" {
 		t.Fatalf("registry title %q", got)
 	}
 }

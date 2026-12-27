@@ -46,16 +46,19 @@ func palQuery() *rapid.Generator[string] {
 // **Validates: Requirements 12.1**
 func TestPropPaletteRanking(t *testing.T) {
 	res, _ := Resolve(Defaults(), nil)
-	// Actions that a group hides from the Command_Palette are not listed.
-	var reg []Info
-	for _, info := range Registry() {
-		if !Hidden(info.Action) {
-			reg = append(reg, info)
+	// The rows a search ranks: every group row, then the settings rows.
+	var reg []PaletteItem
+	for _, it := range Palette(res, "").Items {
+		if it.Group != GroupSuggested {
+			reg = append(reg, it)
 		}
 	}
+	for _, st := range Settings {
+		reg = append(reg, PaletteItem{Action: SettingAction(st.ID), Title: st.Title})
+	}
 	order := map[Action]int{}
-	for i, info := range reg {
-		order[info.Action] = i
+	for i, it := range reg {
+		order[it.Action] = i
 	}
 	termtest.Check(t, func(rt *rapid.T) {
 		query := palQuery().Draw(rt, "query")
@@ -73,18 +76,18 @@ func TestPropPaletteRanking(t *testing.T) {
 				if p.Score < it.Score {
 					rt.Fatalf("scores increase at %d: %d < %d", i, p.Score, it.Score)
 				}
-				if p.Score == it.Score && order[p.Action] > order[it.Action] {
+				if len(q) > 0 && p.Score == it.Score && order[p.Action] > order[it.Action] {
 					rt.Fatalf("tie not in registry order at %d", i)
 				}
 			}
 		}
-		for _, info := range reg {
-			m := palIsSubseq(q, []rune(strings.ToLower(info.Title)))
-			if m != listed[info.Action] {
-				rt.Fatalf("action %q match=%v listed=%v for %q", info.Title, m, listed[info.Action], query)
+		for _, it := range reg {
+			m := palIsSubseq(q, []rune(strings.ToLower(it.Title)))
+			if len(q) > 0 && m != listed[it.Action] {
+				rt.Fatalf("action %q match=%v listed=%v for %q", it.Title, m, listed[it.Action], query)
 			}
 		}
-		if len(q) == 0 && (len(out.Items) != len(reg) || out.Empty) {
+		if len(q) == 0 && out.Empty {
 			rt.Fatalf("empty query: %d items, Empty=%v", len(out.Items), out.Empty)
 		}
 		if out.Empty != (len(q) > 0 && len(out.Items) == 0) {

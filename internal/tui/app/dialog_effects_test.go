@@ -199,7 +199,7 @@ func TestPaletteRunsTheChosenAction(t *testing.T) {
 	if c.topDialog() != DialogPalette {
 		t.Fatalf("palette not open: %q", c.topDialog())
 	}
-	if s := c.screen(); !strings.Contains(s, "Command palette") || !strings.Contains(s, "Interrupt") {
+	if s := c.screen(); !strings.Contains(s, "Commands") || !strings.Contains(s, "Search commands") || !strings.Contains(s, "Suggested") {
 		t.Fatalf("palette not drawn:\n%s", s)
 	}
 	typeText(c.Headless, "Help")

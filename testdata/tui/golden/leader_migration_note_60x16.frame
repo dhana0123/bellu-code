@@ -7,10 +7,10 @@ size 60x16
 |  │   super+k                                            │
 |  │ Insert newline: shift+return, ctrl+j → shift+return, │
 |  │   ctrl+return, alt+return, ctrl+j                    │
-|  │ Next agent: tab → shift+tab                          │
+|  │ Agent cycle: tab → shift+tab                         │
 |  │   tab is now Composer: complete the suggestion       │
-|  │ Previous agent: shift+tab → palette only             │
-|  │   shift+tab is now Next agent                        │
+|  │ Agent cycle reverse: shift+tab → palette only        │
+|  │   shift+tab is now Agent cycle                       │
 |  │ up/down scroll  enter ok                             │
 |  └──────────────────────────────────────────────────────┘
 |return send  esc interrupt  ctrl+p commands  <leader>b side…

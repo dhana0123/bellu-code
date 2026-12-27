@@ -29,7 +29,7 @@ func init() {
 		{ID: ActGoToRequest, Title: "Go to request", Ctx: CtxSession},
 		{ID: ActToastAction, Title: "Run the toast action", Ctx: CtxGlobal},
 		{ID: ActToggleMarkdownSource, Title: "Toggle markdown source", Ctx: CtxSession},
-		{ID: ActBackToParent, Title: "Back to parent session", Ctx: CtxSession, Key: "up"},
+		{ID: ActBackToParent, Title: "Go to parent session", Ctx: CtxSession, Key: "up"},
 		{ID: ActShellOutput, Title: "View shell output", Ctx: CtxSession},
 	})
 }

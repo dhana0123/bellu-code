@@ -29,11 +29,19 @@ const DocsURLEnv = "BELLU_DOCS_URL"
 const (
 	EffOpenURL   store.EffectKind = "open_url"   // url
 	EffStashPush store.EffectKind = "stash_push" // text
+	EffStashPop  store.EffectKind = "stash_pop"
 )
 
 // StashPushed reports the result of the stash push effect. OK is false when
 // the entry was not saved.
 type StashPushed struct {
+	Text string
+	OK   bool
+}
+
+// StashPopped reports the result of the stash pop effect: the newest entry,
+// removed from the stash, or OK false when the stash is empty or unavailable.
+type StashPopped struct {
 	Text string
 	OK   bool
 }
@@ -163,6 +171,8 @@ func (m *Model) shellAction(q *queue, a keys.Action) bool {
 		m.openDocs(q)
 	case keys.ActStashPush:
 		m.stashPush(q)
+	case keys.ActStashPop:
+		m.stashPop(q)
 	case keys.ActSearch:
 		m.openDialog(q, store.DialogState{Kind: DialogPalette})
 	case keys.ActWhichKeyToggle:
@@ -316,6 +326,22 @@ func (m *Model) stashPush(q *queue) {
 	m.push(q, Outcome{Effects: []store.Effect{store.NewEffect(EffStashPush, "text", text)}})
 }
 
+// stashPop puts the newest stashed prompt into the composer (Requirement 4.13).
+func (m *Model) stashPop(q *queue) {
+	if k := m.st.Route.Kind; k != store.RouteHome && k != store.RouteSession {
+		return
+	}
+	m.push(q, Outcome{Effects: []store.Effect{store.NewEffect(EffStashPop)}})
+}
+
+func (m *Model) stashPopped(q *queue, r StashPopped) {
+	if !r.OK {
+		m.toast(q, store.ToastInfo, "Stash is empty.")
+		return
+	}
+	m.comp.SetText(r.Text)
+}
+
 func (m *Model) stashed(q *queue, r StashPushed) {
 	if !r.OK {
 		m.toast(q, store.ToastError, store.ErrorToastText("Could not stash the prompt."))
@@ -450,7 +476,7 @@ func ActionHandled(a keys.Action) bool {
 	switch a {
 	case keys.ActExit, keys.ActHome, keys.ActSessionNew, keys.ActEditor, keys.ActAgentNext, keys.ActAgentPrev,
 		keys.ActModelCycle, keys.ActModelCycleRev, keys.ActFavoriteNext, keys.ActFavoritePrev,
-		keys.ActThemeModeToggle, keys.ActTitleToggle, keys.ActSuspend, keys.ActOpenDocs, keys.ActStashPush,
+		keys.ActThemeModeToggle, keys.ActTitleToggle, keys.ActSuspend, keys.ActOpenDocs, keys.ActStashPush, keys.ActStashPop,
 		keys.ActSearch, keys.ActTabNext, keys.ActTabPrev, keys.ActTabClose, keys.ActTabReopen,
 		keys.ActWhichKeyToggle, keys.ActWhichKeyLayout, keys.ActWhichKeyPending:
 		return true

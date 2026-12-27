@@ -148,6 +148,14 @@ func RegisterExtendedDialogs(reg *Registry, r *Runner, o ExtendedDialogs) {
 		text := e.Args["text"]
 		return []any{StashPushed{Text: text, OK: ok && sink.StashPush(statefiles.StashEntry{Text: text, At: time.Now()})}}
 	}
+	r.Custom[EffStashPop] = func(_ context.Context, _ store.Effect) []any {
+		src, ok := o.Stash.(dialogs.StashSource)
+		if !ok || src == nil {
+			return []any{StashPopped{}}
+		}
+		e, got := src.StashTake(0)
+		return []any{StashPopped{Text: e.Text, OK: got}}
+	}
 	r.Custom[dialogs.EffLoadMCP] = func(ctx context.Context, _ store.Effect) []any {
 		if o.API == nil {
 			return []any{dialogs.MCPLoaded{Err: "Core connection unavailable"}}

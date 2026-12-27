@@ -1,0 +1,18 @@
+size 60x16
+|Fix the parser · proj · build · Model One · 50%
+|  ┌──────────────────────────────────────────────────────┐
+|  │ Commands                                             │
+|  │ > thinking                                           │
+|  │   Thinking blocks              Settings · Appearance │
+|  │   Toggle thinking blocks visibility          Session │
+|  │                                                      │
+|  │                                                      │
+|  │                                                      │
+|  │                                                      │
+|  │                                                      │
+|  │                                                      │
+|  │                                                      │
+|  └──────────────────────────────────────────────────────┘
+|return send  esc interrupt  ctrl+p commands  <leader>b side…
+|
+@ 4 4 52 7

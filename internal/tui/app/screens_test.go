@@ -636,10 +636,10 @@ func TestToggleActionsAreListedInThePalette(t *testing.T) {
 	}
 	found := false
 	for _, it := range keys.Palette(keys.Resolved{}, "lock theme mode").Items {
-		found = found || it.Title == "Lock theme mode"
+		found = found || it.Title == "Lock or unlock theme mode"
 	}
 	if !found {
-		t.Fatal("Lock theme mode not in the palette")
+		t.Fatal("Lock or unlock theme mode not in the palette")
 	}
 }
 

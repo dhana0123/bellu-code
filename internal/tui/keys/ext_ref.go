@@ -38,7 +38,7 @@ func init() {
 	RegisterGroup("ref23", []ExtAction{
 		{ID: ActCopyLastAssistant, Title: "Copy last assistant message", Ctx: CtxSession, Key: "<leader>y"},
 		{ID: ActSessionRename, Title: "Rename session", Ctx: CtxSession, Key: "ctrl+r"},
-		c(ActComposerUndo, "Composer: undo", "ctrl+-", "super+z"),
+		c(ActComposerUndo, "Undo prompt edit", "ctrl+-", "super+z"),
 		c(ActComposerMoveLeft, "Composer: move left", "ctrl+b"),
 		// ctrl+f is the permission prompt fullscreen chord in the Session_View;
 		// there the root falls back to move right when no prompt is shown.

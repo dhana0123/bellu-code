@@ -50,6 +50,7 @@ func init() {
 	})
 	RegisterMsgHandler("tabs.sync", 0, func(m *Model, _ Env, _ any) (Outcome, bool) {
 		syncGalleryHidden(m)
+		syncPaletteState(m)
 		m.st.TabNav = m.st.TabNav.WithTabs(m.tabs.Items, m.tabs.Active)
 		return Outcome{}, false
 	})

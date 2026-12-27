@@ -223,6 +223,10 @@ func (v *View) submit(env app.Env) app.Outcome {
 	if v.starting {
 		return app.Outcome{}
 	}
+	if act, ok := v.ui.Alias(v.input(env).Buffer.Text()); ok { // a Slash_Alias runs its palette action
+		v.input(env).SetText("")
+		return app.Outcome{Msgs: []any{app.RunAction{Action: act}}}
+	}
 	text := v.input(env).Expand()
 	pending := v.input(env).PendingAttachments()
 	if text == "" && len(pending) == 0 {

@@ -15,8 +15,8 @@ chord is reachable from the command palette and can still be bound by the user.
 | Command palette | `app.palette` | global | `ctrl+p`, `ctrl+shift+p`, `super+k` |
 | Submit prompt | `composer.submit` | global | `return` |
 | Insert newline | `composer.newline` | global | `shift+return`, `ctrl+return`, `alt+return`, `ctrl+j` |
-| Next agent | `agent.next` | global | `shift+tab` |
-| Previous agent | `agent.prev` | global | palette only |
+| Agent cycle | `agent.next` | global | `shift+tab` |
+| Agent cycle reverse | `agent.prev` | global | palette only |
 | Previous prompt | `composer.history_prev` | global | `up` |
 | Next prompt | `composer.history_next` | global | `down` |
 | Interrupt | `session.interrupt` | session | `esc` |
@@ -28,30 +28,30 @@ chord is reachable from the command palette and can still be bound by the user.
 | First message | `timeline.first` | session | `ctrl+g`, `home`, `alt+home` |
 | Last message | `timeline.last` | session | `ctrl+alt+g`, `end` |
 | New session | `session.new` | global | `<leader>n` |
-| Session list | `session.list` | global | `<leader>l` |
-| Model list | `model.list` | global | `<leader>m` |
-| Agent list | `agent.list` | global | `<leader>a` |
-| Cycle recent model | `model.cycle_recent` | global | `f2` |
-| Cycle recent model backward | `model.cycle_recent_reverse` | global | `shift+f2` |
-| Theme list | `theme.list` | global | palette only |
-| Status | `app.status` | global | `<leader>s` |
+| Switch session | `session.list` | global | `<leader>l` |
+| Switch model | `model.list` | global | `<leader>m` |
+| Switch agent | `agent.list` | global | `<leader>a` |
+| Model cycle | `model.cycle_recent` | global | `f2` |
+| Model cycle reverse | `model.cycle_recent_reverse` | global | `shift+f2` |
+| Switch theme | `theme.list` | global | palette only |
+| View status | `app.status` | global | `<leader>s` |
 | Help | `app.help` | global | palette only |
-| Undo | `session.undo` | session | `<leader>u` |
+| Undo previous message | `session.undo` | session | `<leader>u` |
 | Redo | `session.redo` | session | `<leader>r` |
 | Compact session | `session.compact` | session | `<leader>c` |
-| Export session | `session.export` | session | `<leader>x` |
-| Open external editor | `composer.editor` | global | `<leader>e` |
-| Toggle sidebar | `app.sidebar.toggle` | session | `<leader>b` |
+| Export session transcript | `session.export` | session | `<leader>x` |
+| Open editor | `composer.editor` | global | `<leader>e` |
+| Show or hide sidebar | `app.sidebar.toggle` | session | `<leader>b` |
 | Go home | `app.home` | global | palette only |
 | Search | `app.search` | global | palette only |
-| Toggle thinking | `view.toggle_thinking` | session | palette only |
+| Toggle thinking blocks visibility | `view.toggle_thinking` | session | palette only |
 | Toggle tool detail | `view.toggle_tool_detail` | session | palette only |
 | Toggle timestamps | `view.toggle_timestamps` | session | palette only |
-| Exit | `app.exit` | global | `ctrl+c`, `ctrl+d`, `<leader>q` |
+| Exit the app | `app.exit` | global | `ctrl+c`, `ctrl+d`, `<leader>q` |
 | Copy selection | `app.copy` | global | `ctrl+shift+c` |
 | Go to Projects | `nav.projects` | global | palette only |
 | Go to Customize | `nav.customize` | global | palette only |
-| Go to Settings | `nav.settings` | global | palette only |
+| Open settings | `nav.settings` | global | palette only |
 | Go to Security Findings | `nav.security_findings` | global | palette only |
 | Go to Security BOM | `nav.security_bom` | global | palette only |
 | Go to Security Scanners | `nav.security_scanners` | global | palette only |
@@ -59,7 +59,7 @@ chord is reachable from the command palette and can still be bound by the user.
 | Panel: files | `panel.files` | session | palette only |
 | Panel: context and token statistics | `panel.context` | session | palette only |
 | Panel: background tasks | `panel.tasks` | session | palette only |
-| Panel: queued prompts | `panel.queue` | session | palette only |
+| View queued prompts | `panel.queue` | session | palette only |
 | Panel: worktrees | `panel.worktrees` | session | palette only |
 | Panel: schedules | `panel.schedules` | session | palette only |
 | Panel: artifacts | `panel.artifacts` | session | palette only |
@@ -71,34 +71,35 @@ chord is reachable from the command palette and can still be bound by the user.
 | Previous user message | `timeline.prev_user_message` | session | `super+alt+[` |
 | Scroll up one line | `timeline.line_up` | session | `ctrl+alt+y` |
 | Scroll down one line | `timeline.line_down` | session | `ctrl+alt+e` |
-| Cycle favorite model | `model.favorite_next` | global | palette only |
-| Cycle favorite model backward | `model.favorite_prev` | global | palette only |
-| Go to tab 1 | `tab.slot_1` | global | `<leader>1`, `ctrl+1` |
-| Go to tab 2 | `tab.slot_2` | global | `<leader>2`, `ctrl+2` |
-| Go to tab 3 | `tab.slot_3` | global | `<leader>3`, `ctrl+3` |
-| Go to tab 4 | `tab.slot_4` | global | `<leader>4`, `ctrl+4` |
-| Go to tab 5 | `tab.slot_5` | global | `<leader>5`, `ctrl+5` |
-| Go to tab 6 | `tab.slot_6` | global | `<leader>6`, `ctrl+6` |
-| Go to tab 7 | `tab.slot_7` | global | `<leader>7`, `ctrl+7` |
-| Go to tab 8 | `tab.slot_8` | global | `<leader>8`, `ctrl+8` |
-| Go to tab 9 | `tab.slot_9` | global | `<leader>9`, `ctrl+9` |
-| Go to tab 10 | `tab.slot_10` | global | `<leader>0`, `ctrl+0` |
+| Favorite cycle | `model.favorite_next` | global | palette only |
+| Favorite cycle reverse | `model.favorite_prev` | global | palette only |
+| Switch to tab 1 | `tab.slot_1` | global | `<leader>1`, `ctrl+1` |
+| Switch to tab 2 | `tab.slot_2` | global | `<leader>2`, `ctrl+2` |
+| Switch to tab 3 | `tab.slot_3` | global | `<leader>3`, `ctrl+3` |
+| Switch to tab 4 | `tab.slot_4` | global | `<leader>4`, `ctrl+4` |
+| Switch to tab 5 | `tab.slot_5` | global | `<leader>5`, `ctrl+5` |
+| Switch to tab 6 | `tab.slot_6` | global | `<leader>6`, `ctrl+6` |
+| Switch to tab 7 | `tab.slot_7` | global | `<leader>7`, `ctrl+7` |
+| Switch to tab 8 | `tab.slot_8` | global | `<leader>8`, `ctrl+8` |
+| Switch to tab 9 | `tab.slot_9` | global | `<leader>9`, `ctrl+9` |
+| Switch to tab 10 | `tab.slot_10` | global | `<leader>0`, `ctrl+0` |
 | Next tab | `tab.next` | global | `ctrl+tab`, `alt+down` |
 | Previous tab | `tab.prev` | global | `ctrl+shift+tab`, `alt+up` |
 | Close tab | `tab.close` | global | `<leader>w` |
 | Reopen closed tab | `tab.reopen` | global | `ctrl+shift+t` |
 | Stash prompt | `stash.push` | global | palette only |
+| Stash pop | `stash.pop` | global | palette only |
 | Stash list | `stash.list` | global | palette only |
 | Toggle terminal title | `app.terminal_title.toggle` | global | palette only |
-| Suspend | `app.suspend` | global | `ctrl+z` |
-| Open documentation | `app.docs` | global | palette only |
+| Suspend terminal | `app.suspend` | global | `ctrl+z` |
+| Open docs | `app.docs` | global | palette only |
 | Copy session ID | `session.copy_id` | session | palette only |
 | Copy session transcript | `session.copy_transcript` | session | palette only |
-| Toggle light/dark mode | `theme.toggle_mode` | global | palette only |
+| Switch to light or dark mode | `theme.toggle_mode` | global | palette only |
 | Toggle permission prompt fullscreen | `permission.fullscreen` | session | `ctrl+f` |
-| Subagent sessions | `session.subagents` | session | `down` |
+| Toggle subagent picker | `session.subagents` | session | `down` |
 | Error details | `error.details` | session | palette only |
-| Composer: redo | `composer.redo` | global | `ctrl+.`, `super+shift+z` |
+| Redo prompt edit | `composer.redo` | global | `ctrl+.`, `super+shift+z` |
 | Composer: select all | `composer.select_all` | global | `super+a` |
 | Composer: select left | `composer.select_left` | global | `shift+left` |
 | Composer: select right | `composer.select_right` | global | `shift+right` |
@@ -110,23 +111,23 @@ chord is reachable from the command palette and can still be bound by the user.
 | Composer: go to buffer end | `composer.buffer_end` | global | palette only |
 | Composer: delete word forward | `composer.delete_word_forward` | global | `alt+d`, `alt+delete`, `ctrl+delete` |
 | Composer: kill to line start | `composer.kill_to_line_start` | global | `ctrl+u` |
-| Connect provider | `app.provider_connect` | global | palette only |
+| Connect an integration | `app.provider_connect` | global | palette only |
 | MCP servers | `app.mcp_list` | global | palette only |
 | Clear session | `session.clear` | session | palette only |
 | Clear completed todos | `todos.clear_completed` | session | palette only |
 | Show completed todos | `todos.show_completed` | session | palette only |
 | View debug info | `app.debug_info` | global | palette only |
-| Composer: clear input | `composer.clear` | home, session | `ctrl+c` |
+| Clear prompt | `composer.clear` | home, session | `ctrl+c` |
 | Composer: queue prompt | `composer.queue` | global | `<leader>return` |
 | Composer: paste from clipboard | `composer.paste` | global | `ctrl+v` |
-| Open recent session or project | `dialog.open_recent` | global | `ctrl+o` |
-| Cycle reasoning variant | `variant.cycle` | global | `ctrl+t` |
-| Select reasoning variant | `variant.list` | global | palette only |
+| Open session or project | `dialog.open_recent` | global | `ctrl+o` |
+| Variant cycle | `variant.cycle` | global | `ctrl+t` |
+| Switch model variant | `variant.list` | global | palette only |
 | Skills | `skill.picker` | global | palette only |
 | Fork session | `session.fork_dialog` | session | palette only |
-| Workspaces (worktrees) | `workspace.list` | global | palette only |
+| Manage workspaces | `workspace.list` | global | palette only |
 | Create worktree | `workspace.create` | global | palette only |
-| Open the diff viewer | `diff.open` | global | palette only |
+| Open diff viewer | `diff.open` | global | palette only |
 | Diff viewer: next hunk | `diff.hunk.next` | diff | `]` |
 | Diff viewer: previous hunk | `diff.hunk.prev` | diff | `[` |
 | Diff viewer: next file | `diff.file.next` | diff | `n`, `alt+down` |
@@ -151,11 +152,11 @@ chord is reachable from the command palette and can still be bound by the user.
 | Diff viewer: close | `diff.close` | diff | `esc`, `q` |
 | View media | `session.view_media` | session | `<leader>i` |
 | Show jobs | `session.jobs.show` | session | palette only |
-| Pane: session | `pane.focus_left` | global | `<leader>left` |
-| Pane: right | `pane.focus_right` | global | `<leader>right` |
+| Focus session pane | `pane.focus_left` | global | `<leader>left` |
+| Focus right pane | `pane.focus_right` | global | `<leader>right` |
 | Copy last assistant message | `session.copy_last_assistant` | session | `<leader>y` |
 | Rename session | `session.rename` | session | `ctrl+r` |
-| Composer: undo | `composer.undo` | home, session | `ctrl+-`, `super+z` |
+| Undo prompt edit | `composer.undo` | home, session | `ctrl+-`, `super+z` |
 | Composer: move left | `composer.move_left` | home, session | `ctrl+b` |
 | Composer: move right | `composer.move_right` | home | `ctrl+f` |
 | Composer: go to line start | `composer.line_home` | home, session | `ctrl+a` |
@@ -177,7 +178,7 @@ chord is reachable from the command palette and can still be bound by the user.
 | Composer: complete the suggestion | `composer.autocomplete_complete` | home, session | `tab` |
 | Composer: previous suggestion | `composer.autocomplete_prev` | home, session | `ctrl+p` |
 | Composer: next suggestion | `composer.autocomplete_next` | home, session | `ctrl+n` |
-| Lock theme mode | `theme.lock` | global | palette only |
+| Lock or unlock theme mode | `theme.lock` | global | palette only |
 | Terminal theme | `theme.terminal` | global | palette only |
 | Update | `app.update` | global | palette only |
 | Reload configuration | `config.reload` | global | palette only |
@@ -192,32 +193,32 @@ chord is reachable from the command palette and can still be bound by the user.
 | Tab history forward | `tab.history_forward` | global | `ctrl+i` |
 | Session statistics | `route.stats` | global | palette only |
 | Component gallery | `route.gallery` | global | palette only |
-| Toggle terminal panel | `panel.terminal_toggle` | session | `<leader>t` |
-| Hide terminal panel | `panel.terminal_hide` | session | `<leader>up` |
+| Show or hide terminal pane | `panel.terminal_toggle` | session | `<leader>t` |
+| Close terminal pane | `panel.terminal_hide` | session | `<leader>up` |
 | Terminal panel: full screen | `panel.terminal_fullscreen` | dialog | palette only |
-| Terminal panel: select terminal | `panel.terminal_select` | session | `<leader>down` |
-| Terminal panel: new terminal | `panel.terminal_new` | dialog | palette only |
+| Select terminal | `panel.terminal_select` | session | `<leader>down` |
+| New terminal | `panel.terminal_new` | dialog | palette only |
 | Terminal panel: focus the tab row | `panel.terminal_tabs` | dialog | palette only |
 | Jump to last user message | `timeline.jump_last_user` | session | `alt+end` |
 | Go to error | `timeline.goto_error` | session | palette only |
 | Go to request | `timeline.goto_request` | session | palette only |
 | Run the toast action | `toast.action` | global | palette only |
 | Toggle markdown source | `timeline.markdown_source.toggle` | session | palette only |
-| Back to parent session | `session.back_to_parent` | session | `up` |
+| Go to parent session | `session.back_to_parent` | session | `up` |
 | View shell output | `timeline.shell_output` | session | palette only |
 | Show script details | `timeline.script_details` | session | palette only |
 | Cycle turn summary | `timeline.turn_summary.cycle` | session | palette only |
 | Show tokens per second | `timeline.tps.toggle` | session | palette only |
-| Verbosity: Medium | `view.verbosity.cycle` | session | palette only |
-| Show session scrollbar | `view.scrollbar.toggle` | session | palette only |
+| Verbosity: Low | `view.verbosity.cycle` | session | palette only |
+| Toggle session scrollbar | `view.scrollbar.toggle` | session | palette only |
 | Scroll on send | `view.submit_scroll.toggle` | session | palette only |
 | Toggle compaction summary | `timeline.compaction.toggle` | session | palette only |
-| Toggle activity summary | `timeline.activity.toggle` | session | palette only |
+| Group related tool calls | `timeline.activity.toggle` | session | palette only |
 | Toggle which-key | `which-key.toggle` | global | `ctrl+alt+k` |
 | Toggle which-key layout | `which-key.layout.toggle` | global | `ctrl+alt+shift+k` |
 | Toggle which-key pending preview | `which-key.pending.toggle` | global | `ctrl+alt+shift+p` |
 | Show migration note | `help.migration_note` | global | palette only |
-| Working directory | `workspace.workdir` | session | palette only |
+| Change working directory | `workspace.workdir` | session | palette only |
 | Move draft to new worktree | `workspace.move_draft` | session | palette only |
 
 ## Migration: changed defaults
@@ -229,28 +230,28 @@ Only actions that rely on the default chord change.
 |---|---|---|---|
 | Command palette | `ctrl+p` | `ctrl+p`, `ctrl+shift+p`, `super+k` |  |
 | Insert newline | `shift+return`, `ctrl+j` | `shift+return`, `ctrl+return`, `alt+return`, `ctrl+j` |  |
-| Next agent | `tab` | `shift+tab` | tab is now Composer: complete the suggestion |
-| Previous agent | `shift+tab` | palette only | shift+tab is now Next agent |
+| Agent cycle | `tab` | `shift+tab` | tab is now Composer: complete the suggestion |
+| Agent cycle reverse | `shift+tab` | palette only | shift+tab is now Agent cycle |
 | Page up | `pgup` | `pgup`, `ctrl+alt+b` |  |
 | Page down | `pgdn` | `pgdn`, `ctrl+alt+f` |  |
 | Half page up | `ctrl+u` | `ctrl+alt+u` | ctrl+u is now Composer: kill to line start; ctrl+u is now Diff viewer: scroll up half a page |
-| Half page down | `ctrl+d` | `ctrl+alt+d` | ctrl+d is now Exit; ctrl+d is now Diff viewer: scroll down half a page; ctrl+d is now Composer: delete character |
+| Half page down | `ctrl+d` | `ctrl+alt+d` | ctrl+d is now Exit the app; ctrl+d is now Diff viewer: scroll down half a page; ctrl+d is now Composer: delete character |
 | First message | `home` | `ctrl+g`, `home`, `alt+home` |  |
 | Last message | `end` | `ctrl+alt+g`, `end` |  |
-| Cycle recent model | `<leader>M` | `f2` |  |
-| Cycle recent model backward | `<leader>N` | `shift+f2` |  |
-| Theme list | `<leader>t` | palette only | <leader>t is now Toggle terminal panel |
+| Model cycle | `<leader>M` | `f2` |  |
+| Model cycle reverse | `<leader>N` | `shift+f2` |  |
+| Switch theme | `<leader>t` | palette only | <leader>t is now Show or hide terminal pane |
 | Help | `<leader>h` | palette only |  |
 | Go home | `<leader>g` | palette only | <leader>g is now Jump to message |
 | Search | `<leader>/` | palette only |  |
-| Toggle thinking | `<leader>k` | palette only |  |
+| Toggle thinking blocks visibility | `<leader>k` | palette only |  |
 | Toggle tool detail | `<leader>o` | palette only |  |
 | Toggle timestamps | `<leader>i` | palette only | <leader>i is now View media |
-| Exit | `<leader>q` | `ctrl+c`, `ctrl+d`, `<leader>q` |  |
+| Exit the app | `<leader>q` | `ctrl+c`, `ctrl+d`, `<leader>q` |  |
 | Copy selection | `ctrl+shift+c`, `<leader>y` | `ctrl+shift+c` | <leader>y is now Copy last assistant message |
 | Go to Projects | `<leader>P` | palette only |  |
 | Go to Customize | `<leader>C` | palette only |  |
-| Go to Settings | `<leader>S` | palette only |  |
+| Open settings | `<leader>S` | palette only |  |
 | Go to Security Findings | `<leader>F` | palette only |  |
 | Go to Security BOM | `<leader>B` | palette only |  |
 | Go to Security Scanners | `<leader>D` | palette only |  |
@@ -258,7 +259,7 @@ Only actions that rely on the default chord change.
 | Panel: files | `<leader>f` | palette only | <leader>f is now Find in session |
 | Panel: context and token statistics | `<leader>p` | palette only |  |
 | Panel: background tasks | `<leader>j` | palette only |  |
-| Panel: queued prompts | `<leader>Q` | palette only |  |
+| View queued prompts | `<leader>Q` | palette only |  |
 | Panel: worktrees | `<leader>w` | palette only | <leader>w is now Close tab |
 | Panel: schedules | `<leader>z` | palette only |  |
 | Panel: artifacts | `<leader>v` | palette only |  |
@@ -267,32 +268,32 @@ Only actions that rely on the default chord change.
 | Jump to message | `<leader>J` | `<leader>g` |  |
 | Next user message | `<leader>]` | `super+alt+]` |  |
 | Previous user message | `<leader>[` | `super+alt+[` |  |
-| Cycle favorite model | `<leader>.` | palette only |  |
-| Cycle favorite model backward | `<leader>,` | palette only |  |
-| Go to tab 1 | `<leader>1` | `<leader>1`, `ctrl+1` |  |
-| Go to tab 2 | `<leader>2` | `<leader>2`, `ctrl+2` |  |
-| Go to tab 3 | `<leader>3` | `<leader>3`, `ctrl+3` |  |
-| Go to tab 4 | `<leader>4` | `<leader>4`, `ctrl+4` |  |
-| Go to tab 5 | `<leader>5` | `<leader>5`, `ctrl+5` |  |
-| Go to tab 6 | `<leader>6` | `<leader>6`, `ctrl+6` |  |
-| Go to tab 7 | `<leader>7` | `<leader>7`, `ctrl+7` |  |
-| Go to tab 8 | `<leader>8` | `<leader>8`, `ctrl+8` |  |
-| Go to tab 9 | `<leader>9` | `<leader>9`, `ctrl+9` |  |
-| Next tab | `<leader>right` | `ctrl+tab`, `alt+down` | <leader>right is now Pane: right |
-| Previous tab | `<leader>left` | `ctrl+shift+tab`, `alt+up` | <leader>left is now Pane: session |
+| Favorite cycle | `<leader>.` | palette only |  |
+| Favorite cycle reverse | `<leader>,` | palette only |  |
+| Switch to tab 1 | `<leader>1` | `<leader>1`, `ctrl+1` |  |
+| Switch to tab 2 | `<leader>2` | `<leader>2`, `ctrl+2` |  |
+| Switch to tab 3 | `<leader>3` | `<leader>3`, `ctrl+3` |  |
+| Switch to tab 4 | `<leader>4` | `<leader>4`, `ctrl+4` |  |
+| Switch to tab 5 | `<leader>5` | `<leader>5`, `ctrl+5` |  |
+| Switch to tab 6 | `<leader>6` | `<leader>6`, `ctrl+6` |  |
+| Switch to tab 7 | `<leader>7` | `<leader>7`, `ctrl+7` |  |
+| Switch to tab 8 | `<leader>8` | `<leader>8`, `ctrl+8` |  |
+| Switch to tab 9 | `<leader>9` | `<leader>9`, `ctrl+9` |  |
+| Next tab | `<leader>right` | `ctrl+tab`, `alt+down` | <leader>right is now Focus right pane |
+| Previous tab | `<leader>left` | `ctrl+shift+tab`, `alt+up` | <leader>left is now Focus session pane |
 | Close tab | `<leader>W` | `<leader>w` |  |
 | Reopen closed tab | `<leader>R` | `ctrl+shift+t` |  |
 | Stash prompt | `<leader>Z` | palette only |  |
 | Stash list | `<leader>L` | palette only |  |
 | Toggle terminal title | `<leader>E` | palette only |  |
-| Suspend | `<leader>ctrl+z` | `ctrl+z` |  |
-| Open documentation | `<leader>H` | palette only |  |
+| Suspend terminal | `<leader>ctrl+z` | `ctrl+z` |  |
+| Open docs | `<leader>H` | palette only |  |
 | Copy session ID | `<leader>I` | palette only |  |
 | Copy session transcript | `<leader>Y` | palette only |  |
-| Toggle light/dark mode | `<leader>A` | palette only |  |
-| Subagent sessions | `<leader>down` | `down` | <leader>down is now Terminal panel: select terminal |
+| Switch to light or dark mode | `<leader>A` | palette only |  |
+| Toggle subagent picker | `<leader>down` | `down` | <leader>down is now Select terminal |
 | Error details | `<leader>!` | palette only |  |
-| Composer: redo | `ctrl+y`, `ctrl+shift+z` | `ctrl+.`, `super+shift+z` |  |
+| Redo prompt edit | `ctrl+y`, `ctrl+shift+z` | `ctrl+.`, `super+shift+z` |  |
 | Composer: select all | `ctrl+a` | `super+a` | ctrl+a is now Composer: go to line start |
 | Composer: select word left | `ctrl+shift+left` | `alt+shift+b`, `alt+shift+left` |  |
 | Composer: select word right | `ctrl+shift+right` | `alt+shift+f`, `alt+shift+right` |  |
@@ -302,21 +303,21 @@ Only actions that rely on the default chord change.
 | Composer: go to buffer end | `ctrl+end` | palette only |  |
 | Composer: delete word forward | `alt+d`, `ctrl+delete` | `alt+d`, `alt+delete`, `ctrl+delete` |  |
 | Composer: kill to line start | `alt+u` | `ctrl+u` |  |
-| Connect provider | `<leader>@` | palette only |  |
+| Connect an integration | `<leader>@` | palette only |  |
 | MCP servers | `<leader>#` | palette only |  |
 | Clear session | `<leader>ctrl+n` | palette only |  |
 | Clear completed todos | `<leader>ctrl+t` | palette only |  |
 | Show completed todos | `<leader>ctrl+g` | palette only |  |
 | View debug info | `<leader>ctrl+d` | palette only |  |
-| Composer: clear input | `ctrl+l` | `ctrl+c` |  |
+| Clear prompt | `ctrl+l` | `ctrl+c` |  |
 | Composer: paste from clipboard | `ctrl+v`, `alt+v` | `ctrl+v` |  |
-| Open recent session or project | `<leader>O` | `ctrl+o` |  |
-| Select reasoning variant | `<leader>%` | palette only |  |
+| Open session or project | `<leader>O` | `ctrl+o` |  |
+| Switch model variant | `<leader>%` | palette only |  |
 | Skills | `<leader>K` | palette only |  |
 | Fork session | `<leader>U` | palette only |  |
-| Workspaces (worktrees) | `<leader>X` | palette only |  |
+| Manage workspaces | `<leader>X` | palette only |  |
 | Create worktree | `<leader>=` | palette only |  |
-| Open the diff viewer | `<leader>V` | palette only |  |
+| Open diff viewer | `<leader>V` | palette only |  |
 | Diff viewer: scroll down one page | `pgdn`, `space` | `pgdn`, `ctrl+f` |  |
 | Diff viewer: scroll up one page | `pgup`, `b` | `pgup`, `ctrl+b` | b is now Diff viewer: show or hide the file tree |
 | Diff viewer: show or hide the file tree | `t` | `b` |  |
@@ -325,11 +326,11 @@ Only actions that rely on the default chord change.
 | Diff viewer: reload the files | `r` | palette only |  |
 | View media | `<leader>ctrl+e` | `<leader>i` |  |
 | Show jobs | `<leader>ctrl+b` | palette only |  |
-| Pane: session | `<leader>'` | `<leader>left` |  |
-| Pane: right | `<leader>"` | `<leader>right` |  |
-| Lock theme mode | `alt+l` | palette only |  |
+| Focus session pane | `<leader>'` | `<leader>left` |  |
+| Focus right pane | `<leader>"` | `<leader>right` |  |
+| Lock or unlock theme mode | `alt+l` | palette only |  |
 | Terminal theme | `<leader>`` | palette only |  |
-| Update | `<leader>0` | palette only | <leader>0 is now Go to tab 10 |
+| Update | `<leader>0` | palette only | <leader>0 is now Switch to tab 10 |
 | Reload configuration | `<leader>>` | palette only |  |
 | Show diagnostics | `<leader>G` | palette only |  |
 | Toggle animations | `alt+,` | palette only |  |
@@ -342,26 +343,26 @@ Only actions that rely on the default chord change.
 | Tab history forward | `<leader>)` | `ctrl+i` |  |
 | Session statistics | `<leader>$` | palette only |  |
 | Component gallery | `<leader>&` | palette only |  |
-| Toggle terminal panel | `<leader>~` | `<leader>t` |  |
-| Hide terminal panel | `alt+`` | `<leader>up` |  |
+| Show or hide terminal pane | `<leader>~` | `<leader>t` |  |
+| Close terminal pane | `alt+`` | `<leader>up` |  |
 | Terminal panel: full screen | `alt+=` | palette only |  |
-| Terminal panel: select terminal | `alt+;` | `<leader>down` |  |
-| Terminal panel: new terminal | `alt+'` | palette only |  |
+| Select terminal | `alt+;` | `<leader>down` |  |
+| New terminal | `alt+'` | palette only |  |
 | Terminal panel: focus the tab row | `alt+-` | palette only |  |
 | Jump to last user message | `<leader>^` | `alt+end` |  |
 | Go to error | `<leader>-` | palette only |  |
 | Go to request | `<leader>_` | palette only |  |
 | Run the toast action | `<leader>tab` | palette only |  |
 | Toggle markdown source | `<leader>;` | palette only |  |
-| Back to parent session | `<leader><` | `up` |  |
+| Go to parent session | `<leader><` | `up` |  |
 | View shell output | `<leader>+` | palette only |  |
 | Show script details | `<leader>ctrl+k` | palette only |  |
 | Cycle turn summary | `<leader>ctrl+y` | palette only |  |
 | Show tokens per second | `<leader>ctrl+o` | palette only |  |
-| Verbosity: Medium | `alt+e` | palette only | alt+e is now Composer: go to visual line end |
-| Show session scrollbar | `alt+s` | palette only |  |
+| Verbosity: Low | `alt+e` | palette only | alt+e is now Composer: go to visual line end |
+| Toggle session scrollbar | `alt+s` | palette only |  |
 | Scroll on send | `alt+w` | palette only |  |
 | Toggle compaction summary | `alt+c` | palette only |  |
-| Toggle activity summary | `alt+x` | palette only |  |
-| Working directory | `<leader>ctrl+w` | palette only |  |
+| Group related tool calls | `alt+x` | palette only |  |
+| Change working directory | `<leader>ctrl+w` | palette only |  |
 | Move draft to new worktree | `<leader>alt+n` | palette only |  |

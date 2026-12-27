@@ -28,7 +28,7 @@ const (
 // panel from growing further.
 func init() {
 	RegisterGroup("screens", []ExtAction{
-		{ID: ActThemeLock, Title: "Lock theme mode", Ctx: CtxGlobal},
+		{ID: ActThemeLock, Title: "Lock or unlock theme mode", Ctx: CtxGlobal},
 		{ID: ActThemeTerminal, Title: "Terminal theme", Ctx: CtxGlobal},
 		{ID: ActUpdate, Title: "Update", Ctx: CtxGlobal},
 		{ID: ActReloadConfig, Title: "Reload configuration", Ctx: CtxGlobal},
@@ -42,6 +42,7 @@ func init() {
 
 // ToggleNouns names what each toggle action switches.
 var ToggleNouns = map[Action]string{
+	ActTitleToggle:        "terminal title",
 	ActToggleAnimations:   "animations",
 	ActToggleFileContext:  "file context",
 	ActToggleDiffWrap:     "diff wrapping",

@@ -73,3 +73,14 @@ func unreadStep(m *Model, env Env, dir int) Outcome {
 func syncGalleryHidden(m *Model) {
 	keys.SetHidden(keys.ActRouteGallery, !m.st.Prefs.Bool(prefs.KeyGallery))
 }
+
+// syncPaletteState tells the Command_Palette which rows apply: the tab rows
+// while tabs show, and the Suggested rows by session and provider state.
+func syncPaletteState(m *Model) {
+	keys.SetPaletteState(keys.PaletteState{
+		TabsOn:      tabsEnough(m.st.Prefs, len(m.tabs.Items)),
+		HasSessions: len(m.st.SessionList) > 0,
+		InSession:   m.st.Route.Kind == store.RouteSession,
+		NoProvider:  m.st.Setup.Known && !m.st.Setup.HasProvider,
+	})
+}

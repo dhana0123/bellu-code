@@ -32,6 +32,10 @@ func RegisterCoreDialogs(reg *Registry, opt CoreDialogs) {
 	reg.Dialog(DialogPalette, func(env Env, _ store.DialogState) *DialogEntry {
 		return &DialogEntry{Dialog: dialogs.NewPalette(env.Keys), Done: func(_ Env, r dialogs.Result) Outcome {
 			if a, ok := r.Value.(keys.Action); ok && r.Accepted {
+				if _, isSetting := keys.SettingID(a); isSetting {
+					// The Settings_Dialog does not exist yet; open the Settings page.
+					return Outcome{Msgs: []any{RunAction{Action: keys.ActGoSettings}}}
+				}
 				return Outcome{Msgs: []any{RunAction{Action: a}}}
 			}
 			return Outcome{}

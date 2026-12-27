@@ -10,7 +10,7 @@ size 60x16
 |  │   super+k                                            │
 |  │ Insert newline: shift+return, ctrl+j → shift+return, │
 |  │   ctrl+return, alt+return, ctrl+j                    │
-|  │ Next agent: tab → shift+tab                          │
+|  │ Agent cycle: tab → shift+tab                         │
 |  │ up/down scroll  enter ok                             │
 |  └──────────────────────────────────────────────────────┘
 |return send  esc interrupt  ctrl+p commands  <leader>b side…

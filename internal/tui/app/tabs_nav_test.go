@@ -149,13 +149,21 @@ func TestGalleryNeedsPreferenceAndStatsNeedsSession(t *testing.T) {
 
 func TestPaletteListsTabCommandsWithKeys(t *testing.T) {
 	res, _ := keys.Resolve(keys.Defaults(), nil)
+	t.Cleanup(func() { keys.SetPaletteState(keys.PaletteState{TabsOn: true}) })
+	keys.SetPaletteState(keys.PaletteState{TabsOn: true})
 	got := map[keys.Action]string{}
 	for _, it := range keys.Palette(res, "").Items {
 		got[it.Action] = it.Key
 	}
-	for _, a := range []keys.Action{keys.ActTabUnreadNext, keys.ActTabUnreadPrev, keys.ActTabHistoryFwd} {
+	for _, a := range []keys.Action{keys.ActTabUnreadNext, keys.ActTabUnreadPrev} {
 		if k, ok := got[a]; !ok || k == "" {
 			t.Errorf("%s: listed=%v key=%q", a, ok, k)
+		}
+	}
+	// The tab history rows leave the palette (Requirement 4.9).
+	for _, a := range []keys.Action{keys.ActTabHistoryBack, keys.ActTabHistoryFwd} {
+		if _, ok := got[a]; ok {
+			t.Errorf("%s still listed", a)
 		}
 	}
 }
