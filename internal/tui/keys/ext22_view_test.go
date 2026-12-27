@@ -2,14 +2,19 @@ package keys
 
 import "testing"
 
-func TestView22ActionsAreRegisteredWithOneKeyEach(t *testing.T) {
+func TestView22ActionsAreRegisteredWithoutDefaultChords(t *testing.T) {
+	// The reference TUI binds none of these; they are reachable from the
+	// Command_Palette and the Settings_Dialog (Requirement 3.1, 3.2).
 	want := map[Action]string{
-		ActVerbosityCycle: "alt+e", ActToggleScrollbar: "alt+s", ActSubmitScrollToggle: "alt+w",
-		ActToggleCompaction: "alt+c", ActToggleActivity: "alt+x",
+		ActVerbosityCycle: "", ActToggleScrollbar: "", ActSubmitScrollToggle: "",
+		ActToggleCompaction: "", ActToggleActivity: "",
 	}
 	n := map[Action]int{}
 	for _, b := range Defaults() {
-		if _, ok := want[b.Action]; ok && !b.Fallback {
+		if _, ok := want[b.Action]; ok {
+			if len(b.Seqs) != 0 {
+				t.Errorf("%s has default chords %v", b.Action, b.Seqs)
+			}
 			n[b.Action]++
 			if b.Ctx != CtxSession {
 				t.Errorf("%s bound in %s", b.Action, b.Ctx)

@@ -13,7 +13,7 @@ import (
 const MaxClosedTabs = 10
 
 // MaxTabSlot is the highest tab number with a Leader_Key shortcut.
-const MaxTabSlot = 9
+const MaxTabSlot = 10
 
 // Tabs is the ordered list of open Session_Tabs (Requirements 20.35 to 20.40).
 // Items holds session ids. Active indexes Items and is -1 only while Items is

@@ -211,9 +211,10 @@ func UploadPendingEffect(sessionID string, list []composer.PendingAttachment, re
 func (u *UI) Action(in *composer.Input, syncSession, uploadSession string, a keys.Action) (out app.Outcome, handled bool) {
 	switch a {
 	case keys.ActComposerClear:
-		if in != nil && in.Clear() {
-			out.Effects = u.Sync(in, syncSession)
+		if in == nil || !in.Clear() {
+			return out, false // nothing to clear: the root falls back to exit
 		}
+		out.Effects = u.Sync(in, syncSession)
 		return out, true
 	case keys.ActComposerPaste:
 		if in != nil {

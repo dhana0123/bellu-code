@@ -682,7 +682,7 @@ func TestExt23DiffFileMenu(t *testing.T) {
 		h := newExt23App(t, sz, ext23Opts{})
 		ext23Open(h, chatMessages()...)
 		h.Send(app.RunAction{Action: keys.ActDiffOpen})
-		h.Send(tea.KeyPressMsg{Code: '.', Text: "."})
+		h.Send(app.RunAction{Action: keys.ActDiffMenu}) // palette only, no default chord
 		return h
 	})
 }

@@ -242,14 +242,15 @@ func TestExt21TerminalPanelTabs(t *testing.T) {
 			eachSize(t, "ext21_terminal_"+tab, func(t *testing.T, sz size) *app.Headless {
 				h := newExt21App(t, sz, ext21Opts{})
 				openSession(h, chatMessages()...)
-				openDialog(h, panels.KindTerminal)
-				switch tab {
-				case "shells":
-					pressMod21(h, '-', tea.ModAlt)
-					pressMod21(h, tea.KeyRight, 0)
-				case "subagents":
-					pressMod21(h, '-', tea.ModAlt)
-					pressMod21(h, tea.KeyRight, 0)
+				if tab == "terminals" {
+					openDialog(h, panels.KindTerminal)
+					return h
+				}
+				// The tab row action has no default chord (palette only); it
+				// opens the panel with the focus on the tab row.
+				h.Send(app.RunAction{Action: keys.ActTerminalTabs})
+				pressMod21(h, tea.KeyRight, 0)
+				if tab == "subagents" {
 					pressMod21(h, tea.KeyRight, 0)
 				}
 				return h

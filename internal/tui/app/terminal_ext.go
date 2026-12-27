@@ -65,10 +65,13 @@ var openTerminal = store.DialogOpened{Dialog: store.DialogState{Kind: panels.Kin
 // palette, the session shortcut). Inside the panel the dialog handles its own
 // keys.
 func terminalAction(m *Model, env Env, a keys.Action) Outcome {
+	open := terminalOpen(env)
 	if a == keys.ActTerminalHide {
+		if open { // hiding keeps the shells connected, as the toggle does
+			return Outcome{Msgs: []any{store.DialogClosed{}}}
+		}
 		return Outcome{} // nothing is shown to hide
 	}
-	open := terminalOpen(env)
 	if a == keys.ActTerminalToggle && open {
 		return Outcome{Msgs: []any{store.DialogClosed{}}}
 	}

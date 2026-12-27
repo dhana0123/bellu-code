@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/timeline/tools"
 	"github.com/dhana0123/bellu-code/internal/tui/views/dialogs"
@@ -64,8 +65,7 @@ func TestClickOnACodemodeHeaderOpensTheExecuteDialog(t *testing.T) {
 
 func TestShowScriptDetailsActionOpensTheLastCodemodeCall(t *testing.T) {
 	r := codemodeRig(t, 100)
-	r.h.Send(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
-	r.h.Send(tea.KeyPressMsg{Code: 'k', Mod: tea.ModCtrl})
+	r.run(keys.ActShowScriptDetails)
 	if d := topDialog(t, r); d.Kind != dialogs.KindCodeMode {
 		t.Fatalf("dialog %+v", d)
 	}
@@ -74,8 +74,7 @@ func TestShowScriptDetailsActionOpensTheLastCodemodeCall(t *testing.T) {
 
 func TestShowScriptDetailsWithoutACodemodeCallShowsAToast(t *testing.T) {
 	r := newRig(t, 100, 30, textMsg("m1", "s1", "user", 1, "hi"))
-	r.h.Send(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
-	r.h.Send(tea.KeyPressMsg{Code: 'k', Mod: tea.ModCtrl})
+	r.run(keys.ActShowScriptDetails)
 	if n := len(r.h.State().Dialogs); n != 0 {
 		t.Fatalf("%d dialogs", n)
 	}

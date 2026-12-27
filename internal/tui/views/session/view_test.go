@@ -213,7 +213,24 @@ func (r *rig) leader(c rune) {
 	r.h.Send(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
 	r.h.Send(tea.KeyPressMsg{Code: c, Text: string(c)})
 }
-func (r *rig) alt(code rune) { r.h.Send(tea.KeyPressMsg{Code: code, Mod: tea.ModAlt}) }
+
+// alt presses an alt chord that only the view handles: the keymap binds alt+up,
+// alt+down and alt+a to tab and composer actions, so the key reaches the view
+// directly, as it does after the key machine forwards a key it has no action for.
+func (r *rig) alt(code rune) {
+	c, err := keys.ParseChord(tea.Key{Code: code, Mod: tea.ModAlt}.Keystroke())
+	if err != nil {
+		panic(err)
+	}
+	out := r.v.Key(extEnv(r), dialogs.Key{Chord: c})
+	for _, m := range out.Msgs {
+		r.h.Send(m)
+	}
+	r.h.Send(tea.FocusMsg{}) // redraw
+}
+
+// run runs an action as if its shortcut was pressed.
+func (r *rig) run(a keys.Action) { r.h.Send(app.RunAction{Action: a}) }
 
 func (r *rig) want(t *testing.T, subs ...string) {
 	t.Helper()
@@ -537,9 +554,9 @@ func TestSessionForkFromMessageAndMessageActions(t *testing.T) {
 	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hello"), textMsg("m2", "s1", "assistant", 2, "world"))
 	r.alt(tea.KeyUp) // selects the last message
 	r.want(t, "assistant: world")
-	r.h.Send(tea.KeyPressMsg{Code: tea.KeyUp, Mod: tea.ModAlt})
+	r.alt(tea.KeyUp)
 	r.want(t, "user: hello")
-	r.h.Send(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModAlt})
+	r.alt(tea.KeyEnter)
 	r.want(t, "Message actions", "Copy message", "Revert to this message", "Fork from this message", "View raw content")
 	r.typ("fork")
 	r.enter()
@@ -561,14 +578,14 @@ func TestSessionMessageActionRawAndCopy(t *testing.T) {
 	Copy = func(s string) error { copied = s; return nil }
 	defer func() { Copy = old }()
 	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hello"))
-	r.h.Send(tea.KeyPressMsg{Code: tea.KeyUp, Mod: tea.ModAlt})
-	r.h.Send(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModAlt})
+	r.alt(tea.KeyUp)
+	r.alt(tea.KeyEnter)
 	r.typ("copy")
 	r.enter()
 	if copied != "hello" {
 		t.Fatalf("copied %q", copied)
 	}
-	r.h.Send(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModAlt})
+	r.alt(tea.KeyEnter)
 	r.typ("raw")
 	r.enter()
 	r.want(t, "Raw content", "[text]")

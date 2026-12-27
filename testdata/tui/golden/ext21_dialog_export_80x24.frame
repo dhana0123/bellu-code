@@ -21,7 +21,7 @@ size 80x24
 |    │                                                                      │
 |    └──────────────────────────────────────────────────────────────────────┘
 |idle · connected · 50%
-|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
 @ 3 6 68 7
 @ 7 8 6 38;2;255;74;35

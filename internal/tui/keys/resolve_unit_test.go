@@ -16,7 +16,7 @@ func TestResolveEmptyListUnbindsAction(t *testing.T) {
 	if len(r.Keys(ActPalette)) != 0 {
 		t.Errorf("Keys = %v, want none", r.Keys(ActPalette))
 	}
-	if _, ok := r.Lookup(CtxSession, mustSeq("ctrl+p")); ok {
+	if _, ok := r.Lookup(CtxGlobal, mustSeq("ctrl+p")); ok {
 		t.Error("ctrl+p still bound after unbinding")
 	}
 }
@@ -38,22 +38,29 @@ func TestResolveNilAndEmptyOverridesEqualDefaults(t *testing.T) {
 	a, _ := Resolve(Defaults(), nil)
 	b, _ := Resolve(Defaults(), map[Action][]string{})
 	for _, d := range Defaults() {
-		if d.Fallback {
-			continue
+		want := ""
+		if len(d.Seqs) > 0 {
+			want = d.Seqs[0].String()
 		}
-		if a.Display(d.Action) != b.Display(d.Action) || a.Display(d.Action) != d.Seqs[0].String() {
-			t.Errorf("%s: %q vs %q vs default %q", d.Action, a.Display(d.Action), b.Display(d.Action), d.Seqs[0])
+		if a.Display(d.Action) != b.Display(d.Action) || (a.Display(d.Action) != want && len(d.Seqs) > 0 && !contextDup(d, Defaults())) {
+			t.Errorf("%s: %q vs %q vs default %q", d.Action, a.Display(d.Action), b.Display(d.Action), want)
 		}
 	}
 }
 
 func TestResolveDoesNotMutateDefaults(t *testing.T) {
 	before := Defaults()
-	Resolve(before, map[Action][]string{ActPalette: {"alt+p"}, ActHelp: {"<leader>q"}})
+	Resolve(before, map[Action][]string{ActPalette: {"alt+p"}, ActStatus: {"<leader>q"}})
 	after := Defaults()
 	for i := range before {
-		if len(before[i].Seqs) != len(after[i].Seqs) || !before[i].Seqs[0].Equal(after[i].Seqs[0]) {
+		if len(before[i].Seqs) != len(after[i].Seqs) {
 			t.Errorf("binding %d (%s) mutated", i, before[i].Action)
+			continue
+		}
+		for j := range before[i].Seqs {
+			if !before[i].Seqs[j].Equal(after[i].Seqs[j]) {
+				t.Errorf("binding %d (%s) mutated", i, before[i].Action)
+			}
 		}
 	}
 }
@@ -74,8 +81,8 @@ func TestResolveOneInvalidKeyKeepsDefaultForWholeAction(t *testing.T) {
 	if len(diags) != 1 || diags[0].Kind != Invalid || diags[0].Key != "ctrl+" {
 		t.Fatalf("diags: %v", diags)
 	}
-	if got := r.Keys(ActPalette); len(got) != 1 || got[0] != "ctrl+p" {
-		t.Errorf("Keys = %v, want default only", got)
+	if got := r.Keys(ActPalette); len(got) != 3 || got[0] != "ctrl+p" {
+		t.Errorf("Keys = %v, want the whole default list", got)
 	}
 }
 
@@ -153,61 +160,65 @@ func TestResolveLeaderUnbound(t *testing.T) {
 	}
 }
 
-// Documents current behavior. The newline fallback binds ctrl+j in the global
-// context. When the leader is overridden to ctrl+j, the leader is processed
-// first and owns the key, so the fallback collides with it. Resolve reports a
-// conflict (A = leader, B = newline) and, because the later binding keeps its
-// default, removes ctrl+j from the leader. The leader then has no sequence and
-// Leader() returns the built-in ctrl+x, while ctrl+j resolves to the newline
-// fallback. The override is therefore effectively discarded.
-func TestResolveLeaderOverrideCollidesWithNewlineFallback(t *testing.T) {
+// A user binding wins over a default (Requirement 3.9): the leader override to
+// ctrl+j takes the chord from the newline action, which keeps its other chords.
+func TestResolveLeaderOverrideTakesChordFromNewline(t *testing.T) {
 	r, diags := Resolve(Defaults(), map[Action][]string{ActLeader: {"ctrl+j"}})
 	if len(diags) != 1 {
 		t.Fatalf("diags: %v", diags)
 	}
 	d := diags[0]
-	if d.Kind != Conflict || d.A != ActLeader || d.B != ActNewline || d.Key != "ctrl+j" || d.Context != CtxGlobal {
+	if d.Kind != Conflict || d.A != ActLeader || d.B != ActNewline || d.Key != "ctrl+j" || d.Context != CtxGlobal || !d.UserBinding {
 		t.Errorf("diag: %+v", d)
 	}
-	if a, ok := r.Lookup(CtxSession, mustSeq("ctrl+j")); !ok || a != ActNewline {
-		t.Errorf("ctrl+j -> %v %v, want newline", a, ok)
+	if got := r.Leader(); got != mustSeq("ctrl+j").Chord {
+		t.Errorf("Leader = %v, want ctrl+j", got)
 	}
-	if got := r.Display(ActLeader); got != "" {
-		t.Errorf("leader Display = %q, want empty", got)
-	}
-	if got := r.Leader(); got != mustSeq("ctrl+x").Chord {
-		t.Errorf("Leader = %v, want ctrl+x fallback", got)
-	}
-	if got := r.Display(ActNewline); got != "shift+enter" {
+	if got := r.Display(ActNewline); got != "shift+return" {
 		t.Errorf("newline primary = %q", got)
+	}
+	if got := r.Keys(ActNewline); len(got) != 3 {
+		t.Errorf("newline keys = %v, want three left", got)
 	}
 }
 
-func TestResolveOverridingNewlineKeepsFallback(t *testing.T) {
+// An override replaces the whole Chord_List; no default chord survives
+// (Requirement 2.3).
+func TestResolveOverrideReplacesWholeChordList(t *testing.T) {
 	r, diags := Resolve(Defaults(), map[Action][]string{ActNewline: {"alt+enter"}})
 	if len(diags) != 0 {
 		t.Fatal(diags)
 	}
-	if got := r.Keys(ActNewline); len(got) != 2 || got[0] != "alt+enter" || got[1] != "ctrl+j" {
-		t.Errorf("Keys = %v, want primary then fallback", got)
+	if got := r.Keys(ActNewline); len(got) != 1 || got[0] != "alt+return" {
+		t.Errorf("Keys = %v, want only the override", got)
+	}
+	for _, k := range []string{"shift+enter", "ctrl+enter", "ctrl+j"} {
+		if a, ok := r.Lookup(CtxSession, mustSeq(k)); ok && a == ActNewline {
+			t.Errorf("default chord %s still runs newline", k)
+		}
 	}
 }
 
-func TestResolveOverrideCollidingWithFallbackKey(t *testing.T) {
-	// Palette precedes newline in registry order, so palette owns ctrl+j first
-	// and loses it to the newline fallback, which keeps its default.
-	r, diags := Resolve(Defaults(), map[Action][]string{ActPalette: {"ctrl+j"}})
-	if len(diags) != 1 || diags[0].Kind != Conflict || diags[0].A != ActPalette || diags[0].B != ActNewline {
-		t.Fatalf("diags: %v", diags)
+// An action with an empty default list takes a user chord (Requirement 3.3).
+func TestResolveUserChordOnActionWithoutDefault(t *testing.T) {
+	r, diags := Resolve(Defaults(), map[Action][]string{ActHelp: {"alt+h"}})
+	if len(diags) != 0 {
+		t.Fatal(diags)
 	}
-	if a, _ := r.Lookup(CtxGlobal, mustSeq("ctrl+j")); a != ActNewline {
-		t.Errorf("ctrl+j -> %s", a)
-	}
-	if r.Display(ActPalette) != "" {
-		t.Errorf("palette Display = %q, want empty (lost the contested key)", r.Display(ActPalette))
+	if a, ok := r.Lookup(CtxHome, mustSeq("alt+h")); !ok || a != ActHelp {
+		t.Errorf("alt+h -> %v %v", a, ok)
 	}
 }
 
+func contextDup(b Binding, all []Binding) bool {
+	n := 0
+	for _, x := range all {
+		if x.Action == b.Action {
+			n++
+		}
+	}
+	return n > 1
+}
 func TestLookupSpecificContextBeatsGlobal(t *testing.T) {
 	r, _ := Resolve(Defaults(), nil)
 	if a, ok := r.Lookup(CtxSession, mustSeq("esc")); !ok || a != ActInterrupt {

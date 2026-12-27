@@ -9,7 +9,7 @@ const ActViewMedia Action = "session.view_media"
 
 func init() {
 	RegisterGroup("gallery22", []ExtAction{
-		{ID: ActViewMedia, Title: "View media", Ctx: CtxSession, Key: "<leader>ctrl+e"},
+		{ID: ActViewMedia, Title: "View media", Ctx: CtxSession, Key: "<leader>i"},
 	})
 }
 

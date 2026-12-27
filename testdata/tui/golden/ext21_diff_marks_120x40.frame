@@ -37,7 +37,7 @@ size 120x40
 |                              │
 |                              │
 |                              │
-| ] hunk  n file  m mark  v view  t tree  s all  o source  f full  ? help  esc close
+| ] hunk  n file  m mark  v view  b tree  s all  d source  f full  ? help  esc close
 |
 @ 0 1 4 1;38;2;255;74;35
 @ 0 7 7 1;38;2;237;237;237

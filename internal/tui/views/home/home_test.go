@@ -311,11 +311,12 @@ func TestProviderNoticeAndSetupStatus(t *testing.T) {
 func TestProviderActionOpensDialogThroughRoot(t *testing.T) {
 	f := &fakeAPI{}
 	h, v := rig(t, f, 80, 24)
-	_ = v
-	// Without setup data no notice shows and the action does nothing.
-	h.Send(press("ctrl+o"))
-	if len(h.State().Dialogs) != 0 {
-		t.Fatal("dialog opened without a notice")
+	// Without setup data no notice shows and the view's notice action does
+	// nothing. At the root ctrl+o is now the global open-recent chord, so the
+	// view key runs directly.
+	out := v.Key(app.Env{State: h.State(), Now: t0}, dialogs.Key{Chord: keys.Chord{Key: "o", Ctrl: true}})
+	if len(out.Msgs) != 0 || len(h.State().Dialogs) != 0 {
+		t.Fatalf("dialog opened without a notice: %+v", out)
 	}
 }
 
@@ -356,25 +357,25 @@ func TestHomeComposerEditActions(t *testing.T) {
 	if !has("alpha beta") {
 		t.Fatalf("typed text missing:\n%s", text(h, 80, 24))
 	}
-	h.Send(tea.KeyPressMsg{Code: 'u', Mod: tea.ModAlt}) // kill to line start
+	h.Send(tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl}) // kill to line start
 	if has("alpha") {
-		t.Fatal("alt+u kept the text")
+		t.Fatal("ctrl+u kept the text")
 	}
 	h.Send(tea.KeyPressMsg{Code: 'y', Mod: tea.ModAlt}) // yank
 	if !has("alpha beta") {
 		t.Fatal("alt+y did not yank")
 	}
-	h.Send(tea.KeyPressMsg{Code: tea.KeyHome, Mod: tea.ModCtrl}) // buffer start
-	h.Send(tea.KeyPressMsg{Code: 'd', Mod: tea.ModAlt})          // delete word forward
+	h.Send(app.RunAction{Action: keys.ActComposerBufferStart}) // buffer start: palette only
+	h.Send(tea.KeyPressMsg{Code: 'd', Mod: tea.ModAlt})        // delete word forward
 	if has("alpha") || !has("beta") {
 		t.Fatalf("delete word forward:\n%s", text(h, 80, 24))
 	}
-	h.Send(tea.KeyPressMsg{Code: 'z', Mod: tea.ModCtrl}) // undo
+	h.Send(tea.KeyPressMsg{Code: '-', Mod: tea.ModCtrl}) // undo
 	if !has("alpha beta") {
 		t.Fatal("undo")
 	}
-	h.Send(tea.KeyPressMsg{Code: 'y', Mod: tea.ModCtrl}) // redo
+	h.Send(tea.KeyPressMsg{Code: '.', Mod: tea.ModCtrl}) // redo
 	if has("alpha") {
-		t.Fatal("ctrl+y did not redo")
+		t.Fatal("ctrl+. did not redo")
 	}
 }

@@ -770,7 +770,7 @@
         ],
         "tests": [
           "TestAgentDialogSetsActiveAgent",
-          "TestDefaultsOneDefaultPerRequiredAction",
+          "TestDefaultsChordLists",
           "TestAgentCyclingWrapsInBothViews",
           "TestAgentShownInSessionHeaderAfterCycling",
           "TestFewerThanTwoAgentsKeepTheActiveAgent"
@@ -914,7 +914,7 @@
           "13.12"
         ],
         "tests": [
-          "TestDefaultsOneDefaultPerRequiredAction",
+          "TestDefaultsChordLists",
           "TestStatusDialogShowsVersion",
           "TestStatusDialogTimesOutPerSection"
         ],
@@ -1105,7 +1105,7 @@
           "12.3"
         ],
         "tests": [
-          "TestDefaultsOneDefaultPerRequiredAction",
+          "TestDefaultsChordLists",
           "TestExitAndHomeActions"
         ],
         "exclusion": ""
@@ -1699,7 +1699,7 @@
           "21.100"
         ],
         "tests": [
-          "TestDefaultsOneDefaultPerRequiredAction",
+          "TestDefaultsChordLists",
           "TestEveryRegisteredActionHasAHandler",
           "TestPaletteListsEveryActionWithItsKey",
           "TestEveryReferenceActionIsAcceptedInTheConfiguration",

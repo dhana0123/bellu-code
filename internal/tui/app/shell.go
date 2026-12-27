@@ -422,6 +422,14 @@ var ViewActions = []keys.Action{
 	keys.ActComposerSelectWordLeft, keys.ActComposerSelectWordRight, keys.ActComposerSelectLineStart,
 	keys.ActComposerSelectLineEnd, keys.ActComposerBufferStart, keys.ActComposerBufferEnd,
 	keys.ActComposerDeleteWordFwd, keys.ActComposerKillLineStart,
+	keys.ActCopyLastAssistant, keys.ActSessionRename,
+	keys.ActComposerUndo, keys.ActComposerMoveLeft, keys.ActComposerMoveRight, keys.ActComposerLineHome,
+	keys.ActComposerLineEnd, keys.ActComposerVisualLineHome, keys.ActComposerVisualLineEnd,
+	keys.ActComposerSelectVisualLineHome, keys.ActComposerSelectVisualLineEnd, keys.ActComposerSelectBufferStart,
+	keys.ActComposerSelectBufferEnd, keys.ActComposerSelectUp, keys.ActComposerSelectDown,
+	keys.ActComposerDeleteLine, keys.ActComposerDeleteLineEnd, keys.ActComposerDeleteChar,
+	keys.ActComposerDeleteWordBack, keys.ActComposerWordForward, keys.ActComposerWordBack,
+	keys.ActAutocompleteComplete, keys.ActAutocompletePrev, keys.ActAutocompleteNext,
 }
 
 // KeyMachineActions are the actions the key machine and the dialogs consume

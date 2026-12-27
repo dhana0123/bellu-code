@@ -120,9 +120,21 @@ func newHarness(t *testing.T, f *fakeCore, dial app.TerminalDialer) *app.Headles
 	app.RegisterPanels(reg, app.Panels{Profile: theme.Profile{NoColor: true}})
 	runner := &app.Runner{API: f}
 	app.RegisterPanelEffects(runner, &app.PanelEffects{API: f, Dial: dial})
-	h := app.NewHeadless(app.Options{Registry: reg, Runner: runner, Prefs: prefs.Default()}, 100, 30)
+	h := app.NewHeadless(app.Options{Registry: reg, Runner: runner, Prefs: panelPrefs()}, 100, 30)
 	h.Send(store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: "s1"}})
 	return h
+}
+
+// panelPrefs are the default preferences with user bindings for the terminal
+// panel actions that act inside the shown panel. Their default Chord_List is
+// empty (palette only); a user binding in the dialog context still applies.
+func panelPrefs() prefs.Prefs {
+	p := prefs.Default()
+	p.Keybindings = map[string][]string{
+		string(keys.ActTerminalFullscreen): {"alt+="},
+		string(keys.ActTerminalTabs):       {"alt+-"},
+	}
+	return p
 }
 
 func press(h *app.Headless, chords ...string) {
@@ -190,9 +202,16 @@ func TestEveryPanelIsReachableFromThePalette(t *testing.T) {
 
 func TestPanelsOpenFromShortcuts(t *testing.T) {
 	h := newHarness(t, &fakeCore{files: []wire.FileChange{{Path: "a.go", Additions: 2, Deletions: 1}}}, nil)
-	press(h, "ctrl+x", "d")
+	// The Changes panel has no default chord (palette only); the terminal
+	// panel toggles with <leader>t.
+	openFromPalette(h, keys.ActPanelChanges)
 	if topKind(h) != panels.KindChanges || !strings.Contains(frame(h), "a.go  +2 -1") {
-		t.Fatalf("leader d:\n%s", frame(h))
+		t.Fatalf("palette changes:\n%s", frame(h))
+	}
+	press(h, "esc")
+	press(h, "ctrl+x", "t")
+	if topKind(h) != panels.KindTerminal {
+		t.Fatalf("leader t:\n%s", frame(h))
 	}
 }
 

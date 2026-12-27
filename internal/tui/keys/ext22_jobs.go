@@ -8,6 +8,6 @@ const ActJobsShow Action = "session.jobs.show"
 
 func init() {
 	RegisterGroup("jobs22", []ExtAction{
-		{ID: ActJobsShow, Title: "Show jobs", Ctx: CtxSession, Key: "<leader>ctrl+b"},
+		{ID: ActJobsShow, Title: "Show jobs", Ctx: CtxSession},
 	})
 }

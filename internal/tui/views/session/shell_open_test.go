@@ -40,7 +40,7 @@ func (r *rig) selectMessage(n int) { // selects the message n places before the 
 	}
 }
 
-func (r *rig) messageActions() { r.h.Send(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModAlt}) }
+func (r *rig) messageActions() { r.alt(tea.KeyEnter) }
 
 func TestMessageActionsOffersViewShellOutputForAShellCall(t *testing.T) {
 	r := shellRig(t, 100)

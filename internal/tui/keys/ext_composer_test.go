@@ -4,8 +4,7 @@ import "testing"
 
 func TestComposerActionsAreBoundWithoutConflicts(t *testing.T) {
 	want := map[Action]string{
-		ActComposerClear: "ctrl+l", ActComposerQueue: "<leader>return",
-		ActComposerPaste: "ctrl+v",
+		ActComposerQueue: "<leader>return", ActComposerPaste: "ctrl+v",
 	}
 	res, warns := Resolve(Defaults(), nil)
 	if len(warns) != 0 {
@@ -22,9 +21,17 @@ func TestComposerActionsAreBoundWithoutConflicts(t *testing.T) {
 			}
 		}
 	}
-	if seq, _ := ParseSeq("alt+v"); true {
-		if got, ok := res.Lookup(CtxSession, seq); !ok || got != ActComposerPaste {
-			t.Errorf("alt+v fallback resolves to %q", got)
+	// Clear input shares ctrl+c with exit: the Composer contexts own the chord
+	// and the root exits when the Composer is empty.
+	for ctx, want := range map[Context]Action{CtxGlobal: ActExit, CtxHome: ActComposerClear, CtxSession: ActComposerClear} {
+		if got, ok := res.Lookup(ctx, mustSeq("ctrl+c")); !ok || got != want {
+			t.Errorf("ctrl+c in %s resolves to %q, want %s", ctx, got, want)
+		}
+	}
+	// The dropped paste fallback and clear chord are gone (Requirement 3.4).
+	for _, k := range []string{"alt+v", "ctrl+l"} {
+		if got, ok := res.Lookup(CtxSession, mustSeq(k)); ok {
+			t.Errorf("%s still resolves to %q", k, got)
 		}
 	}
 }

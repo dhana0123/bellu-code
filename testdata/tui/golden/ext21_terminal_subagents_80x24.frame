@@ -18,10 +18,10 @@ size 80x24
 |    │                                                                      │
 |    │                                                                      │
 |    │                                                                      │
-|    │ left/right switch tab  down or esc back  alt+- tab row               │
+|    │ left/right switch tab  down or esc back                              │
 |    └──────────────────────────────────────────────────────────────────────┘
 |idle · connected · 50%
-|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
 @ 2 25 9 38;2;255;74;35
-@ 19 6 54 38;2;112;112;112
+@ 19 6 41 38;2;112;112;112

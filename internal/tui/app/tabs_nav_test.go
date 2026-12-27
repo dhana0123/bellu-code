@@ -153,7 +153,7 @@ func TestPaletteListsTabCommandsWithKeys(t *testing.T) {
 	for _, it := range keys.Palette(res, "").Items {
 		got[it.Action] = it.Key
 	}
-	for _, a := range []keys.Action{keys.ActTabUnreadNext, keys.ActTabUnreadPrev, keys.ActTabHistoryBack, keys.ActTabHistoryFwd, keys.ActRouteStats} {
+	for _, a := range []keys.Action{keys.ActTabUnreadNext, keys.ActTabUnreadPrev, keys.ActTabHistoryFwd} {
 		if k, ok := got[a]; !ok || k == "" {
 			t.Errorf("%s: listed=%v key=%q", a, ok, k)
 		}

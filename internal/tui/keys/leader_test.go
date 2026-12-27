@@ -95,7 +95,15 @@ func TestDialogCapturesAllKeys(t *testing.T) {
 
 func TestIdleKeys(t *testing.T) {
 	m, _, _ := newTestMachine(nil)
-	if r := m.Handle(CtxSession, ch("ctrl+p")); r.Outcome != Run || r.Action != ActPalette {
+	if r := m.Handle(CtxGlobal, ch("ctrl+p")); r.Outcome != Run || r.Action != ActPalette {
+		t.Fatalf("%+v", r)
+	}
+	// In the Composer contexts ctrl+p belongs to the suggestion list first; the
+	// root falls back to the palette when no list is shown.
+	if r := m.Handle(CtxSession, ch("ctrl+p")); r.Outcome != Run || r.Action != ActAutocompletePrev {
+		t.Fatalf("%+v", r)
+	}
+	if r := m.Handle(CtxSession, ch("super+k")); r.Outcome != Run || r.Action != ActPalette {
 		t.Fatalf("%+v", r)
 	}
 	if r := m.Handle(CtxSession, ch("a")); r.Outcome != Forward {
@@ -193,7 +201,7 @@ func TestPendingListsCompletionsOnlyWhileArmed(t *testing.T) {
 			t.Errorf("%s has no title", c.Key)
 		}
 	}
-	if found["1"] != ActTabSlot1 || found["n"] != ActSessionNew || found["right"] != ActTabNext {
+	if found["1"] != ActTabSlot1 || found["n"] != ActSessionNew || found["right"] != ActPaneFocusRight {
 		t.Errorf("missing completions: %v", found)
 	}
 	now = now.Add(LeaderTimeout)

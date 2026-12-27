@@ -1,16 +1,21 @@
 package keys
 
-// Binding attaches key sequences to an action in one context.
+import (
+	"fmt"
+	"runtime"
+)
+
+// Binding attaches the default Chord_List of one action to one context.
 //
-// Fallback bindings are extra context bindings for terminals that cannot
-// report the primary key. They are not a second default: each action has
-// exactly one non-fallback binding with exactly one sequence (12.3). User
-// overrides replace the primary binding only.
+// Seqs is the whole Chord_List: every chord in it runs the action
+// (Requirement 2.1, 2.2). A Chord_List may be empty: the action then has no
+// default chord, stays reachable from the Command_Palette, and a user binding
+// still applies (Requirement 3.3). A user override replaces the whole list of
+// the action and never merges with it (Requirement 2.3).
 type Binding struct {
-	Action   Action
-	Seqs     []KeySeq
-	Ctx      Context
-	Fallback bool
+	Action Action
+	Seqs   []KeySeq
+	Ctx    Context
 }
 
 func mustSeq(s string) KeySeq {
@@ -21,142 +26,165 @@ func mustSeq(s string) KeySeq {
 	return q
 }
 
-func def(a Action, ctx Context, key string) Binding {
-	return Binding{Action: a, Ctx: ctx, Seqs: []KeySeq{mustSeq(key)}}
-}
-
-func fallback(a Action, ctx Context, key string) Binding {
-	b := def(a, ctx, key)
-	b.Fallback = true
+func def(a Action, ctx Context, keys ...string) Binding {
+	b := Binding{Action: a, Ctx: ctx, Seqs: make([]KeySeq, 0, len(keys))}
+	for _, k := range keys {
+		b.Seqs = append(b.Seqs, mustSeq(k))
+	}
 	return b
 }
 
-// Choices for Requirement 20 (no default collides with an earlier one):
-//   - Every free lower-case leader letter was already taken, so new leader
-//     sequences use upper-case letters, digits, brackets, punctuation and
-//     arrow keys. Tab slots are <leader> 1-9, tab next/prev are <leader>
-//     right/left, the subagent picker is <leader> down.
-//   - The thinking-mode cycle reuses ActToggleThink (<leader>k).
-//   - Line scroll follows the reference (ctrl+alt+y / ctrl+alt+e), the
-//     permission fullscreen toggle is ctrl+f.
-//   - Suspend is <leader> ctrl+z, not plain ctrl+z, so the Composer keeps
-//     ctrl+z for undo.
-//   - Composer edit actions use the Composer's own chords, except kill to
-//     line start (alt+u): ctrl+u is half-page-up in the Session_View and
-//     would shadow it there. Redo has ctrl+shift+z as a fallback and delete
-//     word forward has ctrl+delete, for terminals that report them.
+// suspendAvailable reports whether the platform can suspend the process. Where
+// it cannot, ctrl+z is the Composer's undo chord (Requirement 1.8).
+var suspendAvailable = runtime.GOOS != "windows"
 
-// Defaults returns the default bindings in registry order, followed by the
-// documented fallbacks.
+// The default Chord_Lists follow the reference TUI (Requirements 1 to 3 of
+// the spec tui-reference-consistency). Decisions:
+//   - Actions that only Bellu has, and actions the reference TUI reaches only
+//     from its command palette, have an empty Chord_List. Copy selection keeps
+//     ctrl+shift+c (terminal convention).
+//   - A chord that the reference TUI gives to two actions in different places
+//     (ctrl+c, ctrl+d, ctrl+p, ctrl+f, up, down) is bound to one action in the
+//     global context and to the contextual action in the Home and Session
+//     contexts; the root falls back from the contextual action to the global
+//     one when the context does not apply (see app.sharedChord).
+//   - The plain editing keys left, right and backspace stay implicit in the
+//     Composer; they are not bound as actions.
+//   - The visual-line chords (alt+a, alt+e) act on the logical line because
+//     the Composer buffer keeps no wrap information.
+
+// composerCtxs are the contexts where the Composer holds text input.
+var composerCtxs = []Context{CtxHome, CtxSession}
+
+// Defaults returns the default bindings in registry order. Every registered
+// action has one binding per context it applies in, with its Chord_List.
 func Defaults() []Binding {
 	d := []Binding{
 		def(ActLeader, CtxGlobal, "ctrl+x"),
-		def(ActPalette, CtxGlobal, "ctrl+p"),
-		def(ActSubmit, CtxGlobal, "enter"),
-		def(ActNewline, CtxGlobal, "shift+enter"),
-		def(ActAgentNext, CtxGlobal, "tab"),
-		def(ActAgentPrev, CtxGlobal, "shift+tab"),
+		def(ActPalette, CtxGlobal, "ctrl+p", "ctrl+shift+p", "super+k"),
+		def(ActSubmit, CtxGlobal, "return"),
+		def(ActNewline, CtxGlobal, "shift+return", "ctrl+return", "alt+return", "ctrl+j"),
+		def(ActAgentNext, CtxGlobal, "shift+tab"),
+		def(ActAgentPrev, CtxGlobal),
 		def(ActHistoryPrev, CtxGlobal, "up"),
 		def(ActHistoryNext, CtxGlobal, "down"),
-		def(ActInterrupt, CtxSession, "esc"),
-		def(ActDialogCancel, CtxDialog, "esc"),
-		def(ActPageUp, CtxSession, "pgup"),
-		def(ActPageDown, CtxSession, "pgdn"),
-		def(ActHalfPageUp, CtxSession, "ctrl+u"),
-		def(ActHalfPageDown, CtxSession, "ctrl+d"),
-		def(ActFirstMessage, CtxSession, "home"),
-		def(ActLastMessage, CtxSession, "end"),
+		def(ActInterrupt, CtxSession, "escape"),
+		def(ActDialogCancel, CtxDialog, "escape"),
+		def(ActPageUp, CtxSession, "pageup", "ctrl+alt+b"),
+		def(ActPageDown, CtxSession, "pagedown", "ctrl+alt+f"),
+		def(ActHalfPageUp, CtxSession, "ctrl+alt+u"),
+		def(ActHalfPageDown, CtxSession, "ctrl+alt+d"),
+		def(ActFirstMessage, CtxSession, "ctrl+g", "home", "alt+home"),
+		def(ActLastMessage, CtxSession, "ctrl+alt+g", "end"),
 		def(ActSessionNew, CtxGlobal, "<leader>n"),
 		def(ActSessionList, CtxGlobal, "<leader>l"),
 		def(ActModelList, CtxGlobal, "<leader>m"),
 		def(ActAgentList, CtxGlobal, "<leader>a"),
-		def(ActModelCycle, CtxGlobal, "<leader>M"),
-		def(ActModelCycleRev, CtxGlobal, "<leader>N"),
-		def(ActThemeList, CtxGlobal, "<leader>t"),
+		def(ActModelCycle, CtxGlobal, "f2"),
+		def(ActModelCycleRev, CtxGlobal, "shift+f2"),
+		def(ActThemeList, CtxGlobal),
 		def(ActStatus, CtxGlobal, "<leader>s"),
-		def(ActHelp, CtxGlobal, "<leader>h"),
+		def(ActHelp, CtxGlobal),
 		def(ActUndo, CtxSession, "<leader>u"),
 		def(ActRedo, CtxSession, "<leader>r"),
 		def(ActCompact, CtxSession, "<leader>c"),
 		def(ActExport, CtxSession, "<leader>x"),
 		def(ActEditor, CtxGlobal, "<leader>e"),
 		def(ActSidebar, CtxSession, "<leader>b"),
-		def(ActHome, CtxGlobal, "<leader>g"),
-		def(ActSearch, CtxGlobal, "<leader>/"),
-		def(ActToggleThink, CtxSession, "<leader>k"),
-		def(ActToggleTools, CtxSession, "<leader>o"),
-		def(ActToggleStamps, CtxSession, "<leader>i"),
-		def(ActExit, CtxGlobal, "<leader>q"),
+		def(ActHome, CtxGlobal),
+		def(ActSearch, CtxGlobal),
+		def(ActToggleThink, CtxSession),
+		def(ActToggleTools, CtxSession),
+		def(ActToggleStamps, CtxSession),
+		def(ActExit, CtxGlobal, "ctrl+c", "ctrl+d", "<leader>q"),
 		def(ActCopy, CtxGlobal, "ctrl+shift+c"),
-		def(ActGoProjects, CtxGlobal, "<leader>P"),
-		def(ActGoCustomize, CtxGlobal, "<leader>C"),
-		def(ActGoSettings, CtxGlobal, "<leader>S"),
-		def(ActGoFindings, CtxGlobal, "<leader>F"),
-		def(ActGoBOM, CtxGlobal, "<leader>B"),
-		def(ActGoScanners, CtxGlobal, "<leader>D"),
-		def(ActPanelChanges, CtxSession, "<leader>d"),
-		def(ActPanelFiles, CtxSession, "<leader>f"),
-		def(ActPanelContext, CtxSession, "<leader>p"),
-		def(ActPanelTasks, CtxSession, "<leader>j"),
-		def(ActPanelQueue, CtxSession, "<leader>Q"),
-		def(ActPanelWorktrees, CtxSession, "<leader>w"),
-		def(ActPanelSchedules, CtxSession, "<leader>z"),
-		def(ActPanelArtifacts, CtxSession, "<leader>v"),
-		def(ActPanelTerminal, CtxSession, "<leader>T"),
+		def(ActGoProjects, CtxGlobal),
+		def(ActGoCustomize, CtxGlobal),
+		def(ActGoSettings, CtxGlobal),
+		def(ActGoFindings, CtxGlobal),
+		def(ActGoBOM, CtxGlobal),
+		def(ActGoScanners, CtxGlobal),
+		def(ActPanelChanges, CtxSession),
+		def(ActPanelFiles, CtxSession),
+		def(ActPanelContext, CtxSession),
+		def(ActPanelTasks, CtxSession),
+		def(ActPanelQueue, CtxSession),
+		def(ActPanelWorktrees, CtxSession),
+		def(ActPanelSchedules, CtxSession),
+		def(ActPanelArtifacts, CtxSession),
+		def(ActPanelTerminal, CtxSession),
 		def(ActTerminalClose, CtxDialog, "ctrl+]"),
-		// Extended parity (Requirement 20).
-		def(ActFind, CtxSession, "<leader>?"),
-		def(ActJumpMessage, CtxSession, "<leader>J"),
-		def(ActNextUserMessage, CtxSession, "<leader>]"),
-		def(ActPrevUserMessage, CtxSession, "<leader>["),
+		// Extended parity.
+		def(ActFind, CtxSession, "<leader>f", "super+f"),
+		def(ActJumpMessage, CtxSession, "<leader>g"),
+		def(ActNextUserMessage, CtxSession, "super+alt+]"),
+		def(ActPrevUserMessage, CtxSession, "super+alt+["),
 		def(ActLineUp, CtxSession, "ctrl+alt+y"),
 		def(ActLineDown, CtxSession, "ctrl+alt+e"),
-		def(ActFavoriteNext, CtxGlobal, "<leader>."),
-		def(ActFavoritePrev, CtxGlobal, "<leader>,"),
-		def(ActTabSlot1, CtxGlobal, "<leader>1"),
-		def(ActTabSlot2, CtxGlobal, "<leader>2"),
-		def(ActTabSlot3, CtxGlobal, "<leader>3"),
-		def(ActTabSlot4, CtxGlobal, "<leader>4"),
-		def(ActTabSlot5, CtxGlobal, "<leader>5"),
-		def(ActTabSlot6, CtxGlobal, "<leader>6"),
-		def(ActTabSlot7, CtxGlobal, "<leader>7"),
-		def(ActTabSlot8, CtxGlobal, "<leader>8"),
-		def(ActTabSlot9, CtxGlobal, "<leader>9"),
-		def(ActTabNext, CtxGlobal, "<leader>right"),
-		def(ActTabPrev, CtxGlobal, "<leader>left"),
-		def(ActTabClose, CtxGlobal, "<leader>W"),
-		def(ActTabReopen, CtxGlobal, "<leader>R"),
-		def(ActStashPush, CtxGlobal, "<leader>Z"),
-		def(ActStashList, CtxGlobal, "<leader>L"),
-		def(ActTitleToggle, CtxGlobal, "<leader>E"),
-		def(ActSuspend, CtxGlobal, "<leader>ctrl+z"),
-		def(ActOpenDocs, CtxGlobal, "<leader>H"),
-		def(ActCopySessionID, CtxSession, "<leader>I"),
-		def(ActCopyTranscript, CtxSession, "<leader>Y"),
-		def(ActThemeModeToggle, CtxGlobal, "<leader>A"),
+		def(ActFavoriteNext, CtxGlobal),
+		def(ActFavoritePrev, CtxGlobal),
+	}
+	for i, slot := range tabSlotActions {
+		n := (i + 1) % 10 // slot 10 is the digit 0
+		d = append(d, def(slot, CtxGlobal, fmt.Sprintf("<leader>%d", n), fmt.Sprintf("ctrl+%d", n)))
+	}
+	d = append(d,
+		def(ActTabNext, CtxGlobal, "ctrl+tab", "alt+down"),
+		def(ActTabPrev, CtxGlobal, "ctrl+shift+tab", "alt+up"),
+		def(ActTabClose, CtxGlobal, "<leader>w"),
+		def(ActTabReopen, CtxGlobal, "ctrl+shift+t"),
+		def(ActStashPush, CtxGlobal),
+		def(ActStashList, CtxGlobal),
+		def(ActTitleToggle, CtxGlobal),
+		def(ActSuspend, CtxGlobal, suspendChords()...),
+		def(ActOpenDocs, CtxGlobal),
+		def(ActCopySessionID, CtxSession),
+		def(ActCopyTranscript, CtxSession),
+		def(ActThemeModeToggle, CtxGlobal),
 		def(ActPermFullscreen, CtxSession, "ctrl+f"),
-		def(ActSubagentPicker, CtxSession, "<leader>down"),
-		def(ActErrorDetails, CtxSession, "<leader>!"),
-		def(ActProviderConnect, CtxGlobal, "<leader>@"),
-		def(ActMCPList, CtxGlobal, "<leader>#"),
-		def(ActComposerRedo, CtxGlobal, "ctrl+y"),
-		def(ActComposerSelectAll, CtxGlobal, "ctrl+a"),
-		def(ActComposerSelectLeft, CtxGlobal, "shift+left"),
-		def(ActComposerSelectRight, CtxGlobal, "shift+right"),
-		def(ActComposerSelectWordLeft, CtxGlobal, "ctrl+shift+left"),
-		def(ActComposerSelectWordRight, CtxGlobal, "ctrl+shift+right"),
-		def(ActComposerSelectLineStart, CtxGlobal, "shift+home"),
-		def(ActComposerSelectLineEnd, CtxGlobal, "shift+end"),
-		def(ActComposerBufferStart, CtxGlobal, "ctrl+home"),
-		def(ActComposerBufferEnd, CtxGlobal, "ctrl+end"),
-		def(ActComposerDeleteWordFwd, CtxGlobal, "alt+d"),
-		def(ActComposerKillLineStart, CtxGlobal, "alt+u"),
+		def(ActSubagentPicker, CtxSession, "down"),
+		def(ActErrorDetails, CtxSession),
+		def(ActProviderConnect, CtxGlobal),
+		def(ActMCPList, CtxGlobal),
+	)
+	// Composer editing chords.
+	for _, e := range []struct {
+		a    Action
+		keys []string
+	}{
+		{ActComposerRedo, []string{"ctrl+.", "super+shift+z"}},
+		{ActComposerSelectAll, []string{"super+a"}},
+		{ActComposerSelectLeft, []string{"shift+left"}},
+		{ActComposerSelectRight, []string{"shift+right"}},
+		{ActComposerSelectWordLeft, []string{"alt+shift+b", "alt+shift+left"}},
+		{ActComposerSelectWordRight, []string{"alt+shift+f", "alt+shift+right"}},
+		{ActComposerSelectLineStart, []string{"ctrl+shift+a"}},
+		{ActComposerSelectLineEnd, []string{"ctrl+shift+e"}},
+		{ActComposerBufferStart, nil},
+		{ActComposerBufferEnd, nil},
+		{ActComposerDeleteWordFwd, []string{"alt+d", "alt+delete", "ctrl+delete"}},
+		{ActComposerKillLineStart, []string{"ctrl+u"}},
+	} {
+		d = append(d, def(e.a, CtxGlobal, e.keys...))
 	}
 	d = append(d, extBindings()...)
-	return append(d,
-		fallback(ActNewline, CtxGlobal, "ctrl+j"),
-		fallback(ActCopy, CtxGlobal, "<leader>y"),
-		fallback(ActComposerRedo, CtxGlobal, "ctrl+shift+z"),
-		fallback(ActComposerDeleteWordFwd, CtxGlobal, "ctrl+delete"),
-	)
+	if !suspendAvailable {
+		for i := range d {
+			if d[i].Action == ActComposerUndo {
+				d[i].Seqs = append(d[i].Seqs, mustSeq("ctrl+z"))
+			}
+		}
+	}
+	return d
+}
+
+// tabSlotActions lists the tab slot actions in order; slot 10 is last.
+var tabSlotActions = []Action{ActTabSlot1, ActTabSlot2, ActTabSlot3, ActTabSlot4, ActTabSlot5,
+	ActTabSlot6, ActTabSlot7, ActTabSlot8, ActTabSlot9, ActTabSlot10}
+
+func suspendChords() []string {
+	if suspendAvailable {
+		return []string{"ctrl+z"}
+	}
+	return nil
 }

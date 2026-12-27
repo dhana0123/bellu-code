@@ -128,11 +128,11 @@ func TestClickFocusesThePaneAndMarksItWithPrimary(t *testing.T) {
 
 func TestFocusKeysMoveBetweenPanes(t *testing.T) {
 	h, _ := newPaneApp(t, Options{})
-	h.SendAll(key("ctrl+x"), key("\""))
+	h.SendAll(key("ctrl+x"), key("right"))
 	if h.m.Focus() != PaneSidebar {
 		t.Fatalf("focus right: %s", h.m.Focus())
 	}
-	h.SendAll(key("ctrl+x"), key("'"))
+	h.SendAll(key("ctrl+x"), key("left"))
 	if h.m.Focus() != PaneComposer {
 		t.Fatalf("focus left: %s", h.m.Focus())
 	}

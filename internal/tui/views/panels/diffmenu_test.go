@@ -1,6 +1,7 @@
 package panels
 
 import (
+	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"os"
 	"path/filepath"
 	"strings"
@@ -78,7 +79,7 @@ func menuEnv(t *testing.T) (*DiffViewer, dialogs.Env, string) {
 
 func TestMenuOpensAtTheMenuKeyAndClosesOnEsc(t *testing.T) {
 	v, env, _ := menuEnv(t)
-	press(v, env, ".")
+	menuKey(v, env)
 	if !v.MenuOpen() {
 		t.Fatal("the menu key did not open the menu")
 	}
@@ -100,7 +101,7 @@ func TestMenuOpensAtTheMenuKeyAndClosesOnEsc(t *testing.T) {
 func TestMenuOpenFileOnlyWhenTheFileExists(t *testing.T) {
 	v, env, _ := menuEnv(t)
 	v.selectFile(1) // README.md does not exist in the temp directory
-	press(v, env, ".")
+	menuKey(v, env)
 	if strings.Contains(strings.Join(v.MenuLabels(), "|"), "Open file") {
 		t.Fatalf("Open file for a missing file: %v", v.MenuLabels())
 	}
@@ -137,18 +138,18 @@ func TestRightClickOpensAtPointerAndSecondClickCloses(t *testing.T) {
 
 func TestMenuClickOutsideClosesAndEntriesRun(t *testing.T) {
 	v, env, dir := menuEnv(t)
-	press(v, env, ".")
+	menuKey(v, env)
 	v.Mouse(env, dialogs.Mouse{X: 99, Y: 20})
 	if v.MenuOpen() {
 		t.Fatal("a click outside left the menu open")
 	}
 	// mark through the entry
-	press(v, env, ".")
+	menuKey(v, env)
 	press(v, env, "enter")
 	if m, _ := v.Marked(); m != 1 {
 		t.Fatalf("marked %d after Mark reviewed", m)
 	}
-	press(v, env, ".")
+	menuKey(v, env)
 	if got := v.MenuLabels()[0]; got != "Mark not reviewed" {
 		t.Fatalf("first entry %q", got)
 	}
@@ -159,7 +160,7 @@ func TestMenuClickOutsideClosesAndEntriesRun(t *testing.T) {
 		t.Fatalf("copy effects %+v", out.Effects)
 	}
 	// open file through a click on the third entry
-	press(v, env, ".")
+	menuKey(v, env)
 	m := v.menu
 	out = v.Mouse(env, dialogs.Mouse{X: m.x + 2, Y: m.y + 1 + 2})
 	want := filepath.Join(dir, "internal", "a", "b.go")
@@ -220,4 +221,15 @@ func TestSequenceGGAndFooterContinuation(t *testing.T) {
 	if v.Top() != 0 {
 		t.Fatalf("g g left top at %d", v.Top())
 	}
+}
+
+// menuKey presses the file menu key: the Chord_List of the action is empty (the
+// reference viewer has no such chord), so the action runs directly. While the
+// menu is open its own "." key closes it.
+func menuKey(v *DiffViewer, env dialogs.Env) {
+	if v.MenuOpen() {
+		press(v, env, ".")
+		return
+	}
+	v.Action(env, keys.ActDiffMenu)
 }

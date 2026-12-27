@@ -195,11 +195,11 @@ func TestDiffViewerScrollKeys(t *testing.T) {
 
 func TestDiffViewerToggles(t *testing.T) {
 	v, env := dvOpen(t)
-	press(v, env, "t")
+	press(v, env, "b")
 	if v.TreeShown() || strings.Contains(dvText(v.Render(env, 100, 24)), "README.md") {
 		t.Fatal("tree should be hidden")
 	}
-	press(v, env, "t")
+	press(v, env, "b")
 	press(v, env, "s")
 	if !v.AllFiles() {
 		t.Fatal("single-patch toggle should show all files")
@@ -234,7 +234,7 @@ func TestDiffViewerSourceSwitchKeepsPath(t *testing.T) {
 	press(v, env, "n")
 	press(v, env, "n") // README.md
 	// No user message: the Last turn source is empty without a request.
-	out := press(v, env, "o")
+	out := press(v, env, "d")
 	if v.Source() != SourceLastTurn || len(out.Effects) != 0 {
 		t.Fatalf("source %v effects %v", v.Source(), out.Effects)
 	}
@@ -250,12 +250,12 @@ func TestDiffViewerSourceSwitchKeepsPath(t *testing.T) {
 			"m3": {Meta: wire.Message{ID: "m3", Role: "assistant"}},
 		}}}}
 	env.State = st
-	press(v, env, "o") // back to Session
+	press(v, env, "d") // back to Session
 	if v.Source() != SourceSession {
 		t.Fatal("source should cycle back")
 	}
 	v.Message(env, DiffLoaded{Session: "s1", Source: SourceSession, Req: v.req, Files: dvFiles()})
-	out = press(v, env, "o")
+	out = press(v, env, "d")
 	if len(out.Effects) != 1 || out.Effects[0].Args["message_id"] != "m1" || out.Effects[0].Args["source"] != "last" {
 		t.Fatalf("last turn effect %+v", out.Effects)
 	}
@@ -268,7 +268,7 @@ func TestDiffViewerSourceSwitchKeepsPath(t *testing.T) {
 	if v.Selected() != "README.md" {
 		t.Fatalf("selected %q, want the kept path README.md", v.Selected())
 	}
-	press(v, env, "o")
+	press(v, env, "d")
 	v.Message(env, DiffLoaded{Session: "s1", Source: SourceSession, Req: v.req, Files: dvFiles()[2:]})
 	if v.Selected() != "internal/a/c.go" {
 		t.Fatalf("selected %q when the path is missing: want the first file", v.Selected())
@@ -295,14 +295,14 @@ func TestDiffViewerReviewMarks(t *testing.T) {
 	// a changed diff drops the mark on reload
 	files := dvFiles()
 	files[0].Patch += "@@ -90,1 +90,1 @@\n-q\n+r\n"
-	press(v, env, "r")
+	runDiffAction(v, env, keys.ActDiffReload)
 	v.Message(env, DiffLoaded{Session: "s1", Source: SourceSession, Req: v.req, Files: files})
 	if m, _ := v.Marked(); m != 0 {
 		t.Fatalf("marks after the diff changed = %d, want 0", m)
 	}
 	// marks are kept per source
 	press(v, env, "m")
-	press(v, env, "o")
+	press(v, env, "d")
 	if m, _ := v.Marked(); m != 0 {
 		t.Fatalf("the other source has %d marks", m)
 	}
@@ -374,7 +374,7 @@ func TestDiffViewerErrorAndEmptyStates(t *testing.T) {
 	if got := dvText(v.Render(env, 80, 12)); !strings.Contains(got, "boom") || !strings.Contains(got, "retry") {
 		t.Fatalf("error:\n%s", got)
 	}
-	out := press(v, env, "r")
+	out := runDiffAction(v, env, keys.ActDiffReload)
 	if len(out.Effects) != 1 || v.Error() != "" {
 		t.Fatal("r should retry")
 	}
@@ -418,4 +418,10 @@ func TestBuildDiffTreeCollapsesChains(t *testing.T) {
 	if len(order) != 4 || order[0] != 0 {
 		t.Fatalf("order %v", order)
 	}
+}
+
+// runDiffAction runs a Diff_Viewer action that has no default chord.
+func runDiffAction(v *DiffViewer, env dialogs.Env, a keys.Action) DiffOutcome {
+	out, _ := v.Action(env, a)
+	return out
 }

@@ -11,7 +11,7 @@ const (
 // so the pane keys use the quote and the double quote, which no earlier default uses.
 func init() {
 	RegisterGroup("panes", []ExtAction{
-		{ID: ActPaneFocusLeft, Title: "Pane: session", Ctx: CtxGlobal, Key: "<leader>'"},
-		{ID: ActPaneFocusRight, Title: "Pane: right", Ctx: CtxGlobal, Key: "<leader>\""},
+		{ID: ActPaneFocusLeft, Title: "Pane: session", Ctx: CtxGlobal, Key: "<leader>left"},
+		{ID: ActPaneFocusRight, Title: "Pane: right", Ctx: CtxGlobal, Key: "<leader>right"},
 	})
 }

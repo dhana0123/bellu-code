@@ -13,6 +13,7 @@ type Chord struct {
 	Ctrl  bool
 	Alt   bool
 	Shift bool
+	Super bool
 }
 
 // KeySeq is one chord, the leader key followed by one chord, or a sequence
@@ -42,7 +43,7 @@ func init() {
 }
 
 // ParseChord parses text such as "ctrl+x", "alt+b", "shift+tab", "esc",
-// "pgup" or "f5". A single upper-case letter without modifiers is kept as
+// "pgup", "super+k" or "f5". A single upper-case letter without modifiers is kept as
 // written ("M"), which stands for shift plus that letter.
 func ParseChord(s string) (Chord, error) {
 	s = strings.TrimSpace(s)
@@ -72,6 +73,11 @@ func ParseChord(s string) (Chord, error) {
 				return Chord{}, fmt.Errorf("duplicate modifier %q", m)
 			}
 			c.Shift = true
+		case "super", "cmd", "meta", "win":
+			if c.Super {
+				return Chord{}, fmt.Errorf("duplicate modifier %q", m)
+			}
+			c.Super = true
 		default:
 			return Chord{}, fmt.Errorf("unknown modifier %q", m)
 		}
@@ -84,7 +90,7 @@ func ParseChord(s string) (Chord, error) {
 		if !unicode.IsPrint(r) || unicode.IsSpace(r) {
 			return Chord{}, fmt.Errorf("unsupported key %q", key)
 		}
-		if unicode.IsUpper(r) && !c.Ctrl && !c.Alt && !c.Shift {
+		if unicode.IsUpper(r) && !c.Ctrl && !c.Alt && !c.Shift && !c.Super {
 			c.Key = key
 		} else if unicode.IsUpper(r) {
 			c.Key = string(unicode.ToLower(r))
@@ -126,13 +132,20 @@ func (c Chord) String() string {
 	if c.Ctrl {
 		b.WriteString("ctrl+")
 	}
+	if c.Super {
+		b.WriteString("super+")
+	}
 	if c.Alt {
 		b.WriteString("alt+")
 	}
 	if c.Shift {
 		b.WriteString("shift+")
 	}
-	b.WriteString(c.Key)
+	if c.Key == "enter" {
+		b.WriteString("return") // the reference spelling (Requirement 1.16); ParseChord reads both
+	} else {
+		b.WriteString(c.Key)
+	}
 	return b.String()
 }
 

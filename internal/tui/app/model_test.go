@@ -42,6 +42,12 @@ func key(s string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyEnter, Mod: mod}
 	case "down":
 		return tea.KeyPressMsg{Code: tea.KeyDown, Mod: mod}
+	case "up":
+		return tea.KeyPressMsg{Code: tea.KeyUp, Mod: mod}
+	case "left":
+		return tea.KeyPressMsg{Code: tea.KeyLeft, Mod: mod}
+	case "right":
+		return tea.KeyPressMsg{Code: tea.KeyRight, Mod: mod}
 	}
 	r := []rune(c.Key)[0]
 	if mod == 0 {
@@ -77,6 +83,10 @@ func (r *recorder) Key(_ Env, k dialogs.Key) Outcome {
 	return Outcome{}
 }
 func (r *recorder) Action(_ Env, a keys.Action) (Outcome, bool) {
+	switch a {
+	case keys.ActAutocompletePrev, keys.ActAutocompleteNext, keys.ActAutocompleteComplete:
+		return Outcome{}, false // like the views: no suggestions are shown, so the root falls back
+	}
 	r.actions = append(r.actions, a)
 	return Outcome{}, true
 }
@@ -231,18 +241,23 @@ func TestUnregisteredDialogToasts(t *testing.T) {
 }
 
 func TestLeaderSequenceAndTimeout(t *testing.T) {
-	h, rec := newHome(t, Options{})
+	// <leader>b is a Session_View chord, so the test runs in a session route.
+	reg := NewRegistry()
+	rec := &recorder{}
+	reg.Route(store.RouteSession, rec)
+	h, _ := newHome(t, Options{Registry: reg})
+	h.Send(store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: "s"}})
 	h.Send(key("ctrl+x"))
 	if !strings.Contains(screen(h, 80, 24), "leader") {
 		t.Fatal("armed state not shown")
 	}
-	h.Send(key("y"))
-	if len(rec.actions) != 1 || rec.actions[0] != keys.ActCopy {
+	h.Send(key("b"))
+	if len(rec.actions) != 1 || rec.actions[0] != keys.ActSidebar {
 		t.Fatalf("leader action: %v", rec.actions)
 	}
 	h.Send(key("ctrl+x"))
 	h.Advance(keys.LeaderTimeout + time.Millisecond)
-	h.Send(key("y"))
+	h.Send(key("b"))
 	if len(rec.actions) != 1 || len(rec.forwarded) != 1 {
 		t.Fatalf("expired leader must forward b: actions=%v fwd=%v", rec.actions, rec.forwarded)
 	}
@@ -255,7 +270,7 @@ func TestLeaderSequenceAndTimeout(t *testing.T) {
 func TestExitAndHomeActions(t *testing.T) {
 	h, _ := newHome(t, Options{})
 	h.SendAll(store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: "s"}})
-	h.SendAll(key("ctrl+x"), key("g"))
+	h.SendAll(RunAction{Action: keys.ActHome}) // the Chord_List of home is empty: palette only
 	if h.State().Route.Kind != store.RouteHome {
 		t.Fatal("home action did not navigate")
 	}
@@ -423,7 +438,7 @@ func TestFrameCoalescing(t *testing.T) {
 
 func TestKeyOverridesAndDiagnostics(t *testing.T) {
 	p := prefs.Default()
-	p.Keybindings = map[string][]string{"app.nope": {"ctrl+y"}, string(keys.ActCopy): {"ctrl+b"}}
+	p.Keybindings = map[string][]string{"app.nope": {"ctrl+y"}, string(keys.ActCopy): {"ctrl+q"}}
 	h, rec := newHome(t, Options{Prefs: p})
 	if len(h.Model().Diagnostics()) != 1 {
 		t.Fatalf("diags: %v", h.Model().Diagnostics())
@@ -431,7 +446,7 @@ func TestKeyOverridesAndDiagnostics(t *testing.T) {
 	if len(h.State().Toasts) != 1 {
 		t.Fatalf("startup warning toast missing: %d", len(h.State().Toasts))
 	}
-	h.Send(key("ctrl+b"))
+	h.Send(key("ctrl+q"))
 	if len(rec.actions) != 1 || rec.actions[0] != keys.ActCopy {
 		t.Fatalf("override not applied: %v", rec.actions)
 	}

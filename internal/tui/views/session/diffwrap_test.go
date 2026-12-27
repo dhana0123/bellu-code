@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
+	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/wire"
 )
@@ -34,14 +34,14 @@ func TestTimelineToolDiffWrapFollowsToggle(t *testing.T) {
 	if got := sq(); !strings.Contains(got, long) {
 		t.Fatalf("wrap on must show the whole line:\n%s", r.screen())
 	}
-	r.h.Send(tea.KeyPressMsg{Code: '/', Mod: tea.ModAlt})
+	r.run(keys.ActToggleDiffWrap)
 	if r.h.State().Prefs.Bool("diff_wrap") {
 		t.Fatal("alt+/ did not turn diff_wrap off")
 	}
 	if got := sq(); strings.Contains(got, long) || !strings.Contains(r.screen(), render.Ellipsis) {
 		t.Fatalf("wrap off must cut the line:\n%s", r.screen())
 	}
-	r.h.Send(tea.KeyPressMsg{Code: '/', Mod: tea.ModAlt})
+	r.run(keys.ActToggleDiffWrap)
 	if got := sq(); !strings.Contains(got, long) {
 		t.Fatalf("wrap back on must show the whole line:\n%s", r.screen())
 	}

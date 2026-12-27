@@ -35,9 +35,9 @@ func TestAgentCyclingWrapsInBothViews(t *testing.T) {
 			}{{false, "plan"}, {false, "build"}, {true, "plan"}, {true, "build"}}
 			for i, s := range steps {
 				if s.shift {
-					r.shiftTab()
+					r.agentPrev()
 				} else {
-					r.tab()
+					r.agentNext()
 				}
 				if got := r.h.State().ActiveAgent; got != s.want {
 					t.Fatalf("step %d: active agent %q, want %q", i, got, s.want)
@@ -50,15 +50,15 @@ func TestAgentCyclingWrapsInBothViews(t *testing.T) {
 
 func TestAgentShownInSessionHeaderAfterCycling(t *testing.T) {
 	r := newRig(t, rigOpts{route: session1(), init: withRecent()})
-	r.tab()
+	r.agentNext()
 	r.want("Work · proj · plan")
 }
 
 func TestFewerThanTwoAgentsKeepTheActiveAgent(t *testing.T) {
 	r := newRig(t, rigOpts{init: withRecent()})
 	r.core.agents = r.core.agents[:1]
-	r.tab()
-	r.shiftTab()
+	r.agentNext()
+	r.agentPrev()
 	if got := r.h.State().ActiveAgent; got != "build" {
 		t.Fatalf("active agent %q", got)
 	}
@@ -71,12 +71,12 @@ func TestRecentModelCyclingForwardBackward(t *testing.T) {
 	r := newRig(t, rigOpts{route: session1(), init: withRecent("m1", "m2", "m3")})
 	order := []string{"m2", "m3", "m1"}
 	for _, want := range order {
-		r.leader('M')
+		r.recentNext()
 		if got := r.h.State().Selection.Model; got != ref(want) {
 			t.Fatalf("forward: model %v, want %s", got, want)
 		}
 	}
-	r.leader('N')
+	r.recentPrev()
 	if got := r.h.State().Selection.Model; got != ref("m3") {
 		t.Fatalf("backward: model %v", got)
 	}
@@ -85,7 +85,7 @@ func TestRecentModelCyclingForwardBackward(t *testing.T) {
 
 func TestCycleRecentWithOneModelShowsNotice(t *testing.T) {
 	r := newRig(t, rigOpts{route: session1(), init: withRecent("m1")})
-	r.leader('M')
+	r.recentNext()
 	r.want("No other recent model exists.")
 	if got := r.h.State().Selection.Model; got != ref("m1") {
 		t.Fatalf("model changed to %v", got)
@@ -99,7 +99,7 @@ func TestCycleKeepsEffortOrFallsBackWithNotice(t *testing.T) {
 		withRecent("m2", "m3")(s)
 		s.Selection.Effort = "medium"
 	}})
-	r.leader('M') // m3 has no effort levels: effort stays
+	r.recentNext() // m3 has no effort levels: effort stays
 	if got := r.h.State().Selection.Effort; got != "medium" {
 		t.Fatalf("effort %q", got)
 	}
@@ -107,7 +107,7 @@ func TestCycleKeepsEffortOrFallsBackWithNotice(t *testing.T) {
 		withRecent("m1", "m2")(s)
 		s.Selection.Effort = "high"
 	}})
-	r2.leader('M') // m2 supports low and medium: high falls back to medium
+	r2.recentNext() // m2 supports low and medium: high falls back to medium
 	if got := r2.h.State().Selection.Effort; got != "medium" {
 		t.Fatalf("effort %q", got)
 	}

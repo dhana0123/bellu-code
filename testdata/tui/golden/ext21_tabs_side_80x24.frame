@@ -21,7 +21,7 @@ size 80x24
 |                     │> Type a message, / for commands, ! for shell
 |                     │--%
 |                     │idle · connected · --%
-|                     │enter send  esc interrupt  ctrl+p commands  <leader>b sid…
+|                     │return send  esc interrupt  ctrl+p commands  <leader>b si…
 |
 @ 0 21 1 38;2;112;112;112
 @ 1 1 19 38;2;255;74;35

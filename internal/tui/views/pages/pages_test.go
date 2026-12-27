@@ -267,7 +267,7 @@ func goTo(h *app.Headless, a keys.Action) { h.Send(app.RunAction{Action: a}) }
 
 func key(h *app.Headless, name string) {
 	k := map[string]tea.KeyPressMsg{
-		"enter": {Code: tea.KeyEnter}, "esc": {Code: tea.KeyEscape}, "tab": {Code: tea.KeyTab},
+		"enter": {Code: tea.KeyEnter}, "esc": {Code: tea.KeyEscape}, "tab": {Code: tea.KeyTab}, "shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
 		"down": {Code: tea.KeyDown}, "up": {Code: tea.KeyUp}, "left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight},
 	}[name]
 	if k.Code == 0 {
@@ -482,9 +482,11 @@ func TestFailedLoadNamesPageAndRetrySucceeds(t *testing.T) {
 // ---- customize (Requirement 10.10) ----
 
 // tabs presses the tab key n times.
+// tabs moves to the next page tab n times. The pages switch tabs on the
+// agent-next action, whose default chord is now shift+tab.
 func tabs(h *app.Headless, n int) {
 	for i := 0; i < n; i++ {
-		key(h, "tab")
+		key(h, "shift+tab")
 	}
 }
 
@@ -506,7 +508,7 @@ func TestCustomizeListsAndToggles(t *testing.T) {
 	f.fail["UpdateSkill review"] = &api.APIError{Status: 409, Message: "skill is locked"}
 	key(h, "space")
 	want(t, h, "skill is locked", "[ ] review")
-	key(h, "tab") // subagents
+	key(h, "shift+tab") // subagents
 	want(t, h, "[Subagents]", "explore", "built-in")
 	notWant(t, h, "build  primary")
 	tabs(h, 2) // commands
@@ -628,21 +630,21 @@ func TestSettingsOtherPages(t *testing.T) {
 	f.skills = []api.SkillInfo{{Name: "review", Source: "global", Enabled: true}}
 	h := rig(t, f)
 	goTo(h, keys.ActGoSettings)
-	key(h, "tab") // appearance
+	key(h, "shift+tab") // appearance
 	want(t, h, "Theme mode: system")
 	key(h, "enter") // cycles
 	want(t, h, "Theme mode: light")
-	key(h, "tab") // models
+	key(h, "shift+tab") // models
 	want(t, h, "openai/gpt-x  GPT X")
-	key(h, "tab") // providers
+	key(h, "shift+tab") // providers
 	want(t, h, "OpenAI  connected", "Other  not connected")
-	key(h, "tab") // knowledge graph
+	key(h, "shift+tab") // knowledge graph
 	want(t, h, "state: \"ready\"")
 	for i := 0; i < 4; i++ {
-		key(h, "tab")
+		key(h, "shift+tab")
 	}
 	want(t, h, "[x] review") // skills
-	key(h, "tab")
+	key(h, "shift+tab")
 	want(t, h, "bash  ls *") // approvals
 }
 

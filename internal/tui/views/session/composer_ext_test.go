@@ -21,11 +21,11 @@ func TestClearKeyEmptiesComposerAndUndoRestoresIt(t *testing.T) {
 	r.typ("draft one")
 	in := r.h.Model().Input()
 	_ = in.InsertChip(composer.Chip{Kind: composer.ChipAttachment, Label: "a.png", Ref: "r1", Mime: "image/png"})
-	r.h.Send(tea.KeyPressMsg{Code: 'l', Mod: tea.ModCtrl})
+	r.h.Send(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}) // clear
 	if in.Text() != "" || len(in.Chips()) != 0 {
 		t.Fatalf("not cleared: %q", in.Display())
 	}
-	r.h.Send(tea.KeyPressMsg{Code: 'z', Mod: tea.ModCtrl})
+	r.h.Send(tea.KeyPressMsg{Code: '-', Mod: tea.ModCtrl}) // undo
 	if in.Expand() != "draft one" || len(in.Chips()) != 1 {
 		t.Fatalf("undo gave %q chips %v", in.Expand(), in.Chips())
 	}
@@ -57,7 +57,7 @@ func TestQueueKeyWhileIdleIsANormalPrompt(t *testing.T) {
 		t.Fatalf("idle prompt carries delivery %q", d)
 	}
 	// An empty composer sends nothing.
-	r.h.Send(tea.KeyPressMsg{Code: 'l', Mod: tea.ModCtrl})
+	r.h.Send(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}) // clear
 	out, _ = r.v.Action(extEnv(r), keys.ActComposerQueue)
 	if len(out.Effects) != 0 {
 		t.Fatalf("empty composer queued: %+v", out)

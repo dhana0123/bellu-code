@@ -606,6 +606,20 @@ func (m *Model) routeContext() keys.Context {
 func (m *Model) key(q *queue, k dialogs.Key) {
 	// A dialog takes every key (Requirement 12.7).
 	if n := len(m.live); n > 0 {
+		if terminalOpen(m.env()) && k.Chord.Key != "" {
+			// The terminal panel is a pane in the reference: leader
+			// sequences of the Session context still work over it.
+			switch r := m.mach.HandleLeaderDialog(keys.CtxSession, k.Chord); r.Outcome {
+			case keys.Run:
+				m.runAction(q, r.Action)
+				return
+			case keys.Armed:
+				q.cmds = append(q.cmds, command{leader: true})
+				return
+			case keys.Cancelled:
+				return
+			}
+		}
 		res := m.mach.Handle(keys.CtxDialog, k.Chord)
 		k.Action = res.Action
 		m.dialogResult(q, m.live[n-1].Dialog.Key(k))
@@ -627,7 +641,7 @@ func (m *Model) key(q *queue, k dialogs.Key) {
 	r := m.mach.Handle(m.routeContext(), k.Chord)
 	switch r.Outcome {
 	case keys.Run:
-		m.runAction(q, r.Action)
+		m.runAction(q, m.chordAction(r.Action))
 	case keys.Armed:
 		q.cmds = append(q.cmds, command{leader: true})
 	case keys.Forward:
@@ -653,6 +667,54 @@ var rootDialogs = map[keys.Action]store.DialogKind{
 	keys.ActAgentList:   DialogAgents,
 	keys.ActThemeList:   DialogThemes,
 	keys.ActStatus:      DialogStatus,
+}
+
+// sharedChord maps a contextual action to the action that shares its chord in
+// the global context. The reference chords ctrl+c, ctrl+d, ctrl+p, ctrl+f and
+// down mean one thing in the Composer or the Session_View and another
+// elsewhere. The key machine resolves the contextual action first; when the
+// view does not apply it (empty Composer, no suggestions, no permission
+// prompt), the root runs the global action instead.
+var sharedChord = map[keys.Action]keys.Action{
+	keys.ActComposerClear:      keys.ActExit,
+	keys.ActComposerDeleteChar: keys.ActExit,
+	keys.ActAutocompletePrev:   keys.ActPalette,
+	keys.ActPermFullscreen:     keys.ActComposerMoveRight,
+	keys.ActSubagentPicker:     keys.ActHistoryNext,
+}
+
+// chordAction returns the action a resolved chord runs. The chords up and
+// down are the Session_View's parent and subagent chords only while the
+// session is part of a session tree; otherwise they keep their global meaning
+// (history).
+func (m *Model) chordAction(a keys.Action) keys.Action {
+	if m.st.Route.Kind != store.RouteSession {
+		return a
+	}
+	id := m.st.Route.SessionID
+	parent, hasKids := "", false
+	for _, x := range m.st.SessionList {
+		if x.ID == id {
+			parent = x.ParentID
+		}
+		if x.ParentID == id {
+			hasKids = true
+		}
+	}
+	if ss := m.st.Sessions[id]; ss != nil && ss.Meta.ParentID != "" {
+		parent = ss.Meta.ParentID
+	}
+	switch a {
+	case keys.ActBackToParent:
+		if parent == "" {
+			return keys.ActHistoryPrev
+		}
+	case keys.ActSubagentPicker:
+		if parent == "" && !hasKids {
+			return keys.ActHistoryNext
+		}
+	}
+	return a
 }
 
 // runAction runs a shortcut action. The root owns exit, home and the dialogs
@@ -706,6 +768,10 @@ func (m *Model) runAction(q *queue, a keys.Action) {
 	}
 	if out, handled := m.reg.view(m.st.Route).Action(m.env(), a); handled {
 		m.push(q, out)
+		return
+	}
+	if fb, ok := sharedChord[a]; ok {
+		m.runAction(q, fb)
 		return
 	}
 	if k := m.st.Route.Kind; k == store.RouteHome || k == store.RouteSession {

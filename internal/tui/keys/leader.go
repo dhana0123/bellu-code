@@ -109,6 +109,27 @@ func (m *Machine) Handle(ctx Context, c Chord) Result {
 		a, _ := m.res.LookupExact(CtxDialog, KeySeq{Chord: c})
 		return Result{Outcome: Captured, Action: a}
 	}
+	return m.handle(ctx, c)
+}
+
+// HandleLeaderDialog processes one key press while a dialog that keeps the
+// leader open is topmost (the terminal panel, which the reference shows as a
+// pane). The leader key arms the machine and the next chord resolves as a
+// leader sequence in ctx; every other key is captured as in Handle(CtxDialog).
+func (m *Machine) HandleLeaderDialog(ctx Context, c Chord) Result {
+	if m.armed {
+		return m.handle(ctx, c)
+	}
+	if c == m.res.Leader() {
+		m.seq.Reset()
+		m.armed = true
+		m.deadline = m.now().Add(LeaderTimeout)
+		return Result{Outcome: Armed}
+	}
+	return m.Handle(CtxDialog, c)
+}
+
+func (m *Machine) handle(ctx Context, c Chord) Result {
 	if m.armed {
 		expired := !m.now().Before(m.deadline)
 		m.armed = false

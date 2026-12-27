@@ -37,7 +37,7 @@ size 120x40
 |> Type a message, / for commands, ! for shell
 |build · Model One · 50%
 |idle · connected · 50%
-|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
 @ 11 26 33 38;2;252;213;58
 @ 20 26 16 38;2;255;74;35

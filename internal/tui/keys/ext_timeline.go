@@ -24,12 +24,12 @@ const (
 
 func init() {
 	RegisterGroup("timeline", []ExtAction{
-		{ID: ActJumpLastUser, Title: "Jump to last user message", Ctx: CtxSession, Key: "<leader>^"},
-		{ID: ActGoToError, Title: "Go to error", Ctx: CtxSession, Key: "<leader>-"},
-		{ID: ActGoToRequest, Title: "Go to request", Ctx: CtxSession, Key: "<leader>_"},
-		{ID: ActToastAction, Title: "Run the toast action", Ctx: CtxGlobal, Key: "<leader>tab"},
-		{ID: ActToggleMarkdownSource, Title: "Toggle markdown source", Ctx: CtxSession, Key: "<leader>;"},
-		{ID: ActBackToParent, Title: "Back to parent session", Ctx: CtxSession, Key: "<leader><"},
-		{ID: ActShellOutput, Title: "View shell output", Ctx: CtxSession, Key: "<leader>+"},
+		{ID: ActJumpLastUser, Title: "Jump to last user message", Ctx: CtxSession, Key: "alt+end"},
+		{ID: ActGoToError, Title: "Go to error", Ctx: CtxSession},
+		{ID: ActGoToRequest, Title: "Go to request", Ctx: CtxSession},
+		{ID: ActToastAction, Title: "Run the toast action", Ctx: CtxGlobal},
+		{ID: ActToggleMarkdownSource, Title: "Toggle markdown source", Ctx: CtxSession},
+		{ID: ActBackToParent, Title: "Back to parent session", Ctx: CtxSession, Key: "up"},
+		{ID: ActShellOutput, Title: "View shell output", Ctx: CtxSession},
 	})
 }

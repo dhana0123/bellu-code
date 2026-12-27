@@ -16,6 +16,7 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/tui/api"
 	"github.com/dhana0123/bellu-code/internal/tui/app"
+	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"github.com/dhana0123/bellu-code/internal/tui/statefiles"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
@@ -321,7 +322,15 @@ func (r *rig) up()                             { r.press(tea.KeyUp, 0) }
 func (r *rig) down()                           { r.press(tea.KeyDown, 0) }
 func (r *rig) tab()                            { r.press(tea.KeyTab, 0) }
 func (r *rig) shiftTab()                       { r.press(tea.KeyTab, tea.ModShift) }
-func (r *rig) paste(s string)                  { r.h.Send(tea.PasteMsg{Content: s}) }
+
+// agentNext, agentPrev, recentNext and recentPrev run the cycling actions with
+// their default chords: shift+tab is agent next, agent previous has no chord
+// (palette only), f2 and shift+f2 cycle the recent models.
+func (r *rig) agentNext()     { r.shiftTab() }
+func (r *rig) agentPrev()     { r.h.Send(app.RunAction{Action: keys.ActAgentPrev}) }
+func (r *rig) recentNext()    { r.press(tea.KeyF2, 0) }
+func (r *rig) recentPrev()    { r.press(tea.KeyF2, tea.ModShift) }
+func (r *rig) paste(s string) { r.h.Send(tea.PasteMsg{Content: s}) }
 
 func (r *rig) leader(c rune) {
 	r.h.Send(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})

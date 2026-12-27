@@ -15,10 +15,18 @@ type ExtAction struct {
 	Title string
 	// Ctx is the context of the default binding; empty means CtxGlobal.
 	Ctx Context
-	// Key is the default key sequence ("<leader>X", "ctrl+k"); empty leaves the
-	// action unbound.
+	// Ctxs binds the chords in several contexts (the Composer contexts, for
+	// example). When set it replaces Ctx.
+	Ctxs []Context
+	// Key is the first default chord ("<leader>X", "ctrl+k"); empty with no
+	// Keys leaves the action with an empty Chord_List, so it is reachable from
+	// the Command_Palette and a user binding still applies (Requirement 3.3).
 	Key string
-	// Fallbacks are extra sequences for terminals that cannot report Key.
+	// Keys are the further default chords of the Chord_List after Key
+	// (Requirement 2.1).
+	Keys []string
+	// Fallbacks are more chords of the same Chord_List, kept as a separate
+	// field for the groups written before Chord_Lists existed.
 	Fallbacks []string
 	// Hidden keeps the action out of the palette. It stays in help and can
 	// still be bound by the user.
@@ -62,7 +70,7 @@ func RegisterGroupPriority(priority int, name string, actions []ExtAction) {
 			panic(fmt.Sprintf("keys: RegisterGroup %s: duplicate action %s", name, a.ID))
 		}
 		seen[a.ID] = true
-		for _, k := range append([]string{a.Key}, a.Fallbacks...) {
+		for _, k := range a.chords() {
 			if k == "" {
 				continue
 			}
@@ -124,18 +132,29 @@ func extInfos() []Info {
 func extBindings() []Binding {
 	var out []Binding
 	for _, a := range extActions() {
-		ctx := a.Ctx
-		if ctx == "" {
-			ctx = CtxGlobal
+		ctxs := a.Ctxs
+		if len(ctxs) == 0 {
+			ctx := a.Ctx
+			if ctx == "" {
+				ctx = CtxGlobal
+			}
+			ctxs = []Context{ctx}
 		}
-		if a.Key != "" {
-			out = append(out, def(a.ID, ctx, a.Key))
-		}
-		for _, f := range a.Fallbacks {
-			out = append(out, fallback(a.ID, ctx, f))
+		for _, ctx := range ctxs {
+			out = append(out, def(a.ID, ctx, a.chords()...))
 		}
 	}
 	return out
+}
+
+// chords is the whole default Chord_List of a.
+func (a ExtAction) chords() []string {
+	var out []string
+	if a.Key != "" {
+		out = append(out, a.Key)
+	}
+	out = append(out, a.Keys...)
+	return append(out, a.Fallbacks...)
 }
 
 // Hidden reports whether a is registered by a group as hidden from the palette.

@@ -131,17 +131,25 @@ func (v *View) Action(env app.Env, a keys.Action) (app.Outcome, bool) {
 		if in == nil {
 			return app.Outcome{}, true
 		}
+		if op == composer.OpDeleteChar && in.Len() == 0 {
+			return app.Outcome{}, false // ctrl+d on an empty Composer exits
+		}
 		op.Apply(in.Buffer)
 		return app.Outcome{Effects: v.ui.Sync(in, id)}, true
 	}
 	if in != nil && v.ui.Open() {
 		pn := map[keys.Action]string{keys.ActHistoryPrev: "up", keys.ActHistoryNext: "down", keys.ActSubmit: "enter",
-			keys.ActInterrupt: "esc", keys.ActAgentNext: "tab", keys.ActAgentPrev: "shift+tab"}[a]
+			keys.ActInterrupt: "esc", keys.ActAgentNext: "shift+tab", keys.ActAgentPrev: "shift+tab",
+			keys.ActAutocompleteComplete: "tab", keys.ActAutocompletePrev: "up", keys.ActAutocompleteNext: "down"}[a]
 		if pn != "" {
 			if ok, effs := v.ui.Nav(in, pn, id); ok {
 				return app.Outcome{Effects: effs}, true
 			}
 		}
+	}
+	switch a {
+	case keys.ActAutocompleteComplete, keys.ActAutocompletePrev, keys.ActAutocompleteNext:
+		return app.Outcome{}, false // no suggestions shown: the root falls back (ctrl+p opens the palette)
 	}
 	if out, ok := v.ui.Action(in, id, id, a); ok {
 		return out, true
@@ -196,6 +204,13 @@ func (v *View) Action(env app.Env, a keys.Action) (app.Outcome, bool) {
 		return copyOutcome(env, id, "Copied session id"), true
 	case keys.ActCopyTranscript:
 		return copyOutcome(env, transcript(ss), "Copied transcript"), true
+	case keys.ActCopyLastAssistant:
+		if t := lastAssistantText(ss); t != "" {
+			return copyOutcome(env, t, "Message copied to clipboard"), true
+		}
+		return app.Outcome{Msgs: []any{toast(store.ToastInfo, "No assistant message to copy", env)}}, true
+	case keys.ActSessionRename:
+		return app.Outcome{Msgs: []any{open(DialogRename, "session_id", id, "title", titleOf(env.State, id))}}, true
 	case keys.ActPermFullscreen:
 		if ap := v.active(env.State, id); ap.perm != nil {
 			v.permFull = !v.permFull
@@ -733,4 +748,21 @@ func (v *View) scrollToMessage(s *sessState, messageID string) bool {
 		}
 	}
 	return false
+}
+
+// lastAssistantText is the text of the newest assistant message that has any.
+func lastAssistantText(ss *store.SessionState) string {
+	if ss == nil {
+		return ""
+	}
+	msgs := ss.OrderedMessages()
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Meta.Role != "assistant" {
+			continue
+		}
+		if t := messageText(msgs[i]); strings.TrimSpace(t) != "" {
+			return t
+		}
+	}
+	return ""
 }

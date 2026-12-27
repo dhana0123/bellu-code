@@ -535,3 +535,15 @@ func (b *Buffer) Yank() bool {
 
 // KillRing returns a copy of the kill ring, oldest first.
 func (b *Buffer) KillRing() []string { return append([]string(nil), b.kills...) }
+
+// DeleteLine removes the line of the cursor with one line break, and reports
+// whether anything was removed.
+func (b *Buffer) DeleteLine() bool {
+	s, e := b.lineStartIdx(b.cursor), b.lineEndIdx(b.cursor)
+	if e < len(b.g) {
+		e++ // the break after the line
+	} else if s > 0 {
+		s-- // the last line takes the break before it
+	}
+	return b.kill(s, e, true)
+}

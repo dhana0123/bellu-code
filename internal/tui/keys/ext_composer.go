@@ -16,8 +16,8 @@ const (
 // themselves.
 func init() {
 	RegisterGroup("composer", []ExtAction{
-		{ID: ActComposerClear, Title: "Composer: clear input", Key: "ctrl+l"},
+		{ID: ActComposerClear, Title: "Composer: clear input", Ctxs: composerCtxs, Key: "ctrl+c"},
 		{ID: ActComposerQueue, Title: "Composer: queue prompt", Key: "<leader>return"},
-		{ID: ActComposerPaste, Title: "Composer: paste from clipboard", Key: "ctrl+v", Fallbacks: []string{"alt+v"}},
+		{ID: ActComposerPaste, Title: "Composer: paste from clipboard", Key: "ctrl+v"},
 	})
 }

@@ -21,6 +21,6 @@ size 80x24
 |> Type a message, / for commands, ! for shell
 |--%
 |idle · connected · --%
-|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
 @ 20 0 3 38;2;112;112;112

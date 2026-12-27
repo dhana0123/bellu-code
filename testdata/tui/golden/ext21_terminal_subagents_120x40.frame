@@ -26,7 +26,7 @@ size 120x40
 |                        │                                                                      │
 |                        │                                                                      │
 |                        │                                                                      │
-|                        │ left/right switch tab  down or esc back  alt+- tab row               │
+|                        │ left/right switch tab  down or esc back                              │
 |                        └──────────────────────────────────────────────────────────────────────┘
 |
 |
@@ -37,10 +37,10 @@ size 120x40
 |> Type a message, / for commands, ! for shell
 |build · Model One · 50%
 |idle · connected · 50%
-|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
 @ 10 45 9 38;2;255;74;35
-@ 27 26 54 38;2;112;112;112
+@ 27 26 41 38;2;112;112;112
 @ 36 0 5 38;2;255;74;35
 @ 36 5 3 38;2;112;112;112
 @ 36 8 9 38;2;237;237;237

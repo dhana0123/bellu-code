@@ -1,0 +1,2381 @@
+{
+ "deviations": [
+  {
+   "id": "D1",
+   "area": "Branding",
+   "behavior": "Product name \"Bellu Code\" and Bellu logo art",
+   "reason": "Brand"
+  },
+  {
+   "id": "D2",
+   "area": "Theme",
+   "behavior": "Bellu_Theme palettes (\u00a7G Default Theme)",
+   "reason": "Brand"
+  },
+  {
+   "id": "D3",
+   "area": "Color",
+   "behavior": "Primary color `#FF4A23`",
+   "reason": "Brand"
+  },
+  {
+   "id": "D4",
+   "area": "Animations default",
+   "behavior": "Animations on by default; the reference TUI is inconsistent between its dialog and its palette (\u00a7G Default Animations)",
+   "reason": "Reference behavior is ambiguous, keep Bellu's current default"
+  },
+  {
+   "id": "D5",
+   "area": "Copy selection",
+   "behavior": "`ctrl+shift+c` stays the default chord (\u00a7B Session Copy selection)",
+   "reason": "Terminal convention; takes no reference chord"
+  },
+  {
+   "id": "D6",
+   "area": "Sign in toast",
+   "behavior": "\"Signed in to Bellu\" (\u00a7I Sign in)",
+   "reason": "Bellu-only feature"
+  },
+  {
+   "id": "D7",
+   "area": "Bellu group",
+   "behavior": "Command_Palette group \"Bellu\" with Bellu_Only_Actions, no chords (\u00a7C Bellu-only features)",
+   "reason": "Bellu features without reference counterpart"
+  },
+  {
+   "id": "D8",
+   "area": "Settings page",
+   "behavior": "The Settings page route stays beside the Settings_Dialog (\u00a7G Settings)",
+   "reason": "Bellu-only settings pages"
+  },
+  {
+   "id": "D9",
+   "area": "Which_Key_Panel",
+   "behavior": "Panel shown on the Which_Key_Chord and after the leader timeout; the reference TUI does not draw one (\u00a7D Which-key)",
+   "reason": "Discoverability; recorded decision 1"
+  },
+  {
+   "id": "D10",
+   "area": "Limit section",
+   "behavior": "\"Limit\" section only when the Core reports a limit (\u00a7G Section 2)",
+   "reason": "Data availability"
+  },
+  {
+   "id": "D11",
+   "area": "Super chords",
+   "behavior": "`super+` chords plus a Command_Palette row (\u00a7A `<leader>]`, \u00a7B Prompt)",
+   "reason": "Terminals rarely report `super`"
+  },
+  {
+   "id": "D12",
+   "area": "Omitted features",
+   "behavior": "View usage, Pair device, Restart service, debug panel, console, Release highlights, picture-in-picture video keys, Background blocking tools key",
+   "reason": "No Bellu feature or no Core data"
+  },
+  {
+   "id": "D13",
+   "area": "Slash alias priority",
+   "behavior": "Core_Commands win on a name clash with a Slash_Alias (\u00a7C Slash)",
+   "reason": "Core commands stay authoritative"
+  },
+  {
+   "id": "D14",
+   "area": "Undo fallback",
+   "behavior": "`ctrl+z` is input undo where suspend is unavailable (\u00a7A `<leader>ctrl+z`)",
+   "reason": "Windows has no suspend"
+  },
+  {
+   "id": "D15",
+   "area": "Tab layout values",
+   "behavior": "`bottom` is read as `horizontal` and `side` as `vertical` for saved configuration (\u00a7F Tab layout settings)",
+   "reason": "Existing saved settings keep working"
+  },
+  {
+   "id": "D16",
+   "area": "Migration",
+   "behavior": "Migration_Note in the Help dialog; saved user keybindings stay valid",
+   "reason": "Existing users"
+  }
+ ],
+ "actions": [
+  {
+   "id": "app.leader",
+   "context": "global",
+   "title": "Leader key",
+   "reference": [
+    "ctrl+x"
+   ],
+   "bellu": [
+    "ctrl+x"
+   ]
+  },
+  {
+   "id": "app.palette",
+   "context": "global",
+   "title": "Command palette",
+   "reference": [
+    "ctrl+p",
+    "ctrl+shift+p",
+    "super+k"
+   ],
+   "bellu": [
+    "ctrl+p",
+    "ctrl+shift+p",
+    "super+k"
+   ]
+  },
+  {
+   "id": "composer.submit",
+   "context": "global",
+   "title": "Submit prompt",
+   "reference": [
+    "return"
+   ],
+   "bellu": [
+    "return"
+   ]
+  },
+  {
+   "id": "composer.newline",
+   "context": "global",
+   "title": "Insert newline",
+   "reference": [
+    "shift+return",
+    "ctrl+return",
+    "alt+return",
+    "ctrl+j"
+   ],
+   "bellu": [
+    "shift+return",
+    "ctrl+return",
+    "alt+return",
+    "ctrl+j"
+   ]
+  },
+  {
+   "id": "agent.next",
+   "context": "global",
+   "title": "Next agent",
+   "reference": [
+    "shift+tab"
+   ],
+   "bellu": [
+    "shift+tab"
+   ]
+  },
+  {
+   "id": "agent.prev",
+   "context": "global",
+   "title": "Previous agent",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "composer.history_prev",
+   "context": "global",
+   "title": "Previous prompt",
+   "reference": [
+    "up"
+   ],
+   "bellu": [
+    "up"
+   ]
+  },
+  {
+   "id": "composer.history_next",
+   "context": "global",
+   "title": "Next prompt",
+   "reference": [
+    "down"
+   ],
+   "bellu": [
+    "down"
+   ]
+  },
+  {
+   "id": "session.interrupt",
+   "context": "session",
+   "title": "Interrupt",
+   "reference": [
+    "esc"
+   ],
+   "bellu": [
+    "esc"
+   ]
+  },
+  {
+   "id": "dialog.cancel",
+   "context": "dialog",
+   "title": "Cancel dialog",
+   "reference": [
+    "esc"
+   ],
+   "bellu": [
+    "esc"
+   ]
+  },
+  {
+   "id": "timeline.page_up",
+   "context": "session",
+   "title": "Page up",
+   "reference": [
+    "pgup",
+    "ctrl+alt+b"
+   ],
+   "bellu": [
+    "pgup",
+    "ctrl+alt+b"
+   ]
+  },
+  {
+   "id": "timeline.page_down",
+   "context": "session",
+   "title": "Page down",
+   "reference": [
+    "pgdn",
+    "ctrl+alt+f"
+   ],
+   "bellu": [
+    "pgdn",
+    "ctrl+alt+f"
+   ]
+  },
+  {
+   "id": "timeline.half_page_up",
+   "context": "session",
+   "title": "Half page up",
+   "reference": [
+    "ctrl+alt+u"
+   ],
+   "bellu": [
+    "ctrl+alt+u"
+   ]
+  },
+  {
+   "id": "timeline.half_page_down",
+   "context": "session",
+   "title": "Half page down",
+   "reference": [
+    "ctrl+alt+d"
+   ],
+   "bellu": [
+    "ctrl+alt+d"
+   ]
+  },
+  {
+   "id": "timeline.first",
+   "context": "session",
+   "title": "First message",
+   "reference": [
+    "ctrl+g",
+    "home",
+    "alt+home"
+   ],
+   "bellu": [
+    "ctrl+g",
+    "home",
+    "alt+home"
+   ]
+  },
+  {
+   "id": "timeline.last",
+   "context": "session",
+   "title": "Last message",
+   "reference": [
+    "ctrl+alt+g",
+    "end"
+   ],
+   "bellu": [
+    "ctrl+alt+g",
+    "end"
+   ]
+  },
+  {
+   "id": "session.new",
+   "context": "global",
+   "title": "New session",
+   "reference": [
+    "<leader>n"
+   ],
+   "bellu": [
+    "<leader>n"
+   ]
+  },
+  {
+   "id": "session.list",
+   "context": "global",
+   "title": "Session list",
+   "reference": [
+    "<leader>l"
+   ],
+   "bellu": [
+    "<leader>l"
+   ]
+  },
+  {
+   "id": "model.list",
+   "context": "global",
+   "title": "Model list",
+   "reference": [
+    "<leader>m"
+   ],
+   "bellu": [
+    "<leader>m"
+   ]
+  },
+  {
+   "id": "agent.list",
+   "context": "global",
+   "title": "Agent list",
+   "reference": [
+    "<leader>a"
+   ],
+   "bellu": [
+    "<leader>a"
+   ]
+  },
+  {
+   "id": "model.cycle_recent",
+   "context": "global",
+   "title": "Cycle recent model",
+   "reference": [
+    "f2"
+   ],
+   "bellu": [
+    "f2"
+   ]
+  },
+  {
+   "id": "model.cycle_recent_reverse",
+   "context": "global",
+   "title": "Cycle recent model backward",
+   "reference": [
+    "shift+f2"
+   ],
+   "bellu": [
+    "shift+f2"
+   ]
+  },
+  {
+   "id": "theme.list",
+   "context": "global",
+   "title": "Theme list",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.status",
+   "context": "global",
+   "title": "Status",
+   "reference": [
+    "<leader>s"
+   ],
+   "bellu": [
+    "<leader>s"
+   ]
+  },
+  {
+   "id": "app.help",
+   "context": "global",
+   "title": "Help",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "session.undo",
+   "context": "session",
+   "title": "Undo",
+   "reference": [
+    "<leader>u"
+   ],
+   "bellu": [
+    "<leader>u"
+   ]
+  },
+  {
+   "id": "session.redo",
+   "context": "session",
+   "title": "Redo",
+   "reference": [
+    "<leader>r"
+   ],
+   "bellu": [
+    "<leader>r"
+   ]
+  },
+  {
+   "id": "session.compact",
+   "context": "session",
+   "title": "Compact session",
+   "reference": [
+    "<leader>c"
+   ],
+   "bellu": [
+    "<leader>c"
+   ]
+  },
+  {
+   "id": "session.export",
+   "context": "session",
+   "title": "Export session",
+   "reference": [
+    "<leader>x"
+   ],
+   "bellu": [
+    "<leader>x"
+   ]
+  },
+  {
+   "id": "composer.editor",
+   "context": "global",
+   "title": "Open external editor",
+   "reference": [
+    "<leader>e"
+   ],
+   "bellu": [
+    "<leader>e"
+   ]
+  },
+  {
+   "id": "app.sidebar.toggle",
+   "context": "session",
+   "title": "Toggle sidebar",
+   "reference": [
+    "<leader>b"
+   ],
+   "bellu": [
+    "<leader>b"
+   ]
+  },
+  {
+   "id": "app.home",
+   "context": "global",
+   "title": "Go home",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.search",
+   "context": "global",
+   "title": "Search",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "view.toggle_thinking",
+   "context": "session",
+   "title": "Toggle thinking",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "view.toggle_tool_detail",
+   "context": "session",
+   "title": "Toggle tool detail",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "view.toggle_timestamps",
+   "context": "session",
+   "title": "Toggle timestamps",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.exit",
+   "context": "global",
+   "title": "Exit",
+   "reference": [
+    "ctrl+c",
+    "ctrl+d",
+    "<leader>q"
+   ],
+   "bellu": [
+    "ctrl+c",
+    "ctrl+d",
+    "<leader>q"
+   ]
+  },
+  {
+   "id": "app.copy",
+   "context": "global",
+   "title": "Copy selection",
+   "reference": [],
+   "bellu": [
+    "ctrl+shift+c"
+   ],
+   "deviation": "D5"
+  },
+  {
+   "id": "nav.projects",
+   "context": "global",
+   "title": "Go to Projects",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "nav.customize",
+   "context": "global",
+   "title": "Go to Customize",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "nav.settings",
+   "context": "global",
+   "title": "Go to Settings",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "nav.security_findings",
+   "context": "global",
+   "title": "Go to Security Findings",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "nav.security_bom",
+   "context": "global",
+   "title": "Go to Security BOM",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "nav.security_scanners",
+   "context": "global",
+   "title": "Go to Security Scanners",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.changes",
+   "context": "session",
+   "title": "Panel: changed files and diffs",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.files",
+   "context": "session",
+   "title": "Panel: files",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.context",
+   "context": "session",
+   "title": "Panel: context and token statistics",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.tasks",
+   "context": "session",
+   "title": "Panel: background tasks",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.queue",
+   "context": "session",
+   "title": "Panel: queued prompts",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.worktrees",
+   "context": "session",
+   "title": "Panel: worktrees",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.schedules",
+   "context": "session",
+   "title": "Panel: schedules",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.artifacts",
+   "context": "session",
+   "title": "Panel: artifacts",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.terminal",
+   "context": "session",
+   "title": "Panel: terminal",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.terminal_close",
+   "context": "dialog",
+   "title": "Close terminal panel",
+   "reference": [
+    "ctrl+]"
+   ],
+   "bellu": [
+    "ctrl+]"
+   ]
+  },
+  {
+   "id": "find.open",
+   "context": "session",
+   "title": "Find in session",
+   "reference": [
+    "<leader>f",
+    "super+f"
+   ],
+   "bellu": [
+    "<leader>f",
+    "super+f"
+   ]
+  },
+  {
+   "id": "timeline.jump_message",
+   "context": "session",
+   "title": "Jump to message",
+   "reference": [
+    "<leader>g"
+   ],
+   "bellu": [
+    "<leader>g"
+   ]
+  },
+  {
+   "id": "timeline.next_user_message",
+   "context": "session",
+   "title": "Next user message",
+   "reference": [
+    "super+alt+]"
+   ],
+   "bellu": [
+    "super+alt+]"
+   ]
+  },
+  {
+   "id": "timeline.prev_user_message",
+   "context": "session",
+   "title": "Previous user message",
+   "reference": [
+    "super+alt+["
+   ],
+   "bellu": [
+    "super+alt+["
+   ]
+  },
+  {
+   "id": "timeline.line_up",
+   "context": "session",
+   "title": "Scroll up one line",
+   "reference": [
+    "ctrl+alt+y"
+   ],
+   "bellu": [
+    "ctrl+alt+y"
+   ]
+  },
+  {
+   "id": "timeline.line_down",
+   "context": "session",
+   "title": "Scroll down one line",
+   "reference": [
+    "ctrl+alt+e"
+   ],
+   "bellu": [
+    "ctrl+alt+e"
+   ]
+  },
+  {
+   "id": "model.favorite_next",
+   "context": "global",
+   "title": "Cycle favorite model",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "model.favorite_prev",
+   "context": "global",
+   "title": "Cycle favorite model backward",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "tab.slot_1",
+   "context": "global",
+   "title": "Go to tab 1",
+   "reference": [
+    "<leader>1",
+    "ctrl+1"
+   ],
+   "bellu": [
+    "<leader>1",
+    "ctrl+1"
+   ]
+  },
+  {
+   "id": "tab.slot_2",
+   "context": "global",
+   "title": "Go to tab 2",
+   "reference": [
+    "<leader>2",
+    "ctrl+2"
+   ],
+   "bellu": [
+    "<leader>2",
+    "ctrl+2"
+   ]
+  },
+  {
+   "id": "tab.slot_3",
+   "context": "global",
+   "title": "Go to tab 3",
+   "reference": [
+    "<leader>3",
+    "ctrl+3"
+   ],
+   "bellu": [
+    "<leader>3",
+    "ctrl+3"
+   ]
+  },
+  {
+   "id": "tab.slot_4",
+   "context": "global",
+   "title": "Go to tab 4",
+   "reference": [
+    "<leader>4",
+    "ctrl+4"
+   ],
+   "bellu": [
+    "<leader>4",
+    "ctrl+4"
+   ]
+  },
+  {
+   "id": "tab.slot_5",
+   "context": "global",
+   "title": "Go to tab 5",
+   "reference": [
+    "<leader>5",
+    "ctrl+5"
+   ],
+   "bellu": [
+    "<leader>5",
+    "ctrl+5"
+   ]
+  },
+  {
+   "id": "tab.slot_6",
+   "context": "global",
+   "title": "Go to tab 6",
+   "reference": [
+    "<leader>6",
+    "ctrl+6"
+   ],
+   "bellu": [
+    "<leader>6",
+    "ctrl+6"
+   ]
+  },
+  {
+   "id": "tab.slot_7",
+   "context": "global",
+   "title": "Go to tab 7",
+   "reference": [
+    "<leader>7",
+    "ctrl+7"
+   ],
+   "bellu": [
+    "<leader>7",
+    "ctrl+7"
+   ]
+  },
+  {
+   "id": "tab.slot_8",
+   "context": "global",
+   "title": "Go to tab 8",
+   "reference": [
+    "<leader>8",
+    "ctrl+8"
+   ],
+   "bellu": [
+    "<leader>8",
+    "ctrl+8"
+   ]
+  },
+  {
+   "id": "tab.slot_9",
+   "context": "global",
+   "title": "Go to tab 9",
+   "reference": [
+    "<leader>9",
+    "ctrl+9"
+   ],
+   "bellu": [
+    "<leader>9",
+    "ctrl+9"
+   ]
+  },
+  {
+   "id": "tab.slot_10",
+   "context": "global",
+   "title": "Go to tab 10",
+   "reference": [
+    "<leader>0",
+    "ctrl+0"
+   ],
+   "bellu": [
+    "<leader>0",
+    "ctrl+0"
+   ]
+  },
+  {
+   "id": "tab.next",
+   "context": "global",
+   "title": "Next tab",
+   "reference": [
+    "ctrl+tab",
+    "alt+down"
+   ],
+   "bellu": [
+    "ctrl+tab",
+    "alt+down"
+   ]
+  },
+  {
+   "id": "tab.prev",
+   "context": "global",
+   "title": "Previous tab",
+   "reference": [
+    "ctrl+shift+tab",
+    "alt+up"
+   ],
+   "bellu": [
+    "ctrl+shift+tab",
+    "alt+up"
+   ]
+  },
+  {
+   "id": "tab.close",
+   "context": "global",
+   "title": "Close tab",
+   "reference": [
+    "<leader>w"
+   ],
+   "bellu": [
+    "<leader>w"
+   ]
+  },
+  {
+   "id": "tab.reopen",
+   "context": "global",
+   "title": "Reopen closed tab",
+   "reference": [
+    "ctrl+shift+t"
+   ],
+   "bellu": [
+    "ctrl+shift+t"
+   ]
+  },
+  {
+   "id": "stash.push",
+   "context": "global",
+   "title": "Stash prompt",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "stash.list",
+   "context": "global",
+   "title": "Stash list",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.terminal_title.toggle",
+   "context": "global",
+   "title": "Toggle terminal title",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.suspend",
+   "context": "global",
+   "title": "Suspend",
+   "reference": [
+    "ctrl+z"
+   ],
+   "bellu": [
+    "ctrl+z"
+   ]
+  },
+  {
+   "id": "app.docs",
+   "context": "global",
+   "title": "Open documentation",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "session.copy_id",
+   "context": "session",
+   "title": "Copy session ID",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "session.copy_transcript",
+   "context": "session",
+   "title": "Copy session transcript",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "theme.toggle_mode",
+   "context": "global",
+   "title": "Toggle light/dark mode",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "permission.fullscreen",
+   "context": "session",
+   "title": "Toggle permission prompt fullscreen",
+   "reference": [
+    "ctrl+f"
+   ],
+   "bellu": [
+    "ctrl+f"
+   ]
+  },
+  {
+   "id": "session.subagents",
+   "context": "session",
+   "title": "Subagent sessions",
+   "reference": [
+    "down"
+   ],
+   "bellu": [
+    "down"
+   ]
+  },
+  {
+   "id": "error.details",
+   "context": "session",
+   "title": "Error details",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.provider_connect",
+   "context": "global",
+   "title": "Connect provider",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.mcp_list",
+   "context": "global",
+   "title": "MCP servers",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "composer.redo",
+   "context": "global",
+   "title": "Composer: redo",
+   "reference": [
+    "ctrl+.",
+    "super+shift+z"
+   ],
+   "bellu": [
+    "ctrl+.",
+    "super+shift+z"
+   ]
+  },
+  {
+   "id": "composer.select_all",
+   "context": "global",
+   "title": "Composer: select all",
+   "reference": [
+    "super+a"
+   ],
+   "bellu": [
+    "super+a"
+   ]
+  },
+  {
+   "id": "composer.select_left",
+   "context": "global",
+   "title": "Composer: select left",
+   "reference": [
+    "shift+left"
+   ],
+   "bellu": [
+    "shift+left"
+   ]
+  },
+  {
+   "id": "composer.select_right",
+   "context": "global",
+   "title": "Composer: select right",
+   "reference": [
+    "shift+right"
+   ],
+   "bellu": [
+    "shift+right"
+   ]
+  },
+  {
+   "id": "composer.select_word_left",
+   "context": "global",
+   "title": "Composer: select word left",
+   "reference": [
+    "alt+shift+b",
+    "alt+shift+left"
+   ],
+   "bellu": [
+    "alt+shift+b",
+    "alt+shift+left"
+   ]
+  },
+  {
+   "id": "composer.select_word_right",
+   "context": "global",
+   "title": "Composer: select word right",
+   "reference": [
+    "alt+shift+f",
+    "alt+shift+right"
+   ],
+   "bellu": [
+    "alt+shift+f",
+    "alt+shift+right"
+   ]
+  },
+  {
+   "id": "composer.select_line_start",
+   "context": "global",
+   "title": "Composer: select to line start",
+   "reference": [
+    "ctrl+shift+a"
+   ],
+   "bellu": [
+    "ctrl+shift+a"
+   ]
+  },
+  {
+   "id": "composer.select_line_end",
+   "context": "global",
+   "title": "Composer: select to line end",
+   "reference": [
+    "ctrl+shift+e"
+   ],
+   "bellu": [
+    "ctrl+shift+e"
+   ]
+  },
+  {
+   "id": "composer.buffer_start",
+   "context": "global",
+   "title": "Composer: go to buffer start",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "composer.buffer_end",
+   "context": "global",
+   "title": "Composer: go to buffer end",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "composer.delete_word_forward",
+   "context": "global",
+   "title": "Composer: delete word forward",
+   "reference": [
+    "alt+d",
+    "alt+delete",
+    "ctrl+delete"
+   ],
+   "bellu": [
+    "alt+d",
+    "alt+delete",
+    "ctrl+delete"
+   ]
+  },
+  {
+   "id": "composer.kill_to_line_start",
+   "context": "global",
+   "title": "Composer: kill to line start",
+   "reference": [
+    "ctrl+u"
+   ],
+   "bellu": [
+    "ctrl+u"
+   ]
+  },
+  {
+   "id": "session.clear",
+   "context": "session",
+   "title": "Clear session",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "todos.clear_completed",
+   "context": "session",
+   "title": "Clear completed todos",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "todos.show_completed",
+   "context": "session",
+   "title": "Show completed todos",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.debug_info",
+   "context": "global",
+   "title": "View debug info",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "composer.clear",
+   "context": "home",
+   "title": "Composer: clear input",
+   "reference": [
+    "ctrl+c"
+   ],
+   "bellu": [
+    "ctrl+c"
+   ]
+  },
+  {
+   "id": "composer.clear",
+   "context": "session",
+   "title": "Composer: clear input",
+   "reference": [
+    "ctrl+c"
+   ],
+   "bellu": [
+    "ctrl+c"
+   ]
+  },
+  {
+   "id": "composer.queue",
+   "context": "global",
+   "title": "Composer: queue prompt",
+   "reference": [
+    "<leader>return"
+   ],
+   "bellu": [
+    "<leader>return"
+   ]
+  },
+  {
+   "id": "composer.paste",
+   "context": "global",
+   "title": "Composer: paste from clipboard",
+   "reference": [
+    "ctrl+v"
+   ],
+   "bellu": [
+    "ctrl+v"
+   ]
+  },
+  {
+   "id": "dialog.open_recent",
+   "context": "global",
+   "title": "Open recent session or project",
+   "reference": [
+    "ctrl+o"
+   ],
+   "bellu": [
+    "ctrl+o"
+   ]
+  },
+  {
+   "id": "variant.cycle",
+   "context": "global",
+   "title": "Cycle reasoning variant",
+   "reference": [
+    "ctrl+t"
+   ],
+   "bellu": [
+    "ctrl+t"
+   ]
+  },
+  {
+   "id": "variant.list",
+   "context": "global",
+   "title": "Select reasoning variant",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "skill.picker",
+   "context": "global",
+   "title": "Skills",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "session.fork_dialog",
+   "context": "session",
+   "title": "Fork session",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "workspace.list",
+   "context": "global",
+   "title": "Workspaces (worktrees)",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "workspace.create",
+   "context": "global",
+   "title": "Create worktree",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "diff.open",
+   "context": "global",
+   "title": "Open the diff viewer",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "diff.hunk.next",
+   "context": "diff",
+   "title": "Diff viewer: next hunk",
+   "reference": [
+    "]"
+   ],
+   "bellu": [
+    "]"
+   ]
+  },
+  {
+   "id": "diff.hunk.prev",
+   "context": "diff",
+   "title": "Diff viewer: previous hunk",
+   "reference": [
+    "["
+   ],
+   "bellu": [
+    "["
+   ]
+  },
+  {
+   "id": "diff.file.next",
+   "context": "diff",
+   "title": "Diff viewer: next file",
+   "reference": [
+    "n",
+    "alt+down"
+   ],
+   "bellu": [
+    "n",
+    "alt+down"
+   ]
+  },
+  {
+   "id": "diff.file.prev",
+   "context": "diff",
+   "title": "Diff viewer: previous file",
+   "reference": [
+    "p",
+    "alt+up"
+   ],
+   "bellu": [
+    "p",
+    "alt+up"
+   ]
+  },
+  {
+   "id": "diff.scroll.down",
+   "context": "diff",
+   "title": "Diff viewer: scroll down one line",
+   "reference": [
+    "j",
+    "down"
+   ],
+   "bellu": [
+    "j",
+    "down"
+   ]
+  },
+  {
+   "id": "diff.scroll.up",
+   "context": "diff",
+   "title": "Diff viewer: scroll up one line",
+   "reference": [
+    "k",
+    "up"
+   ],
+   "bellu": [
+    "k",
+    "up"
+   ]
+  },
+  {
+   "id": "diff.scroll.page_down",
+   "context": "diff",
+   "title": "Diff viewer: scroll down one page",
+   "reference": [
+    "pgdn",
+    "ctrl+f"
+   ],
+   "bellu": [
+    "pgdn",
+    "ctrl+f"
+   ]
+  },
+  {
+   "id": "diff.scroll.page_up",
+   "context": "diff",
+   "title": "Diff viewer: scroll up one page",
+   "reference": [
+    "pgup",
+    "ctrl+b"
+   ],
+   "bellu": [
+    "pgup",
+    "ctrl+b"
+   ]
+  },
+  {
+   "id": "diff.scroll.half_down",
+   "context": "diff",
+   "title": "Diff viewer: scroll down half a page",
+   "reference": [
+    "ctrl+d"
+   ],
+   "bellu": [
+    "ctrl+d"
+   ]
+  },
+  {
+   "id": "diff.scroll.half_up",
+   "context": "diff",
+   "title": "Diff viewer: scroll up half a page",
+   "reference": [
+    "ctrl+u"
+   ],
+   "bellu": [
+    "ctrl+u"
+   ]
+  },
+  {
+   "id": "diff.scroll.first",
+   "context": "diff",
+   "title": "Diff viewer: go to the start",
+   "reference": [
+    "g g",
+    "home"
+   ],
+   "bellu": [
+    "g g",
+    "home"
+   ]
+  },
+  {
+   "id": "diff.scroll.last",
+   "context": "diff",
+   "title": "Diff viewer: go to the end",
+   "reference": [
+    "G",
+    "end"
+   ],
+   "bellu": [
+    "G",
+    "end"
+   ]
+  },
+  {
+   "id": "diff.view.toggle",
+   "context": "diff",
+   "title": "Diff viewer: switch unified and split",
+   "reference": [
+    "v"
+   ],
+   "bellu": [
+    "v"
+   ]
+  },
+  {
+   "id": "diff.tree.toggle",
+   "context": "diff",
+   "title": "Diff viewer: show or hide the file tree",
+   "reference": [
+    "b"
+   ],
+   "bellu": [
+    "b"
+   ]
+  },
+  {
+   "id": "diff.single.toggle",
+   "context": "diff",
+   "title": "Diff viewer: selected file or all files",
+   "reference": [
+    "s"
+   ],
+   "bellu": [
+    "s"
+   ]
+  },
+  {
+   "id": "diff.source.switch",
+   "context": "diff",
+   "title": "Diff viewer: switch source",
+   "reference": [
+    "d"
+   ],
+   "bellu": [
+    "d"
+   ]
+  },
+  {
+   "id": "diff.fullscreen",
+   "context": "diff",
+   "title": "Diff viewer: full screen",
+   "reference": [
+    "f"
+   ],
+   "bellu": [
+    "f"
+   ]
+  },
+  {
+   "id": "diff.review.mark",
+   "context": "diff",
+   "title": "Diff viewer: mark the file as reviewed",
+   "reference": [
+    "m"
+   ],
+   "bellu": [
+    "m"
+   ]
+  },
+  {
+   "id": "diff.file.menu",
+   "context": "diff",
+   "title": "Diff viewer: file menu",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "diff.reload",
+   "context": "diff",
+   "title": "Diff viewer: reload the files",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "diff.help",
+   "context": "diff",
+   "title": "Diff viewer: show the keys",
+   "reference": [
+    "?"
+   ],
+   "bellu": [
+    "?"
+   ]
+  },
+  {
+   "id": "diff.close",
+   "context": "diff",
+   "title": "Diff viewer: close",
+   "reference": [
+    "esc",
+    "q"
+   ],
+   "bellu": [
+    "esc",
+    "q"
+   ]
+  },
+  {
+   "id": "session.view_media",
+   "context": "session",
+   "title": "View media",
+   "reference": [
+    "<leader>i"
+   ],
+   "bellu": [
+    "<leader>i"
+   ]
+  },
+  {
+   "id": "session.jobs.show",
+   "context": "session",
+   "title": "Show jobs",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "pane.focus_left",
+   "context": "global",
+   "title": "Pane: session",
+   "reference": [
+    "<leader>left"
+   ],
+   "bellu": [
+    "<leader>left"
+   ]
+  },
+  {
+   "id": "pane.focus_right",
+   "context": "global",
+   "title": "Pane: right",
+   "reference": [
+    "<leader>right"
+   ],
+   "bellu": [
+    "<leader>right"
+   ]
+  },
+  {
+   "id": "session.copy_last_assistant",
+   "context": "session",
+   "title": "Copy last assistant message",
+   "reference": [
+    "<leader>y"
+   ],
+   "bellu": [
+    "<leader>y"
+   ]
+  },
+  {
+   "id": "session.rename",
+   "context": "session",
+   "title": "Rename session",
+   "reference": [
+    "ctrl+r"
+   ],
+   "bellu": [
+    "ctrl+r"
+   ]
+  },
+  {
+   "id": "composer.undo",
+   "context": "home",
+   "title": "Composer: undo",
+   "reference": [
+    "ctrl+-",
+    "super+z"
+   ],
+   "bellu": [
+    "ctrl+-",
+    "super+z"
+   ]
+  },
+  {
+   "id": "composer.undo",
+   "context": "session",
+   "title": "Composer: undo",
+   "reference": [
+    "ctrl+-",
+    "super+z"
+   ],
+   "bellu": [
+    "ctrl+-",
+    "super+z"
+   ]
+  },
+  {
+   "id": "composer.move_left",
+   "context": "home",
+   "title": "Composer: move left",
+   "reference": [
+    "ctrl+b"
+   ],
+   "bellu": [
+    "ctrl+b"
+   ]
+  },
+  {
+   "id": "composer.move_left",
+   "context": "session",
+   "title": "Composer: move left",
+   "reference": [
+    "ctrl+b"
+   ],
+   "bellu": [
+    "ctrl+b"
+   ]
+  },
+  {
+   "id": "composer.move_right",
+   "context": "home",
+   "title": "Composer: move right",
+   "reference": [
+    "ctrl+f"
+   ],
+   "bellu": [
+    "ctrl+f"
+   ]
+  },
+  {
+   "id": "composer.line_home",
+   "context": "home",
+   "title": "Composer: go to line start",
+   "reference": [
+    "ctrl+a"
+   ],
+   "bellu": [
+    "ctrl+a"
+   ]
+  },
+  {
+   "id": "composer.line_home",
+   "context": "session",
+   "title": "Composer: go to line start",
+   "reference": [
+    "ctrl+a"
+   ],
+   "bellu": [
+    "ctrl+a"
+   ]
+  },
+  {
+   "id": "composer.line_end",
+   "context": "home",
+   "title": "Composer: go to line end",
+   "reference": [
+    "ctrl+e"
+   ],
+   "bellu": [
+    "ctrl+e"
+   ]
+  },
+  {
+   "id": "composer.line_end",
+   "context": "session",
+   "title": "Composer: go to line end",
+   "reference": [
+    "ctrl+e"
+   ],
+   "bellu": [
+    "ctrl+e"
+   ]
+  },
+  {
+   "id": "composer.visual_line_home",
+   "context": "home",
+   "title": "Composer: go to visual line start",
+   "reference": [
+    "alt+a"
+   ],
+   "bellu": [
+    "alt+a"
+   ]
+  },
+  {
+   "id": "composer.visual_line_home",
+   "context": "session",
+   "title": "Composer: go to visual line start",
+   "reference": [
+    "alt+a"
+   ],
+   "bellu": [
+    "alt+a"
+   ]
+  },
+  {
+   "id": "composer.visual_line_end",
+   "context": "home",
+   "title": "Composer: go to visual line end",
+   "reference": [
+    "alt+e"
+   ],
+   "bellu": [
+    "alt+e"
+   ]
+  },
+  {
+   "id": "composer.visual_line_end",
+   "context": "session",
+   "title": "Composer: go to visual line end",
+   "reference": [
+    "alt+e"
+   ],
+   "bellu": [
+    "alt+e"
+   ]
+  },
+  {
+   "id": "composer.select_visual_line_home",
+   "context": "home",
+   "title": "Composer: select to visual line start",
+   "reference": [
+    "alt+shift+a"
+   ],
+   "bellu": [
+    "alt+shift+a"
+   ]
+  },
+  {
+   "id": "composer.select_visual_line_home",
+   "context": "session",
+   "title": "Composer: select to visual line start",
+   "reference": [
+    "alt+shift+a"
+   ],
+   "bellu": [
+    "alt+shift+a"
+   ]
+  },
+  {
+   "id": "composer.select_visual_line_end",
+   "context": "home",
+   "title": "Composer: select to visual line end",
+   "reference": [
+    "alt+shift+e"
+   ],
+   "bellu": [
+    "alt+shift+e"
+   ]
+  },
+  {
+   "id": "composer.select_visual_line_end",
+   "context": "session",
+   "title": "Composer: select to visual line end",
+   "reference": [
+    "alt+shift+e"
+   ],
+   "bellu": [
+    "alt+shift+e"
+   ]
+  },
+  {
+   "id": "composer.select_buffer_start",
+   "context": "home",
+   "title": "Composer: select to buffer start",
+   "reference": [
+    "shift+home"
+   ],
+   "bellu": [
+    "shift+home"
+   ]
+  },
+  {
+   "id": "composer.select_buffer_start",
+   "context": "session",
+   "title": "Composer: select to buffer start",
+   "reference": [
+    "shift+home"
+   ],
+   "bellu": [
+    "shift+home"
+   ]
+  },
+  {
+   "id": "composer.select_buffer_end",
+   "context": "home",
+   "title": "Composer: select to buffer end",
+   "reference": [
+    "shift+end"
+   ],
+   "bellu": [
+    "shift+end"
+   ]
+  },
+  {
+   "id": "composer.select_buffer_end",
+   "context": "session",
+   "title": "Composer: select to buffer end",
+   "reference": [
+    "shift+end"
+   ],
+   "bellu": [
+    "shift+end"
+   ]
+  },
+  {
+   "id": "composer.select_up",
+   "context": "home",
+   "title": "Composer: select up",
+   "reference": [
+    "shift+up"
+   ],
+   "bellu": [
+    "shift+up"
+   ]
+  },
+  {
+   "id": "composer.select_up",
+   "context": "session",
+   "title": "Composer: select up",
+   "reference": [
+    "shift+up"
+   ],
+   "bellu": [
+    "shift+up"
+   ]
+  },
+  {
+   "id": "composer.select_down",
+   "context": "home",
+   "title": "Composer: select down",
+   "reference": [
+    "shift+down"
+   ],
+   "bellu": [
+    "shift+down"
+   ]
+  },
+  {
+   "id": "composer.select_down",
+   "context": "session",
+   "title": "Composer: select down",
+   "reference": [
+    "shift+down"
+   ],
+   "bellu": [
+    "shift+down"
+   ]
+  },
+  {
+   "id": "composer.delete_line",
+   "context": "home",
+   "title": "Composer: delete line",
+   "reference": [
+    "ctrl+shift+d"
+   ],
+   "bellu": [
+    "ctrl+shift+d"
+   ]
+  },
+  {
+   "id": "composer.delete_line",
+   "context": "session",
+   "title": "Composer: delete line",
+   "reference": [
+    "ctrl+shift+d"
+   ],
+   "bellu": [
+    "ctrl+shift+d"
+   ]
+  },
+  {
+   "id": "composer.delete_to_line_end",
+   "context": "home",
+   "title": "Composer: delete to line end",
+   "reference": [
+    "ctrl+k"
+   ],
+   "bellu": [
+    "ctrl+k"
+   ]
+  },
+  {
+   "id": "composer.delete_to_line_end",
+   "context": "session",
+   "title": "Composer: delete to line end",
+   "reference": [
+    "ctrl+k"
+   ],
+   "bellu": [
+    "ctrl+k"
+   ]
+  },
+  {
+   "id": "composer.delete_char",
+   "context": "home",
+   "title": "Composer: delete character",
+   "reference": [
+    "ctrl+d",
+    "delete",
+    "shift+delete"
+   ],
+   "bellu": [
+    "ctrl+d",
+    "delete",
+    "shift+delete"
+   ]
+  },
+  {
+   "id": "composer.delete_char",
+   "context": "session",
+   "title": "Composer: delete character",
+   "reference": [
+    "ctrl+d",
+    "delete",
+    "shift+delete"
+   ],
+   "bellu": [
+    "ctrl+d",
+    "delete",
+    "shift+delete"
+   ]
+  },
+  {
+   "id": "composer.delete_word_backward",
+   "context": "home",
+   "title": "Composer: delete word backward",
+   "reference": [
+    "ctrl+w",
+    "ctrl+backspace",
+    "alt+backspace"
+   ],
+   "bellu": [
+    "ctrl+w",
+    "ctrl+backspace",
+    "alt+backspace"
+   ]
+  },
+  {
+   "id": "composer.delete_word_backward",
+   "context": "session",
+   "title": "Composer: delete word backward",
+   "reference": [
+    "ctrl+w",
+    "ctrl+backspace",
+    "alt+backspace"
+   ],
+   "bellu": [
+    "ctrl+w",
+    "ctrl+backspace",
+    "alt+backspace"
+   ]
+  },
+  {
+   "id": "composer.word_forward",
+   "context": "home",
+   "title": "Composer: move word forward",
+   "reference": [
+    "alt+f",
+    "alt+right",
+    "ctrl+right"
+   ],
+   "bellu": [
+    "alt+f",
+    "alt+right",
+    "ctrl+right"
+   ]
+  },
+  {
+   "id": "composer.word_forward",
+   "context": "session",
+   "title": "Composer: move word forward",
+   "reference": [
+    "alt+f",
+    "alt+right",
+    "ctrl+right"
+   ],
+   "bellu": [
+    "alt+f",
+    "alt+right",
+    "ctrl+right"
+   ]
+  },
+  {
+   "id": "composer.word_backward",
+   "context": "home",
+   "title": "Composer: move word backward",
+   "reference": [
+    "alt+b",
+    "alt+left",
+    "ctrl+left"
+   ],
+   "bellu": [
+    "alt+b",
+    "alt+left",
+    "ctrl+left"
+   ]
+  },
+  {
+   "id": "composer.word_backward",
+   "context": "session",
+   "title": "Composer: move word backward",
+   "reference": [
+    "alt+b",
+    "alt+left",
+    "ctrl+left"
+   ],
+   "bellu": [
+    "alt+b",
+    "alt+left",
+    "ctrl+left"
+   ]
+  },
+  {
+   "id": "composer.autocomplete_complete",
+   "context": "home",
+   "title": "Composer: complete the suggestion",
+   "reference": [
+    "tab"
+   ],
+   "bellu": [
+    "tab"
+   ]
+  },
+  {
+   "id": "composer.autocomplete_complete",
+   "context": "session",
+   "title": "Composer: complete the suggestion",
+   "reference": [
+    "tab"
+   ],
+   "bellu": [
+    "tab"
+   ]
+  },
+  {
+   "id": "composer.autocomplete_prev",
+   "context": "home",
+   "title": "Composer: previous suggestion",
+   "reference": [
+    "ctrl+p"
+   ],
+   "bellu": [
+    "ctrl+p"
+   ]
+  },
+  {
+   "id": "composer.autocomplete_prev",
+   "context": "session",
+   "title": "Composer: previous suggestion",
+   "reference": [
+    "ctrl+p"
+   ],
+   "bellu": [
+    "ctrl+p"
+   ]
+  },
+  {
+   "id": "composer.autocomplete_next",
+   "context": "home",
+   "title": "Composer: next suggestion",
+   "reference": [
+    "ctrl+n"
+   ],
+   "bellu": [
+    "ctrl+n"
+   ]
+  },
+  {
+   "id": "composer.autocomplete_next",
+   "context": "session",
+   "title": "Composer: next suggestion",
+   "reference": [
+    "ctrl+n"
+   ],
+   "bellu": [
+    "ctrl+n"
+   ]
+  },
+  {
+   "id": "theme.lock",
+   "context": "global",
+   "title": "Lock theme mode",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "theme.terminal",
+   "context": "global",
+   "title": "Terminal theme",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.update",
+   "context": "global",
+   "title": "Update",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "config.reload",
+   "context": "global",
+   "title": "Reload configuration",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "app.diagnostics",
+   "context": "global",
+   "title": "Show diagnostics",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "toggle.animations",
+   "context": "global",
+   "title": "Toggle animations",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "toggle.file_context",
+   "context": "global",
+   "title": "Toggle file context",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "toggle.diff_wrap",
+   "context": "global",
+   "title": "Toggle diff wrapping",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "toggle.paste_summary",
+   "context": "global",
+   "title": "Toggle paste summary",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "tab.unread_next",
+   "context": "global",
+   "title": "Next unread tab",
+   "reference": [
+    "alt+shift+down"
+   ],
+   "bellu": [
+    "alt+shift+down"
+   ]
+  },
+  {
+   "id": "tab.unread_prev",
+   "context": "global",
+   "title": "Previous unread tab",
+   "reference": [
+    "alt+shift+up"
+   ],
+   "bellu": [
+    "alt+shift+up"
+   ]
+  },
+  {
+   "id": "tab.history_back",
+   "context": "global",
+   "title": "Tab history back",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "tab.history_forward",
+   "context": "global",
+   "title": "Tab history forward",
+   "reference": [
+    "ctrl+i"
+   ],
+   "bellu": [
+    "ctrl+i"
+   ]
+  },
+  {
+   "id": "route.stats",
+   "context": "global",
+   "title": "Session statistics",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "route.gallery",
+   "context": "global",
+   "title": "Component gallery",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.terminal_toggle",
+   "context": "session",
+   "title": "Toggle terminal panel",
+   "reference": [
+    "<leader>t"
+   ],
+   "bellu": [
+    "<leader>t"
+   ]
+  },
+  {
+   "id": "panel.terminal_hide",
+   "context": "session",
+   "title": "Hide terminal panel",
+   "reference": [
+    "<leader>up"
+   ],
+   "bellu": [
+    "<leader>up"
+   ]
+  },
+  {
+   "id": "panel.terminal_fullscreen",
+   "context": "dialog",
+   "title": "Terminal panel: full screen",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.terminal_select",
+   "context": "session",
+   "title": "Terminal panel: select terminal",
+   "reference": [
+    "<leader>down"
+   ],
+   "bellu": [
+    "<leader>down"
+   ]
+  },
+  {
+   "id": "panel.terminal_new",
+   "context": "dialog",
+   "title": "Terminal panel: new terminal",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "panel.terminal_tabs",
+   "context": "dialog",
+   "title": "Terminal panel: focus the tab row",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.jump_last_user",
+   "context": "session",
+   "title": "Jump to last user message",
+   "reference": [
+    "alt+end"
+   ],
+   "bellu": [
+    "alt+end"
+   ]
+  },
+  {
+   "id": "timeline.goto_error",
+   "context": "session",
+   "title": "Go to error",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.goto_request",
+   "context": "session",
+   "title": "Go to request",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "toast.action",
+   "context": "global",
+   "title": "Run the toast action",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.markdown_source.toggle",
+   "context": "session",
+   "title": "Toggle markdown source",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "session.back_to_parent",
+   "context": "session",
+   "title": "Back to parent session",
+   "reference": [
+    "up"
+   ],
+   "bellu": [
+    "up"
+   ]
+  },
+  {
+   "id": "timeline.shell_output",
+   "context": "session",
+   "title": "View shell output",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.script_details",
+   "context": "session",
+   "title": "Show script details",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.turn_summary.cycle",
+   "context": "session",
+   "title": "Cycle turn summary",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.tps.toggle",
+   "context": "session",
+   "title": "Show tokens per second",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "view.verbosity.cycle",
+   "context": "session",
+   "title": "Verbosity: Medium",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "view.scrollbar.toggle",
+   "context": "session",
+   "title": "Show session scrollbar",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "view.submit_scroll.toggle",
+   "context": "session",
+   "title": "Scroll on send",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.compaction.toggle",
+   "context": "session",
+   "title": "Toggle compaction summary",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "timeline.activity.toggle",
+   "context": "session",
+   "title": "Toggle activity summary",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "workspace.workdir",
+   "context": "session",
+   "title": "Working directory",
+   "reference": [],
+   "bellu": []
+  },
+  {
+   "id": "workspace.move_draft",
+   "context": "session",
+   "title": "Move draft to new worktree",
+   "reference": [],
+   "bellu": []
+  }
+ ]
+}

@@ -33,7 +33,7 @@ func (r *rig) chord(code rune, mod tea.KeyMod) { r.h.Send(tea.KeyPressMsg{Code: 
 
 func TestFindBarCountsStepsWrapsAndCloses(t *testing.T) {
 	r := newRig(t, 100, 20, manyLines(60)...)
-	r.leader('?')
+	r.leader('f')
 	r.want(t, "Find:")
 	r.typ("line 5")
 	// line 5 and line 50..59.
@@ -58,7 +58,7 @@ func TestFindBarCountsStepsWrapsAndCloses(t *testing.T) {
 func TestFindBarNoMatchKeepsScroll(t *testing.T) {
 	r := newRig(t, 100, 20, manyLines(60)...)
 	before := r.screen()
-	r.leader('?')
+	r.leader('f')
 	r.typ("zzz")
 	r.want(t, NoMatches)
 	r.esc()
@@ -69,7 +69,7 @@ func TestFindBarNoMatchKeepsScroll(t *testing.T) {
 
 func TestFindBarTypingKeysDoNotReachComposer(t *testing.T) {
 	r := newRig(t, 100, 20, manyLines(4)...)
-	r.leader('?')
+	r.leader('f')
 	r.typ("line")
 	r.esc()
 	r.want(t, "Type a message")
@@ -102,15 +102,15 @@ func TestNextAndPreviousUserMessage(t *testing.T) {
 	if !strings.Contains(r.rows()[1], "line 1") {
 		t.Fatalf("top: %q", r.rows()[1])
 	}
-	r.leader(']')
+	r.chord(']', tea.ModSuper|tea.ModAlt)
 	if got := r.rows()[1]; !strings.Contains(got, "line 3") || !strings.Contains(got, "▌") {
 		t.Fatalf("next user message at top: %q", got)
 	}
-	r.leader('[')
+	r.chord('[', tea.ModSuper|tea.ModAlt)
 	if got := r.rows()[1]; !strings.Contains(got, "line 1") {
 		t.Fatalf("previous user message at top: %q", got)
 	}
-	r.leader('[') // none before: unchanged
+	r.chord('[', tea.ModSuper|tea.ModAlt) // none before: unchanged
 	if got := r.rows()[1]; !strings.Contains(got, "line 1") {
 		t.Fatalf("no previous user message moved the Timeline: %q", got)
 	}
@@ -140,12 +140,12 @@ func TestThinkingModeCycle(t *testing.T) {
 	r := newRig(t, 100, 24, textMsg("m0", "s1", "user", 0, "q"), msg)
 	r.want(t, "▸ Thinking: first thought")
 	r.wantNot(t, "second thought")
-	r.leader('k') // collapsed -> hidden
+	r.run(keys.ActToggleThink) // collapsed -> hidden
 	r.wantNot(t, "▸ Thinking", "▾ Thinking", "first thought")
 	r.want(t, "answer", "Thinking: hidden")
-	r.leader('k') // hidden -> shown
+	r.run(keys.ActToggleThink) // hidden -> shown
 	r.want(t, "▾ Thinking", "second thought")
-	r.leader('k') // shown -> collapsed
+	r.run(keys.ActToggleThink) // shown -> collapsed
 	r.want(t, "▸ Thinking: first thought")
 	r.wantNot(t, "second thought")
 }
@@ -156,9 +156,9 @@ func TestCopySessionIDAndTranscript(t *testing.T) {
 	Copy = func(s string) error { copied = append(copied, s); return nil }
 	defer func() { Copy = old }()
 	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hello"), textMsg("m2", "s1", "assistant", 2, "hi there"))
-	r.leader('I')
+	r.run(keys.ActCopySessionID)
 	r.want(t, "Copied session id")
-	r.leader('Y')
+	r.run(keys.ActCopyTranscript)
 	r.want(t, "Copied transcript")
 	if len(copied) != 2 || copied[0] != "s1" || copied[1] != "user:\nhello\n\nassistant:\nhi there" {
 		t.Fatalf("copied %q", copied)
@@ -200,17 +200,17 @@ func TestComposerEditActions(t *testing.T) {
 	r := newRig(t, 100, 20, textMsg("m1", "s1", "user", 1, "hello"))
 	r.typ("zzqq")
 	r.want(t, "> zzqq")
-	r.chord('u', tea.ModAlt) // kill to line start
+	r.chord('u', tea.ModCtrl) // kill to line start
 	r.wantNot(t, "zzqq")
 	r.chord('y', tea.ModAlt) // yank
 	r.want(t, "> zzqq")
-	r.chord('u', tea.ModAlt)
-	r.chord('z', tea.ModCtrl) // undo
+	r.chord('u', tea.ModCtrl)
+	r.chord('-', tea.ModCtrl) // undo
 	r.want(t, "> zzqq")
-	r.chord('y', tea.ModCtrl) // redo
+	r.chord('.', tea.ModCtrl) // redo
 	r.wantNot(t, "zzqq")
 	r.typ("abc")
-	r.chord('a', tea.ModCtrl) // select all
+	r.chord('a', tea.ModSuper) // select all
 	r.typ("X")
 	r.want(t, "> X")
 	r.wantNot(t, "abc")
@@ -235,6 +235,10 @@ func TestEveryViewActionIsHandledBySessionView(t *testing.T) {
 	res, _ := keys.Resolve(keys.Defaults(), nil)
 	env := app.Env{State: r.h.State(), Keys: res, Composer: r.h.Model().Composer(), Input: r.h.Model().Input()}
 	for _, a := range app.ViewActions {
+		switch a {
+		case keys.ActAutocompleteComplete, keys.ActAutocompletePrev, keys.ActAutocompleteNext:
+			continue // not handled while no suggestions show: the root falls back (see app.sharedChord)
+		}
 		if _, ok := r.v.Action(env, a); !ok {
 			t.Errorf("session view does not handle %s", a)
 		}

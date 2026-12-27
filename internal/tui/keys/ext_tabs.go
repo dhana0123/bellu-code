@@ -16,12 +16,12 @@ const (
 // Leader sequences use punctuation that no earlier default takes.
 func init() {
 	RegisterGroup("tabs", []ExtAction{
-		{ID: ActTabUnreadNext, Title: "Next unread tab", Ctx: CtxGlobal, Key: "<leader>}"},
-		{ID: ActTabUnreadPrev, Title: "Previous unread tab", Ctx: CtxGlobal, Key: "<leader>{"},
-		{ID: ActTabHistoryBack, Title: "Tab history back", Ctx: CtxGlobal, Key: "<leader>("},
-		{ID: ActTabHistoryFwd, Title: "Tab history forward", Ctx: CtxGlobal, Key: "<leader>)"},
-		{ID: ActRouteStats, Title: "Session statistics", Ctx: CtxGlobal, Key: "<leader>$"},
-		{ID: ActRouteGallery, Title: "Component gallery", Ctx: CtxGlobal, Key: "<leader>&"},
+		{ID: ActTabUnreadNext, Title: "Next unread tab", Ctx: CtxGlobal, Key: "alt+shift+down"},
+		{ID: ActTabUnreadPrev, Title: "Previous unread tab", Ctx: CtxGlobal, Key: "alt+shift+up"},
+		{ID: ActTabHistoryBack, Title: "Tab history back", Ctx: CtxGlobal},
+		{ID: ActTabHistoryFwd, Title: "Tab history forward", Ctx: CtxGlobal, Key: "ctrl+i"},
+		{ID: ActRouteStats, Title: "Session statistics", Ctx: CtxGlobal},
+		{ID: ActRouteGallery, Title: "Component gallery", Ctx: CtxGlobal},
 	})
 }
 

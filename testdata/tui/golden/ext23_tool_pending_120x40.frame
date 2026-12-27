@@ -37,7 +37,7 @@ size 120x40
 |> Type a message, / for commands, ! for shell
 |build · Model One · 50%
 |waiting for permission · connected · 50% · ● 1 pending
-|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
 @ 2 0 7 38;2;252;213;58
 @ 36 0 5 38;2;255;74;35

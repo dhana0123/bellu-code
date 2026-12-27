@@ -7,8 +7,11 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/composer"
+	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/theme"
@@ -33,7 +36,7 @@ func toolMsg(id, session string, seq int64, tool, status string, input, extra ma
 
 func TestJumpToLastUserMessage(t *testing.T) {
 	r := newRig(t, 100, 20, manyLines(60)...)
-	r.leader('^')
+	r.chord(tea.KeyEnd, tea.ModAlt)
 	rows := r.rows()
 	if !strings.Contains(strings.Join(rows, "\n"), "line 59") {
 		t.Fatalf("last user message not visible:\n%s", r.screen())
@@ -41,7 +44,7 @@ func TestJumpToLastUserMessage(t *testing.T) {
 	// With no user message the Timeline does not move.
 	e := newRig(t, 100, 20, textMsg("m2", "s1", "assistant", 2, "only the assistant"))
 	before := e.v.per["s1"].scroll
-	e.leader('^')
+	e.chord(tea.KeyEnd, tea.ModAlt)
 	if after := e.v.per["s1"].scroll; after != before {
 		t.Fatalf("scroll moved without a user message: %+v -> %+v", before, after)
 	}
@@ -60,7 +63,7 @@ func TestGoToErrorExpandsTheGroupAndScrolls(t *testing.T) {
 		msgs[2+i].Parts[0].ID = "zp" + itoa(i)
 	}
 	r := newRig(t, 100, 20, msgs...)
-	r.leader('-')
+	r.run(keys.ActGoToError)
 	s := r.v.per["s1"]
 	i, ok := timeline.FindAnchor(s.rows, "m2/m2-p")
 	if !ok || s.rows[i].Kind != timeline.RowToolGroup {
@@ -72,7 +75,7 @@ func TestGoToErrorExpandsTheGroupAndScrolls(t *testing.T) {
 	r.want(t, "boom happened")
 	// Without any error the action says so and does not move.
 	e := newRig(t, 100, 20, manyLines(4)...)
-	e.leader('-')
+	e.run(keys.ActGoToError)
 	e.want(t, NoErrorToGo)
 }
 
@@ -113,12 +116,12 @@ func TestMarkdownSourceToggleShowsSourceAndSaves(t *testing.T) {
 	r := newRig(t, 100, 20, textMsg("m1", "s1", "user", 1, "hi"), textMsg("m2", "s1", "assistant", 2, "**bold** word"))
 	r.want(t, "bold word")
 	r.wantNot(t, "**bold**")
-	r.leader(';')
+	r.run(keys.ActToggleMarkdownSource)
 	if !r.h.State().Prefs.Bool(prefs.KeyMarkdownSource) {
 		t.Fatal("the preference did not switch on")
 	}
 	r.want(t, "**bold** word")
-	r.leader(';')
+	r.run(keys.ActToggleMarkdownSource)
 	r.want(t, "bold word")
 	r.wantNot(t, "**bold**")
 }
@@ -202,7 +205,7 @@ func TestShellOutputOpensTheDialogForABackgroundCommand(t *testing.T) {
 		toolMsg("m3", "s1", 3, "bash", "completed", map[string]any{"command": "ls"}, nil),
 	}
 	r := newRig(t, 100, 24, msgs...)
-	r.leader('+')
+	r.run(keys.ActShellOutput)
 	st := r.h.State()
 	if len(st.Dialogs) == 0 || st.Dialogs[len(st.Dialogs)-1].Kind != dialogs.KindShellOutput {
 		t.Fatalf("dialogs %+v", st.Dialogs)
@@ -214,6 +217,6 @@ func TestShellOutputOpensTheDialogForABackgroundCommand(t *testing.T) {
 	r.want(t, "Shell output")
 	// A session whose shell commands have no record says so.
 	e := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "x"), msgs[2])
-	e.leader('+')
+	e.run(keys.ActShellOutput)
 	e.want(t, "No shell record")
 }

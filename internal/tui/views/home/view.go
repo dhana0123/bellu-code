@@ -271,14 +271,22 @@ func (v *View) Action(env app.Env, a keys.Action) (app.Outcome, bool) {
 	in := v.input(env)
 	if v.ui.Open() {
 		pn := map[keys.Action]string{keys.ActHistoryPrev: "up", keys.ActHistoryNext: "down", keys.ActSubmit: "enter",
-			keys.ActAgentNext: "tab", keys.ActAgentPrev: "shift+tab"}[a]
+			keys.ActAgentNext: "shift+tab", keys.ActAgentPrev: "shift+tab",
+			keys.ActAutocompleteComplete: "tab", keys.ActAutocompletePrev: "up", keys.ActAutocompleteNext: "down"}[a]
 		if pn != "" {
 			if ok, effs := v.ui.Nav(in, pn, v.sessionForFiles(env)); ok {
 				return app.Outcome{Effects: effs}, true
 			}
 		}
 	}
+	switch a {
+	case keys.ActAutocompleteComplete, keys.ActAutocompletePrev, keys.ActAutocompleteNext:
+		return app.Outcome{}, false // no suggestions shown: the root falls back (ctrl+p opens the palette)
+	}
 	if op := composer.OpForAction(string(a)); op != composer.OpNone {
+		if op == composer.OpDeleteChar && in.Len() == 0 {
+			return app.Outcome{}, false // ctrl+d on an empty Composer exits
+		}
 		op.Apply(in.Buffer)
 		return app.Outcome{Effects: v.ui.Sync(in, v.sessionForFiles(env))}, true
 	}

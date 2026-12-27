@@ -25,35 +25,51 @@ func TestParseSeq(t *testing.T) {
 	}
 }
 
-func TestDefaultsOneDefaultPerRequiredAction(t *testing.T) {
-	required := []Action{ActHome, ActSidebar, ActSearch, ActSessionNew, ActSessionList, ActModelList,
-		ActAgentNext, ActThemeList, ActStatus, ActHelp, ActUndo, ActRedo, ActCompact, ActInterrupt,
-		ActExit, ActEditor, ActCopy, ActPageUp, ActPageDown, ActLeader, ActPalette}
-	count := map[Action]int{}
+func TestDefaultsChordLists(t *testing.T) {
+	bound := []Action{ActSidebar, ActSessionNew, ActSessionList, ActModelList, ActAgentNext, ActStatus,
+		ActUndo, ActRedo, ActCompact, ActInterrupt, ActExit, ActEditor, ActCopy, ActPageUp, ActPageDown,
+		ActLeader, ActPalette}
+	empty := []Action{ActHome, ActSearch, ActThemeList, ActHelp, ActToggleThink, ActToggleTools, ActToggleStamps,
+		ActAgentPrev, ActGoSettings, ActPanelFiles}
+	n := map[Action]int{}
+	seqs := map[Action]int{}
 	for _, b := range Defaults() {
-		if b.Fallback {
-			continue
-		}
-		if len(b.Seqs) != 1 {
-			t.Errorf("%s has %d default sequences", b.Action, len(b.Seqs))
-		}
-		count[b.Action]++
+		n[b.Action]++
+		seqs[b.Action] += len(b.Seqs)
 	}
 	for _, a := range Registry() {
-		if count[a.Action] != 1 {
-			t.Errorf("%s has %d primary bindings", a.Action, count[a.Action])
+		if n[a.Action] < 1 {
+			t.Errorf("%s has no binding, so a user chord could not apply (Requirement 3.3)", a.Action)
 		}
 	}
-	for _, a := range required {
-		if count[a] != 1 {
-			t.Errorf("required %s missing default", a)
+	for _, a := range bound {
+		if seqs[a] < 1 {
+			t.Errorf("%s has no default chord", a)
 		}
+	}
+	for _, a := range empty {
+		if seqs[a] != 0 {
+			t.Errorf("%s has %d default chords, want none (Requirement 3.2)", a, seqs[a])
+		}
+	}
+	if seqs[ActPalette] != 3 || seqs[ActExit] != 3 || seqs[ActNewline] != 4 {
+		t.Errorf("chord counts palette=%d exit=%d newline=%d, want 3 3 4", seqs[ActPalette], seqs[ActExit], seqs[ActNewline])
 	}
 	if got := mustSeq("ctrl+x"); !Defaults()[0].Seqs[0].Equal(got) {
 		t.Errorf("leader default is not ctrl+x")
 	}
 }
-
+func TestEverySeveralChordsRunTheAction(t *testing.T) {
+	r, _ := Resolve(Defaults(), nil)
+	for _, k := range []string{"ctrl+p", "ctrl+shift+p", "super+k"} {
+		if a, ok := r.Lookup(CtxGlobal, mustSeq(k)); !ok || a != ActPalette {
+			t.Errorf("%s -> %v %v, want the palette", k, a, ok)
+		}
+	}
+	if got := r.Keys(ActPalette); len(got) != 3 {
+		t.Errorf("Keys = %v", got)
+	}
+}
 func TestDefaultsHaveNoConflicts(t *testing.T) {
 	_, diags := Resolve(Defaults(), nil)
 	if len(diags) != 0 {
@@ -72,8 +88,10 @@ func TestResolveOverride(t *testing.T) {
 	if a, ok := r.Lookup(CtxSession, mustSeq("alt+p")); !ok || a != ActPalette {
 		t.Errorf("lookup %v %v", a, ok)
 	}
-	if _, ok := r.Lookup(CtxSession, mustSeq("ctrl+p")); ok {
-		t.Error("old default still bound")
+	for _, k := range []string{"ctrl+shift+p", "super+k"} {
+		if a, ok := r.Lookup(CtxGlobal, mustSeq(k)); ok {
+			t.Errorf("old default %s still bound to %s", k, a)
+		}
 	}
 }
 
@@ -86,8 +104,8 @@ func TestResolveInvalidKeepsDefault(t *testing.T) {
 	if len(diags) != 2 || diags[0].Kind != Invalid || diags[1].Kind != Invalid {
 		t.Fatalf("diags: %v", diags)
 	}
-	if r.Display(ActPalette) != "ctrl+p" {
-		t.Errorf("default lost: %q", r.Display(ActPalette))
+	if r.Display(ActPalette) != "ctrl+p" || len(r.Keys(ActPalette)) != 3 {
+		t.Errorf("default lost: %q", r.Keys(ActPalette))
 	}
 	if r.Display(ActSessionNew) != "<leader>z" {
 		t.Errorf("valid override ignored")
@@ -95,37 +113,39 @@ func TestResolveInvalidKeepsDefault(t *testing.T) {
 }
 
 func TestResolveConflictLaterKeepsDefault(t *testing.T) {
-	// session.new (earlier) is moved to ctrl+h; app.help (later) is moved onto the same key.
+	// session.new (earlier) is moved to ctrl+h; app.status (later) is moved onto the same key.
 	r, diags := Resolve(Defaults(), map[Action][]string{
 		ActSessionNew: {"ctrl+h"},
-		ActHelp:       {"ctrl+h"},
+		ActStatus:     {"ctrl+h"},
 	})
 	if len(diags) != 1 {
 		t.Fatalf("diags: %v", diags)
 	}
 	d := diags[0]
-	if d.Kind != Conflict || d.A != ActSessionNew || d.B != ActHelp || d.Key != "ctrl+h" {
+	if d.Kind != Conflict || d.A != ActSessionNew || d.B != ActStatus || d.Key != "ctrl+h" {
 		t.Errorf("diag: %+v", d)
 	}
-	if r.Display(ActHelp) != "<leader>h" || r.Display(ActSessionNew) != "ctrl+h" {
-		t.Errorf("help=%q new=%q", r.Display(ActHelp), r.Display(ActSessionNew))
+	if r.Display(ActStatus) != "<leader>s" || r.Display(ActSessionNew) != "ctrl+h" {
+		t.Errorf("status=%q new=%q", r.Display(ActStatus), r.Display(ActSessionNew))
 	}
 }
 
-func TestResolveConflictWithLaterDefault(t *testing.T) {
-	// Earlier action takes a key that a later action holds by default.
-	r, diags := Resolve(Defaults(), map[Action][]string{ActPalette: {"<leader>h"}})
-	if len(diags) != 1 || diags[0].Kind != Conflict || diags[0].A != ActPalette || diags[0].B != ActHelp {
-		t.Fatalf("diags: %v", diags)
-	}
-	if r.Display(ActHelp) != "<leader>h" {
-		t.Errorf("later action lost default")
-	}
-	if a, _ := r.Lookup(CtxGlobal, mustSeq("<leader>h")); a != ActHelp {
-		t.Errorf("lookup=%s", a)
+func TestResolveUserBindingBeatsDefaultOfAnotherAction(t *testing.T) {
+	// Requirement 3.9: a user binding keeps a chord that is a default of another
+	// action; the default is unbound and the conflict is reported.
+	for name, user := range map[string]map[Action][]string{
+		"user action earlier": {ActPalette: {"<leader>s"}},
+		"user action later":   {ActSubmit: {"<leader>s"}, ActInterrupt: {"<leader>s"}},
+	} {
+		r, diags := Resolve(Defaults(), user)
+		if len(diags) == 0 || diags[0].Kind != Conflict || !diags[0].UserBinding || diags[0].B != ActStatus {
+			t.Fatalf("%s: diags: %v", name, diags)
+		}
+		if got := r.Keys(ActStatus); len(got) != 0 {
+			t.Errorf("%s: status still holds %v", name, got)
+		}
 	}
 }
-
 func TestSameKeyDifferentContextIsNotConflict(t *testing.T) {
 	_, diags := Resolve(Defaults(), nil)
 	if len(diags) != 0 { // esc is bound for interrupt (session) and cancel (dialog)
@@ -150,9 +170,9 @@ var webTable = []struct {
 // terminal and editor use, so these three use leader sequences (design,
 // Keys package).
 var documentedDiffs = map[Action]string{
-	ActHome:    "<leader>g",
+	ActHome:    "",
 	ActSidebar: "<leader>b",
-	ActSearch:  "<leader>/",
+	ActSearch:  "",
 }
 
 func TestWebShortcutTableComparison(t *testing.T) {

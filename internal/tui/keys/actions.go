@@ -96,6 +96,7 @@ const (
 	ActTabSlot7        Action = "tab.slot_7"
 	ActTabSlot8        Action = "tab.slot_8"
 	ActTabSlot9        Action = "tab.slot_9"
+	ActTabSlot10       Action = "tab.slot_10"
 	ActTabNext         Action = "tab.next"
 	ActTabPrev         Action = "tab.prev"
 	ActTabClose        Action = "tab.close"
@@ -216,6 +217,7 @@ func baseRegistry() []Info {
 		{ActTabSlot7, "Go to tab 7"},
 		{ActTabSlot8, "Go to tab 8"},
 		{ActTabSlot9, "Go to tab 9"},
+		{ActTabSlot10, "Go to tab 10"},
 		{ActTabNext, "Next tab"},
 		{ActTabPrev, "Previous tab"},
 		{ActTabClose, "Close tab"},

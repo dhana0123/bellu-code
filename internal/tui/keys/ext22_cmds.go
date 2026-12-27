@@ -17,9 +17,9 @@ const (
 
 func init() {
 	RegisterGroup("cmds22", []ExtAction{
-		{ID: ActSessionClear, Title: "Clear session", Ctx: CtxSession, Key: "<leader>ctrl+n"},
-		{ID: ActTodosClearCompleted, Title: "Clear completed todos", Ctx: CtxSession, Key: "<leader>ctrl+t"},
-		{ID: ActTodosShowCompleted, Title: "Show completed todos", Ctx: CtxSession, Key: "<leader>ctrl+g"},
-		{ID: ActDebugInfo, Title: "View debug info", Ctx: CtxGlobal, Key: "<leader>ctrl+d"},
+		{ID: ActSessionClear, Title: "Clear session", Ctx: CtxSession},
+		{ID: ActTodosClearCompleted, Title: "Clear completed todos", Ctx: CtxSession},
+		{ID: ActTodosShowCompleted, Title: "Show completed todos", Ctx: CtxSession},
+		{ID: ActDebugInfo, Title: "View debug info", Ctx: CtxGlobal},
 	})
 }

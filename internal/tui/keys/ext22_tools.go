@@ -6,6 +6,6 @@ const ActShowScriptDetails Action = "timeline.script_details"
 
 func init() {
 	RegisterGroup("tools22", []ExtAction{
-		{ID: ActShowScriptDetails, Title: "Show script details", Ctx: CtxSession, Key: "<leader>ctrl+k"},
+		{ID: ActShowScriptDetails, Title: "Show script details", Ctx: CtxSession},
 	})
 }

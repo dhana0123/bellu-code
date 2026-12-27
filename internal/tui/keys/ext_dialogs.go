@@ -14,12 +14,12 @@ const (
 
 func init() {
 	RegisterGroup("dialogs21", []ExtAction{
-		{ID: ActOpenRecent, Title: "Open recent session or project", Ctx: CtxGlobal, Key: "<leader>O"},
+		{ID: ActOpenRecent, Title: "Open recent session or project", Ctx: CtxGlobal, Key: "ctrl+o"},
 		{ID: ActVariantCycle, Title: "Cycle reasoning variant", Ctx: CtxGlobal, Key: "ctrl+t"},
-		{ID: ActVariantList, Title: "Select reasoning variant", Ctx: CtxGlobal, Key: "<leader>%"},
-		{ID: ActSkillPicker, Title: "Skills", Ctx: CtxGlobal, Key: "<leader>K"},
-		{ID: ActForkDialog, Title: "Fork session", Ctx: CtxSession, Key: "<leader>U"},
-		{ID: ActWorkspaces, Title: "Workspaces (worktrees)", Ctx: CtxGlobal, Key: "<leader>X"},
-		{ID: ActWorktreeCreate, Title: "Create worktree", Ctx: CtxGlobal, Key: "<leader>="},
+		{ID: ActVariantList, Title: "Select reasoning variant", Ctx: CtxGlobal},
+		{ID: ActSkillPicker, Title: "Skills", Ctx: CtxGlobal},
+		{ID: ActForkDialog, Title: "Fork session", Ctx: CtxSession},
+		{ID: ActWorkspaces, Title: "Workspaces (worktrees)", Ctx: CtxGlobal},
+		{ID: ActWorktreeCreate, Title: "Create worktree", Ctx: CtxGlobal},
 	})
 }

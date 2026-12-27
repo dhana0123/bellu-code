@@ -23,6 +23,9 @@ type Diagnostic struct {
 	Key     string
 	Context Context
 	Message string
+	// UserBinding is set on a Conflict where the user binding of A keeps the
+	// chord and the default of B loses it (Requirement 3.9).
+	UserBinding bool
 }
 
 func (d Diagnostic) String() string { return d.Message }
@@ -53,14 +56,19 @@ func (r Resolved) Lookup(ctx Context, seq KeySeq) (Action, bool) {
 	return global, found
 }
 
-// Keys returns the text of the keys bound to a, primary first, for the
-// palette and help.
+// Keys returns the text of the keys bound to a, in Chord_List order, for the
+// palette and help. A chord that the action holds in several contexts is
+// listed once.
 func (r Resolved) Keys(a Action) []string {
 	var out []string
+	seen := map[string]bool{}
 	for _, b := range r.Bindings {
 		if b.Action == a {
 			for _, s := range b.Seqs {
-				out = append(out, s.String())
+				if k := s.String(); !seen[k] {
+					seen[k] = true
+					out = append(out, k)
+				}
 			}
 		}
 	}
@@ -92,16 +100,22 @@ type claim struct {
 
 // Resolve applies user overrides (action -> key strings) to defaults.
 //
-// An override replaces the action's primary binding. Unknown actions and
-// unparseable strings are reported and ignored, so the default stays. When a
-// binding would share a key with an earlier action in the same context, the
-// conflict is reported and the later action keeps its default. An empty list
-// unbinds the action.
+// An override replaces the whole Chord_List of the action: every default chord
+// that the override does not repeat is unbound for that action, and the lists
+// never merge (Requirement 2.3). Unknown actions and unparseable strings are
+// reported and ignored, so the default stays. An empty list unbinds the action.
+//
+// Conflicts, in the same context:
+//   - Two overrides on one chord: the earlier action keeps the chord, and the
+//     later action keeps its default list.
+//   - An override and the default of another action: the override keeps the
+//     chord, the default of the other action loses it, and the conflict is
+//     reported (Requirement 3.9).
+//   - Two defaults on one chord: the later action keeps it (Requirement 2.5).
 func Resolve(defaults []Binding, user map[Action][]string) (Resolved, []Diagnostic) {
 	var diags []Diagnostic
 	user = resolveAliases(user)
 	overrides := map[Action][]KeySeq{}
-
 	names := make([]string, 0, len(user))
 	for a := range user {
 		names = append(names, string(a))
@@ -133,38 +147,104 @@ func Resolve(defaults []Binding, user map[Action][]string) (Resolved, []Diagnost
 			overrides[a] = seqs
 		}
 	}
-
 	out := make([]Binding, len(defaults))
 	for i, b := range defaults {
 		b.Seqs = append([]KeySeq(nil), b.Seqs...)
 		out[i] = b
 	}
-	owner := map[string]claim{}
 	key := func(ctx Context, s KeySeq) string { return string(ctx) + "|" + s.String() }
 
-	for i := range out {
-		b := &out[i]
-		if seqs, ok := overrides[b.Action]; ok && !b.Fallback {
-			if s, allowed := seqAllowed(b.Ctx, seqs); !allowed {
-				diags = append(diags, Diagnostic{Kind: Invalid, Action: b.Action, Key: s.String(), Context: b.Ctx,
-					Message: seqNotAllowedMsg(b.Action, b.Ctx, s)})
-			} else if c, k, bad := firstConflict(owner, b.Ctx, seqs, key); bad {
-				diags = append(diags, conflictDiag(c.action, b.Action, k, b.Ctx))
-			} else {
-				b.Seqs = seqs
+	// Pass 1: overrides, in registry order.
+	userOwner := map[string]claim{}
+	applied := make([]bool, len(out))
+	// The default leader chord stays with the leader unless the user rebinds
+	// the leader: another action's override cannot take it, because the leader
+	// prefix would shadow that action anyway.
+	if _, ok := overrides[ActLeader]; !ok {
+		for i, b := range out {
+			if b.Action == ActLeader {
+				for _, s := range b.Seqs {
+					userOwner[key(b.Ctx, s)] = claim{binding: i, action: ActLeader}
+				}
 			}
 		}
+	}
+	// An override applies in every context where the action has defaults, or in
+	// none: a conflict or a disallowed chord in one context rejects it in all,
+	// so the action never carries the override in one context and the default
+	// in another (Requirement 2.3).
+	decided := map[Action]bool{}
+	for i := range out {
+		act := out[i].Action
+		seqs, ok := overrides[act]
+		if !ok || decided[act] {
+			continue
+		}
+		decided[act] = true
+		var idx []int
+		for j := i; j < len(out); j++ {
+			if out[j].Action == act {
+				idx = append(idx, j)
+			}
+		}
+		rejected := false
+		for _, j := range idx {
+			ctx := out[j].Ctx
+			if s, allowed := seqAllowed(ctx, seqs); !allowed {
+				diags = append(diags, Diagnostic{Kind: Invalid, Action: act, Key: s.String(), Context: ctx,
+					Message: seqNotAllowedMsg(act, ctx, s)})
+				rejected = true
+				break
+			}
+			if cl, k, bad := firstConflict(userOwner, ctx, seqs, key); bad && cl.action != act {
+				diags = append(diags, conflictDiag(cl.action, act, k, ctx))
+				rejected = true
+				break
+			}
+		}
+		if rejected {
+			continue
+		}
+		for _, j := range idx {
+			out[j].Seqs = append([]KeySeq(nil), seqs...)
+			applied[j] = true
+			for _, s := range seqs {
+				userOwner[key(out[j].Ctx, s)] = claim{binding: j, action: act}
+			}
+		}
+	}
+
+	// Pass 2: defaults.
+	owner := map[string]claim{}
+	for k, c := range userOwner {
+		owner[k] = c
+	}
+	for i := range out {
+		b := &out[i]
+		if applied[i] {
+			continue
+		}
+		kept := b.Seqs[:0:0]
 		for _, s := range b.Seqs {
 			k := key(b.Ctx, s)
-			if c, taken := owner[k]; taken && c.action != b.Action {
-				// A default collides with an earlier override: report it, the
-				// later action keeps its default and the earlier loses that key.
+			c, taken := owner[k]
+			switch {
+			case !taken || c.action == b.Action:
+				kept = append(kept, s)
+				owner[k] = claim{binding: i, action: b.Action}
+			case applied[c.binding]:
+				// The user binding of another action holds the chord.
+				diags = append(diags, userConflictDiag(c.action, b.Action, s.String(), b.Ctx))
+			default:
+				// An earlier default holds it: the later action keeps its default.
 				diags = append(diags, conflictDiag(c.action, b.Action, s.String(), b.Ctx))
 				prev := &out[c.binding]
 				prev.Seqs = removeSeq(prev.Seqs, s)
+				kept = append(kept, s)
+				owner[k] = claim{binding: i, action: b.Action}
 			}
-			owner[k] = claim{binding: i, action: b.Action}
 		}
+		b.Seqs = kept
 	}
 	out = unavailableBindings(out, overrides, owner, &diags)
 	diags = append(diags, seqConflicts(out)...)
@@ -183,6 +263,12 @@ func firstConflict(owner map[string]claim, ctx Context, seqs []KeySeq, key func(
 func conflictDiag(a, b Action, k string, ctx Context) Diagnostic {
 	return Diagnostic{Kind: Conflict, A: a, B: b, Key: k, Context: ctx,
 		Message: fmt.Sprintf("keybinding conflict: %s and %s both use %s in %s; %s keeps its default", a, b, k, ctx, b)}
+}
+
+// userConflictDiag reports a default chord of b that a user binding of a holds.
+func userConflictDiag(a, b Action, k string, ctx Context) Diagnostic {
+	return Diagnostic{Kind: Conflict, A: a, B: b, Key: k, Context: ctx, UserBinding: true,
+		Message: fmt.Sprintf("keybinding conflict: your binding for %s and the default of %s both use %s in %s; %s keeps it and %s is unbound until one of them changes", a, b, k, ctx, a, b)}
 }
 
 func removeSeq(seqs []KeySeq, s KeySeq) []KeySeq {

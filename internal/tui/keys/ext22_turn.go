@@ -12,7 +12,7 @@ const (
 
 func init() {
 	RegisterGroup("turn", []ExtAction{
-		{ID: ActCycleTurnSummary, Title: "Cycle turn summary", Ctx: CtxSession, Key: "<leader>ctrl+y"},
-		{ID: ActToggleTPS, Title: "Show tokens per second", Ctx: CtxSession, Key: "<leader>ctrl+o"},
+		{ID: ActCycleTurnSummary, Title: "Cycle turn summary", Ctx: CtxSession},
+		{ID: ActToggleTPS, Title: "Show tokens per second", Ctx: CtxSession},
 	})
 }

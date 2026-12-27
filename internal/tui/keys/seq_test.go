@@ -48,15 +48,15 @@ func TestDiffFirstDefaultsToTheSequence(t *testing.T) {
 	}
 }
 
-func TestJobsShowHasOneDefault(t *testing.T) {
+func TestJobsShowHasNoDefaultChord(t *testing.T) {
 	n := 0
 	for _, b := range Defaults() {
 		if b.Action == ActJobsShow {
 			n += len(b.Seqs)
 		}
 	}
-	if n != 1 {
-		t.Fatalf("%d default bindings for %s", n, ActJobsShow)
+	if n != 0 {
+		t.Fatalf("%d default chords for %s", n, ActJobsShow)
 	}
 }
 

@@ -51,7 +51,7 @@ func krValid(a Action, key string) (KeySeq, bool) {
 
 func krPrimary(b []Binding, a Action) (Binding, Context, bool) {
 	for _, x := range b {
-		if x.Action == a && !x.Fallback {
+		if x.Action == a {
 			return x, x.Ctx, true
 		}
 	}
@@ -72,8 +72,8 @@ func krSeqText(b Binding) []string {
 func TestProp37KeybindingResolution(t *testing.T) {
 	defs := Defaults()
 
-	// Defaults: one non-fallback binding with one sequence per action, no
-	// diagnostics, leader is ctrl+x.
+	// Defaults: every action has a binding (its Chord_List may be empty, see
+	// Requirement 2.7), no diagnostics, leader is ctrl+x.
 	base, bdiags := Resolve(defs, nil)
 	if len(bdiags) != 0 {
 		t.Fatalf("defaults produce diagnostics: %v", bdiags)
@@ -83,16 +83,11 @@ func TestProp37KeybindingResolution(t *testing.T) {
 	}
 	count := map[Action]int{}
 	for _, b := range defs {
-		if !b.Fallback {
-			count[b.Action]++
-			if len(b.Seqs) != 1 {
-				t.Fatalf("%s has %d default seqs", b.Action, len(b.Seqs))
-			}
-		}
+		count[b.Action]++
 	}
 	for _, info := range Registry() {
-		if count[info.Action] != 1 {
-			t.Fatalf("%s has %d default bindings", info.Action, count[info.Action])
+		if count[info.Action] < 1 {
+			t.Fatalf("%s has no default binding", info.Action)
 		}
 	}
 
@@ -134,7 +129,7 @@ func TestProp37KeybindingResolution(t *testing.T) {
 			}
 			def, _, _ := krPrimary(Defaults(), a)
 			got, _, _ := krPrimary(res.Bindings, a)
-			if wantInvalid && !inConflictA[a] {
+			if wantInvalid && !inConflictA[a] && !inConflictB[a] {
 				// Default kept.
 				if strings.Join(krSeqText(got), ",") != strings.Join(krSeqText(def), ",") {
 					t.Fatalf("%s: invalid override changed binding %v -> %v", a, krSeqText(def), krSeqText(got))
@@ -177,13 +172,24 @@ func TestProp37KeybindingResolution(t *testing.T) {
 			if holds(d.A) && holds(d.B) {
 				t.Fatalf("conflict %s/%s on %s: both still hold the key", d.A, d.B, d.Key)
 			}
-			if !holds(d.B) && !inConflictA[d.B] {
+			if d.UserBinding {
+				// A user binding keeps the chord; the default of B lost it.
+				if !holds(d.A) || holds(d.B) {
+					t.Fatalf("user conflict %s/%s on %s: A holds %v, B holds %v", d.A, d.B, d.Key, holds(d.A), holds(d.B))
+				}
+			} else if !holds(d.B) && !inConflictA[d.B] {
 				// The later action's contested override was rejected: it
-				// must still carry its default primary binding.
+				// carries only chords of its default list.
 				def, _, _ := krPrimary(Defaults(), d.B)
 				got, _, _ := krPrimary(res.Bindings, d.B)
-				if strings.Join(krSeqText(got), ",") != strings.Join(krSeqText(def), ",") {
-					t.Fatalf("later action %s lost default: %v -> %v", d.B, krSeqText(def), krSeqText(got))
+				in := map[string]bool{}
+				for _, k := range krSeqText(def) {
+					in[k] = true
+				}
+				for _, k := range krSeqText(got) {
+					if !in[k] {
+						t.Fatalf("later action %s carries %s, not in its default %v", d.B, k, krSeqText(def))
+					}
 				}
 			}
 		}

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/tui/check/forbidden"
+	"github.com/dhana0123/bellu-code/internal/tui/check/keymap"
 	"github.com/dhana0123/bellu-code/internal/tui/check/parity"
 )
 
@@ -22,12 +23,22 @@ func main() { os.Exit(run(os.Args[1:])) }
 
 func run(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: tuicheck forbidden [--mode=fast|full] [--root=DIR] [--binary=PATH] [--archive=PATH]... | parity [--report]")
+		fmt.Fprintln(os.Stderr, "usage: tuicheck forbidden [--mode=fast|full] [--root=DIR] [--binary=PATH] [--archive=PATH]... | parity [--report] | keymap [--write]")
 		return 2
 	}
 	switch args[0] {
 	case "forbidden":
 		return runForbidden(args[1:])
+	case "keymap":
+		if len(args) > 1 && args[1] == "--write" {
+			if err := keymap.Write("."); err != nil {
+				fmt.Fprintln(os.Stderr, "tuicheck keymap:", err)
+				return 2
+			}
+			fmt.Println("wrote " + keymap.RefPath)
+			return 0
+		}
+		return keymap.Main(".", os.Stdout, os.Stderr)
 	case "parity":
 		if len(args) > 1 && args[1] == "--report" {
 			if err := parity.WriteReport("."); err != nil {

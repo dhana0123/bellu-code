@@ -100,11 +100,11 @@ func TestBindingAnUnavailableActionIsAccepted(t *testing.T) {
 		t.Fatalf("alt+9 runs %q", a)
 	}
 	// A key that a Bellu action holds is a conflict, and the Bellu action keeps it.
-	r, diags = Resolve(Defaults(), map[Action][]string{"plugins.list": {"ctrl+p"}})
+	r, diags = Resolve(Defaults(), map[Action][]string{"plugins.list": {"ctrl+t"}})
 	if len(diags) != 1 || diags[0].Kind != Conflict {
 		t.Fatalf("diagnostics %v", diags)
 	}
-	if a, _ := r.Lookup(CtxHome, mustSeq("ctrl+p")); a != ActPalette {
-		t.Fatalf("ctrl+p runs %q", a)
+	if a, _ := r.Lookup(CtxGlobal, mustSeq("ctrl+t")); a != ActVariantCycle {
+		t.Fatalf("ctrl+t runs %q", a)
 	}
 }

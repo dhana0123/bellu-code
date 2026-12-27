@@ -28,15 +28,15 @@ const (
 // panel from growing further.
 func init() {
 	RegisterGroup("screens", []ExtAction{
-		{ID: ActThemeLock, Title: "Lock theme mode", Ctx: CtxGlobal, Key: "alt+l"},
-		{ID: ActThemeTerminal, Title: "Terminal theme", Ctx: CtxGlobal, Key: "<leader>`"},
-		{ID: ActUpdate, Title: "Update", Ctx: CtxGlobal, Key: "<leader>0"},
-		{ID: ActReloadConfig, Title: "Reload configuration", Ctx: CtxGlobal, Key: "<leader>>"},
-		{ID: ActDiagnostics, Title: "Show diagnostics", Ctx: CtxGlobal, Key: "<leader>G"},
-		{ID: ActToggleAnimations, Title: "Toggle animations", Ctx: CtxGlobal, Key: "alt+,"},
-		{ID: ActToggleFileContext, Title: "Toggle file context", Ctx: CtxGlobal, Key: "alt+."},
-		{ID: ActToggleDiffWrap, Title: "Toggle diff wrapping", Ctx: CtxGlobal, Key: "alt+/"},
-		{ID: ActTogglePasteSummary, Title: "Toggle paste summary", Ctx: CtxGlobal, Key: "alt+\\"},
+		{ID: ActThemeLock, Title: "Lock theme mode", Ctx: CtxGlobal},
+		{ID: ActThemeTerminal, Title: "Terminal theme", Ctx: CtxGlobal},
+		{ID: ActUpdate, Title: "Update", Ctx: CtxGlobal},
+		{ID: ActReloadConfig, Title: "Reload configuration", Ctx: CtxGlobal},
+		{ID: ActDiagnostics, Title: "Show diagnostics", Ctx: CtxGlobal},
+		{ID: ActToggleAnimations, Title: "Toggle animations", Ctx: CtxGlobal},
+		{ID: ActToggleFileContext, Title: "Toggle file context", Ctx: CtxGlobal},
+		{ID: ActToggleDiffWrap, Title: "Toggle diff wrapping", Ctx: CtxGlobal},
+		{ID: ActTogglePasteSummary, Title: "Toggle paste summary", Ctx: CtxGlobal},
 	})
 }
 

@@ -21,7 +21,7 @@ size 80x24
 |    │ left/right switch  esc close                                         │
 |    └──────────────────────────────────────────────────────────────────────┘
 |idle · connected · 50%
-|enter send  esc interrupt  ctrl+p commands  <leader>b sidebar  <leader>h help
+|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
 @ 3 6 1 38;2;0;0;200;48;2;0;0;200
 @ 3 7 1 38;2;0;0;200;48;2;0;0;200;38;2;0;0;200;48;2;0;0;200

@@ -13,14 +13,18 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/api"
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
-	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/theme"
 	"github.com/dhana0123/bellu-code/internal/tui/views/panels"
 	"github.com/dhana0123/bellu-code/internal/tui/views/session"
 )
 
+// run runs a terminal panel action. New terminal, full screen and the tab row
+// focus have an empty Chord_List (palette only), so the tests run them
+// directly.
 func alt(r rune) tea.KeyPressMsg { return tea.KeyPressMsg{Code: r, Mod: tea.ModAlt} }
+
+func run(a keys.Action) app.RunAction { return app.RunAction{Action: a} }
 
 func (s *termServer) attaches() int {
 	s.mu.Lock()
@@ -49,16 +53,16 @@ func TestTerminalHideKeepsTheShellConnected(t *testing.T) {
 	openFromPalette(h, keys.ActPanelTerminal)
 	press(h, "ls", "enter")
 	eventually(t, "input at the shell", func() bool { return s.got() == "ls\r" })
-	h.Send(alt('`'))
+	h.Send(run(keys.ActTerminalHide))
 	if topKind(h) != "" {
 		t.Fatalf("the hide key did not hide the panel:\n%s", frame(h))
 	}
 	if n := closedCount(s, 400*time.Millisecond); n != 0 {
 		t.Fatalf("hiding closed %d connections", n)
 	}
-	press(h, "ctrl+x", "~") // show it again
+	press(h, "ctrl+x", "t") // show it again
 	if topKind(h) != panels.KindTerminal {
-		t.Fatalf("<leader>~ did not show the panel:\n%s", frame(h))
+		t.Fatalf("<leader>t did not show the panel:\n%s", frame(h))
 	}
 	f := frame(h)
 	if !strings.Contains(f, "attached") || !strings.Contains(f, "ls") {
@@ -77,7 +81,7 @@ func TestSeveralTerminalTabsAndCloseKey(t *testing.T) {
 	s := &termServer{closed: make(chan struct{}, 4)}
 	h, _ := terminalHarness(t, s)
 	openFromPalette(h, keys.ActPanelTerminal)
-	h.Send(alt('\''))
+	h.Send(run(keys.ActTerminalNew))
 	eventually(t, "the second attach", func() bool { return s.attaches() == 2 })
 	if f := frame(h); !strings.Contains(f, "Terminals (2)") || !strings.Contains(f, "2:Terminal 2*") {
 		t.Fatalf("two tabs not shown:\n%s", f)
@@ -107,9 +111,9 @@ func TestSelectKeyListsTabsAndSendsKeysToTheChosenOne(t *testing.T) {
 	s := &termServer{closed: make(chan struct{}, 4)}
 	h, _ := terminalHarness(t, s)
 	openFromPalette(h, keys.ActPanelTerminal)
-	h.Send(alt('\''))
+	h.Send(run(keys.ActTerminalNew))
 	eventually(t, "the second attach", func() bool { return s.attaches() == 2 })
-	h.Send(alt(';'))
+	h.Send(run(keys.ActTerminalSelect))
 	if topKind(h) != panels.KindTerminalSelect {
 		t.Fatalf("the select key did not open the list:\n%s", frame(h))
 	}
@@ -137,7 +141,7 @@ func TestFullscreenKeyFillsTheTerminalAndRestores(t *testing.T) {
 	if !strings.Contains(frame(h), "┌") {
 		t.Fatalf("no box before full screen:\n%s", frame(h))
 	}
-	h.Send(alt('='))
+	h.Send(alt('=')) // user binding, see panelPrefs
 	f := frame(h)
 	rows := strings.Split(f, "\n")
 	if strings.Contains(f, "┌") || !strings.Contains(rows[0], "Terminals") {
@@ -153,7 +157,7 @@ func TestFullscreenKeyFillsTheTerminalAndRestores(t *testing.T) {
 		}
 		return false
 	})
-	h.Send(alt('='))
+	h.Send(alt('=')) // user binding, see panelPrefs
 	if !strings.Contains(frame(h), "┌") {
 		t.Fatalf("layout not restored:\n%s", frame(h))
 	}
@@ -203,14 +207,14 @@ func killHarness(t *testing.T, k *killCore) *app.Headless {
 	app.RegisterPanels(reg, app.Panels{Profile: theme.Profile{NoColor: true}})
 	runner := &app.Runner{API: k.fakeCore}
 	app.RegisterPanelEffects(runner, &app.PanelEffects{API: k})
-	h := app.NewHeadless(app.Options{Registry: reg, Runner: runner, Prefs: prefs.Default()}, 100, 30)
+	h := app.NewHeadless(app.Options{Registry: reg, Runner: runner, Prefs: panelPrefs()}, 100, 30)
 	h.Send(store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: "s1"}})
 	return h
 }
 
 func openShells(h *app.Headless) {
 	openFromPalette(h, keys.ActPanelTerminal)
-	h.Send(alt('-'))
+	h.Send(alt('-')) // user binding, see panelPrefs
 	h.Send(tea.KeyPressMsg{Code: tea.KeyRight})
 	h.Send(tea.KeyPressMsg{Code: tea.KeyDown})
 }
@@ -261,7 +265,7 @@ func TestSubagentsTabOpensTheChildSession(t *testing.T) {
 	k := &killCore{fakeCore: &fakeCore{}}
 	h := killHarness(t, k)
 	openFromPalette(h, keys.ActPanelTerminal)
-	h.Send(alt('-'))
+	h.Send(alt('-')) // user binding, see panelPrefs
 	h.Send(tea.KeyPressMsg{Code: tea.KeyRight})
 	h.Send(tea.KeyPressMsg{Code: tea.KeyRight})
 	h.Send(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -302,7 +306,7 @@ func TestTerminalActionsRunFromThePalette(t *testing.T) {
 	if topKind(h) != panels.KindTerminal {
 		t.Fatalf("toggle did not show the panel:\n%s", frame(h))
 	}
-	h.Send(alt('`'))
+	h.Send(run(keys.ActTerminalHide))
 	openFromPalette(h, keys.ActTerminalNew)
 	if topKind(h) != panels.KindTerminal {
 		t.Fatalf("new terminal did not show the panel:\n%s", frame(h))
@@ -310,5 +314,46 @@ func TestTerminalActionsRunFromThePalette(t *testing.T) {
 	eventually(t, "the second shell", func() bool { return s.attaches() == 2 })
 	if f := frame(h); !strings.Contains(f, "Terminals (2)") {
 		t.Fatalf("second tab not shown:\n%s", f)
+	}
+}
+
+// The terminal panel is a pane in the reference TUI, so the Session leader
+// sequences <leader>t, <leader>down and <leader>up work while it is shown, and
+// the leader key and its second chord never reach the shell.
+func TestLeaderChordsWorkWhileTheTerminalPanelIsShown(t *testing.T) {
+	s := &termServer{closed: make(chan struct{}, 4)}
+	h, _ := terminalHarness(t, s)
+	openFromPalette(h, keys.ActPanelTerminal)
+	press(h, "ls")
+	eventually(t, "input at the shell", func() bool { return s.got() == "ls" })
+
+	press(h, "ctrl+x", "t") // toggle: hide
+	if topKind(h) != "" {
+		t.Fatalf("<leader>t did not hide the shown panel:\n%s", frame(h))
+	}
+	press(h, "ctrl+x", "t") // toggle: show
+	if topKind(h) != panels.KindTerminal {
+		t.Fatalf("<leader>t did not show the panel:\n%s", frame(h))
+	}
+
+	press(h, "ctrl+x", "down") // select terminal
+	if topKind(h) != panels.KindTerminalSelect {
+		t.Fatalf("<leader>down did not open the terminal list (%q):\n%s", topKind(h), frame(h))
+	}
+	press(h, "esc")
+	if topKind(h) != panels.KindTerminal {
+		t.Fatalf("closing the list did not return to the panel (%q):\n%s", topKind(h), frame(h))
+	}
+
+	press(h, "ctrl+x")
+	h.Send(tea.KeyPressMsg{Code: tea.KeyUp}) // close the terminal pane
+	if topKind(h) != "" {
+		t.Fatalf("<leader>up did not close the panel:\n%s", frame(h))
+	}
+	if n := closedCount(s, 400*time.Millisecond); n != 0 {
+		t.Fatalf("closing the pane closed %d connections", n)
+	}
+	if got := s.got(); got != "ls" {
+		t.Fatalf("leader chords reached the shell: %q", got)
 	}
 }
