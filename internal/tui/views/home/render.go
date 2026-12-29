@@ -236,7 +236,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	showLogo := grant(1)
 	showLogo2 := showLogo && w >= wordmarkW+4 && grant(2)
 	// The big dotted logo needs four rows more than the small one.
-	showLogoBig := showLogo2 && w >= dotLogoW+4 && h >= 30 && grant(markBigRows-3)
+	showLogoBig := showLogo2 && w >= dotLogoW+4 && h >= 30 && grant(dotRows-3)
 	startErr := v.startErr != ""
 	showErr := startErr && grant(1)
 	ucmd, urest, hasUpdate := updateNotice(env.State.Update)
@@ -289,9 +289,8 @@ func (v *View) Render(env app.Env, w, h int) []string {
 			}
 		} else if showLogo2 && w >= wordmarkW+4 {
 			ind := strings.Repeat(" ", max((w-wordmarkW)/2, 0))
-			tile := brandTile(nc || theme.Or(env.State.Theme.Colors) == nil)
 			for i := range wordBellu {
-				group = append(group, ind+tile[i]+"  "+paint(env, nc, "text-strong", wordBellu[i]+"  "+wordCode[i]))
+				group = append(group, ind+paint(env, nc, "text-strong", wordBellu[i]+"  "+wordCode[i]))
 			}
 		} else {
 			name := paint(env, nc, "primary", "\x1b[1mbellu\x1b[22m") + " " + paint(env, nc, "text-strong", "\x1b[1mcode\x1b[22m")
@@ -588,90 +587,30 @@ var (
 
 // wordmarkW is the width of the logo: the icon tile, two spaces and the
 // pixel wordmark.
-var wordmarkW = tileW + 2 + render.Width(wordBellu[0]) + 2 + render.Width(wordCode[0])
+var wordmarkW = render.Width(wordBellu[0]) + 2 + render.Width(wordCode[0])
 
-// iconPixels is the brand icon (the red tile with two black chevrons of
-// bellu-code-icon.svg) as a pixel grid: '#' is black, '.' the red tile. Two
-// pixel rows make one terminal row.
-var iconPixels = []string{
-	"..##....",
-	"...####.",
-	"..##....",
-	"..##....",
-	"...####.",
-	"..##....",
-}
 
-const tileW = 8
-
-// brandTile draws the icon in three rows with half blocks: the upper pixel is
-// the foreground of `▀`, the lower its background. Without color it is the
-// chevrons alone.
-func brandTile(noColor bool) []string {
-	red, black := theme.BrandFill, theme.RGB{}
-	out := make([]string, 0, len(iconPixels)/2)
-	for y := 0; y+1 < len(iconPixels); y += 2 {
-		var b strings.Builder
-		for x := 0; x < tileW; x++ {
-			top, bot := iconPixels[y][x] == '#', iconPixels[y+1][x] == '#'
-			if noColor {
-				switch {
-				case top && bot:
-					b.WriteString("█")
-				case top:
-					b.WriteString("▀")
-				case bot:
-					b.WriteString("▄")
-				default:
-					b.WriteString(" ")
-				}
-				continue
-			}
-			// The chevrons are the black foreground on the red background.
-			b.WriteString(render.BG(red.R, red.G, red.B) + render.FG(black.R, black.G, black.B))
-			switch {
-			case top && bot:
-				b.WriteString("█")
-			case top:
-				b.WriteString("▀")
-			case bot:
-				b.WriteString("▄")
-			default:
-				b.WriteString(" ")
-			}
-		}
-		b.WriteString(render.Reset)
-		out = append(out, b.String())
-	}
-	return out
-}
-
-// The big logo is drawn in shaded bars (▒): the orange arrow mark of mark.go,
-// and beside it the wordmark "Bellu Code" in the same bars, smaller, in the
-// strong text.
+// The big logo is the wordmark "Bellu Code" in solid blocks, five rows tall,
+// in the strong text.
 
 const (
-	dotPixel = "▒"
+	dotPixel = "█"
 	dotRows  = 5
 )
 
-// dotGlyphs are the letters of the wordmark, five rows each; '#' is a bar.
+// dotGlyphs are the letters of the wordmark, five rows each; '#' is a solid
+// block.
 var dotGlyphs = map[rune][]string{
-	'B': {"###.", "#..#", "###.", "#..#", "###."},
-	'e': {"....", ".##.", "####", "#...", ".###"},
+	'B': {"####.", "#...#", "####.", "#...#", "####."},
+	'e': {".###.", "#...#", "#####", "#....", ".###."},
 	'l': {"#.", "#.", "#.", "#.", "##"},
-	'u': {"....", "#..#", "#..#", "#..#", ".###"},
-	'C': {".###", "#...", "#...", "#...", ".###"},
-	'o': {"....", ".##.", "#..#", "#..#", ".##."},
-	'd': {"...#", ".###", "#..#", "#..#", ".###"},
+	'u': {"#...#", "#...#", "#...#", "#..##", ".##.#"},
+	'C': {".####", "#....", "#....", "#....", ".####"},
+	'o': {".###.", "#...#", "#...#", "#...#", ".###."},
+	'd': {"....#", ".####", "#...#", "#...#", ".####"},
 }
 
-// markOrange is the color of the big mark.
-var markOrange = theme.RGB{R: 0xFF, G: 0x6A, B: 0x1A}
 
-// markBigRows is the height of the arrow mark of the big logo; the wordmark
-// is centered beside it.
-const markBigRows = 8
 
 // dotWord is the pixel rows of a word, one column between letters.
 func dotWord(word string) []string {
@@ -712,42 +651,15 @@ func dotRow(px string, color func(string) string) string {
 
 // dotLogoW is the width of the big logo: the tile, three cells, "Bellu",
 // three cells, "Code".
-var dotLogoW = markWidth(markBigRows) + 3 + len(dotWord("Bellu")[0]) + 3 + len(dotWord("Code")[0])
+var dotLogoW = len(dotWord("Bellu")[0]) + 3 + len(dotWord("Code")[0])
 
 // dotLogo draws the big logo.
 func dotLogo(env app.Env, nc bool) []string {
-	// The mark in orange: the tile bars in a deep orange, the edge cells of
-	// the chevrons in a lighter one.
-	red := func(s string) string {
-		if nc {
-			return s
-		}
-		tile, edge := markOrange, render.Blend(markOrange, theme.RGB{R: 255, G: 255, B: 255}, 0.35)
-		var b strings.Builder
-		for _, r := range s {
-			switch r {
-			case '▒':
-				b.WriteString(render.FG(tile.R, tile.G, tile.B) + "▒")
-			case '░':
-				b.WriteString(render.FG(edge.R, edge.G, edge.B) + "░")
-			default:
-				b.WriteRune(r)
-			}
-		}
-		return b.String() + render.Reset
-	}
 	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
 	bellu, code := dotWord("Bellu"), dotWord("Code")
-	mark := markRows(markBigRows)
-	top := (markBigRows - dotRows) / 2
-	out := make([]string, markBigRows)
-	for y := range mark {
-		// The tile and its edges in Bellu red; the chevrons are left empty.
-		l := red(mark[y])
-		if wy := y - top; wy >= 0 && wy < dotRows {
-			l += "   " + dotRow(bellu[wy], strong) + "   " + dotRow(code[wy], strong)
-		}
-		out[y] = l
+	out := make([]string, dotRows)
+	for y := range out {
+		out[y] = dotRow(bellu[y], strong) + "   " + dotRow(code[y], strong)
 	}
 	return out
 }
