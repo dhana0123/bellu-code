@@ -81,7 +81,8 @@ func drawSegs(env app.Env, noColor bool, segs []seg, w int, selected bool) strin
 			}
 		}
 		if style == "" {
-			b.WriteString(t)
+			// A raw segment may end with its own reset; the fill goes on.
+			b.WriteString(t + fill)
 			continue
 		}
 		b.WriteString(style + t + render.Reset + fill)

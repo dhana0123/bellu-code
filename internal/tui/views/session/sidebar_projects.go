@@ -212,11 +212,11 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 		}
 		if r.Project {
 			// A colored tile before the project name, as the Web_App marks a project.
-			txt := render.Truncate(r.Text, w-4)
+			txt := render.Truncate(r.Text, w-5)
 			if r.Current {
 				txt = paintTok(env, "primary", "\x1b[1m"+txt+"\x1b[22m")
 			}
-			out = append(out, mark+paintTok(env, projectTone(r.ID), "■")+" "+txt)
+			out = append(out, mark+projectCube(env, projectTone(r.ID))+" "+txt)
 			if e := s.sessErr[r.ID]; e != "" && r.Expanded {
 				out = append(out, paintTok(env, "error", "      "+e))
 				hit = append(hit, -1)
@@ -439,6 +439,24 @@ func projectTone(id string) theme.Token {
 		h = h*31 + uint32(c)
 	}
 	return projectTones[h%uint32(len(projectTones))]
+}
+
+// projectCube is the mark of a project: the Bellu isometric block in its
+// tone, two cells wide; a square without color.
+func projectCube(env app.Env, tok theme.Token) string {
+	th := theme.Or(env.State.Theme.Colors)
+	if th == nil || theme.NoColor(os.Getenv) {
+		return "■ "
+	}
+	mode := theme.Dark
+	if env.State.Theme.Mode == "light" {
+		mode = theme.Light
+	}
+	c, err := th.ColorAt(mode, tok, theme.Truecolor)
+	if err != nil {
+		return "■ "
+	}
+	return render.IsoCube(c)
 }
 
 // sessionAge is the age of a session in the short Web_App form: 45s, 16m, 3h, 2d.

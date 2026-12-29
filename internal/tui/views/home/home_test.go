@@ -144,7 +144,7 @@ func TestHomeShowsLogoPlaceholderFooterAndNoSessionList(t *testing.T) {
 	f := &fakeAPI{sessions: []wire.SessionInfo{session(1, "task one", 5*time.Minute)}}
 	h, _ := rig(t, f, 80, 24)
 	s := text(h, 80, 24)
-	mustContain(t, s, "█▀▀▄ █▀▀█ █ █ █  █", "v1.2.3", `Ask anything… "Fix a TODO in the codebase"`, "shift+tab agents", "ctrl+p commands")
+	mustContain(t, s, "█▀▀▄ █▀▀█ █ █ █  █", "v1.2.3", `Ask anything… "Fix a TODO in the codebase"`, "shift+tab  agents", "ctrl+p  commands")
 	for _, no := range []string{"Recent sessions", "task one", projectPath, "Starting session", "Getting started", "ctrl+o"} {
 		if strings.Contains(s, no) {
 			t.Fatalf("%q shown:\n%s", no, s)
@@ -217,14 +217,14 @@ func footerRow(rows []string) int {
 func TestShortcutHintsSettingAndWidth(t *testing.T) {
 	_, v := rig(t, &fakeAPI{}, 80, 24)
 	st := store.NewState()
-	if got := plain(v.Render(app.Env{State: st, Now: t0}, 43, 24)); strings.Contains(got, "ctrl+p commands") {
+	if got := plain(v.Render(app.Env{State: st, Now: t0}, 43, 24)); strings.Contains(got, "ctrl+p  commands") {
 		t.Fatalf("hints below 44 columns:\n%s", got)
 	}
-	if got := plain(v.Render(app.Env{State: st, Now: t0}, 44, 24)); !strings.Contains(got, "ctrl+p commands") {
+	if got := plain(v.Render(app.Env{State: st, Now: t0}, 44, 24)); !strings.Contains(got, "ctrl+p  commands") {
 		t.Fatalf("no hints at 44 columns:\n%s", got)
 	}
 	st.Prefs.Ext = map[string]any{prefs.KeyShortcutHints: false}
-	if got := plain(v.Render(app.Env{State: st, Now: t0}, 80, 24)); strings.Contains(got, "ctrl+p commands") {
+	if got := plain(v.Render(app.Env{State: st, Now: t0}, 80, 24)); strings.Contains(got, "ctrl+p  commands") {
 		t.Fatalf("hints with the setting off:\n%s", got)
 	}
 }

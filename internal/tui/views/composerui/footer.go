@@ -173,3 +173,22 @@ func (f FooterData) Line(w int, paint Painter) string {
 func Footer(st store.State, sessionID string, w int, paint Painter) string {
 	return FooterOf(st, sessionID).Line(w, paint)
 }
+
+// KeyCap draws a key name as a small keycap: the key in the strong text on a
+// gray chip with a space on each side. Without color it is the key alone, and
+// KeyCapWidth gives the width either way.
+func KeyCap(p theme.Profile, key string) string {
+	bg := render.TokenBGSGR(p, "surface-raised-base-hover")
+	if p.NoColor || bg == "" {
+		return key
+	}
+	return bg + render.TokenSGR(p, "text-strong") + " " + key + " " + render.Reset
+}
+
+// KeyCapWidth is the width of KeyCap(p, key).
+func KeyCapWidth(p theme.Profile, key string) int {
+	if p.NoColor || render.TokenBGSGR(p, "surface-raised-base-hover") == "" {
+		return render.Width(key)
+	}
+	return render.Width(key) + 2
+}

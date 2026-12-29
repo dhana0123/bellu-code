@@ -721,7 +721,7 @@ func TestBOMAndScanners(t *testing.T) {
 	f.roots = api.ScanRootPage{Available: true, Items: []api.ScanRoot{{Path: "/work/alpha", Status: "running", Percent: &pct, Severity: map[string]int{"high": 2, "low": 1}}}}
 	f.scanners = api.ScannerPage{Items: []api.Scanner{{Name: "bellu-scan", Kind: "vulnerability", Version: "1.0"}}}
 	key(h, "r")
-	want(t, h, "◆ Vulnerabilities", "Known CVEs", "Never run", "▸ ■ alpha", "Running 40%", " 3 ", "[■ Cancel]")
+	want(t, h, "◆ Vulnerabilities", "Known CVEs", "Never run", "▸ ▀▀ alpha", "Running 40%", " 3 ", "[■ Cancel]")
 }
 
 func TestSecurityFailureNamesPageAndRetries(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/composer"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
+	"github.com/dhana0123/bellu-code/internal/tui/theme"
 )
 
 // Owners of a UI. Results of effects carry the owner so each view takes only
@@ -296,6 +297,84 @@ func (u *UI) Rows(w, max int) []string {
 		out = append(out, render.Truncate(line, w))
 	}
 	return out
+}
+
+// PopupRows draws the popup as a gray panel w cells wide: the command in the
+// strong text and its description in the weak text, the selected row on the
+// brand fill with dark text. Without color it is Rows.
+func (u *UI) PopupRows(w, max int, prof theme.Profile) []string {
+	plain := u.Rows(w, max)
+	bg := render.TokenBGSGR(prof, "surface-raised-base")
+	if len(plain) == 0 || bg == "" || prof.NoColor {
+		return plain
+	}
+	p := u.active()
+	rows, empty := p.Rows()
+	start := 0
+	if sel := p.Index(); sel >= max {
+		start = sel - max + 1
+	}
+	trigger := "/"
+	if p == u.mention {
+		trigger = "@"
+	}
+	strong, weak := render.TokenSGR(prof, "text-strong"), render.TokenSGR(prof, "text-weak")
+	fill := render.BG(theme.BrandFill.R, theme.BrandFill.G, theme.BrandFill.B) + render.FG(12, 12, 12)
+	out := make([]string, 0, len(plain))
+	for k, l := range plain {
+		i := start + k
+		if empty || i >= len(rows) {
+			out = append(out, bg+weak+render.Truncate(l, w)+strings.Repeat(" ", max0(w-render.Width(l)))+render.Reset)
+			continue
+		}
+		it := rows[i]
+		name := " " + trigger + it.Name
+		if it.Kind == "agent" {
+			name += " (agent)"
+		}
+		detail := ""
+		if it.Detail != "" {
+			detail = "  " + strings.ReplaceAll(it.Detail, "\n", " ")
+		}
+		// The name column is as wide as the longest shown name, so the
+		// descriptions line up.
+		nw := 0
+		for j := start; j < start+len(plain) && j < len(rows); j++ {
+			nw = maxInt(nw, render.Width(" "+trigger+rows[j].Name))
+		}
+		nw = minInt(nw+1, w/2)
+		name = render.Truncate(name, nw)
+		name += strings.Repeat(" ", max0(nw-render.Width(name)))
+		detail = render.Truncate(detail, max0(w-nw))
+		pad := strings.Repeat(" ", max0(w-render.Width(name)-render.Width(detail)))
+		if i == p.Index() {
+			out = append(out, fill+render.Bold+name+detail+pad+render.Reset)
+			continue
+		}
+		out = append(out, bg+strong+name+weak+detail+pad+render.Reset)
+	}
+	return out
+}
+
+func max0(n int) int {
+	if n < 0 {
+		return 0
+	}
+	return n
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 // ComposerMessage marks the results as changes of the composer.

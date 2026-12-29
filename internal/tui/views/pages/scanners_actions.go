@@ -56,6 +56,7 @@ type Scanners struct {
 	choice     map[string][]string // project path -> checked engines, when changed
 	logs       map[string][]string // project path -> event log lines
 	logAsked   map[string]bool     // project path -> the log of its last scan was read
+	env        app.Env             // of the render in progress
 }
 
 type scanRef struct {

@@ -509,7 +509,7 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 	}
 	var popup []string
 	if in != nil {
-		popup = v.ui.Rows(w, composerui.MaxRows)
+		popup = v.ui.PopupRows(w, composerui.MaxRows, v.profile(env))
 	}
 	v.chipLine, v.chips = -1, nil
 	if w < 20 {

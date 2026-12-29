@@ -28,6 +28,15 @@ func projectTileTone(path string) theme.Token {
 	return projectTileTones[h%uint32(len(projectTileTones))]
 }
 
+// cube is the isometric block of a project in its tile color, two cells wide;
+// a square and a space without color.
+func (v *Scanners) cube(path string) string {
+	if c, ok := tokRGB(v.env, v.opts.NoColor, projectTileTone(path)); ok {
+		return render.IsoCube(c)
+	}
+	return "■ "
+}
+
 // scanState is the state text and token of a project.
 func (v *Scanners) scanState(r api.ScanRoot) (string, theme.Token) {
 	if p := v.prog[r.Path]; p != nil && !p.Done && !p.LogOnly {
@@ -116,7 +125,7 @@ func (v *Scanners) projectSegs(r api.ScanRoot, row, w int) []seg {
 		caret = "▾"
 	}
 	name := padRight(filepath.Base(r.Path), v.nameW())
-	left := []seg{{text: " " + caret + " ", tok: tokWeak}, {text: "■", tok: projectTileTone(r.Path)}, {text: " "},
+	left := []seg{{text: " " + caret + " ", tok: tokWeak}, {text: v.cube(r.Path)}, {text: " "},
 		{text: name, tok: "text-strong", bold: true}}
 	state, stok := v.scanState(r)
 	left = append(left, seg{text: "  "}, seg{text: padRight(state, 16), tok: stok})
@@ -269,6 +278,7 @@ func scannerSegs(s api.Scanner, w int) []seg {
 
 // renderPage draws the page.
 func (v *Scanners) renderPage(env app.Env, w, h int, rows []line, status []string, hint string) []string {
+	v.env = env
 	nc := v.opts.NoColor
 	p := func(tok theme.Token, s string) string { return paint(env, nc, tok, s) }
 	avail := p("success", "●") + " bellu-scan available"
@@ -414,13 +424,22 @@ func (v *Scanners) pane(env app.Env, w, h int) []string {
 		return nil
 	}
 	inner := max(w-1, 10)
-	out := []string{
-		p(projectTileTone(r.Path), "■") + " " + render.Bold + p("text-strong", render.Truncate(filepath.Base(r.Path)+" logs", inner-2)) + render.Reset,
-		p(tokWeak, truncLeft(r.Path, inner)),
-		"",
-	}
 	state, stok := v.scanState(r)
-	out = append(out, p(stok, state))
+	// The header: the big isometric block, and beside it the name, the path
+	// and the state.
+	head := []string{
+		render.Bold + p("text-strong", render.Truncate(filepath.Base(r.Path)+" logs", inner-8)) + render.Reset,
+		p(tokWeak, truncLeft(r.Path, inner-8)),
+		p(stok, state),
+	}
+	var out []string
+	if c, ok := tokRGB(env, nc, projectTileTone(r.Path)); ok {
+		for i, l := range render.IsoCubeBig(c) {
+			out = append(out, l+"  "+head[i])
+		}
+	} else {
+		out = append(out, head...)
+	}
 	out = append(out, drawSegs(env, nc, bar(inner, max(v.percentOf(r), map[bool]int{true: 100, false: 0}[strings.HasPrefix(state, "Done")])), inner, false))
 	if n := findingTotal(r.Severity); n > 0 || len(r.Severity) > 0 {
 		var sev []string

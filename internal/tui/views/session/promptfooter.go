@@ -188,8 +188,10 @@ func (v *View) promptFooter(env app.Env, id string, w int) string {
 				rightPlain += "  "
 				right += "  "
 			}
-			rightPlain += k + " " + word
-			right += base(k) + " " + weak(word)
+			// The key is a keycap: the key on a small gray chip.
+			prof := v.profile(env)
+			rightPlain += strings.Repeat("·", composerui.KeyCapWidth(prof, k)) + " " + word
+			right += composerui.KeyCap(prof, k) + " " + weak(word)
 		}
 		hint(keys.ActSidebar, "ctrl+s", "sidebar")
 		hint(keys.ActVariantCycle, "ctrl+t", "variants")

@@ -235,6 +235,8 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	showAgent := boxed || grant(1)
 	showLogo := grant(1)
 	showLogo2 := showLogo && w >= wordmarkW+4 && grant(2)
+	// The big dotted logo needs four rows more than the small one.
+	showLogoBig := showLogo2 && w >= dotLogoW+4 && h >= 30 && grant(dotRows-3)
 	startErr := v.startErr != ""
 	showErr := startErr && grant(1)
 	ucmd, urest, hasUpdate := updateNotice(env.State.Update)
@@ -280,7 +282,12 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		// The brand logo: the red icon tile, then the wordmark "Bellu Code"
 		// in the strong text (white on dark, black on light), three rows of
 		// block letters. Narrow or short screens get the name as text.
-		if showLogo2 && w >= wordmarkW+4 {
+		if showLogoBig {
+			ind := strings.Repeat(" ", max((w-dotLogoW)/2, 0))
+			for _, l := range dotLogo(env, nc) {
+				group = append(group, ind+l)
+			}
+		} else if showLogo2 && w >= wordmarkW+4 {
 			ind := strings.Repeat(" ", max((w-wordmarkW)/2, 0))
 			tile := brandTile(nc || theme.Or(env.State.Theme.Colors) == nil)
 			for i := range wordBellu {
@@ -320,7 +327,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		}
 	}
 	if showHints {
-		group = append(group, ind+hintRow(cw, base, weak))
+		group = append(group, ind+hintRow(cw, homeProfile(env, nc), weak))
 	}
 	if showErr {
 		group = append(group, emit(paint(env, nc, "error", "x "+v.startErr)))
@@ -339,7 +346,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	out = append(out, group...)
 	// The slash and mention popup overlays the free rows below the group.
 	if below := avail - len(out); below > 0 {
-		out = append(out, indentAll(ind, v.ui.Rows(cw, min(composerui.MaxRows, below)))...)
+		out = append(out, indentAll(ind, v.ui.PopupRows(cw, min(composerui.MaxRows, below), homeProfile(env, nc)))...)
 	}
 	for len(out) < avail {
 		out = append(out, "")
@@ -369,14 +376,32 @@ func onboardText(base, weak func(string) string) string {
 	return base("Connect provider") + " " + weak("/connect")
 }
 
+// homeProfile is the theme profile of the home view.
+func homeProfile(env app.Env, nc bool) theme.Profile {
+	p := theme.Profile{Theme: theme.Or(env.State.Theme.Colors), Mode: theme.Dark, Depth: theme.Truecolor, NoColor: nc}
+	if env.State.Theme.Mode == "light" {
+		p.Mode = theme.Light
+	}
+	return p
+}
+
 // hintRow is `shift+tab agents  ctrl+p commands` right-aligned in cw cells.
-func hintRow(cw int, base, weak func(string) string) string {
-	plain := "shift+tab agents  ctrl+p commands"
-	txt := base("shift+tab") + " " + weak("agents") + "  " + base("ctrl+p") + " " + weak("commands")
-	if render.Width(plain) > cw {
+// Each key is a keycap: the key on a small gray chip.
+func hintRow(cw int, prof theme.Profile, weak func(string) string) string {
+	var txt string
+	width := 0
+	for i, h := range [][2]string{{"shift+tab", "agents"}, {"ctrl+p", "commands"}} {
+		if i > 0 {
+			txt += "  "
+			width += 2
+		}
+		txt += composerui.KeyCap(prof, h[0]) + " " + weak(h[1])
+		width += composerui.KeyCapWidth(prof, h[0]) + 1 + render.Width(h[1])
+	}
+	if width > cw {
 		return ""
 	}
-	return strings.Repeat(" ", cw-render.Width(plain)) + txt
+	return strings.Repeat(" ", cw-width) + txt
 }
 
 // footerRow is the home footer line: the onboarding hint and the MCP count with
@@ -600,6 +625,97 @@ func brandTile(noColor bool) []string {
 		}
 		b.WriteString(render.Reset)
 		out = append(out, b.String())
+	}
+	return out
+}
+
+// The big logo is drawn in dots, like an LED sign: every pixel is a braille
+// cell with all eight dots (⣿), so the letters and the tile read as a grid of
+// small dots. The tile is the red Bellu icon with the two chevrons cut out of
+// it; the wordmark "Bellu Code" is in the strong text.
+
+const (
+	dotPixel = "⣿"
+	dotRows  = 7
+)
+
+// dotGlyphs are the letters of the wordmark, seven rows each; '#' is a dot.
+var dotGlyphs = map[rune][]string{
+	'B': {"####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."},
+	'e': {".....", ".....", ".###.", "#...#", "#####", "#....", ".####"},
+	'l': {"##.", ".#.", ".#.", ".#.", ".#.", ".#.", "###"},
+	'u': {".....", ".....", "#...#", "#...#", "#...#", "#..##", ".##.#"},
+	'C': {".####", "#....", "#....", "#....", "#....", "#....", ".####"},
+	'o': {".....", ".....", ".###.", "#...#", "#...#", "#...#", ".###."},
+	'd': {"....#", "....#", ".####", "#...#", "#...#", "#...#", ".####"},
+}
+
+// dotTile is the icon: the red tile with the two chevrons as gaps.
+var dotTile = []string{
+	"#########",
+	"##..#####",
+	"###...###",
+	"##..#####",
+	"###...###",
+	"##..#####",
+	"#########",
+}
+
+// dotWord is the pixel rows of a word, one column between letters.
+func dotWord(word string) []string {
+	rows := make([]string, dotRows)
+	for i, r := range word {
+		g := dotGlyphs[r]
+		for y := 0; y < dotRows; y++ {
+			if i > 0 {
+				rows[y] += "."
+			}
+			rows[y] += g[y]
+		}
+	}
+	return rows
+}
+
+// dotRow turns a pixel row into dots in one color.
+func dotRow(px string, color func(string) string) string {
+	var b strings.Builder
+	run := ""
+	flush := func() {
+		if run != "" {
+			b.WriteString(color(strings.Repeat(dotPixel, render.Width(run))))
+			run = ""
+		}
+	}
+	for _, c := range px {
+		if c == '#' {
+			run += "#"
+			continue
+		}
+		flush()
+		b.WriteString(" ")
+	}
+	flush()
+	return b.String()
+}
+
+// dotLogoW is the width of the big logo: the tile, three cells, "Bellu",
+// three cells, "Code".
+var dotLogoW = len(dotTile[0]) + 3 + len(dotWord("Bellu")[0]) + 3 + len(dotWord("Code")[0])
+
+// dotLogo draws the big logo.
+func dotLogo(env app.Env, nc bool) []string {
+	red := func(s string) string {
+		if nc {
+			return s
+		}
+		c := theme.BrandFill
+		return render.FG(c.R, c.G, c.B) + s + render.Reset
+	}
+	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
+	bellu, code := dotWord("Bellu"), dotWord("Code")
+	out := make([]string, dotRows)
+	for y := 0; y < dotRows; y++ {
+		out[y] = dotRow(dotTile[y], red) + "   " + dotRow(bellu[y], strong) + "   " + dotRow(code[y], strong)
 	}
 	return out
 }

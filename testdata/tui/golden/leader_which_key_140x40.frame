@@ -8,7 +8,7 @@ size 140x40
 |≡ Customize                               ┃
 |                                          ┃  The loop stops one early. The parser needs one more step.
 |Projects                                  ┃  ▌
-|  ■ proj                                  ┃  ▌ Fix the parser and add a test for the last token.
+|  ▀▀ proj                                 ┃  ▌ Fix the parser and add a test for the last token.
 |    • Fix the parser                    1m┃  ▌
 |    • Write release notes               1h┃
 |    • Investigate flaky test            1d┃  Done: the parser now reads the final token.
@@ -68,8 +68,9 @@ size 140x40
 @ 8 0 8 38;2;112;112;112
 @ 8 42 1 38;2;40;40;40
 @ 8 45 93 48;2;40;40;40;38;2;255;74;35
-@ 9 2 1 38;2;18;201;5
-@ 9 4 4 38;2;255;74;35;1
+@ 9 2 1 38;2;101;220;93;48;2;18;201;5
+@ 9 3 1 38;2;101;220;93;48;2;18;201;5;48;2;11;121;3
+@ 9 5 4 38;2;255;74;35;1
 @ 9 42 1 38;2;40;40;40
 @ 9 45 2 48;2;40;40;40;38;2;255;74;35
 @ 9 47 91 48;2;40;40;40;38;2;255;74;35;38;2;237;237;237
