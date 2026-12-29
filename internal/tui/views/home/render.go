@@ -269,7 +269,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 			inner[i] = strings.TrimPrefix(r, bar)
 		}
 		row, cs := composerui.ChipRow(env.State, "", cw-4, painter)
-		composerRows, chipAt = composerui.Box(inner, row, cw, painter)
+		composerRows, chipAt = composerui.BoxFill(inner, row, cw, painter, render.TokenBGSGR(homeProfile(env, nc), "surface-raised-base"))
 		chips = cs
 	}
 
@@ -376,6 +376,18 @@ func onboardText(base, weak func(string) string) string {
 	return base("Connect provider") + " " + weak("/connect")
 }
 
+// hintWidth is the width of the hint row of hints.
+func hintWidth(prof theme.Profile, hints [][2]string) int {
+	n := 0
+	for i, h := range hints {
+		if i > 0 {
+			n += 2
+		}
+		n += composerui.KeyCapWidth(prof, h[0]) + 1 + render.Width(h[1])
+	}
+	return n
+}
+
 // homeProfile is the theme profile of the home view.
 func homeProfile(env app.Env, nc bool) theme.Profile {
 	p := theme.Profile{Theme: theme.Or(env.State.Theme.Colors), Mode: theme.Dark, Depth: theme.Truecolor, NoColor: nc}
@@ -388,9 +400,14 @@ func homeProfile(env app.Env, nc bool) theme.Profile {
 // hintRow is `shift+tab agents  ctrl+p commands` right-aligned in cw cells.
 // Each key is a keycap: the key on a small gray chip.
 func hintRow(cw int, prof theme.Profile, weak func(string) string) string {
+	hints := [][2]string{{"ctrl+s", "sidebar"}, {"shift+tab", "agents"}, {"ctrl+p", "commands"}}
+	// The sidebar hint goes first when the row is too narrow for all three.
+	if hintWidth(prof, hints) > cw {
+		hints = hints[1:]
+	}
 	var txt string
 	width := 0
-	for i, h := range [][2]string{{"shift+tab", "agents"}, {"ctrl+p", "commands"}} {
+	for i, h := range hints {
 		if i > 0 {
 			txt += "  "
 			width += 2

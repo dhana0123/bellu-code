@@ -185,10 +185,35 @@ type footerSeg struct {
 	tok  theme.Token
 }
 
+// agentMark is the mark and color of an agent, as on the Composer agent chip:
+// a green ◆ for build, a blue ≡ for plan, a yellow ● for other agents.
+func agentMark(agent string) (string, theme.Token) {
+	switch strings.ToLower(agent) {
+	case "", "build":
+		return "◆", "success"
+	case "plan":
+		return "≡", "info"
+	}
+	return "●", "warning"
+}
+
+// agentName is the name the footer shows: Secure Build and Secure Plan for
+// the built-in agents, as the Composer chip names them.
+func agentName(agent string) string {
+	switch strings.ToLower(agent) {
+	case "", "build":
+		return "Secure Build"
+	case "plan":
+		return "Secure Plan"
+	}
+	return titleCase(agent)
+}
+
 // footerSegments lists the pieces that fit the width rules, in order
 // (Requirements 22.21 to 22.25).
 func footerSegments(in TurnInfo, width int) []footerSeg {
-	segs := []footerSeg{{titleCase(in.Agent), "primary"}}
+	mark, tok := agentMark(in.Agent)
+	segs := []footerSeg{{mark + " " + agentName(in.Agent), tok}}
 	if width >= FooterModelMin && in.Model != "" {
 		segs = append(segs, footerSeg{in.Model, "text-weak"})
 	}
@@ -221,8 +246,8 @@ func TurnFooter(in TurnInfo, width int, prof theme.Profile, fade float64) []stri
 	weak := weakPaint(prof, fade)
 	pt := painter{p: prof}
 	paint := func(s footerSeg) string {
-		if s.tok == "primary" {
-			return pt.paint(style{tok: "primary", bold: true}, s.text)
+		if s.tok != "text-weak" {
+			return pt.paint(style{tok: s.tok, bold: true}, s.text)
 		}
 		return weak(s.text)
 	}

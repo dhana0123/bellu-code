@@ -145,6 +145,7 @@ func Register(reg *app.Registry, d Deps) *View {
 	v := New(d)
 	reg.Route(store.RouteSession, v)
 	registerDialogs(reg, v)
+	app.SetHomeSidebar(v)
 	return v
 }
 
@@ -547,7 +548,7 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 		rows = lines
 	}
 	chipRow, chips := composerui.ChipRow(env.State, id, tw, paint)
-	box, at := composerui.Box(rows, chipRow, w, paint)
+	box, at := composerui.BoxFill(rows, chipRow, w, paint, render.TokenBGSGR(v.profile(env), "surface-raised-base"))
 	v.chipLine, v.chips = len(popup)+at, chips
 	return append(popup, box...)
 }

@@ -41,7 +41,7 @@ chord is reachable from the command palette and can still be bound by the user.
 | Compact session | `session.compact` | session | `<leader>c` |
 | Export session transcript | `session.export` | session | `<leader>x` |
 | Open editor | `composer.editor` | global | `<leader>e` |
-| Show or hide sidebar | `app.sidebar.toggle` | session | `ctrl+s`, `<leader>b` |
+| Show or hide sidebar | `app.sidebar.toggle` | session, home | `ctrl+s`, `<leader>b` |
 | Go home | `app.home` | global | palette only |
 | Search | `app.search` | global | palette only |
 | Toggle thinking blocks visibility | `view.toggle_thinking` | session | palette only |

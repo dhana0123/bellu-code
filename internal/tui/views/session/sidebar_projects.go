@@ -47,8 +47,8 @@ func init() {
 		{ID: ActSidebarProjPrev, Title: "Sidebar projects: previous row", Ctx: keys.CtxSession, Key: `<leader>\`},
 		{ID: ActSidebarProjSelect, Title: "Sidebar projects: expand project or open session", Ctx: keys.CtxSession, Key: "<leader>*"},
 		{ID: ActSidebarProjNew, Title: "Sidebar projects: new session in project", Ctx: keys.CtxSession, Key: "<leader>:"},
-		{ID: ActSidebarSessionNext, Title: "Sidebar: open the next session", Ctx: keys.CtxSession, Key: "ctrl+down"},
-		{ID: ActSidebarSessionPrev, Title: "Sidebar: open the previous session", Ctx: keys.CtxSession, Key: "ctrl+up"},
+		{ID: ActSidebarSessionNext, Title: "Sidebar: open the next session", Ctxs: []keys.Context{keys.CtxSession, keys.CtxHome}, Key: "ctrl+down"},
+		{ID: ActSidebarSessionPrev, Title: "Sidebar: open the previous session", Ctxs: []keys.Context{keys.CtxSession, keys.CtxHome}, Key: "ctrl+up"},
 	})
 	app.RegisterHandlers(map[keys.Action]app.Handler{
 		ActSidebarProjNext:   func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.move(env, 1) },
@@ -201,9 +201,11 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 	}
 	now := env.Now
 	for i, r := range rows {
+		// The row cursor is a solid square; on the session this view shows
+		// the square is its dot (below), so the mark stays empty there.
 		mark := "  "
-		if i == s.cursor {
-			mark = paintTok(env, "primary", "> ")
+		if i == s.cursor && (r.Project || r.New || r.ID != sessionID) {
+			mark = paintTok(env, "primary", "■ ")
 		}
 		hit = append(hit, i)
 		if r.New {
@@ -235,7 +237,10 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 		room := max(w-6-render.Width(age)-1, 1)
 		title := render.Truncate(r.Text, room)
 		if r.ID == sessionID {
-			title = paintTok(env, "primary", title) // the session this view shows
+			// The session this view shows: a solid square and the title in
+			// the primary color.
+			title = paintTok(env, "primary", title)
+			dot = paintTok(env, "primary", "■")
 		}
 		gap := max(w-6-render.Width(render.Truncate(r.Text, room))-render.Width(age), 1)
 		out = append(out, mark+"  "+dot+" "+title+strings.Repeat(" ", gap)+paintTok(env, "text-weak", age))

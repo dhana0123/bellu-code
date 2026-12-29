@@ -96,11 +96,22 @@ func ChipRow(st store.State, sessionID string, w int, paint Painter) (string, []
 // returns the lines and the line index of the chip row; the chips start at
 // cell 2 of that line.
 func Box(rows []string, chipRow string, w int, paint Painter) ([]string, int) {
+	return BoxFill(rows, chipRow, w, paint, "")
+}
+
+// BoxFill is Box with the inside of the box on the background bg (an SGR
+// sequence such as a gray of TokenBGSGR); "" leaves it without a fill.
+func BoxFill(rows []string, chipRow string, w int, paint Painter, bg string) ([]string, int) {
 	inner := max(w-4, 1)
 	edge := func(s string) string { return paint.paint("text-weaker", s) }
 	line := func(s string) string {
 		s = render.Truncate(s, inner)
-		return edge("│") + " " + s + strings.Repeat(" ", max(inner-render.Width(s), 0)) + " " + edge("│")
+		body := " " + s + strings.Repeat(" ", max(inner-render.Width(s), 0)) + " "
+		if bg != "" {
+			// Every reset inside the text puts the fill back.
+			body = bg + strings.ReplaceAll(strings.ReplaceAll(body, "\x1b[0m", "\x1b[0m"+bg), "\x1b[49m", bg) + render.Reset
+		}
+		return edge("│") + body + edge("│")
 	}
 	out := []string{edge("╭" + strings.Repeat("─", max(w-2, 0)) + "╮")}
 	for _, r := range rows {

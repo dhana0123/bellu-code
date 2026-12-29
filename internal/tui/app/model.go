@@ -767,6 +767,10 @@ func (m *Model) runAction(q *queue, a keys.Action) {
 		m.navigate(q, r)
 		return
 	}
+	if s := homeSidebar(); s != nil && a == keys.ActSidebar && m.st.Route.Kind == store.RouteHome {
+		s.HomeSidebarToggle(m.env())
+		return
+	}
 	if kind, ok := rootDialogs[a]; ok {
 		if n := len(m.st.Dialogs); n > 0 && m.st.Dialogs[n-1].Kind == kind {
 			return
@@ -858,6 +862,14 @@ func (m *Model) mouse(q *queue, ev dialogs.Mouse) {
 		}
 		ev.Y--
 	}
+	// The Home sidebar takes the cells on the left; the view gets the rest.
+	if sw := m.homeSidebarW(lay.Body.W); sw > 0 {
+		if ev.X < sw {
+			m.push(q, homeSidebar().HomeSidebarMouse(m.env(), ev))
+			return
+		}
+		ev.X -= sw
+	}
 	if mv, ok := m.reg.view(m.st.Route).(MouseView); ok {
 		m.push(q, mv.Mouse(m.env(), ev))
 	}
@@ -936,11 +948,14 @@ func (m *Model) routeRows(w, h int) []string {
 	if path, gone := m.missingDir(); gone {
 		return normalize(MissingDirLines(path, w, h), w, h)
 	}
+	render := func(w, h int) []string {
+		return m.withHomeSidebar(w, h, func(w, h int) []string { return m.reg.view(m.st.Route).Render(m.env(), w, h) })
+	}
 	if m.tabStripShown() && h > 1 {
-		body := normalize(m.reg.view(m.st.Route).Render(m.env(), w, h-1), w, h-1)
+		body := normalize(render(w, h-1), w, h-1)
 		return append([]string{normalize([]string{TabStrip(m.tabs, m.st, w)}, w, 1)[0]}, body...)
 	}
-	return normalize(m.reg.view(m.st.Route).Render(m.env(), w, h), w, h)
+	return normalize(render(w, h), w, h)
 }
 
 // normalize returns exactly h rows, each no wider than w cells.

@@ -464,6 +464,16 @@
    "deviation": "D17"
   },
   {
+   "id": "app.sidebar.toggle",
+   "context": "home",
+   "title": "Show or hide sidebar",
+   "reference": [],
+   "bellu": [
+    "ctrl+s"
+   ],
+   "deviation": "D17"
+  },
+  {
    "id": "app.home",
    "context": "global",
    "title": "Go home",

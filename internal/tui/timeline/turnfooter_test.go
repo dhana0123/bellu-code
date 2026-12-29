@@ -108,7 +108,7 @@ func TestTurnFooterRowFollowsTheFinishedTurn(t *testing.T) {
 		t.Fatalf("info %+v", in)
 	}
 	out := tfPlain(TurnFooter(in, 80, testProfile(t, false), 1))
-	if out != "Build · m1 · 4s · 25.0 tok/s" {
+	if out != "◆ Secure Build · m1 · 4s · 25.0 tok/s" {
 		t.Fatalf("footer %q", out)
 	}
 }
@@ -160,7 +160,7 @@ func TestTurnFooterInterruptedAndDetailed(t *testing.T) {
 		t.Fatal("no footer")
 	}
 	got := tfPlain(TurnFooter(fr[0].Ext.(TurnInfo), 120, testProfile(t, false), 1))
-	if got != "Plan · m · 1s · interrupted · 16 in · 10 out · 2 tools · 10.0 tok/s" {
+	if got != "≡ Secure Plan · m · 1s · interrupted · 16 in · 10 out · 2 tools · 10.0 tok/s" {
 		t.Fatalf("got %q", got)
 	}
 }

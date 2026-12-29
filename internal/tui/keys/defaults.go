@@ -91,6 +91,7 @@ func Defaults() []Binding {
 		def(ActExport, CtxSession, "<leader>x"),
 		def(ActEditor, CtxGlobal, "<leader>e"),
 		def(ActSidebar, CtxSession, "ctrl+s", "<leader>b"),
+		def(ActSidebar, CtxHome, "ctrl+s"),
 		def(ActHome, CtxGlobal),
 		def(ActSearch, CtxGlobal),
 		def(ActToggleThink, CtxSession),
