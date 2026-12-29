@@ -91,7 +91,7 @@ func TestStandardColorsMapToThemeTokens(t *testing.T) {
 	if got := st.style(cell{ch: 'x'}, true); !strings.Contains(got, bgOf(tokenRGB(t, "primary"))) || !strings.Contains(got, fgOf(tokenRGB(t, "surface-base"))) {
 		t.Errorf("cursor: %q", got)
 	}
-	if p := tokenRGB(t, "primary"); p.Hex() != "#ff7f5e" {
+	if p := tokenRGB(t, "primary"); p.Hex() != "#ff4a23" {
 		t.Errorf("primary is %s", p.Hex())
 	}
 	// Reverse video swaps the default colors: text on the surface color.

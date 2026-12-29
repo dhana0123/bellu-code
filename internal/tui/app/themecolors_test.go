@@ -119,7 +119,7 @@ func TestTabMarkPaintsWithTheStateTheme(t *testing.T) {
 	if got := PaintIn(st.Theme.Colors, "primary", "x"); !strings.Contains(got, "38;2;17;34;51m") {
 		t.Fatalf("PaintIn = %q", got)
 	}
-	if got := Paint("primary", "x"); !strings.Contains(got, "38;2;255;127;94m") {
+	if got := Paint("primary", "x"); !strings.Contains(got, "38;2;255;74;35m") {
 		t.Fatalf("Paint = %q", got)
 	}
 }

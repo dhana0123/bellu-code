@@ -74,7 +74,7 @@ func TestFooterColorsFollowTheTokens(t *testing.T) {
 	if !strings.HasSuffix(line, fg(weak)+"42%"+render.Reset) {
 		t.Fatalf("context is not text-weak: %q", line)
 	}
-	if primary != theme.BrandTextOnDark {
+	if primary != theme.BrandFill {
 		t.Fatalf("primary is %v", primary)
 	}
 	// NO_COLOR: no color parameter, the agent is bold.

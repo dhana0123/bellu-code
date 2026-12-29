@@ -146,7 +146,7 @@ func TestSplashLinesFillTerminalWithBrandingAndText(t *testing.T) {
 			t.Fatalf("missing %q:\n%s", want, text)
 		}
 	}
-	if !strings.Contains(strings.Join(rows, ""), "\x1b[38;2;255;127;94m") {
+	if !strings.Contains(strings.Join(rows, ""), "\x1b[38;2;255;74;35m") {
 		t.Fatal("wordmark is not drawn in the primary color #FF4A23")
 	}
 	s.SetConnected()

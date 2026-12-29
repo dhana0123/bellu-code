@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -39,12 +38,6 @@ func ppCheck(th *Theme, m Mode, tok, want string) string {
 	got, err := th.ColorAt(m, Token(tok), Truecolor)
 	if err != nil {
 		return string(m) + " " + tok + ": " + err.Error()
-	}
-	// Deviation: in dark mode the TUI draws Bellu red text and lines with the
-	// Web_App text accent (v2-text-text-accent, brand-500 #FF7F5E), so orange
-	// text does not read as red on a dark terminal. Fills use BrandFill.
-	if m == Dark && strings.EqualFold(want, BrandFill.Hex()) && got == BrandTextOnDark {
-		return ""
 	}
 	if got.Hex() != want {
 		return string(m) + " " + tok + ": got " + got.Hex() + " want " + want

@@ -208,10 +208,10 @@ func TestNoColorEmitsOnlyAttributes(t *testing.T) {
 
 func TestPaintWithColorDepths(t *testing.T) {
 	th, _ := Bellu()
-	if out := (Profile{th, Dark, Truecolor, false}).Paint(RoleFocus, "x"); !strings.HasPrefix(out, "\x1b[38;2;255;127;94m") {
+	if out := (Profile{th, Dark, Truecolor, false}).Paint(RoleFocus, "x"); !strings.HasPrefix(out, "\x1b[38;2;255;74;35m") {
 		t.Errorf("truecolor %q", out)
 	}
-	if out := (Profile{th, Dark, Color256, false}).Paint(RoleFocus, "x"); !strings.HasPrefix(out, "\x1b[38;5;209m") {
+	if out := (Profile{th, Dark, Color256, false}).Paint(RoleFocus, "x"); !strings.HasPrefix(out, "\x1b[38;5;202m") {
 		t.Errorf("256 %q", out)
 	}
 	if out := (Profile{th, Dark, Color16, false}).Paint(RoleFocus, "x"); !regexp.MustCompile(`^\x1b\[(3\d|9\d)m`).MatchString(out) {

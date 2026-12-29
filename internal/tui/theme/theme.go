@@ -85,14 +85,12 @@ func Bellu() (*Theme, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Dark mode draws primary text and lines with the Web_App text accent.
-	t.Tokens[Dark]["primary"] = BrandTextOnDark
 	return t, nil
 }
 
-// Brand colors of the Web_App: the tile and fill color is Bellu red (brand-600),
-// and in dark mode text and lines use the lighter text accent (brand-500), as
-// the Web_App does, so orange text does not read as red on a dark background.
+// Brand colors: Bellu red #FF4A23 is the primary color for text, lines and
+// fills. BrandTextOnDark is the Web_App's lighter dark-mode text accent; the TUI
+// does not use it for primary.
 var (
 	BrandFill       = RGB{0xFF, 0x4A, 0x23} // #FF4A23
 	BrandTextOnDark = RGB{0xFF, 0x7F, 0x5E} // #FF7F5E

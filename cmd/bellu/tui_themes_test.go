@@ -183,7 +183,7 @@ const (
 	belluStrongSGR    = "38;2;237;237;237m" // Bellu `text-strong`, dark: the hint keys on Home
 	terminalStrongSGR = "38;2;240;240;240m" // the foreground of the answers below
 	emberPrimarySGR   = "38;2;17;34;51m"    // `primary` of the custom theme
-	belluPrimarySGR   = "38;2;255;127;94m"  // dark text accent #FF7F5E
+	belluPrimarySGR   = "38;2;255;74;35m"   // #FF4A23
 )
 
 // Choosing Terminal repaints the home view with the colors derived from the
