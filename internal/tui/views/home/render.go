@@ -646,30 +646,32 @@ func brandTile(noColor bool) []string {
 	return out
 }
 
-// The big logo is drawn in dots, like an LED sign: every pixel is a braille
-// cell with all eight dots (⣿), so the letters and the tile read as a grid of
-// small dots. The arrow mark beside it is the shaded red tile of mark.go; the
-// wordmark "Bellu Code" is in the strong text.
+// The big logo is drawn in shaded bars (▒): the orange arrow mark of mark.go,
+// and beside it the wordmark "Bellu Code" in the same bars, smaller, in the
+// strong text.
 
 const (
-	dotPixel = "⣿"
-	dotRows  = 7
+	dotPixel = "▒"
+	dotRows  = 5
 )
 
-// dotGlyphs are the letters of the wordmark, seven rows each; '#' is a dot.
+// dotGlyphs are the letters of the wordmark, five rows each; '#' is a bar.
 var dotGlyphs = map[rune][]string{
-	'B': {"####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."},
-	'e': {".....", ".....", ".###.", "#...#", "#####", "#....", ".####"},
-	'l': {"##.", ".#.", ".#.", ".#.", ".#.", ".#.", "###"},
-	'u': {".....", ".....", "#...#", "#...#", "#...#", "#..##", ".##.#"},
-	'C': {".####", "#....", "#....", "#....", "#....", "#....", ".####"},
-	'o': {".....", ".....", ".###.", "#...#", "#...#", "#...#", ".###."},
-	'd': {"....#", "....#", ".####", "#...#", "#...#", "#...#", ".####"},
+	'B': {"###.", "#..#", "###.", "#..#", "###."},
+	'e': {"....", ".##.", "####", "#...", ".###"},
+	'l': {"#.", "#.", "#.", "#.", "##"},
+	'u': {"....", "#..#", "#..#", "#..#", ".###"},
+	'C': {".###", "#...", "#...", "#...", ".###"},
+	'o': {"....", ".##.", "#..#", "#..#", ".##."},
+	'd': {"...#", ".###", "#..#", "#..#", ".###"},
 }
+
+// markOrange is the color of the big mark.
+var markOrange = theme.RGB{R: 0xFF, G: 0x6A, B: 0x1A}
 
 // markBigRows is the height of the arrow mark of the big logo; the wordmark
 // is centered beside it.
-const markBigRows = 9
+const markBigRows = 8
 
 // dotWord is the pixel rows of a word, one column between letters.
 func dotWord(word string) []string {
@@ -714,12 +716,25 @@ var dotLogoW = markWidth(markBigRows) + 3 + len(dotWord("Bellu")[0]) + 3 + len(d
 
 // dotLogo draws the big logo.
 func dotLogo(env app.Env, nc bool) []string {
+	// The mark in orange: the tile bars in a deep orange, the edge cells of
+	// the chevrons in a lighter one.
 	red := func(s string) string {
 		if nc {
 			return s
 		}
-		c := theme.BrandFill
-		return render.FG(c.R, c.G, c.B) + s + render.Reset
+		tile, edge := markOrange, render.Blend(markOrange, theme.RGB{R: 255, G: 255, B: 255}, 0.35)
+		var b strings.Builder
+		for _, r := range s {
+			switch r {
+			case '▒':
+				b.WriteString(render.FG(tile.R, tile.G, tile.B) + "▒")
+			case '░':
+				b.WriteString(render.FG(edge.R, edge.G, edge.B) + "░")
+			default:
+				b.WriteRune(r)
+			}
+		}
+		return b.String() + render.Reset
 	}
 	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
 	bellu, code := dotWord("Bellu"), dotWord("Code")

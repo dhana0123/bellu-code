@@ -179,27 +179,53 @@ func (v *View) promptFooter(env app.Env, id string, w int) string {
 
 	rightPlain, right := "", ""
 	if env.State.Prefs.Bool(prefs.KeyShortcutHints) && w >= footerNarrow {
-		hint := func(a keys.Action, def, word string) {
-			k := env.Keys.Display(a)
-			if k == "" {
-				k = def
+		prof := v.profile(env)
+		type hintItem struct{ key, word string }
+		key := func(a keys.Action, def string) string {
+			if k := env.Keys.Display(a); k != "" {
+				return k
 			}
-			if rightPlain != "" {
-				rightPlain += "  "
+			return def
+		}
+		sessions := "ctrl+↑↓"
+		if n, p := key(ActSidebarSessionNext, "ctrl+down"), key(ActSidebarSessionPrev, "ctrl+up"); n != "ctrl+down" || p != "ctrl+up" {
+			sessions = p + "/" + n
+		}
+		// Least needed first: a narrow row drops hints from the left.
+		items := []hintItem{
+			{sessions, "sessions"},
+			{key(keys.ActSidebar, "ctrl+s"), "sidebar"},
+			{key(keys.ActVariantCycle, "ctrl+t"), "variants"},
+			{key(keys.ActAgentNext, "shift+tab"), "agents"},
+			{key(keys.ActPalette, "ctrl+p"), "commands"},
+		}
+		width := func(list []hintItem) int {
+			n := 0
+			for i, h := range list {
+				if i > 0 {
+					n += 2
+				}
+				n += composerui.KeyCapWidth(prof, h.key) + 1 + render.Width(h.word)
+			}
+			return n
+		}
+		room := w - render.Width(leftPlain)
+		if leftPlain != "" {
+			room -= 2
+		}
+		for len(items) > 0 && width(items) > room {
+			items = items[1:]
+		}
+		for i, h := range items {
+			if i > 0 {
 				right += "  "
 			}
 			// The key is a keycap: the key on a small gray chip.
-			prof := v.profile(env)
-			rightPlain += strings.Repeat("·", composerui.KeyCapWidth(prof, k)) + " " + word
-			right += composerui.KeyCap(prof, k) + " " + weak(word)
+			right += composerui.KeyCap(prof, h.key) + " " + weak(h.word)
 		}
-		hint(keys.ActSidebar, "ctrl+s", "sidebar")
-		hint(keys.ActVariantCycle, "ctrl+t", "variants")
-		hint(keys.ActAgentNext, "shift+tab", "agents")
-		hint(keys.ActPalette, "ctrl+p", "commands")
-	}
-	if rightPlain != "" && render.Width(leftPlain)+2+render.Width(rightPlain) > w {
-		right, rightPlain = "", ""
+		if len(items) > 0 {
+			rightPlain = strings.Repeat(" ", width(items))
+		}
 	}
 	if leftPlain == "" && right == "" {
 		return ""

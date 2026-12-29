@@ -2,16 +2,13 @@ package session
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
-	"github.com/dhana0123/bellu-code/internal/tui/theme"
 	"github.com/dhana0123/bellu-code/internal/tui/timeline/tools"
-	"github.com/dhana0123/bellu-code/internal/tui/views/composerui"
 )
 
 // navItem is one clickable row of the sidebar navigation.
@@ -46,8 +43,8 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 	// Registered footer rows stay at the bottom while the sections scroll above
 	// them (Requirement 22.59).
 	footer := v.sidebarFooter(env, id, w, h)
-	keyHints := sidebarKeyHints(env, w, h-len(footer))
-	h -= len(footer) + len(keyHints)
+	// The sidebar keys are listed under the Composer, not here.
+	h -= len(footer)
 	v.navHits = v.navHits[:0]
 	var lines []string
 	for i, it := range sidebarNav {
@@ -119,11 +116,10 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 	if len(lines) > h {
 		lines = lines[v.sbScroll : v.sbScroll+h]
 	}
-	if len(footer)+len(keyHints) > 0 {
+	if len(footer) > 0 {
 		for len(lines) < h {
 			lines = append(lines, "")
 		}
-		lines = append(lines, keyHints...)
 		for _, l := range footer {
 			lines = append(lines, render.Truncate(l, w))
 		}
@@ -147,33 +143,6 @@ func navKey(env app.Env, a keys.Action) string {
 	return ""
 }
 
-// sidebarKeyHints are the keys of the sidebar, pinned above its footer: the
-// sessions of the list and the sidebar toggle. A short sidebar has none.
-func sidebarKeyHints(env app.Env, w, h int) []string {
-	if h < 16 || w < 18 {
-		return nil
-	}
-	key := func(a keys.Action, def string) string {
-		if k := env.Keys.Display(a); k != "" {
-			return k
-		}
-		return def
-	}
-	next, prev := key(ActSidebarSessionNext, "ctrl+down"), key(ActSidebarSessionPrev, "ctrl+up")
-	sessions := prev + "/" + next
-	if prev == "ctrl+up" && next == "ctrl+down" {
-		sessions = "ctrl+↑↓"
-	}
-	prof := theme.Profile{Theme: theme.Or(env.State.Theme.Colors), Mode: theme.Dark, Depth: theme.Truecolor, NoColor: theme.NoColor(os.Getenv)}
-	if env.State.Theme.Mode == "light" {
-		prof.Mode = theme.Light
-	}
-	// Each key is a keycap, as under the Composer.
-	row := func(k, word string) string {
-		return render.Truncate(composerui.KeyCap(prof, k)+" "+paintTok(env, "text-weak", word), w)
-	}
-	return []string{row(sessions, "switch session"), row(key(keys.ActSidebar, "ctrl+s"), "hide sidebar")}
-}
 
 // navClick runs the action of the navigation row at x, y (cells of the route
 // body). It reports false for a click on any other row.
