@@ -3,6 +3,7 @@ package composer
 import (
 	"context"
 	"errors"
+	"github.com/dhana0123/bellu-code/internal/tui/term"
 	"os"
 	"os/exec"
 	"strings"
@@ -253,6 +254,7 @@ func TestEditor(t *testing.T) {
 	mk := func(e map[string]string, r func(*exec.Cmd) error) Editor {
 		return Editor{Getenv: func(k string) string { return e[k] }, GOOS: "linux", Run: r}
 	}
+	noEditors(t)
 	if err := mk(map[string]string{}, run("", nil)).Edit(in); !errors.Is(err, ErrNoEditor) || in.Text() == "" {
 		t.Fatal("unset EDITOR")
 	}
@@ -263,4 +265,11 @@ func TestEditor(t *testing.T) {
 	if err := mk(env, run("new text\n", nil)).Edit(in); err != nil || in.Expand() != "new text" || len(in.Chips()) != 1 {
 		t.Fatal(err, in.Expand())
 	}
+}
+
+// noEditors makes the test machine look like it has no default editor.
+func noEditors(t *testing.T) {
+	old := term.LookPath
+	term.LookPath = func(string) (string, error) { return "", errors.New("not found") }
+	t.Cleanup(func() { term.LookPath = old })
 }

@@ -1,8 +1,10 @@
 package app
 
 import (
-	"strings"
+	"runtime"
 	"sync"
+
+	"github.com/dhana0123/bellu-code/internal/tui/term"
 
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 )
@@ -25,7 +27,7 @@ var editTags sync.Map // *Model -> string
 
 // beginEdit starts the editor for r, or reports the missing editor at once.
 func (m *Model) beginEdit(q *queue, r EditRequest) {
-	if strings.TrimSpace(m.getenv("VISUAL")) == "" && strings.TrimSpace(m.getenv("EDITOR")) == "" && m.editFn == nil {
+	if !term.HasEditor(m.getenv, runtime.GOOS) && m.editFn == nil {
 		q.msgs = append(q.msgs,
 			store.ToastShown{Level: store.ToastError, Text: store.ErrorToastText("Could not open the editor: " + ErrNoEditor.Error()), At: m.nowMS()},
 			EditResult{Tag: r.Tag, Err: ErrNoEditor})

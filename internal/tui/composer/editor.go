@@ -9,7 +9,7 @@ import (
 )
 
 // ErrNoEditor is returned when EDITOR is unset or empty.
-var ErrNoEditor = errors.New("the EDITOR environment variable is not set")
+var ErrNoEditor = errors.New("no editor found; set EDITOR or install nano or vim")
 
 // Editor opens the input in an external program.
 type Editor struct {
@@ -22,7 +22,7 @@ type Editor struct {
 // Edit hands the input text to the editor and loads the saved result. Attachment chips
 // are kept at the end. On any error the input is left unchanged.
 func (e Editor) Edit(in *Input) error {
-	if strings.TrimSpace(e.Getenv("EDITOR")) == "" {
+	if strings.TrimSpace(e.Getenv("EDITOR")) == "" && term.DefaultEditor(e.GOOS) == "" {
 		return ErrNoEditor
 	}
 	getenv := func(k string) string {

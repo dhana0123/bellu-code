@@ -2,6 +2,7 @@ package component
 
 import (
 	"errors"
+	"github.com/dhana0123/bellu-code/internal/tui/term"
 	"os"
 	"path/filepath"
 	"strings"
@@ -310,6 +311,7 @@ func TestExternalEditor(t *testing.T) {
 		t.Fatalf("composer = %q", c)
 	}
 
+	noEditors(t)
 	r = newRig(t, rigOpts{route: session1(), getenv: func(string) string { return "" }})
 	r.typ("kept")
 	r.leader('e')
@@ -348,4 +350,11 @@ func TestBangInputRunsAsShellCommand(t *testing.T) {
 	if len(r.prompts()) != 0 {
 		t.Fatal("a shell command was sent as a prompt")
 	}
+}
+
+// noEditors makes the test machine look like it has no default editor.
+func noEditors(t *testing.T) {
+	old := term.LookPath
+	term.LookPath = func(string) (string, error) { return "", errors.New("not found") }
+	t.Cleanup(func() { term.LookPath = old })
 }

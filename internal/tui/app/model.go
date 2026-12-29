@@ -1121,7 +1121,8 @@ func (m *Model) armDraft(q *queue) {
 // headless driver use it to move the clock).
 func (m *Model) DraftPending() bool { return m.draftArmed }
 
-// ErrNoEditor is shown when EDITOR is unset or empty (Requirement 5.18).
+// ErrNoEditor is shown when EDITOR is unset and no default editor is
+// installed (Requirement 5.18).
 var ErrNoEditor = composer.ErrNoEditor
 
 // openEditor starts the external editor on the composer text.
@@ -1129,7 +1130,7 @@ func (m *Model) openEditor(q *queue) {
 	if k := m.st.Route.Kind; k != store.RouteHome && k != store.RouteSession {
 		return
 	}
-	if strings.TrimSpace(m.getenv("EDITOR")) == "" {
+	if strings.TrimSpace(m.getenv("EDITOR")) == "" && term.DefaultEditor(runtime.GOOS) == "" {
 		q.msgs = append(q.msgs, store.ToastShown{Level: store.ToastError, Text: store.ErrorToastText("Could not open the editor: " + ErrNoEditor.Error()), At: m.nowMS()})
 		return
 	}

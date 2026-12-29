@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/dhana0123/bellu-code/internal/tui/term"
 	"regexp"
 	"strconv"
 	"strings"
@@ -717,6 +718,7 @@ func TestCustomizeSkillEditWithoutEditorShowsTheCause(t *testing.T) {
 	app.RegisterPageEffects(runner, f)
 	reg := app.NewRegistry()
 	pages.Register(reg, pages.Options{})
+	noEditors(t)
 	h := app.NewHeadless(app.Options{Registry: reg, Runner: runner, Now: func() time.Time { return t0 }, Getenv: func(string) string { return "" }}, 120, 36)
 	goTo(h, keys.ActGoCustomize)
 	tabs(h, 3)
@@ -728,4 +730,11 @@ func TestCustomizeSkillEditWithoutEditorShowsTheCause(t *testing.T) {
 	if toasts := h.State().Toasts; len(toasts) == 0 || !strings.Contains(toasts[len(toasts)-1].Text, "Could not open the editor") {
 		t.Fatalf("toasts %+v", toasts)
 	}
+}
+
+// noEditors makes the test machine look like it has no default editor.
+func noEditors(t *testing.T) {
+	old := term.LookPath
+	term.LookPath = func(string) (string, error) { return "", errors.New("not found") }
+	t.Cleanup(func() { term.LookPath = old })
 }
