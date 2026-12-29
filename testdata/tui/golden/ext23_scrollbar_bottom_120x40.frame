@@ -2,33 +2,33 @@ size 120x40
 |▎○ Fix the parser ×
 |          # Fix the parser                                                                        500  50%   ☰
 |
-|          ▌ Message number 33 of the long conversation.                                                      │
-|          Message number 34 of the long conversation.                                                        │
-|          ▌ Message number 35 of the long conversation.                                                      │
-|          Message number 36 of the long conversation.                                                        │
-|          ▌ Message number 37 of the long conversation.                                                      │
-|          Message number 38 of the long conversation.                                                        │
-|          ▌ Message number 39 of the long conversation.                                                      │
-|          Message number 40 of the long conversation.                                                        │
-|          ▌ Message number 41 of the long conversation.                                                      │
 |          Message number 42 of the long conversation.                                                        │
 |          ▌ Message number 43 of the long conversation.                                                      │
+|                                                                                                             │
 |          Message number 44 of the long conversation.                                                        │
 |          ▌ Message number 45 of the long conversation.                                                      │
+|                                                                                                             │
 |          Message number 46 of the long conversation.                                                        │
 |          ▌ Message number 47 of the long conversation.                                                      │
-|          Message number 48 of the long conversation.                                                        ┃
-|          ▌ Message number 49 of the long conversation.                                                      ┃
-|          Message number 50 of the long conversation.                                                        ┃
-|          ▌ Message number 51 of the long conversation.                                                      ┃
-|          Message number 52 of the long conversation.                                                        ┃
-|          ▌ Message number 53 of the long conversation.                                                      ┃
-|          Message number 54 of the long conversation.                                                        ┃
+|                                                                                                             │
+|          Message number 48 of the long conversation.                                                        │
+|          ▌ Message number 49 of the long conversation.                                                      │
+|                                                                                                             │
+|          Message number 50 of the long conversation.                                                        │
+|          ▌ Message number 51 of the long conversation.                                                      │
+|                                                                                                             │
+|          Message number 52 of the long conversation.                                                        │
+|          ▌ Message number 53 of the long conversation.                                                      │
+|                                                                                                             │
+|          Message number 54 of the long conversation.                                                        │
 |          ▌ Message number 55 of the long conversation.                                                      ┃
+|                                                                                                             ┃
 |          Message number 56 of the long conversation.                                                        ┃
 |          ▌ Message number 57 of the long conversation.                                                      ┃
+|                                                                                                             ┃
 |          Message number 58 of the long conversation.                                                        ┃
 |          ▌ Message number 59 of the long conversation.                                                      ┃
+|                                                                                                             ┃
 |          Message number 60 of the long conversation.                                                        ┃
 |
 |
@@ -48,30 +48,39 @@ size 120x40
 @ 1 26 72 1;22
 @ 1 98 12 1;22;38;2;112;112;112
 @ 3 109 1 38;2;40;40;40
+@ 4 10 1 38;2;255;74;35
 @ 4 109 1 38;2;40;40;40
 @ 5 109 1 38;2;40;40;40
 @ 6 109 1 38;2;40;40;40
+@ 7 10 1 38;2;255;74;35
 @ 7 109 1 38;2;40;40;40
 @ 8 109 1 38;2;40;40;40
 @ 9 109 1 38;2;40;40;40
+@ 10 10 1 38;2;255;74;35
 @ 10 109 1 38;2;40;40;40
 @ 11 109 1 38;2;40;40;40
 @ 12 109 1 38;2;40;40;40
+@ 13 10 1 38;2;255;74;35
 @ 13 109 1 38;2;40;40;40
 @ 14 109 1 38;2;40;40;40
 @ 15 109 1 38;2;40;40;40
+@ 16 10 1 38;2;255;74;35
 @ 16 109 1 38;2;40;40;40
 @ 17 109 1 38;2;40;40;40
-@ 18 109 1 38;2;112;112;112
-@ 19 109 1 38;2;112;112;112
-@ 20 109 1 38;2;112;112;112
-@ 21 109 1 38;2;112;112;112
+@ 18 109 1 38;2;40;40;40
+@ 19 10 1 38;2;255;74;35
+@ 19 109 1 38;2;40;40;40
+@ 20 109 1 38;2;40;40;40
+@ 21 109 1 38;2;40;40;40
+@ 22 10 1 38;2;255;74;35
 @ 22 109 1 38;2;112;112;112
 @ 23 109 1 38;2;112;112;112
 @ 24 109 1 38;2;112;112;112
+@ 25 10 1 38;2;255;74;35
 @ 25 109 1 38;2;112;112;112
 @ 26 109 1 38;2;112;112;112
 @ 27 109 1 38;2;112;112;112
+@ 28 10 1 38;2;255;74;35
 @ 28 109 1 38;2;112;112;112
 @ 29 109 1 38;2;112;112;112
 @ 30 109 1 38;2;112;112;112

@@ -3,11 +3,11 @@ size 120x40
 |          # Fix the parser                                                                        500  50%   ☰
 |
 |          ▌ Why does the parser drop the last token?
+|
 |          The loop stops one early. The parser needs one more step.
 |          ▌ Fix the parser and add a test for the last token.
+|
 |          Done: the parser now reads the final token.
-|
-|
 |
 |
 |
@@ -47,6 +47,8 @@ size 120x40
 @ 1 10 16 1
 @ 1 26 72 1;22
 @ 1 98 12 1;22;38;2;112;112;112
+@ 3 10 1 38;2;255;74;35
+@ 6 10 1 38;2;255;74;35
 @ 30 10 9 1;38;2;237;237;237
 @ 30 21 5 38;2;112;112;112
 @ 30 101 9 38;2;112;112;112

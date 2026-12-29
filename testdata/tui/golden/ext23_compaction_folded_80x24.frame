@@ -3,9 +3,9 @@ size 80x24
 |  # Fix the parser                                                500  50%   ☰
 |
 |  ▌ Continue with the lexer.
+|
 |  + Compaction summary
 |  Picking up with the lexer scan loop.
-|
 |
 |
 |
@@ -31,6 +31,7 @@ size 80x24
 @ 1 2 16 1
 @ 1 18 48 1;22
 @ 1 66 12 1;22;38;2;112;112;112
+@ 3 2 1 38;2;255;74;35
 @ 17 2 76 38;2;255;74;35
 @ 18 2 1 38;2;255;74;35
 @ 18 5 17 38;2;112;112;112

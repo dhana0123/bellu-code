@@ -6,9 +6,5 @@
   {
     "kind": "text",
     "id": "p-t"
-  },
-  {
-    "kind": "finish",
-    "id": "p-f"
   }
 ]

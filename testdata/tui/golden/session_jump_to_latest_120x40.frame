@@ -3,33 +3,33 @@ size 120x40
 |          # Fix the parser                                                                        500  50%   ☰
 |
 |          ▌ Line 1 of a long conversation.                                                                   ┃
+|                                                                                                             ┃
 |          Line 2 of a long conversation.                                                                     ┃
 |          ▌ Line 3 of a long conversation.                                                                   ┃
+|                                                                                                             ┃
 |          Line 4 of a long conversation.                                                                     ┃
 |          ▌ Line 5 of a long conversation.                                                                   ┃
+|                                                                                                             ┃
 |          Line 6 of a long conversation.                                                                     ┃
 |          ▌ Line 7 of a long conversation.                                                                   ┃
+|                                                                                                             ┃
 |          Line 8 of a long conversation.                                                                     ┃
 |          ▌ Line 9 of a long conversation.                                                                   ┃
+|                                                                                                             ┃
 |          Line 10 of a long conversation.                                                                    ┃
 |          ▌ Line 11 of a long conversation.                                                                  ┃
-|          Line 12 of a long conversation.                                                                    ┃
-|          ▌ Line 13 of a long conversation.                                                                  ┃
-|          Line 14 of a long conversation.                                                                    ┃
-|          ▌ Line 15 of a long conversation.                                                                  ┃
-|          Line 16 of a long conversation.                                                                    ┃
-|          ▌ Line 17 of a long conversation.                                                                  ┃
-|          Line 18 of a long conversation.                                                                    ┃
-|          ▌ Line 19 of a long conversation.                                                                  ┃
-|          Line 20 of a long conversation.                                                                    ┃
-|          ▌ Line 21 of a long conversation.                                                                  ┃
-|          Line 22 of a long conversation.                                                                    ┃
-|          ▌ Line 23 of a long conversation.                                                                  ┃
-|          Line 24 of a long conversation.                                                                    ┃
-|          ▌ Line 25 of a long conversation.                                                                  ┃
-|          Line 26 of a long conversation.                                                                    ┃
-|          ▌ Line 27 of a long conversation.                                                                  │
-|          Line 28 of a long conversation.                                                                    │
+|                                                                                                             ┃
+|          Line 12 of a long conversation.                                                                    │
+|          ▌ Line 13 of a long conversation.                                                                  │
+|                                                                                                             │
+|          Line 14 of a long conversation.                                                                    │
+|          ▌ Line 15 of a long conversation.                                                                  │
+|                                                                                                             │
+|          Line 16 of a long conversation.                                                                    │
+|          ▌ Line 17 of a long conversation.                                                                  │
+|                                                                                                             │
+|          Line 18 of a long conversation.                                                                    │
+|          ▌ Line 19 of a long conversation.                                                                  │
 |                                                                                              Jump to latest ↓
 |
 |          ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -47,33 +47,43 @@ size 120x40
 @ 1 10 16 1
 @ 1 26 72 1;22
 @ 1 98 12 1;22;38;2;112;112;112
+@ 3 10 1 38;2;255;74;35
 @ 3 109 1 38;2;112;112;112
 @ 4 109 1 38;2;112;112;112
 @ 5 109 1 38;2;112;112;112
+@ 6 10 1 38;2;255;74;35
 @ 6 109 1 38;2;112;112;112
 @ 7 109 1 38;2;112;112;112
 @ 8 109 1 38;2;112;112;112
+@ 9 10 1 38;2;255;74;35
 @ 9 109 1 38;2;112;112;112
 @ 10 109 1 38;2;112;112;112
 @ 11 109 1 38;2;112;112;112
+@ 12 10 1 38;2;255;74;35
 @ 12 109 1 38;2;112;112;112
 @ 13 109 1 38;2;112;112;112
 @ 14 109 1 38;2;112;112;112
+@ 15 10 1 38;2;255;74;35
 @ 15 109 1 38;2;112;112;112
 @ 16 109 1 38;2;112;112;112
 @ 17 109 1 38;2;112;112;112
+@ 18 10 1 38;2;255;74;35
 @ 18 109 1 38;2;112;112;112
 @ 19 109 1 38;2;112;112;112
-@ 20 109 1 38;2;112;112;112
-@ 21 109 1 38;2;112;112;112
-@ 22 109 1 38;2;112;112;112
-@ 23 109 1 38;2;112;112;112
-@ 24 109 1 38;2;112;112;112
-@ 25 109 1 38;2;112;112;112
-@ 26 109 1 38;2;112;112;112
-@ 27 109 1 38;2;112;112;112
-@ 28 109 1 38;2;112;112;112
+@ 20 109 1 38;2;40;40;40
+@ 21 10 1 38;2;255;74;35
+@ 21 109 1 38;2;40;40;40
+@ 22 109 1 38;2;40;40;40
+@ 23 109 1 38;2;40;40;40
+@ 24 10 1 38;2;255;74;35
+@ 24 109 1 38;2;40;40;40
+@ 25 109 1 38;2;40;40;40
+@ 26 109 1 38;2;40;40;40
+@ 27 10 1 38;2;255;74;35
+@ 27 109 1 38;2;40;40;40
+@ 28 109 1 38;2;40;40;40
 @ 29 109 1 38;2;40;40;40
+@ 30 10 1 38;2;255;74;35
 @ 30 109 1 38;2;40;40;40
 @ 31 94 16 38;2;255;74;35
 @ 33 10 100 38;2;255;74;35

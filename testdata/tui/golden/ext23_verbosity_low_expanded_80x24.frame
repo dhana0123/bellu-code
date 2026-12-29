@@ -2,7 +2,6 @@ size 80x24
 |▎○ Fix the parser ×
 |  # Fix the parser                                                500  50%   ☰
 |
-|  ▌ Find why the parser drops the last token and fix it.
 |  ▾ 1 command, 1 edit, 1 read, 1 search, 1 thought
 |    ▸ Thinking: The loop bound looks off by one.
 |    ✓ bash [command=go test ./internal/parser]
@@ -14,6 +13,7 @@ size 80x24
 |      1 +i < n
 |  Fixed: the loop now reads the final token.
 |  Build · Model One · 21s · 15.0 tok/s
+|
 |
 |
 |  ╭──────────────────────────────────────────────────────────────────────────╮
@@ -31,11 +31,11 @@ size 80x24
 @ 1 2 16 1
 @ 1 18 48 1;22
 @ 1 66 12 1;22;38;2;112;112;112
-@ 5 4 44 38;2;112;112;112
-@ 11 8 70 38;2;252;83;58
-@ 12 8 70 38;2;200;255;196
-@ 14 2 5 1;38;2;255;74;35
-@ 14 7 31 38;2;112;112;112
+@ 4 4 44 38;2;112;112;112
+@ 10 8 70 38;2;252;83;58
+@ 11 8 70 38;2;200;255;196
+@ 13 2 5 1;38;2;255;74;35
+@ 13 7 31 38;2;112;112;112
 @ 17 2 76 38;2;255;74;35
 @ 18 2 1 38;2;255;74;35
 @ 18 5 17 38;2;112;112;112

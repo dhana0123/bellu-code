@@ -2,18 +2,18 @@ size 80x24
 |▎○ Fix the parser ×
 |  # Fix the parser                                                500  50%   ☰
 |
-|  ▌ Line 7 of a long conversation.                                           │
-|  Line 8 of a long conversation.                                             │
-|  ▌ Line 9 of a long conversation.                                           ┃
-|  Line 10 of a long conversation.                                            ┃
-|  ▌ Line 11 of a long conversation.                                          ┃
-|  Line 12 of a long conversation.                                            ┃
-|  ▌ Line 13 of a long conversation.                                          ┃
-|  Line 14 of a long conversation.                                            │
 |  ▌ Line 15 of a long conversation.                                          │
+|                                                                             │
 |  Line 16 of a long conversation.                                            │
 |  ▌ Line 17 of a long conversation.                                          │
-|  Line 18 of a long conversation.                                            │
+|                                                                             │
+|  Line 18 of a long conversation.                                            ┃
+|  ▌ Line 19 of a long conversation.                                          ┃
+|                                                                             ┃
+|  Line 20 of a long conversation.                                            │
+|  ▌ Line 21 of a long conversation.                                          │
+|                                                                             │
+|  Line 22 of a long conversation.                                            │
 |                                                              Jump to latest ↓
 |
 |  ╭──────────────────────────────────────────────────────────────────────────╮
@@ -31,15 +31,19 @@ size 80x24
 @ 1 2 16 1
 @ 1 18 48 1;22
 @ 1 66 12 1;22;38;2;112;112;112
+@ 3 2 1 38;2;255;74;35
 @ 3 77 1 38;2;40;40;40
 @ 4 77 1 38;2;40;40;40
-@ 5 77 1 38;2;112;112;112
-@ 6 77 1 38;2;112;112;112
-@ 7 77 1 38;2;112;112;112
+@ 5 77 1 38;2;40;40;40
+@ 6 2 1 38;2;255;74;35
+@ 6 77 1 38;2;40;40;40
+@ 7 77 1 38;2;40;40;40
 @ 8 77 1 38;2;112;112;112
+@ 9 2 1 38;2;255;74;35
 @ 9 77 1 38;2;112;112;112
-@ 10 77 1 38;2;40;40;40
+@ 10 77 1 38;2;112;112;112
 @ 11 77 1 38;2;40;40;40
+@ 12 2 1 38;2;255;74;35
 @ 12 77 1 38;2;40;40;40
 @ 13 77 1 38;2;40;40;40
 @ 14 77 1 38;2;40;40;40

@@ -3,33 +3,33 @@ size 140x40
 |⊕ New session                          ✕  ┃  # Fix the parser                                                                     500  50%
 |◇ Security                                ┃
 |  ⌕ Scanners                              ┃  ▌ Line 1 of a long conversation.                                                            ┃
-|  ▤ BOM                                   ┃  Line 2 of a long conversation.                                                              ┃
-|! Findings                                ┃  ▌ Line 3 of a long conversation.                                                            ┃
-|≡ Customize                               ┃  Line 4 of a long conversation.                                                              ┃
-|                                          ┃  ▌ Line 5 of a long conversation.                                                            ┃
-|Projects                                  ┃  Line 6 of a long conversation.                                                              ┃
-|  ■ proj                                  ┃  ▌ Line 7 of a long conversation.                                                            ┃
-|    • Fix the parser                    1m┃  Line 8 of a long conversation.                                                              ┃
-|    • Write release notes               1h┃  ▌ Line 9 of a long conversation.                                                            ┃
-|    • Investigate flaky test            1d┃  Line 10 of a long conversation.                                                             ┃
-|    + New session                         ┃  ▌ Line 11 of a long conversation.                                                           ┃
-|                                          ┃  Line 12 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 13 of a long conversation.                                                           ┃
-|                                          ┃  Line 14 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 15 of a long conversation.                                                           ┃
-|                                          ┃  Line 16 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 17 of a long conversation.                                                           ┃
-|                                          ┃  Line 18 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 19 of a long conversation.                                                           ┃
-|                                          ┃  Line 20 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 21 of a long conversation.                                                           ┃
-|                                          ┃  Line 22 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 23 of a long conversation.                                                           ┃
-|                                          ┃  Line 24 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 25 of a long conversation.                                                           ┃
-|                                          ┃  Line 26 of a long conversation.                                                             ┃
-|                                          ┃  ▌ Line 27 of a long conversation.                                                           │
-|                                          ┃  Line 28 of a long conversation.                                                             │
+|  ▤ BOM                                   ┃                                                                                              ┃
+|! Findings                                ┃  Line 2 of a long conversation.                                                              ┃
+|≡ Customize                               ┃  ▌ Line 3 of a long conversation.                                                            ┃
+|                                          ┃                                                                                              ┃
+|Projects                                  ┃  Line 4 of a long conversation.                                                              ┃
+|  ■ proj                                  ┃  ▌ Line 5 of a long conversation.                                                            ┃
+|    • Fix the parser                    1m┃                                                                                              ┃
+|    • Write release notes               1h┃  Line 6 of a long conversation.                                                              ┃
+|    • Investigate flaky test            1d┃  ▌ Line 7 of a long conversation.                                                            ┃
+|    + New session                         ┃                                                                                              ┃
+|                                          ┃  Line 8 of a long conversation.                                                              ┃
+|                                          ┃  ▌ Line 9 of a long conversation.                                                            ┃
+|                                          ┃                                                                                              ┃
+|                                          ┃  Line 10 of a long conversation.                                                             ┃
+|                                          ┃  ▌ Line 11 of a long conversation.                                                           ┃
+|                                          ┃                                                                                              ┃
+|                                          ┃  Line 12 of a long conversation.                                                             │
+|                                          ┃  ▌ Line 13 of a long conversation.                                                           │
+|                                          ┃                                                                                              │
+|                                          ┃  Line 14 of a long conversation.                                                             │
+|                                          ┃  ▌ Line 15 of a long conversation.                                                           │
+|                                          ┃                                                                                              │
+|                                          ┃  Line 16 of a long conversation.                                                             │
+|                                          ┃  ▌ Line 17 of a long conversation.                                                           │
+|                                          ┃                                                                                              │
+|                                          ┃  Line 18 of a long conversation.                                                             │
+|                                          ┃  ▌ Line 19 of a long conversation.                                                           │
 |                                          ┃                                                                               Jump to latest ↓
 |                                          ┃
 |                                          ┃  ╭───────────────────────────────────────────────────────────────────────────────────────────╮
@@ -54,6 +54,7 @@ size 140x40
 @ 2 42 1 38;2;40;40;40
 @ 3 2 1 38;2;112;112;112
 @ 3 42 1 38;2;40;40;40
+@ 3 45 1 38;2;255;74;35
 @ 3 137 1 38;2;112;112;112
 @ 4 2 1 38;2;112;112;112
 @ 4 42 1 38;2;40;40;40
@@ -63,6 +64,7 @@ size 140x40
 @ 5 137 1 38;2;112;112;112
 @ 6 0 1 38;2;112;112;112
 @ 6 42 1 38;2;40;40;40
+@ 6 45 1 38;2;255;74;35
 @ 6 137 1 38;2;112;112;112
 @ 7 42 1 38;2;40;40;40
 @ 7 137 1 38;2;112;112;112
@@ -72,6 +74,7 @@ size 140x40
 @ 9 2 1 38;2;18;201;5
 @ 9 4 4 38;2;255;74;35;1
 @ 9 42 1 38;2;40;40;40
+@ 9 45 1 38;2;255;74;35
 @ 9 137 1 38;2;112;112;112
 @ 10 4 1 38;2;112;112;112
 @ 10 6 14 38;2;255;74;35
@@ -85,6 +88,7 @@ size 140x40
 @ 12 4 1 38;2;112;112;112
 @ 12 40 2 38;2;112;112;112
 @ 12 42 1 38;2;40;40;40
+@ 12 45 1 38;2;255;74;35
 @ 12 137 1 38;2;112;112;112
 @ 13 2 15 38;2;112;112;112
 @ 13 42 1 38;2;40;40;40
@@ -92,36 +96,42 @@ size 140x40
 @ 14 42 1 38;2;40;40;40
 @ 14 137 1 38;2;112;112;112
 @ 15 42 1 38;2;40;40;40
+@ 15 45 1 38;2;255;74;35
 @ 15 137 1 38;2;112;112;112
 @ 16 42 1 38;2;40;40;40
 @ 16 137 1 38;2;112;112;112
 @ 17 42 1 38;2;40;40;40
 @ 17 137 1 38;2;112;112;112
 @ 18 42 1 38;2;40;40;40
+@ 18 45 1 38;2;255;74;35
 @ 18 137 1 38;2;112;112;112
 @ 19 42 1 38;2;40;40;40
 @ 19 137 1 38;2;112;112;112
 @ 20 42 1 38;2;40;40;40
-@ 20 137 1 38;2;112;112;112
+@ 20 137 1 38;2;40;40;40
 @ 21 42 1 38;2;40;40;40
-@ 21 137 1 38;2;112;112;112
+@ 21 45 1 38;2;255;74;35
+@ 21 137 1 38;2;40;40;40
 @ 22 42 1 38;2;40;40;40
-@ 22 137 1 38;2;112;112;112
+@ 22 137 1 38;2;40;40;40
 @ 23 42 1 38;2;40;40;40
-@ 23 137 1 38;2;112;112;112
+@ 23 137 1 38;2;40;40;40
 @ 24 42 1 38;2;40;40;40
-@ 24 137 1 38;2;112;112;112
+@ 24 45 1 38;2;255;74;35
+@ 24 137 1 38;2;40;40;40
 @ 25 42 1 38;2;40;40;40
-@ 25 137 1 38;2;112;112;112
+@ 25 137 1 38;2;40;40;40
 @ 26 42 1 38;2;40;40;40
-@ 26 137 1 38;2;112;112;112
+@ 26 137 1 38;2;40;40;40
 @ 27 42 1 38;2;40;40;40
-@ 27 137 1 38;2;112;112;112
+@ 27 45 1 38;2;255;74;35
+@ 27 137 1 38;2;40;40;40
 @ 28 42 1 38;2;40;40;40
-@ 28 137 1 38;2;112;112;112
+@ 28 137 1 38;2;40;40;40
 @ 29 42 1 38;2;40;40;40
 @ 29 137 1 38;2;40;40;40
 @ 30 42 1 38;2;40;40;40
+@ 30 45 1 38;2;255;74;35
 @ 30 137 1 38;2;40;40;40
 @ 31 42 1 38;2;40;40;40
 @ 31 122 16 38;2;255;74;35

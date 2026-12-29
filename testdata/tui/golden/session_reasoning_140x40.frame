@@ -3,9 +3,9 @@ size 140x40
 |⊕ New session                          ✕  ┃  # Fix the parser                                                                     500  50%
 |◇ Security                                ┃
 |  ⌕ Scanners                              ┃  ▌ Plan the change
-|  ▤ BOM                                   ┃  ▸ Thinking: I should look at the loop bound first,
-|! Findings                                ┃  Start with the loop bound.
-|≡ Customize                               ┃
+|  ▤ BOM                                   ┃
+|! Findings                                ┃  ▸ Thinking: I should look at the loop bound first,
+|≡ Customize                               ┃  Start with the loop bound.
 |                                          ┃
 |Projects                                  ┃
 |  ■ proj                                  ┃
@@ -54,11 +54,12 @@ size 140x40
 @ 2 42 1 38;2;40;40;40
 @ 3 2 1 38;2;112;112;112
 @ 3 42 1 38;2;40;40;40
+@ 3 45 1 38;2;255;74;35
 @ 4 2 1 38;2;112;112;112
 @ 4 42 1 38;2;40;40;40
-@ 4 45 50 38;2;112;112;112
 @ 5 0 1 38;2;112;112;112
 @ 5 42 1 38;2;40;40;40
+@ 5 45 50 38;2;112;112;112
 @ 6 0 1 38;2;112;112;112
 @ 6 42 1 38;2;40;40;40
 @ 7 42 1 38;2;40;40;40

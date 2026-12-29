@@ -3,11 +3,11 @@ size 80x24
 |  # Fix the parser                                                500  50%   ☰
 |
 |  ▌ Continue with the lexer.
+|
 |  − Compaction summary
 |    The parser now reads the final token. The lexer still needs a faster scan
 |    loop, and the tests for both are in internal/parser.
 |  Picking up with the lexer scan loop.
-|
 |
 |
 |
@@ -31,8 +31,9 @@ size 80x24
 @ 1 2 16 1
 @ 1 18 48 1;22
 @ 1 66 12 1;22;38;2;112;112;112
-@ 5 4 73 38;2;112;112;112
-@ 6 4 52 38;2;112;112;112
+@ 3 2 1 38;2;255;74;35
+@ 6 4 73 38;2;112;112;112
+@ 7 4 52 38;2;112;112;112
 @ 17 2 76 38;2;255;74;35
 @ 18 2 1 38;2;255;74;35
 @ 18 5 17 38;2;112;112;112

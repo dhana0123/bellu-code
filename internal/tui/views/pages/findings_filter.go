@@ -220,6 +220,7 @@ type Findings struct {
 	wide         bool
 	top          int
 	listY, listW int
+	btns         []paneBtn // action buttons of the detail pane
 }
 
 // findingRef says what a list row stands for.
@@ -346,9 +347,9 @@ func (v *Findings) Render(env app.Env, w, h int) []string {
 	if len(rows) > 0 && rows[v.sel].Head && v.refAt(v.sel).kind == refHead {
 		v.sel = selectable(rows, v.sel, 1)
 	}
-	hint := "↑↓ select  enter details/more  t status  f filter  / search  g group  s severity  c clear  r reload  esc back"
+	hint := "↑↓ select  enter details  x fix  i ignore  o close  d complete  t status  f filter  / search  g group  s severity  c clear  r reload  esc back"
 	if v.wide {
-		hint = "↑↓ select  enter more  t status  f filter  / search  g group  s severity  c clear  r reload  esc back"
+		hint = "↑↓ select  x fix  i ignore  o close  d complete  t status  f filter  / search  g group  s severity  c clear  r reload  esc back"
 	}
 	return v.renderPage(env, w, h, rows, st, hint)
 }
@@ -437,6 +438,8 @@ func (v *Findings) Key(env app.Env, k dialogs.Key) app.Outcome {
 		v.sel = 0
 	case "t":
 		return v.statusMenu(env)
+	case keyFix, keyIgnore, keyClose, keyComplete:
+		return v.runAct(env, strings.ToLower(t))
 	case "m":
 		return v.loadMore()
 	case "j":

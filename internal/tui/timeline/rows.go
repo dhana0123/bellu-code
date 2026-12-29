@@ -121,8 +121,8 @@ func BuildRows(messages []*store.MessageState, opts RowOpts) []Row {
 			if p.MessageID == "" {
 				p.MessageID = meta.ID
 			}
-			if p.Type == "finish" && finishReason(p) == "tool_calls" {
-				continue // hidden; does not end a group
+			if p.Type == "finish" && FinishNote(finishReason(p)) == "" {
+				continue // a normal end is hidden; the turn footer marks it
 			}
 			if p.Type == wire.PartReasoning && opts.Thinking == store.ThinkHidden {
 				continue // hidden thinking leaves no row and does not end a group
@@ -230,6 +230,15 @@ func rowPinned(r Row, opts RowOpts) []wire.Part {
 
 func rowID(messageID, partID string) string { return messageID + "/" + partID }
 
+// FinishNote is the row text of a finish part, "" for a normal end (stop,
+// tool calls, unknown), which shows no row.
+func FinishNote(reason string) string {
+	if reason == "length" {
+		return "Stopped: the reply reached the output limit"
+	}
+	return ""
+}
+
 func finishReason(p wire.Part) string {
 	var d struct {
 		Reason string `json:"reason"`
@@ -290,7 +299,9 @@ func partRow(meta wire.Message, ps store.PartState) Row {
 		if json.Unmarshal(p.Data, &d) == nil && d.Level == "error" {
 			r.Kind = RowError
 		}
-	case "compaction", "finish":
+	case "finish":
+		r.Kind, r.Text, r.TypeName = RowStatus, FinishNote(finishReason(p)), p.Type
+	case "compaction":
 		r.Kind, r.Text = RowStatus, p.Text()
 		r.TypeName = p.Type
 	default:

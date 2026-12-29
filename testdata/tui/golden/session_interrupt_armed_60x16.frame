@@ -1,12 +1,12 @@
 size 60x16
 |  # Fix the parser                    500  50% ($0.42)   ☰
 |
-|  ▌ Why does the parser drop the last token?
-|  The loop stops one early. The parser needs one more
-|  step.
-|  ▌ Fix the parser and add a test for the last token.
-|  Done: the parser now reads the final token.
-|
+|                                                         │
+|  The loop stops one early. The parser needs one more    ┃
+|  step.                                                  ┃
+|  ▌ Fix the parser and add a test for the last token.    ┃
+|                                                         ┃
+|  Done: the parser now reads the final token.            ┃
 |
 |  ╭──────────────────────────────────────────────────────╮
 |  │ ▏Send a follow-up…                                   │
@@ -18,6 +18,13 @@ size 60x16
 @ 0 2 16 1
 @ 0 18 20 1;22
 @ 0 38 20 1;22;38;2;112;112;112
+@ 2 57 1 38;2;40;40;40
+@ 3 57 1 38;2;112;112;112
+@ 4 57 1 38;2;112;112;112
+@ 5 2 1 38;2;255;74;35
+@ 5 57 1 38;2;112;112;112
+@ 6 57 1 38;2;112;112;112
+@ 7 57 1 38;2;112;112;112
 @ 9 2 56 38;2;255;74;35
 @ 10 2 1 38;2;255;74;35
 @ 10 5 17 38;2;112;112;112

@@ -3,8 +3,8 @@ size 120x40
 |          # Fix the parser                                                                        500  50%   ☰
 |
 |          ▌ Why does the parser drop the last token?
-|          The loop stops one early.
 |
+|          The loop stops one early.
 |
 |
 |
@@ -47,6 +47,7 @@ size 120x40
 @ 1 10 16 1
 @ 1 26 72 1;22
 @ 1 98 12 1;22;38;2;112;112;112
+@ 3 10 1 38;2;255;74;35
 @ 9 24 72 38;2;255;74;35
 @ 10 24 1 38;2;255;74;35
 @ 10 26 9 38;2;255;74;35

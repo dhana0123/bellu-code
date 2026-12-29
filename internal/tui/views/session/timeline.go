@@ -207,18 +207,20 @@ func (v *View) baseRow(env app.Env, times map[string]int64, prof theme.Profile, 
 	}
 	switch row.Kind {
 	case timeline.RowUser:
+		// The user message has the primary bar on every line and a blank
+		// line under it, so the reply reads apart from the question.
+		bar := render.TokenSGR(prof, "primary") + "▌" + render.Reset + " "
+		if prof.NoColor || prof.Theme == nil {
+			bar = "▌ "
+		}
 		out := []string{}
 		for i, l := range render.Wrap(row.Text, max(width-2, 1)) {
-			pre := "  "
-			if i == 0 {
-				pre = "▌ "
+			if i == 0 && stamp != "" {
+				l = stamp + l
 			}
-			out = append(out, pre+l)
+			out = append(out, bar+render.Truncate(l, max(width-2, 1)))
 		}
-		if stamp != "" && len(out) > 0 {
-			out[0] = "▌ " + stamp + strings.TrimPrefix(out[0], "▌ ")
-		}
-		return clip(out, width)
+		return append(out, "")
 	case timeline.RowAssistantText:
 		out := timeline.RenderText(row.Text, width, prof, source, false)
 		if stamp != "" {

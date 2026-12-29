@@ -2,19 +2,19 @@ size 80x24
 |▎○ Fix the parser ×
 |  # Fix the parser                                                500  50%   ☰
 |
-|  ▌ Message number 25 of the long conversation.                              │
-|  Message number 26 of the long conversation.                                │
-|  ▌ Message number 27 of the long conversation.                              │
-|  Message number 28 of the long conversation.                                │
-|  ▌ Message number 29 of the long conversation.                              │
-|  Message number 30 of the long conversation.                                ┃
-|  ▌ Message number 31 of the long conversation.                              ┃
-|  Message number 32 of the long conversation.                                │
-|  ▌ Message number 33 of the long conversation.                              │
-|  Message number 34 of the long conversation.                                │
-|  ▌ Message number 35 of the long conversation.                              │
-|  Message number 36 of the long conversation.                                │
-|                                                              Jump to latest ↓
+|  ▌ Message number 37 of the long conversation.                              │
+|                                                                             │
+|  Message number 38 of the long conversation.                                │
+|  ▌ Message number 39 of the long conversation.                              │
+|                                                                             │
+|  Message number 40 of the long conversation.                                │
+|  ▌ Message number 41 of the long conversation.                              ┃
+|                                                                             ┃
+|  Message number 42 of the long conversation.                                │
+|  ▌ Message number 43 of the long conversation.                              │
+|                                                                             │
+|  Message number 44 of the long conversation.                                │
+|                                         ↓ New content below  Jump to latest ↓
 |
 |  ╭──────────────────────────────────────────────────────────────────────────╮
 |  │ ▏Send a follow-up…                                                       │
@@ -31,19 +31,23 @@ size 80x24
 @ 1 2 16 1
 @ 1 18 48 1;22
 @ 1 66 12 1;22;38;2;112;112;112
+@ 3 2 1 38;2;255;74;35
 @ 3 77 1 38;2;40;40;40
 @ 4 77 1 38;2;40;40;40
 @ 5 77 1 38;2;40;40;40
+@ 6 2 1 38;2;255;74;35
 @ 6 77 1 38;2;40;40;40
 @ 7 77 1 38;2;40;40;40
-@ 8 77 1 38;2;112;112;112
+@ 8 77 1 38;2;40;40;40
+@ 9 2 1 38;2;255;74;35
 @ 9 77 1 38;2;112;112;112
-@ 10 77 1 38;2;40;40;40
+@ 10 77 1 38;2;112;112;112
 @ 11 77 1 38;2;40;40;40
+@ 12 2 1 38;2;255;74;35
 @ 12 77 1 38;2;40;40;40
 @ 13 77 1 38;2;40;40;40
 @ 14 77 1 38;2;40;40;40
-@ 15 62 16 38;2;255;74;35
+@ 15 41 37 38;2;255;74;35
 @ 17 2 76 38;2;255;74;35
 @ 18 2 1 38;2;255;74;35
 @ 18 5 17 38;2;112;112;112

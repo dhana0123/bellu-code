@@ -2,17 +2,17 @@ size 80x24
 |▎○ Fix the parser ×
 |  # Fix the parser                                                500  50%   ☰
 |
-|  ▌ Message number 49 of the long conversation.                              │
-|  Message number 50 of the long conversation.                                │
-|  ▌ Message number 51 of the long conversation.                              │
-|  Message number 52 of the long conversation.                                │
 |  ▌ Message number 53 of the long conversation.                              │
+|                                                                             │
 |  Message number 54 of the long conversation.                                │
 |  ▌ Message number 55 of the long conversation.                              │
+|                                                                             │
 |  Message number 56 of the long conversation.                                │
 |  ▌ Message number 57 of the long conversation.                              │
+|                                                                             │
 |  Message number 58 of the long conversation.                                │
-|  ▌ Message number 59 of the long conversation.                              ┃
+|  ▌ Message number 59 of the long conversation.                              │
+|                                                                             ┃
 |  Message number 60 of the long conversation.                                ┃
 |
 |
@@ -31,15 +31,19 @@ size 80x24
 @ 1 2 16 1
 @ 1 18 48 1;22
 @ 1 66 12 1;22;38;2;112;112;112
+@ 3 2 1 38;2;255;74;35
 @ 3 77 1 38;2;40;40;40
 @ 4 77 1 38;2;40;40;40
 @ 5 77 1 38;2;40;40;40
+@ 6 2 1 38;2;255;74;35
 @ 6 77 1 38;2;40;40;40
 @ 7 77 1 38;2;40;40;40
 @ 8 77 1 38;2;40;40;40
+@ 9 2 1 38;2;255;74;35
 @ 9 77 1 38;2;40;40;40
 @ 10 77 1 38;2;40;40;40
 @ 11 77 1 38;2;40;40;40
+@ 12 2 1 38;2;255;74;35
 @ 12 77 1 38;2;40;40;40
 @ 13 77 1 38;2;112;112;112
 @ 14 77 1 38;2;112;112;112

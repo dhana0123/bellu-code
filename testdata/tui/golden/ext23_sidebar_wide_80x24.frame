@@ -3,15 +3,15 @@ size 80x24
 |⊕ New session                          ✕  ┃ # Fix the parser           500  50%
 |◇ Security                                ┃
 |  ⌕ Scanners                              ┃ ▌ Why does the parser drop the last
-|  ▤ BOM                                   ┃   token?
-|! Findings                                ┃ The loop stops one early. The
-|≡ Customize                               ┃ parser needs one more step.
-|                                          ┃ ▌ Fix the parser and add a test for
-|Projects                                  ┃   the last token.
-|  ■ proj                                  ┃ Done: the parser now reads the
-|    • Fix the parser                    1m┃ final token.
-|    • Write release notes               1h┃
-|    • Investigate flaky test            1d┃
+|  ▤ BOM                                   ┃ ▌ token?
+|! Findings                                ┃
+|≡ Customize                               ┃ The loop stops one early. The
+|                                          ┃ parser needs one more step.
+|Projects                                  ┃ ▌ Fix the parser and add a test for
+|  ■ proj                                  ┃ ▌ the last token.
+|    • Fix the parser                    1m┃
+|    • Write release notes               1h┃ Done: the parser now reads the
+|    • Investigate flaky test            1d┃ final token.
 |    + New session                         ┃
 |                                          ┃
 |                                          ┃
@@ -38,8 +38,10 @@ size 80x24
 @ 2 42 1 38;2;40;40;40
 @ 3 2 1 38;2;112;112;112
 @ 3 42 1 38;2;40;40;40
+@ 3 44 1 38;2;255;74;35
 @ 4 2 1 38;2;112;112;112
 @ 4 42 1 38;2;40;40;40
+@ 4 44 1 38;2;255;74;35
 @ 5 0 1 38;2;112;112;112
 @ 5 42 1 38;2;40;40;40
 @ 6 0 1 38;2;112;112;112
@@ -47,9 +49,11 @@ size 80x24
 @ 7 42 1 38;2;40;40;40
 @ 8 0 8 38;2;112;112;112
 @ 8 42 1 38;2;40;40;40
+@ 8 44 1 38;2;255;74;35
 @ 9 2 1 38;2;18;201;5
 @ 9 4 4 38;2;255;74;35;1
 @ 9 42 1 38;2;40;40;40
+@ 9 44 1 38;2;255;74;35
 @ 10 4 1 38;2;112;112;112
 @ 10 6 14 38;2;255;74;35
 @ 10 40 2 38;2;112;112;112

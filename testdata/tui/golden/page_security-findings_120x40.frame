@@ -37,7 +37,7 @@ size 120x40
 |
 |
 |No findings exist.
-|↑↓ select  enter details/more  t status  f filter  / search  g group  s severity  c clear  r reload  esc back
+|↑↓ select  enter details  x fix  i ignore  o close  d complete  t status  f filter  / search  g group  s severity  c cl…
 |
 @ 0 0 17 1;38;2;237;237;237
 @ 0 17 12 38;2;112;112;112
@@ -53,4 +53,4 @@ size 120x40
 @ 1 56 1 38;2;112;112;112
 @ 2 0 59 38;2;112;112;112
 @ 3 0 120 38;2;40;40;40
-@ 38 0 109 38;2;112;112;112
+@ 38 0 120 38;2;112;112;112

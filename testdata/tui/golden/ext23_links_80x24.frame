@@ -3,11 +3,11 @@ size 80x24
 |  # Fix the parser                                                500  50%   ☰
 |
 |  ▌ Show me.
+|
 |  The fix is documented at https://example.com/docs/parser?id=7, and the
 |  earlier discussion is in ses_other1. Unknown ses_missing9 stays plain, and
 |  https://example.com/code inside code stays plain.
 |  Build · Model One · 5s · 160.0 tok/s
-|
 |
 |
 |
@@ -31,11 +31,12 @@ size 80x24
 @ 1 2 16 1
 @ 1 18 48 1;22
 @ 1 66 12 1;22;38;2;112;112;112
-@ 4 27 36 4;38;2;237;178;241
-@ 5 27 10 4;38;2;237;178;241
-@ 6 2 24 38;2;147;233;246
-@ 7 2 5 1;38;2;255;74;35
-@ 7 7 31 38;2;112;112;112
+@ 3 2 1 38;2;255;74;35
+@ 5 27 36 4;38;2;237;178;241
+@ 6 27 10 4;38;2;237;178;241
+@ 7 2 24 38;2;147;233;246
+@ 8 2 5 1;38;2;255;74;35
+@ 8 7 31 38;2;112;112;112
 @ 17 2 76 38;2;255;74;35
 @ 18 2 1 38;2;255;74;35
 @ 18 5 17 38;2;112;112;112

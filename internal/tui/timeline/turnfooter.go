@@ -346,7 +346,8 @@ func init() {
 		if !ok {
 			return nil
 		}
-		return TurnFooter(in, ctx.Width, ctx.Profile, fadeFraction(in.CompletedAt))
+		// A blank line under the footer separates the turn from the next one.
+		return append(TurnFooter(in, ctx.Width, ctx.Profile, fadeFraction(in.CompletedAt)), "")
 	})
 }
 

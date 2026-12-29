@@ -2,11 +2,11 @@ size 60x16
 |▎○ Fix the parser ×
 |  # Fix the parser                            500  50%   ☰
 |
-|  ▌ Line 21 of a long conversation.                      │
-|  Line 22 of a long conversation.                        │
-|  ▌ Line 23 of a long conversation.                      │
-|  Line 24 of a long conversation.                        ┃
+|  Line 24 of a long conversation.                        │
 |  ▌ Line 25 of a long conversation.                      │
+|                                                         │
+|  Line 26 of a long conversation.                        ┃
+|  ▌ Line 27 of a long conversation.                      │
 |                                          Jump to latest ↓
 |  ╭──────────────────────────────────────────────────────╮
 |  │ ▏Send a follow-up…                                   │
@@ -24,9 +24,11 @@ size 60x16
 @ 1 18 28 1;22
 @ 1 46 12 1;22;38;2;112;112;112
 @ 3 57 1 38;2;40;40;40
+@ 4 2 1 38;2;255;74;35
 @ 4 57 1 38;2;40;40;40
 @ 5 57 1 38;2;40;40;40
 @ 6 57 1 38;2;112;112;112
+@ 7 2 1 38;2;255;74;35
 @ 7 57 1 38;2;40;40;40
 @ 8 42 16 38;2;255;74;35
 @ 9 2 56 38;2;255;74;35

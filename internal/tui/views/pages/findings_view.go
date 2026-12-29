@@ -366,6 +366,32 @@ func (v *Findings) pane(env app.Env, w int) []string {
 	glyph, gtok := statusGlyph(f.Status)
 	sev := strings.ToUpper(f.Severity[:min(1, len(f.Severity))]) + strings.ToLower(f.Severity[min(1, len(f.Severity)):])
 	out = append(out, p(SeverityToken(f.Severity), "["+sev+"]")+" "+p(gtok, "["+glyph+" "+StatusLabel(f.Status)+"]"))
+	// The actions: Fix on its own line in the primary color, then the
+	// status actions. Each is a click target (v.btns, pane coordinates).
+	v.btns = v.btns[:0]
+	out = append(out, "")
+	x, row := 0, ""
+	for i, a := range findingActs(f) {
+		label := a.glyph + " " + a.label
+		tok := theme.Token("text-base")
+		if i == 0 {
+			tok = "primary"
+			label = "[" + label + "]"
+		}
+		cell := label + " " + a.key
+		if i == 1 || x > 0 && x+render.Width(cell) > inner {
+			out = append(out, row)
+			x, row = 0, ""
+		}
+		if x > 0 {
+			row += "   "
+			x += 3
+		}
+		v.btns = append(v.btns, paneBtn{y: len(out), x0: x, x1: x + render.Width(cell), key: a.key})
+		row += render.Bold + p(tok, label) + render.Reset + " " + p(tokWeak, a.key)
+		x += render.Width(cell)
+	}
+	out = append(out, row)
 	if d := strings.TrimSpace(f.Description); d != "" {
 		out = append(out, "")
 		wrap(d, "")
@@ -434,6 +460,12 @@ func (v *Findings) pane(env app.Env, w int) []string {
 		out = append(out, p(tokWeak, padRight(kv[0], 12))+render.Truncate(kv[1], max(inner-12, 4)))
 	}
 	return out
+}
+
+// paneBtn is a click target in the detail pane: row y, cells x0 to x1.
+type paneBtn struct {
+	y, x0, x1 int
+	key       string
 }
 
 // longDate formats an RFC 3339 time as `Dec 23, 2026 16:10`.
@@ -513,7 +545,7 @@ func (v *Findings) renderPage(env app.Env, w, h int, rows []line, status []strin
 
 // Mouse implements app.MouseView: a click selects a row (a second click
 // opens it), the wheel moves the selection.
-func (v *Findings) Mouse(_ app.Env, m dialogs.Mouse) app.Outcome {
+func (v *Findings) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 	v.setup()
 	rows := v.rows()
 	if m.Wheel != 0 {
@@ -524,7 +556,17 @@ func (v *Findings) Mouse(_ app.Env, m dialogs.Mouse) app.Outcome {
 		v.step(rows, d)
 		return app.Outcome{}
 	}
-	if !m.Release || m.X >= v.listW || m.Y < v.listY {
+	if !m.Release || m.Y < v.listY {
+		return app.Outcome{}
+	}
+	if m.X >= v.listW {
+		// The pane starts after the bar and one space.
+		px, py := m.X-v.listW-2, m.Y-v.listY
+		for _, b := range v.btns {
+			if v.wide && py == b.y && px >= b.x0 && px < b.x1 {
+				return v.runAct(env, b.key)
+			}
+		}
 		return app.Outcome{}
 	}
 	i := v.top + m.Y - v.listY

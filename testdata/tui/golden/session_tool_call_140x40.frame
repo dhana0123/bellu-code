@@ -3,8 +3,8 @@ size 140x40
 |⊕ New session                          ✕  ┃  # Fix the parser                                                                     500  50%
 |◇ Security                                ┃
 |  ⌕ Scanners                              ┃  ▌ Open the parser
-|  ▤ BOM                                   ┃  ▸ Explored: 1 read (1 call)
-|! Findings                                ┃
+|  ▤ BOM                                   ┃
+|! Findings                                ┃  ▸ Explored: 1 read (1 call)
 |≡ Customize                               ┃
 |                                          ┃
 |Projects                                  ┃
@@ -54,6 +54,7 @@ size 140x40
 @ 2 42 1 38;2;40;40;40
 @ 3 2 1 38;2;112;112;112
 @ 3 42 1 38;2;40;40;40
+@ 3 45 1 38;2;255;74;35
 @ 4 2 1 38;2;112;112;112
 @ 4 42 1 38;2;40;40;40
 @ 5 0 1 38;2;112;112;112

@@ -119,10 +119,17 @@ func TestNextAndPreviousUserMessage(t *testing.T) {
 func TestLineScrollMovesOneRow(t *testing.T) {
 	r := newRig(t, 100, 20, manyLines(60)...)
 	r.h.Send(tea.KeyPressMsg{Code: tea.KeyHome})
+	// The user message has a blank line under it: one line down shows that
+	// blank line at the top, a second one the reply.
+	r.chord('e', tea.ModCtrl|tea.ModAlt)
+	if got := r.rows()[1]; strings.Contains(got, "line 1") {
+		t.Fatalf("line down: %q", got)
+	}
 	r.chord('e', tea.ModCtrl|tea.ModAlt)
 	if got := r.rows()[1]; !strings.Contains(got, "line 2") {
 		t.Fatalf("line down: %q", got)
 	}
+	r.chord('y', tea.ModCtrl|tea.ModAlt)
 	r.chord('y', tea.ModCtrl|tea.ModAlt)
 	if got := r.rows()[1]; !strings.Contains(got, "line 1") {
 		t.Fatalf("line up: %q", got)

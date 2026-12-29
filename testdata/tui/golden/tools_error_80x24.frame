@@ -4,7 +4,7 @@ size 80x24
 |
 |      exit status 1: permission denied                                       │
 |      input: [filePath=parser.go]                                            │
-|  ✗ shell [command=go test ./..., description=Run tests]                     ┃
+|  ✗ shell [command=go test ./..., description=Run tests]                     │
 |    exit status 1: permission denied                                         ┃
 |    input: [command=go test ./..., description=Run tests]                    ┃
 |  ✗ edit [filePath=parser.go, newString=y := 3, oldString=y := 2]            ┃
@@ -35,7 +35,7 @@ size 80x24
 @ 3 77 1 38;2;40;40;40
 @ 4 77 1 38;2;40;40;40
 @ 5 2 54 38;2;252;83;58
-@ 5 77 1 38;2;112;112;112
+@ 5 77 1 38;2;40;40;40
 @ 6 4 32 38;2;252;83;58
 @ 6 77 1 38;2;112;112;112
 @ 7 77 1 38;2;112;112;112
