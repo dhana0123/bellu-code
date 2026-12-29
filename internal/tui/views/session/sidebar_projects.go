@@ -223,6 +223,7 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 		if r.Updated > 0 && !now.IsZero() {
 			age = sessionAge(now.UnixMilli() - r.Updated)
 		}
+		r.Text = app.ShortTitle(r.Text)
 		room := max(w-6-render.Width(age)-1, 1)
 		title := render.Truncate(r.Text, room)
 		if r.ID == sessionID {

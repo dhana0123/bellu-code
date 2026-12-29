@@ -1,7 +1,6 @@
 package home
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -235,7 +234,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	boxed := cw >= 20 && grant(4)
 	showAgent := boxed || grant(1)
 	showLogo := grant(1)
-	showLogo2 := showLogo && w >= 60 && grant(1)
+	showLogo2 := showLogo && w >= wordmarkW+4 && grant(2)
 	startErr := v.startErr != ""
 	showErr := startErr && grant(1)
 	ucmd, urest, hasUpdate := updateNotice(env.State.Update)
@@ -278,19 +277,17 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		group = append(group, "")
 	}
 	if showLogo {
-		// The Bellu mark of the brand icon: two chevrons pointing right on a
-		// Bellu red tile, two rows high, with the name beside the top row.
-		rows := logoRows(nc, showLogo2)
-		name := paint(env, nc, "text-strong", "\x1b[1m"+logoText+"\x1b[22m")
-		tag := paint(env, nc, "text-weak", logoTagline)
-		lw := logoTileW + 1 + max(render.Width(logoText), render.Width(logoTagline))
-		if !showLogo2 {
-			lw = logoTileW + 1 + render.Width(logoText)
-		}
-		ind := strings.Repeat(" ", max((w-lw)/2, 0))
-		group = append(group, ind+rows[0]+" "+name)
-		if showLogo2 {
-			group = append(group, ind+rows[1]+" "+tag)
+		// The pixel wordmark: "bellu" in the brand color and "code" in the
+		// strong text, three rows of block letters. Narrow or short screens
+		// get the name as text.
+		if showLogo2 && w >= wordmarkW+4 {
+			ind := strings.Repeat(" ", max((w-wordmarkW)/2, 0))
+			for i := range wordBellu {
+				group = append(group, ind+paint(env, nc, "primary", wordBellu[i])+"  "+paint(env, nc, "text-strong", wordCode[i]))
+			}
+		} else {
+			name := paint(env, nc, "primary", "\x1b[1mbellu\x1b[22m") + " " + paint(env, nc, "text-strong", "\x1b[1mcode\x1b[22m")
+			group = append(group, strings.Repeat(" ", max((w-render.Width(logoText))/2, 0))+name)
 		}
 	}
 	if gapLogo {
@@ -527,22 +524,19 @@ func chipKind(k string) int {
 	return hitAttach
 }
 
-// logoTagline is the line beside the lower row of the logo tile.
-const logoTagline = "Open source. AI-powered. Security-first."
-
-// logoTileW is the width of the logo tile in cells.
-const logoTileW = 3
-
-// logoRows draws the logo tile: one or two rows of a chevron on Bellu red.
-// Without color the chevrons alone stay.
-func logoRows(noColor, two bool) []string {
-	c := theme.BrandFill
-	cell := " " + logoMark + " "
-	if !noColor {
-		cell = "\x1b[48;2;" + strconv.Itoa(int(c.R)) + ";" + strconv.Itoa(int(c.G)) + ";" + strconv.Itoa(int(c.B)) + "m\x1b[38;2;0;0;0m\x1b[1m" + cell + "\x1b[0m"
+// wordBellu and wordCode are the pixel wordmark, three rows of block letters.
+var (
+	wordBellu = []string{
+		"█▄▄▄ █▀▀█ █ █ █  █",
+		"█  █ █▀▀▀ █ █ █  █",
+		"▀▀▀▀ ▀▀▀▀ ▀ ▀ ▀▀▀▀",
 	}
-	if !two {
-		return []string{cell}
+	wordCode = []string{
+		"█▀▀▀ █▀▀█ ▄▄▄█ █▀▀█",
+		"█    █  █ █  █ █▀▀▀",
+		"▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀",
 	}
-	return []string{cell, cell}
-}
+)
+
+// wordmarkW is the width of the pixel wordmark.
+var wordmarkW = render.Width(wordBellu[0]) + 2 + render.Width(wordCode[0])

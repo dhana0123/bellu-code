@@ -144,7 +144,7 @@ func TestHomeShowsLogoPlaceholderFooterAndNoSessionList(t *testing.T) {
 	f := &fakeAPI{sessions: []wire.SessionInfo{session(1, "task one", 5*time.Minute)}}
 	h, _ := rig(t, f, 80, 24)
 	s := text(h, 80, 24)
-	mustContain(t, s, "bellu code", "v1.2.3", `Ask anything… "Fix a TODO in the codebase"`, "shift+tab agents", "ctrl+p commands")
+	mustContain(t, s, "█▄▄▄ █▀▀█ █ █ █  █", "v1.2.3", `Ask anything… "Fix a TODO in the codebase"`, "shift+tab agents", "ctrl+p commands")
 	for _, no := range []string{"Recent sessions", "task one", projectPath, "Starting session", "Getting started", "ctrl+o"} {
 		if strings.Contains(s, no) {
 			t.Fatalf("%q shown:\n%s", no, s)
@@ -170,7 +170,7 @@ func TestUpdateNoticeUnderTheLogo(t *testing.T) {
 	lines := strings.Split(got, "\n")
 	logo, note := -1, -1
 	for i, l := range lines {
-		if strings.Contains(l, "bellu code") {
+		if strings.Contains(l, "▀▀▀▀ ▀▀▀▀ ▀ ▀ ▀▀▀▀") || strings.Contains(l, "bellu code") {
 			logo = i
 		}
 		if strings.Contains(l, "/exit restart") {

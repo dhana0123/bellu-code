@@ -157,11 +157,12 @@ func tabLabel(st store.State, id string) string {
 // tab at Index of the open tabs.
 type TabSpan struct {
 	Index, X0, X1 int
+	Close         int // cell of the × close button of the tab
 }
 
-// shortTitle drops the creation time of an untitled session: "New session -
+// ShortTitle drops the creation time of an untitled session: "New session -
 // 2026-12-29T05:07:28Z" shows as "New session".
-func shortTitle(l string) string {
+func ShortTitle(l string) string {
 	if strings.HasPrefix(l, "New session - ") || strings.HasPrefix(l, "New session – ") {
 		return "New session"
 	}
@@ -187,15 +188,16 @@ func TabStripSpans(t Tabs, st store.State, w int) (string, []TabSpan) {
 	th := st.Theme.Colors
 	type cellT struct{ plain, styled string }
 	cell := func(i, lw int) cellT {
-		l := shortTitle(strings.ReplaceAll(tabLabel(st, t.Items[i]), "\n", " "))
+		l := ShortTitle(strings.ReplaceAll(tabLabel(st, t.Items[i]), "\n", " "))
 		head := tabHead(st, t.Items[i], i)
 		label := render.Truncate(l, lw)
 		badge := tabBadge(st, t.Items[i])
-		plain := " " + head + " " + label + badge + " "
+		x := PaintIn(th, "text-weak", "×")
+		plain := " " + head + " " + label + badge + " × "
 		if i == t.Active {
-			return cellT{"▎" + plain[1:], PaintIn(th, "primary", "▎") + "\x1b[1m" + head + " " + PaintIn(th, "text-strong", label) + "\x1b[22m" + badge + " "}
+			return cellT{"▎" + plain[1:], PaintIn(th, "primary", "▎") + "\x1b[1m" + head + " " + PaintIn(th, "text-strong", label) + "\x1b[22m" + badge + " " + x + " "}
 		}
-		return cellT{plain, " " + head + " " + PaintIn(th, "text-weak", label) + badge + " "}
+		return cellT{plain, " " + head + " " + PaintIn(th, "text-weak", label) + badge + " " + x + " "}
 	}
 	sep, sepStyled := "│", PaintIn(th, "border-weak-base", "│")
 	build := func(from, lw int) (string, int, []TabSpan) {
@@ -209,7 +211,7 @@ func TabStripSpans(t Tabs, st store.State, w int) (string, []TabSpan) {
 			}
 			c := cell(i, lw)
 			cw := render.Width(c.plain)
-			spans = append(spans, TabSpan{Index: i, X0: x, X1: x + cw})
+			spans = append(spans, TabSpan{Index: i, X0: x, X1: x + cw, Close: x + cw - 2})
 			b.WriteString(c.styled)
 			x += cw
 		}

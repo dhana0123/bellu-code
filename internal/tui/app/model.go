@@ -845,6 +845,10 @@ func (m *Model) mouse(q *queue, ev dialogs.Mouse) {
 				items := scopedTabs(m.tabs, m.st).Items
 				for _, sp := range spans {
 					if ev.X >= sp.X0 && ev.X < sp.X1 && sp.Index < len(items) {
+						if ev.X == sp.Close {
+							m.closeTab(q, items[sp.Index])
+							return
+						}
 						m.navigate(q, store.Route{Kind: store.RouteSession, SessionID: items[sp.Index]})
 						return
 					}
@@ -1192,4 +1196,25 @@ func (m *Model) selectModel(q *queue, next wire.ModelRef) {
 	}
 	m.st.Selection = sel
 	m.toast(q, store.ToastInfo, "Model: "+name)
+}
+
+// closeTab closes the tab of session id. Closing the active tab shows its
+// neighbor as the close key does; closing another tab keeps the active one.
+func (m *Model) closeTab(q *queue, id string) {
+	cur := m.tabs.ActiveID()
+	for i, x := range m.tabs.Items {
+		if x == id {
+			m.tabs.Active = i
+		}
+	}
+	if id == cur {
+		m.runAction(q, keys.ActTabClose)
+		return
+	}
+	m.tabs.Close()
+	for i, x := range m.tabs.Items {
+		if x == cur {
+			m.tabs.Active = i
+		}
+	}
 }
