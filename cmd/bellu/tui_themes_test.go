@@ -180,8 +180,8 @@ func homeHarness(t *testing.T, l tuiLaunch) (*app.Headless, context.CancelFunc) 
 }
 
 const (
-	belluErrorSGR    = "38;2;252;83;58m" // Bellu `error`, dark
-	terminalErrorSGR = "38;2;204;51;51m" // palette red of the answers below
+	belluStrongSGR    = "38;2;237;237;237m" // Bellu `text-strong`, dark: the hint keys on Home
+	terminalStrongSGR = "38;2;240;240;240m" // the foreground of the answers below
 	emberPrimarySGR  = "38;2;17;34;51m"  // `primary` of the custom theme
 	belluPrimarySGR  = "38;2;255;74;35m" // #FF4A23
 )
@@ -193,7 +193,7 @@ func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 	act, _ := theme.NewActive()
 	h, stopTimers := homeHarness(t, tuiLaunch{Files: statefiles.NewMemory(), Theme: act, Prefs: prefs.Default()})
 	before := h.View()
-	if !strings.Contains(before, belluErrorSGR) || strings.Contains(before, terminalErrorSGR) {
+	if !strings.Contains(before, belluStrongSGR) || strings.Contains(before, terminalStrongSGR) {
 		t.Fatalf("launch frame is not Bellu:\n%q", before)
 	}
 	if os.Getenv("DUMPV") != "" {
@@ -213,7 +213,7 @@ func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 		t.Fatalf("the derived theme is not the one in use: %+v", h.State().Theme)
 	}
 	after := h.View()
-	if !strings.Contains(after, terminalErrorSGR) || strings.Contains(after, belluErrorSGR) {
+	if !strings.Contains(after, terminalStrongSGR) || strings.Contains(after, belluStrongSGR) {
 		t.Fatalf("frame after choosing Terminal keeps the launch colors:\n%q", after)
 	}
 	if !strings.Contains(after, belluPrimarySGR) {
@@ -223,7 +223,7 @@ func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 		t.Fatalf("choice not kept in the preferences: %q", h.State().Prefs.Theme)
 	}
 	h.Send(app.ThemeChosen{Pick: dialogs.ThemePick{Name: "bellu"}})
-	if got := h.View(); !strings.Contains(got, belluErrorSGR) || strings.Contains(got, terminalErrorSGR) {
+	if got := h.View(); !strings.Contains(got, belluStrongSGR) || strings.Contains(got, terminalStrongSGR) {
 		t.Fatalf("choosing Bellu did not restore the colors:\n%q", got)
 	}
 }

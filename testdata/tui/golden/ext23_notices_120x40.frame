@@ -1,13 +1,15 @@
 size 120x40
 |[○ Fix the parser]
-|  ▌ Run the review and the checks.
-|  ↳ Review finished · Reviewed the parser change
-|  ! Subagent failed · Could not read the lexer
-|  ! Explore cancelled · Search stopped by the user
-|  ↳ Shell finished · go test ./... -run TestParser -count=1 -race -v
-|  ! Script failed · script exited with status 2
-|  ◎ ship the parser fix today
-|  ◈ saved a note about the lexer
+|          # Fix the parser                                                                            500  50%
+|
+|          ▌ Run the review and the checks.
+|          ↳ Review finished · Reviewed the parser change
+|          ! Subagent failed · Could not read the lexer
+|          ! Explore cancelled · Search stopped by the user
+|          ↳ Shell finished · go test ./... -run TestParser -count=1 -race -v
+|          ! Script failed · script exited with status 2
+|          ◎ ship the parser fix today
+|          ◈ saved a note about the lexer
 |
 |
 |
@@ -32,27 +34,37 @@ size 120x40
 |
 |
 |
-|
-|
-|
-|> Type a message, / for commands, ! for shell
-|build · Model One
-|500 (50%)
+|          ▎ ▏Send a follow-up…
+|          ▎
+|          ▎ build · Model One
+|                                                            ctrl+t variants  shift+tab agents  ctrl+p commands
 |
 @ 0 1 1 38;2;112;112;112
-@ 2 2 17 38;2;237;178;241
-@ 2 19 29 38;2;112;112;112
-@ 3 2 17 38;2;252;83;58
-@ 3 19 27 38;2;112;112;112
-@ 4 2 19 38;2;252;213;58
-@ 4 21 29 38;2;112;112;112
-@ 5 2 16 38;2;237;178;241
-@ 5 18 50 38;2;112;112;112
-@ 6 2 15 38;2;252;83;58
-@ 6 17 30 38;2;112;112;112
-@ 7 2 27 38;2;112;112;112
-@ 8 2 30 38;2;112;112;112
-@ 37 0 5 38;2;255;74;35
-@ 37 5 3 38;2;112;112;112
-@ 37 8 9 38;2;237;237;237
-@ 38 0 9 38;2;112;112;112
+@ 1 10 16 1
+@ 1 26 76 1;22
+@ 1 102 8 1;22;38;2;112;112;112
+@ 4 10 17 38;2;237;178;241
+@ 4 27 29 38;2;112;112;112
+@ 5 10 17 38;2;252;83;58
+@ 5 27 27 38;2;112;112;112
+@ 6 10 19 38;2;252;213;58
+@ 6 29 29 38;2;112;112;112
+@ 7 10 16 38;2;237;178;241
+@ 7 26 50 38;2;112;112;112
+@ 8 10 15 38;2;252;83;58
+@ 8 25 30 38;2;112;112;112
+@ 9 10 27 38;2;112;112;112
+@ 10 10 30 38;2;112;112;112
+@ 35 10 1 38;2;255;74;35
+@ 35 13 17 38;2;112;112;112
+@ 36 10 1 38;2;255;74;35
+@ 37 10 1 38;2;255;74;35
+@ 37 12 5 38;2;255;74;35
+@ 37 17 3 38;2;112;112;112
+@ 37 20 9 38;2;237;237;237
+@ 38 60 6 38;2;237;237;237
+@ 38 67 8 38;2;112;112;112
+@ 38 77 9 38;2;237;237;237
+@ 38 87 6 38;2;112;112;112
+@ 38 95 6 38;2;237;237;237
+@ 38 102 8 38;2;112;112;112

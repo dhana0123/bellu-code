@@ -1,38 +1,39 @@
 size 80x24
 |[○ Fix the parser]
-|  ▌ Message number 7 of the long conversation.                               │
-|  Message number 8 of the long conversation.                                 │
-|  ▌ Message number 9 of the long conversation.                               ┃
-|  Message number 10 of the long conversation.                                ┃
-|  ▌ Message number 11 of the long conversation.                              ┃
-|  Message number 12 of the long conversation.                                ┃
-|  ▌ Message number 13 of the long conversation.                              ┃
-|  Message number 14 of the long conversation.                                │
-|  ▌ Message number 15 of the long conversation.                              │
-|  Message number 16 of the long conversation.                                │
-|  ▌ Message number 17 of the long conversation.                              │
-|  Message number 18 of the long conversation.                                │
+|  # Fix the parser                                                    500  50%
+|
 |  ▌ Message number 19 of the long conversation.                              │
 |  Message number 20 of the long conversation.                                │
 |  ▌ Message number 21 of the long conversation.                              │
 |  Message number 22 of the long conversation.                                │
-|  ▌ Message number 23 of the long conversation.                              │
-|  Message number 24 of the long conversation.                                │
+|  ▌ Message number 23 of the long conversation.                              ┃
+|  Message number 24 of the long conversation.                                ┃
+|  ▌ Message number 25 of the long conversation.                              ┃
+|  Message number 26 of the long conversation.                                │
+|  ▌ Message number 27 of the long conversation.                              │
+|  Message number 28 of the long conversation.                                │
+|  ▌ Message number 29 of the long conversation.                              │
+|  Message number 30 of the long conversation.                                │
+|  ▌ Message number 31 of the long conversation.                              │
+|  Message number 32 of the long conversation.                                │
 |                                                              Jump to latest ↓
-|> Type a message, / for commands, ! for shell
-|build · Model One
-|500 (50%)
+|
+|  ▎ ▏Send a follow-up…
+|  ▎
+|  ▎ build · Model One
+|                            ctrl+t variants  shift+tab agents  ctrl+p commands
 |
 @ 0 1 1 38;2;112;112;112
-@ 1 77 1 38;2;40;40;40
-@ 2 77 1 38;2;40;40;40
-@ 3 77 1 38;2;112;112;112
-@ 4 77 1 38;2;112;112;112
-@ 5 77 1 38;2;112;112;112
-@ 6 77 1 38;2;112;112;112
+@ 1 2 16 1
+@ 1 18 52 1;22
+@ 1 70 8 1;22;38;2;112;112;112
+@ 3 77 1 38;2;40;40;40
+@ 4 77 1 38;2;40;40;40
+@ 5 77 1 38;2;40;40;40
+@ 6 77 1 38;2;40;40;40
 @ 7 77 1 38;2;112;112;112
-@ 8 77 1 38;2;40;40;40
-@ 9 77 1 38;2;40;40;40
+@ 8 77 1 38;2;112;112;112
+@ 9 77 1 38;2;112;112;112
 @ 10 77 1 38;2;40;40;40
 @ 11 77 1 38;2;40;40;40
 @ 12 77 1 38;2;40;40;40
@@ -40,10 +41,17 @@ size 80x24
 @ 14 77 1 38;2;40;40;40
 @ 15 77 1 38;2;40;40;40
 @ 16 77 1 38;2;40;40;40
-@ 17 77 1 38;2;40;40;40
-@ 18 77 1 38;2;40;40;40
-@ 19 62 16 38;2;255;74;35
-@ 21 0 5 38;2;255;74;35
-@ 21 5 3 38;2;112;112;112
-@ 21 8 9 38;2;237;237;237
-@ 22 0 9 38;2;112;112;112
+@ 17 62 16 38;2;255;74;35
+@ 19 2 1 38;2;255;74;35
+@ 19 5 17 38;2;112;112;112
+@ 20 2 1 38;2;255;74;35
+@ 21 2 1 38;2;255;74;35
+@ 21 4 5 38;2;255;74;35
+@ 21 9 3 38;2;112;112;112
+@ 21 12 9 38;2;237;237;237
+@ 22 28 6 38;2;237;237;237
+@ 22 35 8 38;2;112;112;112
+@ 22 45 9 38;2;237;237;237
+@ 22 55 6 38;2;112;112;112
+@ 22 63 6 38;2;237;237;237
+@ 22 70 8 38;2;112;112;112

@@ -1,4 +1,6 @@
 size 80x24
+|  # Fix the parser                                            500  50% ($0.42)
+|
 |  ▌ Why does the parser drop the last token?
 |  The loop stops one early. The parser needs one more step.
 |  ▌ Fix the parser and add a test for the last token.
@@ -16,16 +18,21 @@ size 80x24
 |
 |
 |
+|  ▎ ▏Send a follow-up…
+|  ▎
+|  ▎ build · Model One
+|  esc interrupt  1 subagent
 |
-|
-|
-|> Type a message, / for commands, ! for shell
-|build · Model One
-|1 subagent · 500 (50%) · $0.42 · 75% cache                         esc interrupt
-|
-@ 21 0 5 38;2;255;74;35
-@ 21 5 3 38;2;112;112;112
-@ 21 8 9 38;2;237;237;237
-@ 22 0 42 38;2;112;112;112
-@ 22 67 3 38;2;237;237;237
-@ 22 71 9 38;2;112;112;112
+@ 0 2 16 1
+@ 0 18 44 1;22
+@ 0 62 16 1;22;38;2;112;112;112
+@ 19 2 1 38;2;255;74;35
+@ 19 5 17 38;2;112;112;112
+@ 20 2 1 38;2;255;74;35
+@ 21 2 1 38;2;255;74;35
+@ 21 4 5 38;2;255;74;35
+@ 21 9 3 38;2;112;112;112
+@ 21 12 9 38;2;237;237;237
+@ 22 2 3 38;2;237;237;237
+@ 22 6 9 38;2;112;112;112
+@ 22 17 10 38;2;112;112;112

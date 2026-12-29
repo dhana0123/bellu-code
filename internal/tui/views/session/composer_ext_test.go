@@ -8,6 +8,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/composer"
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
+	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 )
 
@@ -91,6 +92,6 @@ func TestSubmitWithPendingAttachmentUploadsFirst(t *testing.T) {
 }
 
 func TestPromptFooterShowsAgentModelAndContext(t *testing.T) {
-	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hi"))
-	r.want(t, "build · Model One", "500 (50%)") // the context is in the Prompt_Footer
+	r := newRigPrefs(t, 100, 24, map[string]any{prefs.KeySessionHeader: true}, textMsg("m1", "s1", "user", 1, "hi"))
+	r.want(t, "build · Model One", "# Work", "500", "50%") // the usage is in the title row
 }

@@ -1,8 +1,10 @@
 size 120x40
-|  ▌ Why does the parser drop the last token?
-|  The loop stops one early. The parser needs one more step.
-|  ▌ Fix the parser and add a test for the last token.
-|  Done: the parser now reads the final token.
+|          # Fix the parser                                                                    500  50% ($0.42)
+|
+|          ▌ Why does the parser drop the last token?
+|          The loop stops one early. The parser needs one more step.
+|          ▌ Fix the parser and add a test for the last token.
+|          Done: the parser now reads the final token.
 |
 |
 |
@@ -32,15 +34,25 @@ size 120x40
 |
 |
 |
+|          ▎ ▏Send a follow-up…
+|          ▎
+|          ▎ build · Model One
+|          esc again to interrupt                            ctrl+t variants  shift+tab agents  ctrl+p commands
 |
-|
-|
-|> Type a message, / for commands, ! for shell
-|build · Model One
-|500 (50%) · $0.42 · 75% cache                                                                     esc again to interrupt
-|
-@ 37 0 5 38;2;255;74;35
-@ 37 5 3 38;2;112;112;112
-@ 37 8 9 38;2;237;237;237
-@ 38 0 29 38;2;112;112;112
-@ 38 98 22 38;2;252;213;58
+@ 0 10 16 1
+@ 0 26 68 1;22
+@ 0 94 16 1;22;38;2;112;112;112
+@ 35 10 1 38;2;255;74;35
+@ 35 13 17 38;2;112;112;112
+@ 36 10 1 38;2;255;74;35
+@ 37 10 1 38;2;255;74;35
+@ 37 12 5 38;2;255;74;35
+@ 37 17 3 38;2;112;112;112
+@ 37 20 9 38;2;237;237;237
+@ 38 10 22 38;2;252;213;58
+@ 38 60 6 38;2;237;237;237
+@ 38 67 8 38;2;112;112;112
+@ 38 77 9 38;2;237;237;237
+@ 38 87 6 38;2;112;112;112
+@ 38 95 6 38;2;237;237;237
+@ 38 102 8 38;2;112;112;112

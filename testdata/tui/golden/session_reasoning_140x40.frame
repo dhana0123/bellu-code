@@ -1,10 +1,10 @@
 size 140x40
 |[○ Fix the parser]
-|Sessions                                  ┃  ▌ Plan the change
-|▸ Fix the parser                          ┃  ▸ Thinking: I should look at the loop bound first,
-|  Write release notes                     ┃  Start with the loop bound.
-|  Investigate flaky test                  ┃
-|                                          ┃
+|Sessions                                  ┃  # Fix the parser                                                                     500  50%
+|▸ Fix the parser                          ┃
+|  Write release notes                     ┃  ▌ Plan the change
+|  Investigate flaky test                  ┃  ▸ Thinking: I should look at the loop bound first,
+|                                          ┃  Start with the loop bound.
 |Context                                   ┃
 |  Usage 50%                               ┃
 |  Tokens 500 in, 0 out                    ┃
@@ -34,17 +34,20 @@ size 140x40
 |                                          ┃
 |                                          ┃
 |                                          ┃
-|                                          ┃
-|                                          ┃> Type a message, / for commands, ! for shell
-|/home/u/proj                              ┃build · Model One
-|dev                                       ┃500 (50%)
+|                                          ┃  ▎ ▏Send a follow-up…
+|                                          ┃  ▎
+|/home/u/proj                              ┃  ▎ build · Model One
+|dev                                       ┃                                             ctrl+t variants  shift+tab agents  ctrl+p commands
 |
 @ 0 1 1 38;2;112;112;112
 @ 1 42 1 38;2;40;40;40
+@ 1 45 16 1
+@ 1 61 69 1;22
+@ 1 130 8 1;22;38;2;112;112;112
 @ 2 42 1 38;2;40;40;40
-@ 2 45 50 38;2;112;112;112
 @ 3 42 1 38;2;40;40;40
 @ 4 42 1 38;2;40;40;40
+@ 4 45 50 38;2;112;112;112
 @ 5 42 1 38;2;40;40;40
 @ 6 42 1 38;2;40;40;40
 @ 7 42 1 38;2;40;40;40
@@ -78,11 +81,20 @@ size 140x40
 @ 33 42 1 38;2;40;40;40
 @ 34 42 1 38;2;40;40;40
 @ 35 42 1 38;2;40;40;40
+@ 35 45 1 38;2;255;74;35
+@ 35 48 17 38;2;112;112;112
 @ 36 42 1 38;2;40;40;40
+@ 36 45 1 38;2;255;74;35
 @ 37 42 1 38;2;40;40;40
-@ 37 43 5 38;2;255;74;35
-@ 37 48 3 38;2;112;112;112
-@ 37 51 9 38;2;237;237;237
+@ 37 45 1 38;2;255;74;35
+@ 37 47 5 38;2;255;74;35
+@ 37 52 3 38;2;112;112;112
+@ 37 55 9 38;2;237;237;237
 @ 38 0 3 38;2;112;112;112
 @ 38 42 1 38;2;40;40;40
-@ 38 43 9 38;2;112;112;112
+@ 38 88 6 38;2;237;237;237
+@ 38 95 8 38;2;112;112;112
+@ 38 105 9 38;2;237;237;237
+@ 38 115 6 38;2;112;112;112
+@ 38 123 6 38;2;237;237;237
+@ 38 130 8 38;2;112;112;112

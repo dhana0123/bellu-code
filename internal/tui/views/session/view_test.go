@@ -182,8 +182,10 @@ func newRigPrefs(t *testing.T, w, ht int, ext map[string]any, msgs ...wire.Messa
 	runner := &app.Runner{API: f, Sleep: func(context.Context, time.Duration) error { return errors.New("no timers in tests") }}
 	app.RegisterSessionEffects(runner, app.SessionEffects{API: f, Dir: dir})
 	p := prefs.Default()
+	// The rig draws no session header unless a test asks for it, so the
+	// Timeline starts at the row under the tab strip.
+	p.Ext = map[string]any{prefs.KeySessionHeader: false}
 	if ext != nil {
-		p.Ext = map[string]any{}
 		for k, v := range ext {
 			p.Ext[k] = v
 		}
@@ -258,10 +260,10 @@ func busy(r *rig) {
 }
 
 func TestSessionHeaderAndStatusStrip(t *testing.T) {
-	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hello"))
-	// The Prompt_Footer shows the context tokens with the percent; the agent
-	// line shows agent and model. No row joins the title with them (8.1).
-	r.want(t, "Model One", "500 (50%)")
+	r := newRigPrefs(t, 100, 24, map[string]any{prefs.KeySessionHeader: true}, textMsg("m1", "s1", "user", 1, "hello"))
+	// The title row shows the tokens, the context percent and the cost; the
+	// prompt block shows agent and model.
+	r.want(t, "Model One", "# Work", "500", "50%")
 	r.wantNot(t, "Work · proj", "idle · connected", "pending")
 	// A model without a known limit shows the placeholder instead of a number.
 	st := r.h.State()

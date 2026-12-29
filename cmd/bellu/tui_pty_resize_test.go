@@ -105,38 +105,30 @@ func TestTUIPTYPaneHandleDragSavesTheWidth(t *testing.T) {
 	core := ptySessionCore(t)
 	p := startPTY(t, "tui", "--url", core.URL, "--session", "s1")
 	p.ready()
-	// The sidebar docks from 100 columns; use 120x40 so the handle has room.
-	if err := pty.Setsize(p.tty, &pty.Winsize{Rows: 40, Cols: 120}); err != nil {
+	// The sidebar docks above 120 columns; use 160x40 so the handle has room.
+	if err := pty.Setsize(p.tty, &pty.Winsize{Rows: 40, Cols: 160}); err != nil {
 		t.Fatal(err)
 	}
 	p.waitFor("the session view", 10*time.Second, func() bool { return strings.Contains(p.output(), "Fix the parser") })
 	time.Sleep(300 * time.Millisecond)
 
-	// <leader> b shows the sidebar.
-	before := len(p.output())
-	if _, err := p.tty.Write([]byte{0x18}); err != nil {
-		t.Fatal(err)
-	}
-	time.Sleep(50 * time.Millisecond)
-	if _, err := p.tty.Write([]byte("b")); err != nil {
-		t.Fatal(err)
-	}
-	p.waitFor("the sidebar", 5*time.Second, func() bool { return strings.Contains(p.output()[before:], "Changed files") })
+	// At 160 columns the sidebar is docked from the first frame.
+	p.waitFor("the sidebar", 5*time.Second, func() bool { return strings.Contains(p.output(), "Changed files") })
 
 	home := ptyHome(t, p)
 	if w := savedSidebarWidth(home); w != 0 {
 		t.Fatalf("layout.json holds %d before any drag", w)
 	}
 
-	// The default width is 32, so the handle is at 0-based column 32. Press on
-	// it (1-based 33), move to column 48 and let go. Leaving the handle row on
+	// The default width is 42, so the handle is at 0-based column 42. Press on
+	// it (1-based 43), move to column 54 and let go. Leaving the handle row on
 	// the way must not stop the drag.
 	const row = 11
 	seq := [][]byte{
-		sgrMouse(0, 33, row, false),
-		sgrMouse(32, 40, row, false),
-		sgrMouse(32, 49, row+9, false),
-		sgrMouse(0, 49, row+9, true),
+		sgrMouse(0, 43, row, false),
+		sgrMouse(32, 50, row, false),
+		sgrMouse(32, 55, row+9, false),
+		sgrMouse(0, 55, row+9, true),
 	}
 	for _, s := range seq {
 		if _, err := p.tty.Write(s); err != nil {
@@ -145,18 +137,18 @@ func TestTUIPTYPaneHandleDragSavesTheWidth(t *testing.T) {
 		time.Sleep(40 * time.Millisecond)
 	}
 	p.waitFor("the saved width", 5*time.Second, func() bool { return savedSidebarWidth(home) != 0 })
-	if got := savedSidebarWidth(home); got != 48 {
-		t.Fatalf("saved sidebar width %d, want 48 (the pointer column)", got)
+	if got := savedSidebarWidth(home); got != 54 {
+		t.Fatalf("saved sidebar width %d, want 54 (the pointer column)", got)
 	}
 
 	// Two quick presses without motion bring the default width back and save it.
 	for i := 0; i < 2; i++ {
-		_, _ = p.tty.Write(sgrMouse(0, 49, row, false))
+		_, _ = p.tty.Write(sgrMouse(0, 55, row, false))
 		time.Sleep(20 * time.Millisecond)
-		_, _ = p.tty.Write(sgrMouse(0, 49, row, true))
+		_, _ = p.tty.Write(sgrMouse(0, 55, row, true))
 		time.Sleep(20 * time.Millisecond)
 	}
-	p.waitFor("the default width saved again", 5*time.Second, func() bool { return savedSidebarWidth(home) == 32 })
+	p.waitFor("the default width saved again", 5*time.Second, func() bool { return savedSidebarWidth(home) == 42 })
 
 	// Leave cleanly: the drag state does not keep the program from quitting.
 	if _, err := p.tty.Write([]byte{0x18}); err != nil {

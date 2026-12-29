@@ -277,10 +277,12 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	group = append(group, indentAll(ind, composerRows)...)
 	if showAgent {
 		painter := composerui.Painter(func(tok theme.Token, t string) string { return paint(env, nc, tok, t) })
-		if f := composerui.Footer(env.State, "", cw, painter); f != "" {
-			group = append(group, ind+f)
+		bar := paint(env, nc, "primary", "▎")
+		group = append(group, ind+bar)
+		if f := composerui.Footer(env.State, "", cw-2, painter); f != "" {
+			group = append(group, ind+bar+" "+f)
 		} else {
-			group = append(group, "")
+			group = append(group, ind+bar)
 		}
 	}
 	if showHints {
@@ -431,15 +433,9 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 		lines = lines[start:min(len(lines), start+maxLines)]
 	}
 	var rows []string
-	if rule {
-		rows = append(rows, paint(env, nc, "text-weak", strings.Repeat("─", cw)))
-	}
 	avail := max(cw-2, 1)
 	for i, l := range lines {
-		prefix := "  "
-		if start+i == 0 {
-			prefix = paint(env, nc, "primary", ">") + " "
-		}
+		prefix := paint(env, nc, "primary", "▎") + " "
 		rs := []rune(l)
 		cur := start+i == line
 		c := min(col, len(rs))
@@ -476,11 +472,8 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 		}
 	}
 	if env.LeaderPending {
-		// A pending leader sequence dims the prompt text, not its rule (Requirement 6.3).
+		// A pending leader sequence dims the prompt text (Requirement 6.3).
 		for i := range rows {
-			if i == 0 && rule {
-				continue
-			}
 			rows[i] = render.Dim(rows[i])
 		}
 	}

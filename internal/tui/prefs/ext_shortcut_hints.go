@@ -10,3 +10,14 @@ func init() {
 		Doc: "Show the agents and commands shortcut hints in the prompt footer.",
 	})
 }
+
+// KeySessionHeader is the "Session header" setting: when on, the session shows
+// the `# <title>` row with the token count, context percent and cost.
+const KeySessionHeader = "tui.session_header"
+
+func init() {
+	RegisterExt(Key{
+		Name: KeySessionHeader, Env: "BELLU_TUI_SESSION_HEADER", Kind: KindBool, Default: true,
+		Doc: "Show the session title row with tokens, context and cost.",
+	})
+}

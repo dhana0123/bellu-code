@@ -1,15 +1,15 @@
 size 80x24
 |[○ Fix the parser]
-|Sessions                                  ┃ ▌ Why does the parser drop the last
-|> Fix the parser                          ┃   token?
-|  Write release notes                     ┃ The loop stops one early. The
-|  Investigate flaky test                  ┃ parser needs one more step.
-|  Earlier parser notes                    ┃ ▌ Fix the parser and add a test for
-|                                          ┃   the last token.
-|Context                                   ┃ Done: the parser now reads the
-|  Usage 50%                               ┃ final token.
-|  Tokens 500 in, 0 out                    ┃
-|  Cost $0.00                              ┃
+|Sessions                                  ┃ # Fix the parser           500  50%
+|> Fix the parser                          ┃
+|  Write release notes                     ┃ ▌ Why does the parser drop the last
+|  Investigate flaky test                  ┃   token?
+|  Earlier parser notes                    ┃ The loop stops one early. The
+|                                          ┃ parser needs one more step.
+|Context                                   ┃ ▌ Fix the parser and add a test for
+|  Usage 50%                               ┃   the last token.
+|  Tokens 500 in, 0 out                    ┃ Done: the parser now reads the
+|  Cost $0.00                              ┃ final token.
 |                                          ┃
 |Changed files                             ┃
 |  none                                    ┃
@@ -19,12 +19,15 @@ size 80x24
 |  * Fix the parser                        ┃
 |    Write release notes                   ┃
 |    Investigate flaky test                ┃
-|    + New session                         ┃> Type a message, / for commands, ! …
-|/home/u/proj:main                         ┃build · Model One
-|dev                                       ┃500 (50%)
+|    + New session                         ┃ ▎ ▏Send a follow-up…
+|/home/u/proj:main                         ┃ ▎
+|dev                                       ┃ ▎ build · Model One
 |
 @ 0 1 1 38;2;112;112;112
 @ 1 42 1 38;2;40;40;40
+@ 1 44 16 1
+@ 1 60 11 1;22
+@ 1 71 8 1;22;38;2;112;112;112
 @ 2 42 1 38;2;40;40;40
 @ 3 42 1 38;2;40;40;40
 @ 4 42 1 38;2;40;40;40
@@ -46,10 +49,13 @@ size 80x24
 @ 19 42 1 38;2;40;40;40
 @ 20 0 17 38;2;112;112;112
 @ 20 42 1 38;2;40;40;40
+@ 20 44 1 38;2;255;74;35
+@ 20 47 17 38;2;112;112;112
 @ 21 42 1 38;2;40;40;40
-@ 21 43 5 38;2;255;74;35
-@ 21 48 3 38;2;112;112;112
-@ 21 51 9 38;2;237;237;237
+@ 21 44 1 38;2;255;74;35
 @ 22 0 3 38;2;112;112;112
 @ 22 42 1 38;2;40;40;40
-@ 22 43 9 38;2;112;112;112
+@ 22 44 1 38;2;255;74;35
+@ 22 46 5 38;2;255;74;35
+@ 22 51 3 38;2;112;112;112
+@ 22 54 9 38;2;237;237;237

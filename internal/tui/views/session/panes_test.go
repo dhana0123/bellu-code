@@ -27,7 +27,7 @@ func TestPanesMatchWhatRenderDraws(t *testing.T) {
 			return -1
 		}
 		col := func(row int, sub string) int { return strings.Index(rows[row], sub) }
-		compRow, tlRow := find("> Type a message"), find("hello there")
+		compRow, tlRow := find("Send a follow-up"), find("hello there")
 		click := func(x, y int) app.Pane {
 			r.h.Send(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 			return r.h.Model().Focus()
@@ -35,20 +35,20 @@ func TestPanesMatchWhatRenderDraws(t *testing.T) {
 		if got := click(col(tlRow, "hello"), tlRow); got != app.PaneTimeline {
 			t.Errorf("%v: a click on the Timeline focuses %s", size, got)
 		}
-		if got := click(col(compRow, ">"), compRow); got != app.PaneComposer {
+		if got := click(col(compRow, "▎"), compRow); got != app.PaneComposer {
 			t.Errorf("%v: a click on the Composer focuses %s", size, got)
 		}
 		if size[0] >= SidebarMinCols {
 			r.h.Send(app.RunAction{Action: keys.ActSidebar})
 			rows = strings.Split(r.screen(), "\n")
-			tlRow, compRow = find("hello there"), find("> Type a message")
+			tlRow, compRow = find("hello there"), find("Send a follow-up")
 			if got := click(1, tlRow); got != app.PaneSidebar {
 				t.Errorf("%v: a click on the sidebar focuses %s", size, got)
 			}
 			if got := click(col(tlRow, "hello"), tlRow); got != app.PaneTimeline {
 				t.Errorf("%v: with the sidebar, a click on the Timeline focuses %s", size, got)
 			}
-			if got := click(col(compRow, ">"), compRow); got != app.PaneComposer {
+			if got := click(col(compRow, "▎"), compRow); got != app.PaneComposer {
 				t.Errorf("%v: with the sidebar, a click on the Composer focuses %s", size, got)
 			}
 		}

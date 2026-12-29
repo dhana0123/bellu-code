@@ -2,6 +2,7 @@ package session
 
 import (
 	"github.com/dhana0123/bellu-code/internal/tui/app"
+	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 )
 
 var _ app.PaneView = (*View)(nil)
@@ -24,23 +25,25 @@ func (v *View) Panes(env app.Env, w, h int) []app.PaneRect {
 		out = append(out, app.PaneRect{Pane: app.PaneSidebar, Rect: app.Rect{X: 0, Y: 0, W: sbW, H: h}, Edge: sbW})
 	}
 
-	top := 0 // no header line and no update banner row
-	dock := v.promptDock(env, id, mw)
-	bottom := len(dock)
-	if v.hintLine(env, id, mw) != "" {
+	pad := columnPad(mw)
+	cw := max(mw-2*pad, 1)
+	bottom := 0
+	if h >= 16 {
+		bottom++ // the blank row above the prompt area
+	}
+	dock := v.promptDock(env, id, cw)
+	bottom += len(dock)
+	if v.hintLine(env, id, cw) != "" {
 		bottom++
 	}
 	if s := v.per[id]; s != nil && s.find.Open {
 		bottom++
 	}
-	bottom += len(v.extraComposerRows(env, id, mw))
-	comp := len(v.composerLines(env, id, mw))
+	bottom += len(v.extraComposerRows(env, id, cw))
+	comp := len(v.composerLines(env, id, cw))
 	bottom += comp
-	below := 0 // lines under the composer: agent line and Prompt_Footer
-	if v.agentLine(env, id, mw) != "" {
-		below++
-	}
-	if v.promptFooter(env, id, mw) != "" {
+	below := 0 // the Prompt_Footer under the prompt block
+	if v.promptFooter(env, id, cw) != "" {
 		below++
 	}
 	bottom += below
@@ -49,17 +52,20 @@ func (v *View) Panes(env app.Env, w, h int) []app.PaneRect {
 		rowBelow = 1
 	}
 	bottom += rowBelow
+	top := 0
+	if h >= 12 && env.State.Prefs.Bool(prefs.KeySessionHeader) {
+		top = len(v.headerLines(env, id, cw))
+	}
 	th := h - top - bottom
 	for th < 1 && len(dock) > 0 && bottom > 3 {
 		bottom-- // small terminals drop dock lines first, as renderMain does
 		th = h - top - bottom
 	}
 	if th > 0 {
-		pad := timelinePad(mw)
-		right, _ := v.bodyColumns(env, id, mw-2*pad, th)
-		out = append(out, app.PaneRect{Pane: app.PaneTimeline, Rect: app.Rect{X: mx + pad, Y: top, W: mw - 2*pad - right, H: th}, Edge: mx})
+		right, _ := v.bodyColumns(env, id, cw, th)
+		out = append(out, app.PaneRect{Pane: app.PaneTimeline, Rect: app.Rect{X: mx + pad, Y: top, W: cw - right, H: th}, Edge: mx})
 	}
-	// The Composer sits above the footer lines.
+	// The prompt block sits above the footer line.
 	if y := h - below - comp; comp > 0 && y >= top {
 		out = append(out, app.PaneRect{Pane: app.PaneComposer, Rect: app.Rect{X: mx, Y: y, W: mw, H: comp}, Edge: mx})
 	}

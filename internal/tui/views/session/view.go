@@ -12,6 +12,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/composer"
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
+	"github.com/dhana0123/bellu-code/internal/tui/prefs"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/statefiles"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
@@ -266,49 +267,77 @@ func timelinePad(w int) int {
 	return 2
 }
 
+// maxColumn is the widest the Timeline and Composer column gets.
+const maxColumn = 100
+
+// columnPad is the margin on each side of the centered column of an area w
+// cells wide: the Timeline padding, or more so the column is at most maxColumn.
+func columnPad(w int) int {
+	pad := timelinePad(w)
+	if w-2*pad > maxColumn {
+		pad = (w - maxColumn) / 2
+	}
+	if w-2*pad < 1 {
+		return 0
+	}
+	return pad
+}
+
 // renderMain draws the timeline, the row under it, the prompt dock, the
 // composer and the Prompt_Footer. The session has no header line and no update
 // banner row (Requirements 8.1, 8.2).
 func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 	st := env.State
 	ss := st.Sessions[id]
+	// The Timeline and the Composer share one centered column.
+	pad := columnPad(w)
+	cw := max(w-2*pad, 1)
+	margin := strings.Repeat(" ", pad)
 	var bottom []string
-	dock := v.promptDock(env, id, w)
-	bottom = append(bottom, dock...)
-	if hint := v.hintLine(env, id, w); hint != "" {
-		bottom = append(bottom, hint)
+	push := func(ls ...string) {
+		for _, l := range ls {
+			bottom = append(bottom, margin+l)
+		}
+	}
+	if h >= 16 {
+		push("") // a blank row between the Timeline and the prompt area
+	}
+	dock := v.promptDock(env, id, cw)
+	push(dock...)
+	if hint := v.hintLine(env, id, cw); hint != "" {
+		push(hint)
 	}
 	if s := v.per[id]; s != nil && s.find.Open {
-		bottom = append(bottom, v.findBar(env, s, w))
+		push(v.findBar(env, s, cw))
 	}
-	bottom = append(bottom, v.extraComposerRows(env, id, w)...)
-	bottom = append(bottom, v.composerLines(env, id, w)...)
-	if f := v.agentLine(env, id, w); f != "" {
-		bottom = append(bottom, f) // agent, model, variant (Requirement 21.49)
-	}
-	if pf := v.promptFooter(env, id, w); pf != "" {
-		bottom = append(bottom, pf)
+	push(v.extraComposerRows(env, id, cw)...)
+	push(v.composerLines(env, id, cw)...)
+	if pf := v.promptFooter(env, id, cw); pf != "" {
+		push(pf)
 	}
 	// One row under the Timeline holds the loading text or the jump control.
 	rowBelow := 0
 	if h-len(bottom) >= 3 {
 		rowBelow = 1
 	}
-	th := h - len(bottom) - rowBelow
+	var hdr []string
+	if h >= 12 && env.State.Prefs.Bool(prefs.KeySessionHeader) {
+		hdr = v.headerLines(env, id, cw)
+	}
+	th := h - len(bottom) - rowBelow - len(hdr)
 	for th < 1 && len(dock) > 0 && len(bottom) > 3 {
 		// Small terminals: drop dock lines before the timeline disappears.
 		bottom = bottom[1:]
-		th = h - len(bottom) - rowBelow
+		th = h - len(bottom) - rowBelow - len(hdr)
 	}
 	var body []string
+	for _, l := range hdr {
+		body = append(body, margin+l)
+	}
 	s := v.sess(id)
-	s.tlY, s.tlH, s.tlX, s.jumpY = 0, 0, 0, -1
+	s.tlY, s.tlH, s.tlX, s.jumpY = len(hdr), 0, 0, -1
 	if th > 0 {
-		pad := timelinePad(w)
-		tw := w - 2*pad
-		if tw < 1 {
-			pad, tw = 0, w
-		}
+		tw := cw
 		s.tlX = pad
 		var tl []string
 		if right, cols := v.bodyColumns(env, id, tw, th); right > 0 {
@@ -316,13 +345,12 @@ func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 		} else {
 			tl = v.renderTimeline(env, id, ss, tw, th)
 		}
-		margin := strings.Repeat(" ", pad)
 		for _, l := range tl {
 			body = append(body, margin+l)
 		}
 		s.tlH = th
 		if rowBelow == 1 {
-			body = append(body, v.belowTimeline(env, id, s, ss, w, pad, th))
+			body = append(body, v.belowTimeline(env, id, s, ss, w, pad, th+len(hdr)))
 		}
 	}
 	out := append(body, bottom...)
@@ -445,53 +473,88 @@ func snippet(m *store.MessageState) string {
 }
 
 // composerLines draws the popup of the Composer (when open) and the prompt
-// editor with a cursor, at most maxComposer rows.
+// block: a left accent bar beside the text, a spacer row and the agent, model
+// and variant row. The block has no background fill.
 func (v *View) composerLines(env app.Env, id string, w int) []string {
+	paint := composerui.NewPainter(v.profile(env))
 	in := v.input(env)
-	if in == nil {
-		return []string{"> "}
-	}
-	popup := v.ui.Rows(w, composerui.MaxRows)
-	text := in.Display()
 	dim := func(s string) string {
 		if env.LeaderPending {
 			return render.Dim(s) // a pending leader dims the prompt (Requirement 6.3)
 		}
 		return s
 	}
+	var popup []string
+	if in != nil {
+		popup = v.ui.Rows(w, composerui.MaxRows)
+	}
+	bar := paint("primary", "▎") + " "
+	tw := max(w-2, 1)
+	var rows []string
+	text := ""
+	if in != nil {
+		text = in.Display()
+	}
 	if text == "" {
-		return append(popup, dim(render.Truncate("> Type a message, / for commands, ! for shell", w)))
-	}
-	line, col := in.DisplayCursor()
-	lines := strings.Split(text, "\n")
-	for i, l := range lines {
-		if i == line {
-			g := []rune(l)
-			if col > len(g) {
-				col = len(g)
+		ph := `Ask anything… "Fix a TODO in the codebase"`
+		if ss := env.State.Sessions[id]; ss != nil && len(ss.Messages) > 0 {
+			ph = "Send a follow-up…"
+		}
+		rows = append(rows, "▏"+paint("text-weak", render.Truncate(ph, tw-1)))
+	} else {
+		line, col := in.DisplayCursor()
+		lines := strings.Split(text, "\n")
+		for i, l := range lines {
+			if i == line {
+				g := []rune(l)
+				col = min(col, len(g))
+				l = string(g[:col]) + "▏" + string(g[col:])
 			}
-			l = string(g[:col]) + "▏" + string(g[col:])
+			lines[i] = render.Truncate(l, tw)
 		}
-		lines[i] = l
+		start := 0
+		if len(lines) > maxComposer {
+			start = max(line-maxComposer+1, 0)
+			lines = lines[start : start+maxComposer]
+		}
+		rows = lines
 	}
-	start := 0
-	if len(lines) > maxComposer {
-		start = line - maxComposer + 1
-		if start < 0 {
-			start = 0
-		}
-		lines = lines[start : start+maxComposer]
+	out := append([]string(nil), popup...)
+	for _, r := range rows {
+		out = append(out, bar+dim(r))
 	}
-	out := make([]string, len(popup), len(popup)+len(lines))
-	copy(out, popup)
-	for i, l := range lines {
-		pre := "  "
-		if start+i == 0 {
-			pre = "> "
-		}
-		out = append(out, dim(render.Truncate(pre+l, w)))
+	out = append(out, bar)
+	if f := composerui.FooterOf(env.State, id); f.Agent != "" || f.Model != "" {
+		f.Context = ""
+		out = append(out, bar+f.Line(tw, paint))
 	}
 	return out
+}
+
+// headerLines is the session title row and a blank row: `# <title>` on the
+// left and the token count, context percent and cost on the right.
+func (v *View) headerLines(env app.Env, id string, w int) []string {
+	ss := env.State.Sessions[id]
+	if ss == nil || w < 20 {
+		return nil
+	}
+	paint := composerui.NewPainter(v.profile(env))
+	title := ss.Meta.Title
+	if title == "" {
+		title = "New session"
+	}
+	right := ""
+	if tok := ss.Meta.TokensInput + ss.Meta.TokensOutput; tok > 0 {
+		right = thousands(int64(tok)) + "  "
+	}
+	right += store.StatusStripOf(env.State, id).ContextText()
+	if ss.Meta.Cost > 0 {
+		right += " (" + money(ss.Meta.Cost) + ")"
+	}
+	rw := render.Width(right)
+	left := render.Truncate("# "+title, max(w-rw-2, 1))
+	gap := max(w-render.Width(left)-rw, 1)
+	return []string{"\x1b[1m" + left + "\x1b[22m" + strings.Repeat(" ", gap) + paint("text-weak", right), ""}
 }
 
 // input returns the Composer of the root with its chips. An Env built without

@@ -136,8 +136,9 @@ func fitUsage(core, extras []string, room int) []string {
 	return nil
 }
 
-// promptFooter draws the one-line Prompt_Footer of the session in w cells. It
-// is "" when the width is below 2.
+// promptFooter draws the one-line Prompt_Footer of the session in w cells:
+// running jobs and the interrupt wording on the left, the variant, agent and
+// command palette hints on the right. The token usage is in the title row.
 func (v *View) promptFooter(env app.Env, id string, w int) string {
 	if w < 2 {
 		return ""
@@ -146,8 +147,6 @@ func (v *View) promptFooter(env app.Env, id string, w int) string {
 	weak := func(s string) string { return paint("text-weak", s) }
 	base := func(s string) string { return paint("text-strong", s) }
 
-	// Right side: interrupt wording while running, else the shortcut hints.
-	rightPlain, right := "", ""
 	busy := env.State.Busy(id)
 	armed := false
 	if s := v.per[id]; s != nil {
@@ -156,57 +155,45 @@ func (v *View) promptFooter(env app.Env, id string, w int) string {
 		}
 		armed = s.interrupt.Armed && env.Now.UnixMilli()-s.interrupt.At <= store.InterruptWindowMS
 	}
-	if busy {
-		word := "interrupt"
-		if armed {
-			word = "again to interrupt"
-		}
-		rightPlain = "esc " + word
-		if armed {
-			right = paint("warning", "esc "+word)
-		} else {
-			right = base("esc") + " " + weak(word)
-		}
-	}
-
-	live := footerLive(env, id)
-	core, extras := footerUsage(env.State, id)
-	hints := env.State.Prefs.Bool(prefs.KeyShortcutHints) && w >= footerNarrow
-
 	var left []string
 	leftPlain := ""
-	if len(live) > 0 {
-		left = append(left, weak(strings.Join(live, " · ")))
-		leftPlain = strings.Join(live, " · ")
-	}
-	reserve := render.Width(rightPlain)
-	if reserve > 0 {
-		reserve += 2
-	}
-	room := w - render.Width(leftPlain) - reserve
-	if leftPlain != "" {
-		room -= 3 // " · "
-	}
-	if items := fitUsage(core, extras, room); len(items) > 0 {
-		txt := strings.Join(items, " · ")
+	addLeft := func(plain, painted string) {
 		if leftPlain != "" {
-			leftPlain += " · "
-			left = append(left, weak(" · "))
+			leftPlain += "  "
+			left = append(left, "  ")
 		}
-		leftPlain += txt
-		left = append(left, weak(txt))
+		leftPlain += plain
+		left = append(left, painted)
 	}
-	if leftPlain == "" && right == "" && hints {
-		agent := env.Keys.Display(keys.ActAgentNext)
-		if agent == "" {
-			agent = "shift+tab"
+	if busy {
+		if armed {
+			addLeft("esc again to interrupt", paint("warning", "esc again to interrupt"))
+		} else {
+			addLeft("esc interrupt", base("esc")+" "+weak("interrupt"))
 		}
-		palette := env.Keys.Display(keys.ActPalette)
-		if palette == "" {
-			palette = "ctrl+p"
+	}
+	if live := footerLive(env, id); len(live) > 0 {
+		txt := strings.Join(live, " · ")
+		addLeft(txt, weak(txt))
+	}
+
+	rightPlain, right := "", ""
+	if env.State.Prefs.Bool(prefs.KeyShortcutHints) && w >= footerNarrow {
+		hint := func(a keys.Action, def, word string) {
+			k := env.Keys.Display(a)
+			if k == "" {
+				k = def
+			}
+			if rightPlain != "" {
+				rightPlain += "  "
+				right += "  "
+			}
+			rightPlain += k + " " + word
+			right += base(k) + " " + weak(word)
 		}
-		rightPlain = agent + " agents  " + palette + " commands"
-		right = base(agent) + " " + weak("agents") + "  " + base(palette) + " " + weak("commands")
+		hint(keys.ActVariantCycle, "ctrl+t", "variants")
+		hint(keys.ActAgentNext, "shift+tab", "agents")
+		hint(keys.ActPalette, "ctrl+p", "commands")
 	}
 	if rightPlain != "" && render.Width(leftPlain)+2+render.Width(rightPlain) > w {
 		right, rightPlain = "", ""
@@ -214,9 +201,6 @@ func (v *View) promptFooter(env app.Env, id string, w int) string {
 	if leftPlain == "" && right == "" {
 		return ""
 	}
-	gap := w - render.Width(leftPlain) - render.Width(rightPlain)
-	if gap < 0 {
-		gap = 0
-	}
+	gap := max(w-render.Width(leftPlain)-render.Width(rightPlain), 0)
 	return strings.Join(left, "") + strings.Repeat(" ", gap) + right
 }

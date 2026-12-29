@@ -23,6 +23,7 @@ func TestTimelinePaddingByWidth(t *testing.T) {
 		st := store.NewState()
 		st.Route = store.Route{Kind: store.RouteSession, SessionID: "s1"}
 		st.Sessions["s1"] = &store.SessionState{Meta: wire.SessionInfo{ID: "s1"}, Loading: store.LoadLoaded}
+		st.Prefs.Ext = map[string]any{prefs.KeySessionHeader: false}
 		env := app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
 		rows := v.Render(env, c.w, 20)
 		if got := strings.Index(rows[0], "This session"); got != c.col {
@@ -67,11 +68,10 @@ func TestJumpToLatestShowsAndClicks(t *testing.T) {
 // Requirements 8.9 and 8.10: the Prompt_Footer shows the usage and, when empty, the hints.
 func TestPromptFooterUsageAndHints(t *testing.T) {
 	r := newRig(t, 100, 20, textMsg("m1", "s1", "user", 1, "hi"))
-	r.want(t, "500 (50%)")
-	r.wantNot(t, "shift+tab agents") // usage is on the left: no hints
+	r.want(t, "shift+tab agents") // the usage is in the title row, so the hints show
 	e := newRig(t, 100, 20)
 	e.h.Send(store.SessionUpdated{Data: wire.SessionData{Session: wire.SessionInfo{ID: "s1", Title: "Work", Agent: "build"}}})
-	e.want(t, "shift+tab agents  ctrl+p commands")
+	e.want(t, "ctrl+t variants  shift+tab agents  ctrl+p commands")
 	off := newRigPrefs(t, 100, 20, map[string]any{prefs.KeyShortcutHints: false})
 	off.h.Send(store.SessionUpdated{Data: wire.SessionData{Session: wire.SessionInfo{ID: "s1", Title: "Work", Agent: "build"}}})
 	off.wantNot(t, "shift+tab agents")

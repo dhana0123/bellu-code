@@ -1,9 +1,9 @@
 size 140x40
 |[○ Fix the parser]
-|Sessions                                  ┃  ▌ Try again
-|▸ Fix the parser                          ┃  ✗ rate limit exceeded, retry in 30 s
-|  Write release notes                     ┃
-|  Investigate flaky test                  ┃
+|Sessions                                  ┃  # Fix the parser                                                                     500  50%
+|▸ Fix the parser                          ┃
+|  Write release notes                     ┃  ▌ Try again
+|  Investigate flaky test                  ┃  ✗ rate limit exceeded, retry in 30 s
 |                                          ┃
 |Context                                   ┃
 |  Usage 50%                               ┃
@@ -34,17 +34,20 @@ size 140x40
 |                                          ┃
 |                                          ┃
 |                                          ┃
-|                                          ┃
-|                                          ┃> Type a message, / for commands, ! for shell
-|/home/u/proj                              ┃build · Model One
+|                                          ┃  ▎ ▏Send a follow-up…
+|                                          ┃  ▎
+|/home/u/proj                              ┃  ▎ build · Model One
 |                                                                                         x rate limit exceeded, retry in 30 s  [Go to error]
 |
 @ 0 1 1 38;2;112;112;112
 @ 1 42 1 38;2;40;40;40
+@ 1 45 16 1
+@ 1 61 69 1;22
+@ 1 130 8 1;22;38;2;112;112;112
 @ 2 42 1 38;2;40;40;40
-@ 2 45 36 38;2;252;83;58
 @ 3 42 1 38;2;40;40;40
 @ 4 42 1 38;2;40;40;40
+@ 4 45 36 38;2;252;83;58
 @ 5 42 1 38;2;40;40;40
 @ 6 42 1 38;2;40;40;40
 @ 7 42 1 38;2;40;40;40
@@ -78,9 +81,13 @@ size 140x40
 @ 33 42 1 38;2;40;40;40
 @ 34 42 1 38;2;40;40;40
 @ 35 42 1 38;2;40;40;40
+@ 35 45 1 38;2;255;74;35
+@ 35 48 17 38;2;112;112;112
 @ 36 42 1 38;2;40;40;40
+@ 36 45 1 38;2;255;74;35
 @ 37 42 1 38;2;40;40;40
-@ 37 43 5 38;2;255;74;35
-@ 37 48 3 38;2;112;112;112
-@ 37 51 9 38;2;237;237;237
+@ 37 45 1 38;2;255;74;35
+@ 37 47 5 38;2;255;74;35
+@ 37 52 3 38;2;112;112;112
+@ 37 55 9 38;2;237;237;237
 @ 38 127 13 38;2;255;74;35
