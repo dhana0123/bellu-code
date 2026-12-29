@@ -15,7 +15,7 @@ import (
 
 // Logo is the text logo. The first rune is drawn in the primary color.
 const (
-	logoMark = "▌"
+	logoMark = "ϟ"
 	logoText = "bellu code"
 )
 
@@ -178,6 +178,9 @@ const (
 	hitOnboard = iota + 1
 	hitUpdate
 	hitMCP
+	hitAgent
+	hitModel
+	hitAttach
 )
 
 // Render implements app.View. It returns exactly h rows of at most w cells.
@@ -235,6 +238,9 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	hints := w >= narrowW && env.State.Prefs.Bool(prefs.KeyShortcutHints)
 	showHints := hints && grant(1)
 	showRule := grant(1)
+	// The box needs a top edge, a blank row and a bottom edge beyond the
+	// input, agent and rule rows.
+	boxed := showAgent && showRule && cw >= 20 && grant(2)
 	gapPrompt := grant(1)
 	gapLogo := showLogo && grant(1)
 	extraLines := 0
@@ -250,6 +256,19 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		inputBudget++
 	}
 	composerRows := v.composerRows(env, cw, inputBudget)
+	painter := composerui.Painter(func(tok theme.Token, t string) string { return paint(env, nc, tok, t) })
+	var chips []composerui.Chip
+	chipAt := -1
+	if boxed {
+		bar := paint(env, nc, "primary", "▎") + " "
+		inner := make([]string, len(composerRows))
+		for i, r := range composerRows {
+			inner[i] = strings.TrimPrefix(r, bar)
+		}
+		row, cs := composerui.ChipRow(env.State, "", cw-4, painter)
+		composerRows, chipAt = composerui.Box(inner, row, cw, painter)
+		chips = cs
+	}
 
 	var group []string // rows of the group, each already indented
 	var hits []hit     // rows relative to the group
@@ -257,8 +276,14 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		group = append(group, "")
 	}
 	if showLogo {
-		logo := paint(env, nc, "primary", logoMark) + " " + logoText
-		lw := render.Width(logoMark + " " + logoText)
+		// The Bellu mark: a zigzag on a tile in the primary color, as in the
+		// brand logo, then the name.
+		mark := logoMark
+		if !nc {
+			mark = "\x1b[7m" + strings.TrimSuffix(paint(env, nc, "primary", " "+logoMark+" "), "\x1b[0m") + "\x1b[0m"
+		}
+		logo := mark + " " + paint(env, nc, "text-strong", logoText)
+		lw := render.Width(" "+logoMark+" ") + 1 + render.Width(logoText)
 		group = append(group, strings.Repeat(" ", max((w-lw)/2, 0))+logo)
 	}
 	if gapLogo {
@@ -275,8 +300,12 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	}
 	composerStart := len(group)
 	group = append(group, indentAll(ind, composerRows)...)
-	if showAgent {
-		painter := composerui.Painter(func(tok theme.Token, t string) string { return paint(env, nc, tok, t) })
+	if chipAt >= 0 {
+		for _, c := range chips {
+			hits = append(hits, hit{row: composerStart + chipAt, kind: chipKind(c.Kind), x0: left + 2 + c.X0, x1: left + 2 + c.X1})
+		}
+	}
+	if showAgent && !boxed {
 		bar := paint(env, nc, "primary", "▎")
 		group = append(group, ind+bar)
 		if f := composerui.Footer(env.State, "", cw-2, painter); f != "" {
@@ -478,4 +507,15 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 		}
 	}
 	return rows
+}
+
+// chipKind is the hit kind of a Composer chip.
+func chipKind(k string) int {
+	switch k {
+	case "agent":
+		return hitAgent
+	case "model":
+		return hitModel
+	}
+	return hitAttach
 }

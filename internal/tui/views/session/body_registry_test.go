@@ -136,7 +136,7 @@ func TestBodyDecoratorAndComposerRows(t *testing.T) {
 		if strings.Contains(l, "JOBROW") {
 			jobRow = i
 		}
-		if strings.Contains(l, "Send a follow-up") || strings.Contains(l, "Ask anything") {
+		if strings.Contains(l, "╭") {
 			compRow = i
 		}
 	}
@@ -147,7 +147,7 @@ func TestBodyDecoratorAndComposerRows(t *testing.T) {
 		t.Fatalf("composer row above the composer: job %d composer %d\n%s", jobRow, compRow, r.screen())
 	}
 	// Panes counts the same rows: a click on the composer still focuses it.
-	r.h.Send(tea.MouseClickMsg{X: strings.Index(rows[compRow], "▎"), Y: compRow, Button: tea.MouseLeft})
+	r.h.Send(tea.MouseClickMsg{X: strings.Index(rows[compRow], "╭") + 2, Y: compRow, Button: tea.MouseLeft})
 	if r.h.Model().Focus() != app.PaneComposer {
 		t.Fatalf("focus %s", r.h.Model().Focus())
 	}

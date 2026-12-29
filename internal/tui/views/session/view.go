@@ -91,9 +91,18 @@ type View struct {
 	sbIdx    int
 	mainX    int // column where the main column starts (the sidebar and its rule come before)
 	sbScroll int // first sidebar line shown when the sidebar is taller than the area
-	ui       *composerui.UI
-	drafts   map[string]*composer.Drafts
-	clk      draftClock
+	// chipLine is the line of the Composer chip row inside composerLines, and
+	// chipY and chipX where the last frame drew it in the route body.
+	chipLine     int
+	chipY, chipX int
+	// sidebarShown is whether the last frame drew the sidebar; menuX and menuY
+	// are the cell of the ☰ button of the title row, menuY -1 when none.
+	sidebarShown bool
+	menuX, menuY int
+	chips        []composerui.Chip
+	ui           *composerui.UI
+	drafts       map[string]*composer.Drafts
+	clk          draftClock
 }
 
 // draftClock gives the drafts the time of the last call into the view.
@@ -218,6 +227,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		v.permFull = false
 	}
 	sbW := v.sidebarWidthFor(env, id, w)
+	v.sidebarShown = sbW > 0
 	mw := w
 	if sbW > 0 {
 		mw = w - sbW - 1
@@ -311,6 +321,7 @@ func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 		push(v.findBar(env, s, cw))
 	}
 	push(v.extraComposerRows(env, id, cw)...)
+	compStart := len(bottom)
 	push(v.composerLines(env, id, cw)...)
 	if pf := v.promptFooter(env, id, cw); pf != "" {
 		push(pf)
@@ -334,6 +345,10 @@ func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 	for _, l := range hdr {
 		body = append(body, margin+l)
 	}
+	v.menuY = -1
+	if len(hdr) > 0 && !v.sidebarShown {
+		v.menuY, v.menuX = 0, v.mainX+pad+cw-1
+	}
 	s := v.sess(id)
 	s.tlY, s.tlH, s.tlX, s.jumpY = len(hdr), 0, 0, -1
 	if th > 0 {
@@ -354,8 +369,14 @@ func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 		}
 	}
 	out := append(body, bottom...)
+	cut := 0
 	if len(out) > h {
-		out = out[len(out)-h:]
+		cut = len(out) - h
+		out = out[cut:]
+	}
+	v.chipY, v.chipX = -1, v.mainX+pad+2
+	if v.chipLine >= 0 {
+		v.chipY = len(body) + compStart + v.chipLine - cut
 	}
 	for i := range out {
 		out[i] = render.Truncate(out[i], w)
@@ -472,9 +493,10 @@ func snippet(m *store.MessageState) string {
 	return "(no text)"
 }
 
-// composerLines draws the popup of the Composer (when open) and the prompt
-// block: a left accent bar beside the text, a spacer row and the agent, model
-// and variant row. The block has no background fill.
+// composerLines draws the popup of the Composer (when open) and the Composer
+// box: a rounded border around the text and the chip row with the attach
+// mark, the agent chip and the model chip. The box has no background fill. It
+// records the chip row for mouse clicks (v.chipLine, v.chips).
 func (v *View) composerLines(env app.Env, id string, w int) []string {
 	paint := composerui.NewPainter(v.profile(env))
 	in := v.input(env)
@@ -488,19 +510,22 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 	if in != nil {
 		popup = v.ui.Rows(w, composerui.MaxRows)
 	}
-	bar := paint("primary", "▎") + " "
-	tw := max(w-2, 1)
+	v.chipLine, v.chips = -1, nil
+	if w < 20 {
+		return append(popup, "> ")
+	}
+	tw := max(w-4, 1)
 	var rows []string
 	text := ""
 	if in != nil {
 		text = in.Display()
 	}
 	if text == "" {
-		ph := `Ask anything… "Fix a TODO in the codebase"`
+		ph := composerui.Placeholder
 		if ss := env.State.Sessions[id]; ss != nil && len(ss.Messages) > 0 {
 			ph = "Send a follow-up…"
 		}
-		rows = append(rows, "▏"+paint("text-weak", render.Truncate(ph, tw-1)))
+		rows = append(rows, dim("▏"+paint("text-weak", render.Truncate(ph, tw-1))))
 	} else {
 		line, col := in.DisplayCursor()
 		lines := strings.Split(text, "\n")
@@ -510,7 +535,7 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 				col = min(col, len(g))
 				l = string(g[:col]) + "▏" + string(g[col:])
 			}
-			lines[i] = render.Truncate(l, tw)
+			lines[i] = dim(render.Truncate(l, tw))
 		}
 		start := 0
 		if len(lines) > maxComposer {
@@ -519,16 +544,10 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 		}
 		rows = lines
 	}
-	out := append([]string(nil), popup...)
-	for _, r := range rows {
-		out = append(out, bar+dim(r))
-	}
-	out = append(out, bar)
-	if f := composerui.FooterOf(env.State, id); f.Agent != "" || f.Model != "" {
-		f.Context = ""
-		out = append(out, bar+f.Line(tw, paint))
-	}
-	return out
+	chipRow, chips := composerui.ChipRow(env.State, id, tw, paint)
+	box, at := composerui.Box(rows, chipRow, w, paint)
+	v.chipLine, v.chips = len(popup)+at, chips
+	return append(popup, box...)
 }
 
 // headerLines is the session title row and a blank row: `# <title>` on the
@@ -550,6 +569,11 @@ func (v *View) headerLines(env app.Env, id string, w int) []string {
 	right += store.StatusStripOf(env.State, id).ContextText()
 	if ss.Meta.Cost > 0 {
 		right += " (" + money(ss.Meta.Cost) + ")"
+	}
+	// A sidebar button at the right edge: ☰ opens the sidebar, ✕ is drawn in
+	// the sidebar itself while it shows.
+	if !v.sidebarShown {
+		right += "   ☰"
 	}
 	rw := render.Width(right)
 	left := render.Truncate("# "+title, max(w-rw-2, 1))

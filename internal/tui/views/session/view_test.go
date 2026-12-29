@@ -184,7 +184,7 @@ func newRigPrefs(t *testing.T, w, ht int, ext map[string]any, msgs ...wire.Messa
 	p := prefs.Default()
 	// The rig draws no session header unless a test asks for it, so the
 	// Timeline starts at the row under the tab strip.
-	p.Ext = map[string]any{prefs.KeySessionHeader: false}
+	p.Ext = map[string]any{prefs.KeySessionHeader: false, prefs.KeyScrollbar: false}
 	if ext != nil {
 		for k, v := range ext {
 			p.Ext[k] = v

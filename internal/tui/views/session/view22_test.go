@@ -59,7 +59,15 @@ func v22Compaction() []wire.MessageWithParts {
 
 func (r *rig) lastColumn() []string {
 	var out []string
+	box := false
 	for _, l := range strings.Split(r.screen(), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(l), "╭") {
+			box = true // the Composer box starts: its edge is not the scrollbar
+		}
+		if box {
+			out = append(out, " ")
+			continue
+		}
 		rs := []rune(l)
 		if len(rs) > 0 {
 			out = append(out, string(rs[len(rs)-1]))

@@ -2,6 +2,7 @@ package session
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
@@ -18,7 +19,13 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 	footer := v.sidebarFooter(env, id, w, h)
 	h -= len(footer)
 	var lines []string
-	lines = append(lines, "Sessions")
+	// The heading row has a close button at the right edge (✕).
+	head := "Sessions"
+	if w >= 12 {
+		// Two cells stay free on the right: they are the Pane_Handle.
+		head += strings.Repeat(" ", w-render.Width(head)-3) + paintTok(env, "text-weak", "✕") + "  "
+	}
+	lines = append(lines, head)
 	list := st.SessionList
 	room := max(h/2, 3)
 	start := 0

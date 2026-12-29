@@ -35,7 +35,7 @@ func TestPanesMatchWhatRenderDraws(t *testing.T) {
 		if got := click(col(tlRow, "hello"), tlRow); got != app.PaneTimeline {
 			t.Errorf("%v: a click on the Timeline focuses %s", size, got)
 		}
-		if got := click(col(compRow, "▎"), compRow); got != app.PaneComposer {
+		if got := click(col(compRow, "Send"), compRow); got != app.PaneComposer {
 			t.Errorf("%v: a click on the Composer focuses %s", size, got)
 		}
 		if size[0] >= SidebarMinCols {
@@ -48,7 +48,7 @@ func TestPanesMatchWhatRenderDraws(t *testing.T) {
 			if got := click(col(tlRow, "hello"), tlRow); got != app.PaneTimeline {
 				t.Errorf("%v: with the sidebar, a click on the Timeline focuses %s", size, got)
 			}
-			if got := click(col(compRow, "▎"), compRow); got != app.PaneComposer {
+			if got := click(col(compRow, "Send"), compRow); got != app.PaneComposer {
 				t.Errorf("%v: with the sidebar, a click on the Composer focuses %s", size, got)
 			}
 		}

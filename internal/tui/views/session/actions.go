@@ -662,6 +662,32 @@ func (v *View) result(env app.Env, r app.SessionOpResult) app.Outcome {
 
 // Mouse implements app.MouseView: the wheel scrolls the timeline.
 func (v *View) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
+	if m.Wheel == 0 && !m.Release {
+		// The ✕ of the sidebar heading closes the sidebar; the ☰ of the title
+		// row opens it.
+		if v.sidebarShown && m.Y == 0 && v.sbScroll == 0 && m.X >= v.mainX-5 && m.X <= v.mainX-3 {
+			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActSidebar}}}
+		}
+		if v.menuY >= 0 && m.Y == v.menuY && m.X >= v.menuX-1 && m.X <= v.menuX {
+			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActSidebar}}}
+		}
+		// A click on the Composer chips opens the agent or the model dialog.
+		if m.Y == v.chipY && v.chipY >= 0 {
+			x := m.X - v.chipX
+			for _, c := range v.chips {
+				if x >= c.X0 && x < c.X1 {
+					switch c.Kind {
+					case "agent":
+						return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActAgentList}}}
+					case "model":
+						return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActModelList}}}
+					case "attach":
+						return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActPalette}}}
+					}
+				}
+			}
+		}
+	}
 	if m.Wheel == 0 {
 		// A click on a row of the Projects section expands a project, opens a
 		// session or creates one (Requirements 21.149, 21.150); a click on an MCP

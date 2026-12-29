@@ -381,6 +381,12 @@ func (v *View) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 			return v.runAction(env)
 		case hitMCP:
 			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActMCPList}}}
+		case hitAgent:
+			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActAgentList}}}
+		case hitModel:
+			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActModelList}}}
+		case hitAttach:
+			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActPalette}}}
 		case hitUpdate:
 			if u := env.State.Update; u != nil && u.Installed {
 				return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActExit}}}

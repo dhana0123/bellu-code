@@ -199,20 +199,20 @@ func TestPermissionFullscreenToggle(t *testing.T) {
 func TestComposerEditActions(t *testing.T) {
 	r := newRig(t, 100, 20, textMsg("m1", "s1", "user", 1, "hello"))
 	r.typ("zzqq")
-	r.want(t, "▎ zzqq")
+	r.want(t, "│ zzqq")
 	r.chord('u', tea.ModCtrl) // kill to line start
 	r.wantNot(t, "zzqq")
 	r.chord('y', tea.ModAlt) // yank
-	r.want(t, "▎ zzqq")
+	r.want(t, "│ zzqq")
 	r.chord('u', tea.ModCtrl)
 	r.chord('-', tea.ModCtrl) // undo
-	r.want(t, "▎ zzqq")
+	r.want(t, "│ zzqq")
 	r.chord('.', tea.ModCtrl) // redo
 	r.wantNot(t, "zzqq")
 	r.typ("abc")
 	r.chord('a', tea.ModSuper) // select all
 	r.typ("X")
-	r.want(t, "▎ X")
+	r.want(t, "│ X")
 	r.wantNot(t, "abc")
 }
 

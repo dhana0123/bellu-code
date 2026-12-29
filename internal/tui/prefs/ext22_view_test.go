@@ -4,7 +4,7 @@ import "testing"
 
 func TestView22Defaults(t *testing.T) {
 	p := Default()
-	if p.String(KeySubmitScroll) != SubmitScrollBottom || p.Bool(KeyScrollbar) || p.String(KeyVerbosity) != VerbosityMedium {
+	if p.String(KeySubmitScroll) != SubmitScrollBottom || !p.Bool(KeyScrollbar) || p.String(KeyVerbosity) != VerbosityMedium {
 		t.Fatalf("defaults: %q %v %q", p.String(KeySubmitScroll), p.Bool(KeyScrollbar), p.String(KeyVerbosity))
 	}
 }

@@ -308,7 +308,7 @@ func TestFailureKeepsTextShowsErrorAndRetryReusesSession(t *testing.T) {
 	typeText(h, "build it")
 	h.Send(press("enter"))
 	s := text(h, 80, 24)
-	mustContain(t, s, "▎ build it", "Could not create the session: disk full")
+	mustContain(t, s, "│ build it", "Could not create the session: disk full")
 	if h.State().Route.Kind != store.RouteHome {
 		t.Fatal("left home after failure")
 	}
@@ -317,7 +317,7 @@ func TestFailureKeepsTextShowsErrorAndRetryReusesSession(t *testing.T) {
 	f.createErr, f.promptErr = nil, errors.New("rate limited")
 	f.mu.Unlock()
 	h.Send(press("enter"))
-	mustContain(t, text(h, 80, 24), "▎ build it", "Could not send the first message: rate limited")
+	mustContain(t, text(h, 80, 24), "│ build it", "Could not send the first message: rate limited")
 	f.mu.Lock()
 	f.promptErr = nil
 	f.mu.Unlock()

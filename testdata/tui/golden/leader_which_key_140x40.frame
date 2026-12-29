@@ -1,6 +1,6 @@
 size 140x40
 |[○ Fix the parser]
-|Sessions                                  ┃  # Fix the parser                                                                     500  50%
+|Sessions                               ✕  ┃  # Fix the parser                                                                     500  50%
 |▸ Fix the parser                          ┃
 |  Write release notes                     ┃  ▌ Why does the parser drop the last token?
 |  Investigate flaky test                  ┃  The loop stops one early. The parser needs one more step.
@@ -40,6 +40,7 @@ size 140x40
 |└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 |
 @ 0 1 1 38;2;112;112;112
+@ 1 39 1 38;2;112;112;112
 @ 1 42 1 38;2;40;40;40
 @ 1 45 16 1
 @ 1 61 69 1;22

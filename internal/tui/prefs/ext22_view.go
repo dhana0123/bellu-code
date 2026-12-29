@@ -28,7 +28,7 @@ func init() {
 		Doc:  "Scroll on send: bottom jumps to the latest row, keep leaves the scroll position.",
 	})
 	RegisterExt(Key{
-		Name: KeyScrollbar, Env: "BELLU_TUI_SCROLLBAR", Kind: KindBool, Default: false,
+		Name: KeyScrollbar, Env: "BELLU_TUI_SCROLLBAR", Kind: KindBool, Default: true,
 		Doc: "Show the session scrollbar beside the Timeline.",
 	})
 	RegisterExt(Key{

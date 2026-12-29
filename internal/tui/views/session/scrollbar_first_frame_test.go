@@ -34,7 +34,11 @@ func TestScrollbarShowsOnTheFirstFrameWhenContentExceedsTheViewport(t *testing.T
 
 func TestScrollbarIsAbsentOnTheFirstFrameWhenContentFits(t *testing.T) {
 	r := newRigPrefs(t, 100, 30, map[string]any{prefs.KeyScrollbar: true}, scrollbarMessages(2)...)
-	if s := r.screen(); strings.Contains(s, render.ScrollThumbGlyph) || strings.Contains(s, render.ScrollTrack) {
+	s := r.screen()
+	if i := strings.Index(s, "╭"); i >= 0 {
+		s = s[:i] // the Composer box edges are not the scrollbar
+	}
+	if strings.Contains(s, render.ScrollThumbGlyph) || strings.Contains(s, render.ScrollTrack) {
 		t.Fatalf("scrollbar on content that fits:\n%s", s)
 	}
 }
