@@ -36,6 +36,10 @@ func init() {
 // the vulnerability source again.
 type IntelConnected struct{}
 
+// OpenSettingsPage opens the Settings page on the settings page with this id
+// ("knowledge-graph" for the own graph setup).
+type OpenSettingsPage struct{ ID string }
+
 // intelStatusAPI is the part of the Core client that reads the connection.
 type intelStatusAPI interface {
 	IntelStatus(context.Context) (api.IntelStatus, error)

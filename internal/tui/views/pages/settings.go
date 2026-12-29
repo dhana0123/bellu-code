@@ -567,6 +567,16 @@ func (v *Settings) Key(env app.Env, k dialogs.Key) app.Outcome {
 // Message implements app.MessageView.
 func (v *Settings) Message(env app.Env, msg any) app.Outcome {
 	switch m := msg.(type) {
+	case app.OpenSettingsPage:
+		for i, p := range SettingsPages {
+			if p.ID == m.ID {
+				v.page, v.sel = i, 0
+				v.setNote("", false)
+				out := v.load(env)
+				out.Msgs = append(out.Msgs, store.Navigate{Route: store.Route{Kind: store.RoutePage, Page: app.PageSettings}})
+				return out
+			}
+		}
 	case app.PageLoaded:
 		if m.Page != app.PageSettings {
 			break

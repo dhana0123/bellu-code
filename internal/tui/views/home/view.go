@@ -389,6 +389,8 @@ func (v *View) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActPalette}}}
 		case hitIntel:
 			return app.Outcome{Msgs: []any{app.RunAction{Action: app.ActIntelConnect}}}
+		case hitOwnGraph:
+			return app.Outcome{Msgs: []any{app.OpenSettingsPage{ID: "knowledge-graph"}}}
 		case hitUpdate:
 			if u := env.State.Update; u != nil && u.Installed {
 				return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActExit}}}
