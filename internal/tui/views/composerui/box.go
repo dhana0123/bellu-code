@@ -69,13 +69,16 @@ func ChipRow(st store.State, sessionID string, w int, paint Painter) (string, []
 	leftW := 3 + 2 + render.Width(label) + 2
 	chips := []Chip{{Kind: "attach", X0: 0, X1: 1}, {Kind: "agent", X0: 3, X1: leftW}}
 
-	variant := f.Variant
-	if variant == "" {
-		variant = "Default"
-	}
-	right := variant
-	if f.Model != "" {
-		right += " · " + f.Model
+	// The model, with the variant before it when one is set; "Default" only
+	// when neither is known.
+	right := f.Model
+	switch {
+	case f.Variant != "" && f.Model != "":
+		right = f.Variant + " · " + f.Model
+	case f.Variant != "":
+		right = f.Variant
+	case f.Model == "":
+		right = "Default"
 	}
 	right += " ▴"
 	rw := render.Width(right)

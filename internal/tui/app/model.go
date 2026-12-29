@@ -65,6 +65,9 @@ type Options struct {
 	Getenv func(string) string
 	// Init adjusts the initial state (active agent, model selection, theme).
 	Init func(*store.State)
+	// OnLastUsed is called when the active agent, the model selection or the
+	// recent models change, so they can be saved for the next run.
+	OnLastUsed func(LastUsed)
 	// Themes returns the custom theme of that name, or nil. It lets a theme
 	// chosen in the theme dialog, or saved in the preferences, repaint every
 	// view (Requirement 2.9).
@@ -109,16 +112,19 @@ type command struct {
 // Model is the Bubble Tea root model. It owns no business state: everything
 // the UI shows lives in store.State and changes only through store.Reduce.
 type Model struct {
-	st     store.State
-	reg    *Registry
-	runner EffectRunner
-	res    keys.Resolved
-	mach   *keys.Machine
-	co     *Coalescer
-	live   []*DialogEntry
-	comp   *composer.Input
-	editFn func(string) (string, error)
-	getenv func(string) string
+	onLastUsed   func(LastUsed)
+	lastUsed     LastUsed
+	lastUsedSeen bool
+	st           store.State
+	reg          *Registry
+	runner       EffectRunner
+	res          keys.Resolved
+	mach         *keys.Machine
+	co           *Coalescer
+	live         []*DialogEntry
+	comp         *composer.Input
+	editFn       func(string) (string, error)
+	getenv       func(string) string
 
 	cycleWant  int
 	draftUntil time.Time
@@ -175,21 +181,22 @@ func New(opts Options) *Model {
 	}
 	res, diags := keys.Resolve(keys.Defaults(), user)
 	m := &Model{
-		st:     store.NewState(),
-		reg:    reg,
-		runner: opts.Runner,
-		res:    res,
-		mach:   keys.NewMachine(res, now),
-		co:     NewCoalescer(FrameInterval),
-		comp:   composer.NewInput(),
-		editFn: opts.Editor,
-		getenv: opts.Getenv,
-		now:    now,
-		ctx:    ctx,
-		events: opts.Events,
-		diags:  diags,
-		tabs:   NewTabs(),
-		goos:   opts.GOOS,
+		onLastUsed: opts.OnLastUsed,
+		st:         store.NewState(),
+		reg:        reg,
+		runner:     opts.Runner,
+		res:        res,
+		mach:       keys.NewMachine(res, now),
+		co:         NewCoalescer(FrameInterval),
+		comp:       composer.NewInput(),
+		editFn:     opts.Editor,
+		getenv:     opts.Getenv,
+		now:        now,
+		ctx:        ctx,
+		events:     opts.Events,
+		diags:      diags,
+		tabs:       NewTabs(),
+		goos:       opts.GOOS,
 	}
 	if m.goos == "" {
 		m.goos = runtime.GOOS
@@ -202,6 +209,8 @@ func New(opts Options) *Model {
 	if opts.Init != nil {
 		opts.Init(&m.st)
 	}
+	// The choice the run starts with is not reported back as a change.
+	m.lastUsed, m.lastUsedSeen = lastUsedOf(&m.st), true
 	if opts.Prompt != "" {
 		m.comp.SetText(opts.Prompt)
 	}
@@ -379,6 +388,7 @@ func (m *Model) apply(msg any) (cmds []command) {
 		}()
 	}
 	cmds = m.drain(&queue{msgs: []any{msg}})
+	m.noteLastUsed()
 	return m.afterApply(cmds)
 }
 
@@ -922,7 +932,7 @@ func (m *Model) render() string {
 	rows := m.bodyRows(lay)
 	if n := len(m.live); n > 0 && lay.Dialog.W > 0 {
 		dialogs.SetStyle(m.st)
-		overlayDialog(rows, lay, m.live[n-1].Dialog, m.st.Theme.Colors)
+		overlayDialog(rows, lay, m.live[n-1].Dialog, m.st.Theme.Colors, m.st.Theme.Mode == "light")
 	}
 	overlayToasts(rows, lay, m.st.Toasts)
 	if comps := m.mach.Pending(); len(comps) > 0 && len(m.live) == 0 {
@@ -978,25 +988,45 @@ func spaces(n int) string {
 
 func padTo(s string, w int) string { return s + spaces(w-render.Width(s)) }
 
-func overlayDialog(rows []string, lay Layout, d dialogs.Dialog, colors *theme.Theme) {
-	edge := func(s string) string { return PaintIn(colors, "primary", s) }
+func overlayDialog(rows []string, lay Layout, d dialogs.Dialog, colors *theme.Theme, light bool) {
 	r := lay.Dialog
 	iw, ih := r.W-4, r.H-2
 	inner := d.Render(iw, ih)
 	line := func(s string) string {
 		return spaces(r.X) + padTo(s, r.W) + spaces(lay.Body.W-r.X-r.W)
 	}
-	rows[r.Y] = line(edge("╭" + strings.Repeat("─", r.W-2) + "╮"))
-	for i := 0; i < ih; i++ {
-		c := ""
-		if i < len(inner) {
-			c = render.Truncate(inner[i], iw)
+	c, ok := dialogs.ModalBG(colors, light)
+	if !ok || os.Getenv("NO_COLOR") != "" {
+		edge := func(s string) string { return PaintIn(colors, "primary", s) }
+		rows[r.Y] = line(edge("╭" + strings.Repeat("─", r.W-2) + "╮"))
+		for i := 0; i < ih; i++ {
+			cell := ""
+			if i < len(inner) {
+				cell = render.Truncate(inner[i], iw)
+			}
+			rows[r.Y+1+i] = line(edge("│") + " " + padTo(cell, iw) + " " + edge("│"))
 		}
-		rows[r.Y+1+i] = line(edge("│") + " " + padTo(c, iw) + " " + edge("│"))
+		rows[r.Y+r.H-1] = line(edge("╰" + strings.Repeat("─", r.W-2) + "╯"))
+		return
 	}
-	rows[r.Y+r.H-1] = line(edge("╰" + strings.Repeat("─", r.W-2) + "╯"))
+	// A gray card: the dialog area on the modal gray, rounded off above and
+	// below with half blocks of the same gray, and a thin primary bar on the
+	// left that marks it as the active layer.
+	bg := render.BG(c.R, c.G, c.B)
+	fg := render.FG(c.R, c.G, c.B)
+	bar := PaintIn(colors, "primary", "▌")
+	rows[r.Y] = line(fg + strings.Repeat("▄", r.W) + render.Reset)
+	for i := 0; i < ih; i++ {
+		cell := ""
+		if i < len(inner) {
+			cell = render.Truncate(inner[i], iw)
+		}
+		// Every reset inside the text puts the gray back.
+		cell = strings.ReplaceAll(padTo(cell, iw), render.Reset, render.Reset+bg)
+		rows[r.Y+1+i] = line(bar + bg + " " + cell + "  " + render.Reset)
+	}
+	rows[r.Y+r.H-1] = line(fg + strings.Repeat("▀", r.W) + render.Reset)
 }
-
 func overlayToasts(rows []string, lay Layout, toasts []store.Toast) {
 	t := lay.Toasts
 	if t.H == 0 {

@@ -77,6 +77,14 @@ type sideProj struct {
 	asked    map[string]bool // projects whose sessions were requested
 	seeded   bool
 	cursor   int // row of the cursor, -1 when the cursor is not in the section
+	jump     sideJump
+}
+
+// sideJump is a move of the session keys into a project whose sessions are
+// loading: the first (dir > 0) or last session opens when they arrive.
+type sideJump struct {
+	project string
+	dir     int
 }
 
 var projSide = &sideProj{cursor: -1, sessions: map[string][]wire.SessionInfo{}, sessErr: map[string]string{},
@@ -125,10 +133,13 @@ func (s *sideProj) rows(env app.Env) []ProjectRow {
 		}
 		exp := s.expanded[p.ID]
 		out = append(out, ProjectRow{Project: true, ID: p.ID, ProjectID: p.ID, Text: name, Current: p.ID == cur, Expanded: exp})
-		if !exp {
-			continue
-		}
+		open := env.State.Route.Kind == store.RouteSession && env.State.Route.SessionID != ""
 		for _, x := range s.sessions[p.ID] {
+			// A collapsed project still lists the session that is open, so
+			// the current session stays in sight.
+			if !exp && !(open && x.ID == env.State.Route.SessionID) {
+				continue
+			}
 			t := x.Title
 			if strings.TrimSpace(t) == "" {
 				t = "(untitled)"
@@ -138,6 +149,9 @@ func (s *sideProj) rows(env app.Env) []ProjectRow {
 				busy = l.Busy
 			}
 			out = append(out, ProjectRow{ID: x.ID, ProjectID: p.ID, Text: t, Busy: busy, Pending: env.State.PendingCount(x.ID), Updated: x.TimeUpdated})
+		}
+		if !exp {
+			continue
 		}
 		out = append(out, ProjectRow{New: true, ID: "new:" + p.ID, ProjectID: p.ID, Text: SidebarNewSessionText})
 	}
@@ -275,6 +289,17 @@ func (s *sideProj) stepSession(env app.Env, d int) app.Outcome {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rows := s.rows(env)
+	// Moving from the open session of a collapsed project expands it, so the
+	// keys go through its sessions.
+	if env.State.Route.Kind == store.RouteSession {
+		for _, r := range rows {
+			if !r.Project && !r.New && r.ID == env.State.Route.SessionID && !s.expanded[r.ProjectID] {
+				s.expanded[r.ProjectID] = true
+				rows = s.rows(env)
+				break
+			}
+		}
+	}
 	from := s.cursor
 	if env.State.Route.Kind == store.RouteSession {
 		for i, r := range rows {
@@ -287,12 +312,42 @@ func (s *sideProj) stepSession(env app.Env, d int) app.Outcome {
 		from = len(rows)
 	}
 	for i := from + d; i >= 0 && i < len(rows); i += d {
-		if r := rows[i]; !r.Project && !r.New {
+		r := rows[i]
+		if !r.Project && !r.New {
 			s.cursor = i
 			return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: r.ID}}}}
 		}
+		// A collapsed project on the way: open it and go on into its
+		// sessions, loading them first when they are not known yet.
+		if r.Project && !r.Expanded {
+			if out, ok := s.enterProject(r.ID, d); ok {
+				return out
+			}
+		}
 	}
 	return app.Outcome{}
+}
+
+// enterProject expands a collapsed project the session keys move into and
+// opens its first (d > 0) or last session. A project whose sessions are not
+// loaded is loaded and entered when they arrive (s.jump). ok is false for a
+// project known to have no session, so the keys go on past it.
+func (s *sideProj) enterProject(id string, d int) (app.Outcome, bool) {
+	list, known := s.sessions[id]
+	if known && len(list) == 0 {
+		return app.Outcome{}, false
+	}
+	s.expanded[id] = true
+	if !known {
+		s.jump = sideJump{project: id, dir: d}
+		return app.Outcome{Effects: s.loadSessions(id)}, true
+	}
+	x := list[0]
+	if d < 0 {
+		x = list[len(list)-1]
+	}
+	s.cursor = -1
+	return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: x.ID}}}}, true
 }
 
 func (s *sideProj) rowAt(env app.Env) (ProjectRow, bool) {
@@ -375,6 +430,16 @@ func (s *sideProj) message(env app.Env, msg any) (app.Outcome, bool) {
 		}
 		delete(s.sessErr, m.ProjectID)
 		s.sessions[m.ProjectID] = m.Sessions
+		if j := s.jump; j.project == m.ProjectID {
+			s.jump = sideJump{}
+			if len(m.Sessions) > 0 {
+				x := m.Sessions[0]
+				if j.dir < 0 {
+					x = m.Sessions[len(m.Sessions)-1]
+				}
+				return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: x.ID}}}}, true
+			}
+		}
 		return app.Outcome{}, true
 	case app.SidebarSessionCreated:
 		if m.Err != "" {

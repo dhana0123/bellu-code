@@ -264,12 +264,29 @@ func (l *pickList) lines(w, h int) []string {
 				out = append(out, st.heading(fit(d.text, w)))
 			}
 		case d.vi == l.cursor:
-			out = append(out, st.selectedRow(d.text, w))
+			// The leader is written as its key, in the same width.
+			out = append(out, st.selectedRow(strings.ReplaceAll(d.text, " <leader>", "  ctrl+x "), w))
 		default:
 			line := fit(d.text, w)
 			if h := l.rows[l.vis[d.vi]].Hint; h != "" && strings.HasSuffix(strings.TrimRight(line, " "), h) {
 				t := strings.TrimRight(line, " ")
-				line = strings.TrimSuffix(t, h) + st.paint(tokWeak, h)
+				// A hint such as `Agent · f2` is a group and a key.
+				group, key := "", h
+				if i := strings.LastIndex(h, " · "); i >= 0 {
+					group, key = h[:i+len(" · ")], h[i+len(" · "):]
+				}
+				if isKeyHint(key) {
+					// A shortcut is drawn as keycaps, still flush right: the
+					// chips take cells of the gap before them.
+					t = strings.TrimSuffix(t, h)
+					caps, cw := st.keycaps(key)
+					for extra := cw - render.Width(key); extra > 0 && strings.HasSuffix(t, "  "); extra-- {
+						t = t[:len(t)-1]
+					}
+					line = t + st.paint(tokWeak, group) + caps
+				} else {
+					line = strings.TrimSuffix(t, h) + st.paint(tokWeak, h)
+				}
 			}
 			out = append(out, line)
 		}

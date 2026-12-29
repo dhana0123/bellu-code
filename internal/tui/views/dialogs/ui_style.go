@@ -61,28 +61,109 @@ func (s style) heading(text string) string {
 	return render.Bold + s.paint(tokPrimary, text)
 }
 
-// searchBox draws the search field as a box three rows high: a magnifier, the
-// typed text with a cursor, or the placeholder in the weak color.
+// ModalBG is the background of the dialogs: a gray a step lighter than the
+// screen and the Composer, so a dialog stands out as a card.
+func ModalBG(th *theme.Theme, light bool) (theme.RGB, bool) {
+	th = theme.Or(th)
+	if th == nil {
+		return theme.RGB{}, false
+	}
+	mode := theme.Dark
+	if light {
+		mode = theme.Light
+	}
+	c, err := th.ColorAt(mode, "surface-raised-base-hover", theme.Truecolor)
+	if err != nil {
+		return theme.RGB{}, false
+	}
+	if light {
+		return render.Blend(c, theme.RGB{}, 0.04), true
+	}
+	return render.Blend(c, theme.RGB{R: 255, G: 255, B: 255}, 0.03), true
+}
+
+// chipRGB is the gray of the search field and the keycaps: lighter than the
+// dialog background.
+func (s style) chipRGB() (theme.RGB, bool) {
+	bg, ok := ModalBG(s.colors, s.light)
+	if !ok || s.noColor {
+		return theme.RGB{}, false
+	}
+	if s.light {
+		return render.Blend(bg, theme.RGB{}, 0.08), true
+	}
+	return render.Blend(bg, theme.RGB{R: 255, G: 255, B: 255}, 0.09), true
+}
+
+// searchBox draws the search field as one row on a lighter gray: a magnifier
+// and the typed text with a cursor, or the placeholder in the weak color.
+// Without color it is the field with a `>` mark.
 func (s style) searchBox(filter, placeholder string, w int) []string {
-	inner := max(w-4, 1)
+	c, ok := s.chipRGB()
+	if !ok {
+		text := "> " + filter
+		if filter == "" {
+			text = "> " + placeholder
+		}
+		return []string{fit(text, w)}
+	}
+	bg := render.BG(c.R, c.G, c.B)
 	text := s.paint("text-strong", filter) + s.paint(tokPrimary, "▏")
 	plain := filter + "▏"
 	if filter == "" {
 		text = s.paint(tokPrimary, "▏") + s.paint(tokWeak, placeholder)
 		plain = "▏" + placeholder
 	}
-	body := s.paint(tokPrimary, "⌕") + " " + text
-	pw := 2 + render.Width(plain)
-	if pw > inner {
-		body = render.Truncate(body, inner)
-		pw = inner
+	body := " " + s.paint(tokPrimary, "⌕") + " " + text
+	pw := 3 + render.Width(plain)
+	if pw > w-1 {
+		body = render.Truncate(body, w-1)
+		pw = w - 1
 	}
-	edge := func(t string) string { return s.paint(tokWeak, t) }
-	return []string{
-		edge("╭" + strings.Repeat("─", max(w-2, 0)) + "╮"),
-		edge("│") + " " + body + strings.Repeat(" ", max(inner-pw, 0)) + " " + edge("│"),
-		edge("╰" + strings.Repeat("─", max(w-2, 0)) + "╯"),
+	body = strings.ReplaceAll(body, render.Reset, render.Reset+bg)
+	return []string{bg + body + strings.Repeat(" ", max(w-pw, 0)) + render.Reset, ""}
+}
+
+// keycaps draws a shortcut hint such as `<leader>n, alt+1` as one chip per
+// key, the leader written as `ctrl+x`. It returns the text and its width.
+// Without color the hint is the weak text.
+func (s style) keycaps(h string) (string, int) {
+	c, ok := s.chipRGB()
+	if !ok {
+		return s.paint(tokWeak, h), render.Width(h)
 	}
+	bg := render.BG(c.R, c.G, c.B)
+	var b strings.Builder
+	n := 0
+	for i, k := range strings.Split(h, ", ") {
+		k = strings.ReplaceAll(strings.TrimSpace(k), "<leader>", "ctrl+x ")
+		if i > 0 {
+			b.WriteString(" ")
+			n++
+		}
+		b.WriteString(bg + " " + s.paint("text-strong", k) + bg + " " + render.Reset)
+		n += render.Width(k) + 2
+	}
+	return b.String(), n
+}
+
+// isKeyHint reports whether a row hint is a shortcut (`ctrl+p`, `alt+3`,
+// `<leader>n`, `f2`, `esc`) rather than other text such as an age.
+func isKeyHint(h string) bool {
+	h = strings.TrimSpace(h)
+	switch {
+	case h == "":
+		return false
+	case strings.Contains(h, "+") && !strings.HasPrefix(h, "+"), strings.HasPrefix(h, "<leader>"):
+		return true
+	case len(h) >= 2 && len(h) <= 3 && (h[0] == 'f' || h[0] == 'F') && h[1] >= '0' && h[1] <= '9':
+		return true
+	}
+	switch strings.ToLower(h) {
+	case "esc", "enter", "return", "tab", "space", "up", "down", "home", "end", "pageup", "pagedown":
+		return true
+	}
+	return false
 }
 
 func itoa(n int) string {

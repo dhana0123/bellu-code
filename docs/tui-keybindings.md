@@ -85,7 +85,7 @@ chord is reachable from the command palette and can still be bound by the user.
 | Switch to tab 10 | `tab.slot_10` | global | `<leader>0`, `ctrl+0` |
 | Next tab | `tab.next` | global | `ctrl+tab`, `alt+down` |
 | Previous tab | `tab.prev` | global | `ctrl+shift+tab`, `alt+up` |
-| Close tab | `tab.close` | global | `<leader>w` |
+| Close tab | `tab.close` | global | `alt+w`, `<leader>w` |
 | Reopen closed tab | `tab.reopen` | global | `ctrl+shift+t` |
 | Stash prompt | `stash.push` | global | palette only |
 | Stash pop | `stash.pop` | global | palette only |
@@ -283,7 +283,7 @@ Only actions that rely on the default chord change.
 | Switch to tab 9 | `<leader>9` | `<leader>9`, `ctrl+9` |  |
 | Next tab | `<leader>right` | `ctrl+tab`, `alt+down` | <leader>right is now Focus right pane |
 | Previous tab | `<leader>left` | `ctrl+shift+tab`, `alt+up` | <leader>left is now Focus session pane |
-| Close tab | `<leader>W` | `<leader>w` |  |
+| Close tab | `<leader>W` | `alt+w`, `<leader>w` |  |
 | Reopen closed tab | `<leader>R` | `ctrl+shift+t` |  |
 | Stash prompt | `<leader>Z` | palette only |  |
 | Stash list | `<leader>L` | palette only |  |
@@ -363,7 +363,7 @@ Only actions that rely on the default chord change.
 | Show tokens per second | `<leader>ctrl+o` | palette only |  |
 | Verbosity: Low | `alt+e` | palette only | alt+e is now Composer: go to visual line end |
 | Toggle session scrollbar | `alt+s` | palette only |  |
-| Scroll on send | `alt+w` | palette only |  |
+| Scroll on send | `alt+w` | palette only | alt+w is now Close tab |
 | Toggle compaction summary | `alt+c` | palette only |  |
 | Group related tool calls | `alt+x` | palette only |  |
 | Change working directory | `<leader>ctrl+w` | palette only |  |

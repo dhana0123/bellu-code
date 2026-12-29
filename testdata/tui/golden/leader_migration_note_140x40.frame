@@ -8,26 +8,26 @@ size 140x40
 |≡ Customize                        alt+5  ┃
 |                                          ┃  The loop stops one early. The parser needs one more step.
 |Projects                                  ┃  ▌
-|                                  ╭──────────────────────────────────────────────────────────────────────╮
-|                                  │ Migration note                                             esc/enter │
-|                                  │ Default keys that changed:                                           │
-|                                  │ Command palette: ctrl+p → ctrl+p, ctrl+shift+p, super+k              │
-|                                  │ Insert newline: shift+return, ctrl+j → shift+return, ctrl+return,    │
-|                                  │   alt+return, ctrl+j                                                 │
-|                                  │ Agent cycle: tab → shift+tab                                         │
-|                                  │   tab is now Composer: complete the suggestion                       │
-|                                  │ Agent cycle reverse: shift+tab → palette only                        │
-|                                  │   shift+tab is now Agent cycle                                       │
-|                                  │ Page up: pgup → pgup, ctrl+alt+b                                     │
-|                                  │ Page down: pgdn → pgdn, ctrl+alt+f                                   │
-|                                  │ Half page up: ctrl+u → ctrl+alt+u                                    │
-|                                  │   ctrl+u is now Composer: kill to line start; ctrl+u is now Diff     │
-|                                  │   viewer: scroll up half a page                                      │
-|                                  │ Half page down: ctrl+d → ctrl+alt+d                                  │
-|                                  │   ctrl+d is now Exit the app; ctrl+d is now Diff viewer: scroll down │
-|                                  │   half a page; ctrl+d is now Composer: delete character              │
-|                                  │ up/down scroll  enter ok                                             │
-|                                  ╰──────────────────────────────────────────────────────────────────────╯
+|                                  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+|                                  ▌ Migration note                                             esc/enter
+|                                  ▌ Default keys that changed:
+|                                  ▌ Command palette: ctrl+p → ctrl+p, ctrl+shift+p, super+k
+|                                  ▌ Insert newline: shift+return, ctrl+j → shift+return, ctrl+return,
+|                                  ▌   alt+return, ctrl+j
+|                                  ▌ Agent cycle: tab → shift+tab
+|                                  ▌   tab is now Composer: complete the suggestion
+|                                  ▌ Agent cycle reverse: shift+tab → palette only
+|                                  ▌   shift+tab is now Agent cycle
+|                                  ▌ Page up: pgup → pgup, ctrl+alt+b
+|                                  ▌ Page down: pgdn → pgdn, ctrl+alt+f
+|                                  ▌ Half page up: ctrl+u → ctrl+alt+u
+|                                  ▌   ctrl+u is now Composer: kill to line start; ctrl+u is now Diff
+|                                  ▌   viewer: scroll up half a page
+|                                  ▌ Half page down: ctrl+d → ctrl+alt+d
+|                                  ▌   ctrl+d is now Exit the app; ctrl+d is now Diff viewer: scroll down
+|                                  ▌   half a page; ctrl+d is now Composer: delete character
+|                                  ▌ up/down scroll  enter ok
+|                                  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 |                                          ┃
 |                                          ┃
 |                                          ┃
@@ -35,7 +35,7 @@ size 140x40
 |                                          ┃  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
 |                                          ┃    ▏Send a follow-up…
 | ctrl+↑↓  switch session                  ┃
-| ctrl+s  hide sidebar                     ┃    +  ◆ Secure Build ▴                                                 Default · Model One ▴
+| ctrl+s  hide sidebar                     ┃    +  ◆ Secure Build ▴                                                           Model One ▴
 |/home/u/proj                              ┃  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 |dev                                       ┃                      ctrl+s  sidebar   ctrl+t  variants   shift+tab  agents   ctrl+p  commands
 |
@@ -73,45 +73,46 @@ size 140x40
 @ 8 0 8 38;2;112;112;112
 @ 8 42 1 38;2;40;40;40
 @ 8 45 93 48;2;40;40;40;38;2;255;74;35
-@ 9 34 72 38;2;255;74;35
+@ 9 34 72 38;2;46;46;46
 @ 10 34 1 38;2;255;74;35
-@ 10 36 68 1
-@ 10 105 1 38;2;255;74;35
+@ 10 35 1 48;2;46;46;46
+@ 10 36 68 48;2;46;46;46;1
+@ 10 104 2 48;2;46;46;46
 @ 11 34 1 38;2;255;74;35
-@ 11 105 1 38;2;255;74;35
+@ 11 35 71 48;2;46;46;46
 @ 12 34 1 38;2;255;74;35
-@ 12 105 1 38;2;255;74;35
+@ 12 35 71 48;2;46;46;46
 @ 13 34 1 38;2;255;74;35
-@ 13 105 1 38;2;255;74;35
+@ 13 35 71 48;2;46;46;46
 @ 14 34 1 38;2;255;74;35
-@ 14 105 1 38;2;255;74;35
+@ 14 35 71 48;2;46;46;46
 @ 15 34 1 38;2;255;74;35
-@ 15 105 1 38;2;255;74;35
+@ 15 35 71 48;2;46;46;46
 @ 16 34 1 38;2;255;74;35
-@ 16 105 1 38;2;255;74;35
+@ 16 35 71 48;2;46;46;46
 @ 17 34 1 38;2;255;74;35
-@ 17 105 1 38;2;255;74;35
+@ 17 35 71 48;2;46;46;46
 @ 18 34 1 38;2;255;74;35
-@ 18 105 1 38;2;255;74;35
+@ 18 35 71 48;2;46;46;46
 @ 19 34 1 38;2;255;74;35
-@ 19 105 1 38;2;255;74;35
+@ 19 35 71 48;2;46;46;46
 @ 20 34 1 38;2;255;74;35
-@ 20 105 1 38;2;255;74;35
+@ 20 35 71 48;2;46;46;46
 @ 21 34 1 38;2;255;74;35
-@ 21 105 1 38;2;255;74;35
+@ 21 35 71 48;2;46;46;46
 @ 22 34 1 38;2;255;74;35
-@ 22 105 1 38;2;255;74;35
+@ 22 35 71 48;2;46;46;46
 @ 23 34 1 38;2;255;74;35
-@ 23 105 1 38;2;255;74;35
+@ 23 35 71 48;2;46;46;46
 @ 24 34 1 38;2;255;74;35
-@ 24 105 1 38;2;255;74;35
+@ 24 35 71 48;2;46;46;46
 @ 25 34 1 38;2;255;74;35
-@ 25 105 1 38;2;255;74;35
+@ 25 35 71 48;2;46;46;46
 @ 26 34 1 38;2;255;74;35
-@ 26 105 1 38;2;255;74;35
+@ 26 35 71 48;2;46;46;46
 @ 27 34 1 38;2;255;74;35
-@ 27 105 1 38;2;255;74;35
-@ 28 34 72 38;2;255;74;35
+@ 27 35 71 48;2;46;46;46
+@ 28 34 72 38;2;46;46;46
 @ 29 42 1 38;2;40;40;40
 @ 30 42 1 38;2;40;40;40
 @ 31 42 1 38;2;40;40;40
@@ -139,8 +140,8 @@ size 140x40
 @ 36 51 1 48;2;35;35;35
 @ 36 52 12 48;2;35;35;35;38;2;237;237;237
 @ 36 64 2 48;2;35;35;35;38;2;112;112;112
-@ 36 66 49 48;2;35;35;35
-@ 36 115 21 48;2;35;35;35;38;2;112;112;112
+@ 36 66 59 48;2;35;35;35
+@ 36 125 11 48;2;35;35;35;38;2;112;112;112
 @ 36 136 2 48;2;35;35;35
 @ 37 42 1 38;2;40;40;40
 @ 37 45 93 38;2;35;35;35

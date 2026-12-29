@@ -107,6 +107,12 @@
    "area": "Sidebar navigation",
    "behavior": "`alt+1` new session, `alt+2` Findings, `alt+3` Scanners, `alt+4` BOM and `alt+5` Customize, shown on the sidebar rows",
    "reason": "Bellu sidebar navigation from the keyboard"
+  },
+  {
+   "id": "D19",
+   "area": "Close tab",
+   "behavior": "`alt+w` also closes the Session_Tab, next to `\u003cleader\u003ew`",
+   "reason": "A one-key chord to close a tab"
   }
  ],
  "actions": [
@@ -907,8 +913,10 @@
     "\u003cleader\u003ew"
    ],
    "bellu": [
+    "alt+w",
     "\u003cleader\u003ew"
-   ]
+   ],
+   "deviation": "D19"
   },
   {
    "id": "tab.reopen",

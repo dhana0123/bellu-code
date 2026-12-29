@@ -300,3 +300,30 @@ func TestSidebarProjectsRowsTakeMouseClicksThroughTheApp(t *testing.T) {
 		t.Fatalf("route after the click: %+v", got)
 	}
 }
+
+// The session keys go past the last session of a project into the next one:
+// it expands, its sessions load, and the first opens. A collapsed project
+// keeps the open session in sight.
+func TestSessionKeysCrossProjectsAndKeepTheOpenSession(t *testing.T) {
+	env := projEnv(nil)
+	loadProjects(t, env)
+	projSide.message(env, app.SidebarSessionsLoaded{ProjectID: "p1", Sessions: []wire.SessionInfo{{ID: "s1", ProjectID: "p1", Title: "one"}}})
+	env.State.Route = store.Route{Kind: store.RouteSession, SessionID: "s1"}
+	out := projSide.stepSession(env, 1)
+	if len(out.Effects) != 1 || out.Effects[0].Args["project_id"] != "p2" {
+		t.Fatalf("the next project was not loaded: %+v", out)
+	}
+	got, _ := projSide.message(env, app.SidebarSessionsLoaded{ProjectID: "p2", Sessions: []wire.SessionInfo{{ID: "s9", ProjectID: "p2", Title: "nine"}}})
+	if nav, ok := firstMsg[store.Navigate](got); !ok || nav.Route.SessionID != "s9" {
+		t.Fatalf("the first session of the next project did not open: %+v", got)
+	}
+	// Collapse alpha while s1 is open: s1 stays listed under it.
+	projSide.expanded["p1"] = false
+	var titles []string
+	for _, r := range SidebarProjectRows(env) {
+		titles = append(titles, r.Text)
+	}
+	if strings.Join(titles, "|") != "alpha|one|beta|nine|+ New session" {
+		t.Fatalf("rows %q", titles)
+	}
+}

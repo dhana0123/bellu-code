@@ -454,7 +454,7 @@ func TestTerminalForwardsKeysAndSizeAndDetaches(t *testing.T) {
 	s := &termServer{closed: make(chan struct{}, 4)}
 	h, _ := terminalHarness(t, s)
 	openFromPalette(h, keys.ActPanelTerminal)
-	if topKind(h) != panels.KindTerminal || !strings.Contains(frame(h), "$ ") || !strings.Contains(frame(h), "attached") {
+	if topKind(h) != panels.KindTerminal || !strings.Contains(frame(h), "▌ $") || !strings.Contains(frame(h), "attached") {
 		t.Fatalf("terminal not attached:\n%s", frame(h))
 	}
 	press(h, "ls", "enter")
@@ -504,7 +504,7 @@ func TestTerminalAttachFailureKeepsSessionUsable(t *testing.T) {
 		t.Fatalf("attach error not shown:\n%s", f)
 	}
 	press(h, "r") // attach again: the endpoint works now
-	if f := frame(h); !strings.Contains(f, "attached") || !strings.Contains(f, "$ ") {
+	if f := frame(h); !strings.Contains(f, "attached") || !strings.Contains(f, "▌ $") {
 		t.Fatalf("re-attach failed:\n%s", f)
 	}
 	press(h, "ctrl+]")

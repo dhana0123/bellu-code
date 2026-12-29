@@ -93,5 +93,5 @@ func TestSubmitWithPendingAttachmentUploadsFirst(t *testing.T) {
 
 func TestPromptFooterShowsAgentModelAndContext(t *testing.T) {
 	r := newRigPrefs(t, 100, 24, map[string]any{prefs.KeySessionHeader: true}, textMsg("m1", "s1", "user", 1, "hi"))
-	r.want(t, "Secure Build", "Default · Model One", "# Work", "500", "50%") // the usage is in the title row
+	r.want(t, "Secure Build", "Model One ▴", "# Work", "500", "50%") // the usage is in the title row
 }

@@ -504,6 +504,23 @@ func connectTUI(root context.Context, f tuiFlags, env cliEnv) (l tuiLaunch, err 
 	return l, nil
 }
 
+// lastUsedInit runs the launch Init (flags first), then puts the agent and
+// model saved in last-used.json where the flags set none.
+func lastUsedInit(files *statefiles.Store, init func(*store.State)) func(*store.State) {
+	return func(s *store.State) {
+		if init != nil {
+			init(s)
+		}
+		if files == nil {
+			return
+		}
+		var u app.LastUsed
+		if files.Named("last-used").Load(&u) {
+			app.ApplyLastUsed(s, u)
+		}
+	}
+}
+
 // errAuthFailed is the message of a rejected or missing credential. It never
 // carries the credential.
 var errAuthFailed = errors.New("authentication failed: the server did not accept the credential (set the server password in the Bellu configuration)")
@@ -611,8 +628,15 @@ func runTUIProgram(ctx context.Context, l tuiLaunch) int {
 		Context:  runCtx,
 		Start:    l.Start,
 		Prompt:   l.Prompt,
-		Init:     l.Init,
+		Init:     lastUsedInit(l.Files, l.Init),
 		Themes:   l.Themes.Lookup,
+		// The agent and model last picked start the next run, so a new
+		// session uses them rather than the Core default.
+		OnLastUsed: func(u app.LastUsed) {
+			if l.Files != nil {
+				_ = l.Files.Named("last-used").Save(u)
+			}
+		},
 	})
 	if l.Logs != nil {
 		l.Logs.Hold()

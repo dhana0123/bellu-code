@@ -132,7 +132,7 @@ func Defaults() []Binding {
 	d = append(d,
 		def(ActTabNext, CtxGlobal, "ctrl+tab", "alt+down"),
 		def(ActTabPrev, CtxGlobal, "ctrl+shift+tab", "alt+up"),
-		def(ActTabClose, CtxGlobal, "<leader>w"),
+		def(ActTabClose, CtxGlobal, "alt+w", "<leader>w"),
 		def(ActTabReopen, CtxGlobal, "ctrl+shift+t"),
 		def(ActStashPush, CtxGlobal),
 		def(ActStashPop, CtxGlobal),
