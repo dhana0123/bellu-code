@@ -166,7 +166,7 @@ func (v *View) buildRows(env app.Env, id string, ss *store.SessionState, s *sess
 		}
 	}
 	rows = append(rows, s.extra...)
-	return rows
+	return timeline.MarkGaps(rows)
 }
 
 // rowRenderer renders one row. Tool rows go through the tool renderers,
@@ -189,10 +189,16 @@ func (v *View) rowRenderer(env app.Env, times map[string]int64) timeline.RenderF
 		// Rows that a post-row pass added have their own renderer, and the
 		// registered line decorators see every row (task 23.1 hooks).
 		rctx := timeline.RowRenderCtx{Width: width, Profile: prof, Flags: flags, Expanded: flags&timeline.FlagExpanded != 0}
-		if out, ok := timeline.RenderRegistered(row, rctx); ok {
-			return timeline.DecorateLines(row, rctx, out)
+		gap := func(l []string) []string {
+			if row.Gap && len(l) > 0 {
+				return append([]string{""}, l...)
+			}
+			return l
 		}
-		return timeline.DecorateLines(row, rctx, v.baseRow(env, times, prof, limit, wrap, source, row, width, flags))
+		if out, ok := timeline.RenderRegistered(row, rctx); ok {
+			return gap(timeline.DecorateLines(row, rctx, out))
+		}
+		return gap(timeline.DecorateLines(row, rctx, v.baseRow(env, times, prof, limit, wrap, source, row, width, flags)))
 	}
 }
 
@@ -214,11 +220,21 @@ func (v *View) baseRow(env app.Env, times map[string]int64, prof theme.Profile, 
 			bar = "▌ "
 		}
 		out := []string{}
-		for i, l := range render.Wrap(row.Text, max(width-2, 1)) {
+		wrapped := render.Wrap(row.Text, max(width-2, 1))
+		hidden := 0
+		if !expanded && len(wrapped) > userMaxLines {
+			hidden = len(wrapped) - userShownLines
+			wrapped = wrapped[:userShownLines]
+		}
+		for i, l := range wrapped {
 			if i == 0 && stamp != "" {
 				l = stamp + l
 			}
 			out = append(out, bar+render.Truncate(l, max(width-2, 1)))
+		}
+		if hidden > 0 {
+			more := "… " + itoa(hidden) + " more lines · click to show all"
+			out = append(out, bar+render.TokenSGR(prof, "text-weak")+render.Truncate(more, max(width-2, 1))+render.Reset)
 		}
 		return append(out, "")
 	case timeline.RowAssistantText:
@@ -249,6 +265,18 @@ func (v *View) baseRow(env app.Env, times map[string]int64, prof theme.Profile, 
 		return clip([]string{row.Text}, width)
 	}
 	return clip([]string{"· " + row.TypeName + " (no renderer)"}, width)
+}
+
+// A user message longer than userMaxLines wrapped lines shows its first
+// userShownLines until it is expanded.
+const (
+	userMaxLines   = 10
+	userShownLines = 6
+)
+
+// userLong reports whether a user message is collapsed at width w.
+func userLong(text string, w int) bool {
+	return len(render.Wrap(text, max(w-2, 1))) > userMaxLines
 }
 
 func clip(lines []string, w int) []string {

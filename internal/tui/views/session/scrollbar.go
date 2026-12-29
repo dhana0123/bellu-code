@@ -266,6 +266,9 @@ func rowClick(m *app.Model, env app.Env, _ app.Layout, ev dialogs.Mouse) (app.Ou
 		s.expand = timeline.ToggleRow(s.expand, row)
 	case timeline.Foldable(row):
 		timeline.SetFolds(id, timeline.ToggleFold(timeline.FoldsOf(id), row))
+	case row.Kind == timeline.RowUser && userLong(row.Text, s.viewW):
+		// A long user message shows its first lines; a click shows it all.
+		s.expand = timeline.ToggleRow(s.expand, row)
 	default:
 		return app.Outcome{}, false
 	}

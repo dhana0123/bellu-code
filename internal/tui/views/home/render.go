@@ -277,13 +277,14 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		group = append(group, "")
 	}
 	if showLogo {
-		// The pixel wordmark: "bellu" in the brand color and "code" in the
-		// strong text, three rows of block letters. Narrow or short screens
-		// get the name as text.
+		// The brand logo: the red icon tile, then the wordmark "Bellu Code"
+		// in the strong text (white on dark, black on light), three rows of
+		// block letters. Narrow or short screens get the name as text.
 		if showLogo2 && w >= wordmarkW+4 {
 			ind := strings.Repeat(" ", max((w-wordmarkW)/2, 0))
+			tile := brandTile(nc || theme.Or(env.State.Theme.Colors) == nil)
 			for i := range wordBellu {
-				group = append(group, ind+paint(env, nc, "primary", wordBellu[i])+"  "+paint(env, nc, "text-strong", wordCode[i]))
+				group = append(group, ind+tile[i]+"  "+paint(env, nc, "text-strong", wordBellu[i]+"  "+wordCode[i]))
 			}
 		} else {
 			name := paint(env, nc, "primary", "\x1b[1mbellu\x1b[22m") + " " + paint(env, nc, "text-strong", "\x1b[1mcode\x1b[22m")
@@ -482,7 +483,12 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 		vis := rs[from:]
 		switch {
 		case text == "":
-			rows = append(rows, prefix+"\x1b[7m \x1b[0m"+paint(env, nc, "text-weak", clip(v.placeholder(text), avail-1)))
+			// An orange caret before the placeholder, as in the session composer.
+			caret := "\x1b[7m \x1b[0m"
+			if !nc {
+				caret = paint(env, nc, "primary", "▏")
+			}
+			rows = append(rows, prefix+caret+paint(env, nc, "text-weak", clip(v.placeholder(text), avail-1)))
 		case text == "!" && cur:
 			rows = append(rows, prefix+"!\x1b[7m \x1b[0m"+paint(env, nc, "text-weak", clip(v.placeholder(text), avail-2)))
 		case cur:
@@ -527,8 +533,8 @@ func chipKind(k string) int {
 // wordBellu and wordCode are the pixel wordmark, three rows of block letters.
 var (
 	wordBellu = []string{
-		"█▄▄▄ █▀▀█ █ █ █  █",
-		"█  █ █▀▀▀ █ █ █  █",
+		"█▀▀▄ █▀▀█ █ █ █  █",
+		"█▀▀▄ █▀▀▀ █ █ █  █",
 		"▀▀▀▀ ▀▀▀▀ ▀ ▀ ▀▀▀▀",
 	}
 	wordCode = []string{
@@ -538,5 +544,62 @@ var (
 	}
 )
 
-// wordmarkW is the width of the pixel wordmark.
-var wordmarkW = render.Width(wordBellu[0]) + 2 + render.Width(wordCode[0])
+// wordmarkW is the width of the logo: the icon tile, two spaces and the
+// pixel wordmark.
+var wordmarkW = tileW + 2 + render.Width(wordBellu[0]) + 2 + render.Width(wordCode[0])
+
+// iconPixels is the brand icon (the red tile with two black chevrons of
+// bellu-code-icon.svg) as a pixel grid: '#' is black, '.' the red tile. Two
+// pixel rows make one terminal row.
+var iconPixels = []string{
+	"..##....",
+	"...####.",
+	"..##....",
+	"..##....",
+	"...####.",
+	"..##....",
+}
+
+const tileW = 8
+
+// brandTile draws the icon in three rows with half blocks: the upper pixel is
+// the foreground of `▀`, the lower its background. Without color it is the
+// chevrons alone.
+func brandTile(noColor bool) []string {
+	red, black := theme.BrandFill, theme.RGB{}
+	out := make([]string, 0, len(iconPixels)/2)
+	for y := 0; y+1 < len(iconPixels); y += 2 {
+		var b strings.Builder
+		for x := 0; x < tileW; x++ {
+			top, bot := iconPixels[y][x] == '#', iconPixels[y+1][x] == '#'
+			if noColor {
+				switch {
+				case top && bot:
+					b.WriteString("█")
+				case top:
+					b.WriteString("▀")
+				case bot:
+					b.WriteString("▄")
+				default:
+					b.WriteString(" ")
+				}
+				continue
+			}
+			// The chevrons are the black foreground on the red background.
+			b.WriteString(render.BG(red.R, red.G, red.B) + render.FG(black.R, black.G, black.B))
+			switch {
+			case top && bot:
+				b.WriteString("█")
+			case top:
+				b.WriteString("▀")
+			case bot:
+				b.WriteString("▄")
+			default:
+				b.WriteString(" ")
+			}
+		}
+		b.WriteString(render.Reset)
+		out = append(out, b.String())
+	}
+	return out
+}

@@ -1,7 +1,7 @@
 package pages
 
 import (
-	"sort"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -38,6 +38,10 @@ type Scanners struct {
 	jobs   map[string]string        // scanner kind -> id of the job this page queued
 	active map[string]string        // project path -> id of the scan this page started
 	refs   []scanRef
+	// Layout of the last render: first row shown, screen row of the list and
+	// the buttons of the project rows.
+	top, listY int
+	btns       []scanBtn
 }
 
 type scanRef struct {
@@ -51,6 +55,8 @@ const (
 	scanHead scanRefKind = iota
 	scanScanner
 	scanProject
+	scanProgressRow // the bar under a running project
+	scanBlank       // the gap between the sections
 )
 
 var (
@@ -69,63 +75,24 @@ func (v *Scanners) layout() ([]line, []scanRef) {
 	var out []line
 	var refs []scanRef
 	add := func(l line, r scanRef) { out, refs = append(out, l), append(refs, r) }
-	if len(v.data.Scanners.Items) > 0 {
-		add(line{Text: "Scanners", Head: true}, scanRef{})
-	}
-	for i, s := range v.data.Scanners.Items {
-		last := "never run"
-		l := line{}
-		if s.LastRun != nil {
-			last = s.LastRun.Status
-			if s.LastRun.Status == "failed" {
-				l.Tok = tokError
-			}
-		}
-		l.Text = s.Name + "  " + s.Kind + "  " + s.Version + "  last run: " + last
-		add(l, scanRef{scanScanner, i})
-	}
 	if len(v.data.Roots.Items) > 0 {
 		add(line{Text: "Projects", Head: true}, scanRef{})
 	}
 	for i, r := range v.data.Roots.Items {
-		txt := r.Path + "  " + r.Status
-		if r.Percent != nil {
-			txt += " " + strconv.Itoa(*r.Percent) + "%"
+		state, _ := v.scanState(r)
+		add(line{Text: filepath.Base(r.Path) + "  " + state}, scanRef{scanProject, i})
+		if v.percentOf(r) >= 0 || r.Error != "" {
+			add(line{Head: true}, scanRef{scanProgressRow, i})
 		}
-		if r.Error != "" {
-			txt += "  " + r.Error
+	}
+	if len(v.data.Scanners.Items) > 0 {
+		if len(v.data.Roots.Items) > 0 {
+			add(line{Head: true}, scanRef{kind: scanBlank})
 		}
-		var sev []string
-		keys := make([]string, 0, len(r.Severity))
-		for k := range r.Severity {
-			keys = append(keys, k)
-		}
-		sort.Slice(keys, func(i, j int) bool { return sevRank(keys[i]) < sevRank(keys[j]) })
-		for _, k := range keys {
-			sev = append(sev, k+" "+strconv.Itoa(r.Severity[k]))
-		}
-		if len(sev) > 0 {
-			txt += "  " + strings.Join(sev, " ")
-		}
-		if r.AutoScan {
-			txt += "  auto-scan"
-		}
-		if p := v.prog[r.Path]; p != nil && !p.Done {
-			txt += "  scanning"
-			if p.Percent >= 0 {
-				txt += " " + strconv.Itoa(p.Percent) + "%"
-			}
-			if p.Last != "" {
-				txt += ": " + p.Last
-			}
-		}
-		l := line{Text: txt}
-		if r.Status == "failed" {
-			l.Tok = tokError
-		} else if top := topSeverity(r.Severity); top != "" {
-			l.Tok = SeverityToken(top)
-		}
-		add(l, scanRef{scanProject, i})
+		add(line{Text: "Scanners", Head: true}, scanRef{})
+	}
+	for i, s := range v.data.Scanners.Items {
+		add(line{Text: s.Name}, scanRef{scanScanner, i})
 	}
 	return out, refs
 }
@@ -190,7 +157,7 @@ func (v *Scanners) Render(env app.Env, w, h int) []string {
 	if len(rows) > 0 && rows[v.sel].Head {
 		v.sel = selectable(rows, v.sel, 1)
 	}
-	return v.frame(env, w, h, nil, rows, st, "s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  r reload  esc back")
+	return v.renderPage(env, w, h, rows, st, "↑↓ select  s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  r reload  esc back")
 }
 
 // Action implements app.View.

@@ -165,6 +165,11 @@ func Generic(v ToolView, ctx RenderCtx) []string {
 		lines[0] += " " + s
 	}
 	out := splitLines(stripANSI(v.Output))
+	if !ctx.Expanded {
+		if s, ok := jsonSummary(v.Output); ok {
+			out = s
+		}
+	}
 	lim := 10
 	if ctx.Expanded {
 		lim = len(out)

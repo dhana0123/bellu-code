@@ -1,6 +1,6 @@
 size 80x24
-|Security Scanners
-|
+|Security Scanners  0 projects  ● bellu-scan not available
+|────────────────────────────────────────────────────────────────────────────────
 |
 |
 |
@@ -21,6 +21,10 @@ size 80x24
 |
 |No scanner projects exist.
 |bellu-scan is not available in this Core.
-|s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  r reload  e…
+|↑↓ select  s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  …
 |
+@ 0 0 17 1;38;2;237;237;237
+@ 0 17 14 38;2;112;112;112
+@ 0 31 1 38;2;252;83;58
+@ 1 0 80 38;2;40;40;40
 @ 22 0 80 38;2;112;112;112

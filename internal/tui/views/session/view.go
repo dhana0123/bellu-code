@@ -526,7 +526,7 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 		if ss := env.State.Sessions[id]; ss != nil && len(ss.Messages) > 0 {
 			ph = "Send a follow-up…"
 		}
-		rows = append(rows, dim("▏"+paint("text-weak", render.Truncate(ph, tw-1))))
+		rows = append(rows, dim(paint("primary", "▏")+paint("text-weak", render.Truncate(ph, tw-1))))
 	} else {
 		line, col := in.DisplayCursor()
 		lines := strings.Split(text, "\n")
@@ -534,7 +534,8 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 			if i == line {
 				g := []rune(l)
 				col = min(col, len(g))
-				l = string(g[:col]) + "▏" + string(g[col:])
+				l = render.Truncate(string(g[:col])+"▏"+string(g[col:]), tw)
+				l = strings.Replace(l, "▏", paint("primary", "▏"), 1)
 			}
 			lines[i] = dim(render.Truncate(l, tw))
 		}

@@ -96,6 +96,44 @@ type Row struct {
 	// Ext carries the data of a row that a post-row pass adds, for the renderer
 	// of its kind. BuildRows leaves it nil. Version must change with it.
 	Ext any
+	// Gap asks for a blank line above the row: it starts a new block (a reply
+	// after tool calls, tool calls after a reply). See MarkGaps.
+	Gap bool
+}
+
+// gapVersion is added to the Version of a row with Gap, so the cached render
+// without the blank line is not reused.
+const gapVersion = 1 << 30
+
+// MarkGaps sets Gap on every row that starts a new block of a turn: assistant
+// text after tools or thoughts, tools or thoughts after text, and one reply
+// paragraph after another. User rows and turn footers carry their own blank
+// line below, so the row after them gets none, and a user row gets none above
+// it, so a jump to it puts the message itself at the top.
+func MarkGaps(rows []Row) []Row {
+	block := func(k RowKind) string {
+		switch k {
+		case RowUser:
+			return "user"
+		case RowAssistantText:
+			return "text"
+		case RowTurnFooter:
+			return "footer"
+		case RowEmpty:
+			return "empty"
+		}
+		return "activity"
+	}
+	for i := 1; i < len(rows); i++ {
+		prev, cur := block(rows[i-1].Kind), block(rows[i].Kind)
+		gap := prev != "user" && prev != "footer" && prev != "empty" && cur != "footer" && cur != "user" &&
+			(prev != cur || cur == "text")
+		if gap && !rows[i].Gap {
+			rows[i].Gap = true
+			rows[i].Version += gapVersion
+		}
+	}
+	return rows
 }
 
 // BuildRows turns messages (in order) into timeline rows. It is pure: the same

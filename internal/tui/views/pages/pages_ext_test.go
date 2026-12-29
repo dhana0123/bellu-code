@@ -410,8 +410,7 @@ func TestScannerProjectScanShowsProgressUntilDone(t *testing.T) {
 	f.events = []api.ScanProgress{{Percent: 40, Events: []api.ScanEvent{{Seq: 1, Kind: "engine", Engine: "sast", Status: "started"}}, LastSeq: 1}}
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoScanners)
-	key(h, "down") // the project row (the scanner row is first)
-	key(h, "s")
+	key(h, "s") // the project row is first
 	if f.called("StartProjectScan /work/alpha false") != 1 {
 		t.Fatal(f.calls)
 	}
@@ -425,7 +424,8 @@ func TestScannerJobCancelAutoScanAndRoots(t *testing.T) {
 	f := scannerFake()
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoScanners)
-	key(h, "s") // on the scanner row: a job for the only project
+	key(h, "down") // the scanner row, under the projects
+	key(h, "s")    // on the scanner row: a job for the only project
 	if f.called("StartScan vulnerability /work/alpha") != 1 {
 		t.Fatal(f.calls)
 	}
@@ -434,11 +434,11 @@ func TestScannerJobCancelAutoScanAndRoots(t *testing.T) {
 		t.Fatal(f.calls)
 	}
 	want(t, h, "Scan cancelled")
-	key(h, "down")
+	key(h, "up")
 	key(h, "a")
-	want(t, h, "/work/alpha  idle  auto-scan")
+	want(t, h, "alpha", "Idle", "● Auto")
 	key(h, "a")
-	notWant(t, h, "idle  auto-scan")
+	notWant(t, h, "● Auto")
 	if f.called("SetAutoScan /work/alpha true") != 1 || f.called("SetAutoScan /work/alpha false") != 1 {
 		t.Fatal(f.calls)
 	}
@@ -458,7 +458,6 @@ func TestScannerFailureNamesPageAndRequestAndKeepsData(t *testing.T) {
 	f.fail["StartProjectScan /work/alpha false"] = &api.APIError{Status: 409, Message: "queue is full", Method: "POST", Path: "/api/experimental/scans/projects"}
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoScanners)
-	key(h, "down")
 	key(h, "s")
 	want(t, h, "Security Scanners: Scan failed (POST /api/experimental/scans/projects 409): queue is full", "Press r to retry", "/work/alpha")
 }
