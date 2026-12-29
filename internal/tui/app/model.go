@@ -1179,8 +1179,9 @@ func (m *Model) cycleAgent(q *queue, dir int) {
 	if next == m.st.ActiveAgent {
 		return
 	}
+	// No toast: the agent chip of the Composer shows the new agent at once,
+	// and toasts of quick presses would stack up under the Composer.
 	m.st.ActiveAgent = next
-	m.toast(q, store.ToastInfo, "Agent: "+next)
 }
 
 // cycleModel switches to the next (dir > 0) or previous model of the recent list.

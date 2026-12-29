@@ -42,7 +42,8 @@ func TestAgentCyclingWrapsInBothViews(t *testing.T) {
 				if got := r.h.State().ActiveAgent; got != s.want {
 					t.Fatalf("step %d: active agent %q, want %q", i, got, s.want)
 				}
-				r.want("Agent: " + s.want)
+				r.want(map[string]string{"plan": "Secure Plan", "build": "Secure Build"}[s.want])
+				r.wantNot("Agent: ")
 			}
 		})
 	}
@@ -51,7 +52,7 @@ func TestAgentCyclingWrapsInBothViews(t *testing.T) {
 func TestAgentShownInSessionHeaderAfterCycling(t *testing.T) {
 	r := newRig(t, rigOpts{route: session1(), init: withRecent()})
 	r.agentNext()
-	r.want("plan") // the agent line under the prompt; the session has no header line
+	r.want("Secure Plan") // the agent chip of the Composer; no toast
 }
 
 func TestFewerThanTwoAgentsKeepTheActiveAgent(t *testing.T) {

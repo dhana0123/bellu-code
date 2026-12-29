@@ -56,6 +56,7 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 			lead = "  "
 		}
 		row := lead + paintTok(env, "text-weak", it.icon) + " " + it.text
+		iconW := render.Width(it.icon)
 		// The shortcut of the item on the right, before the close button of
 		// the first row; the two cells on the right are the Pane_Handle.
 		key := ""
@@ -74,10 +75,11 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 			tail += paintTok(env, "text-weak", "✕")
 			tailW++
 		}
-		if room := w - render.Width(lead+it.icon+" "+it.text) - 2 - tailW; tail != "" && room >= 1 {
+		used := render.Width(lead) + iconW + 1 + render.Width(it.text)
+		if room := w - used - 2 - tailW; tail != "" && room >= 1 {
 			row += strings.Repeat(" ", room) + tail
 		} else if i == 0 && w >= 16 {
-			row += strings.Repeat(" ", max(w-render.Width(lead+it.icon+" "+it.text)-3, 1)) + paintTok(env, "text-weak", "✕")
+			row += strings.Repeat(" ", max(w-used-3, 1)) + paintTok(env, "text-weak", "✕")
 		}
 		v.navHits = append(v.navHits, navHit{line: len(lines), action: it.action})
 		lines = append(lines, row)
@@ -111,6 +113,7 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 	}
 	return lines
 }
+
 
 // navKey is the shortcut a navigation row shows: a one-chord binding (an alt
 // chord, say) rather than a leader sequence, else the first chord.
