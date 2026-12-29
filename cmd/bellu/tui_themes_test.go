@@ -183,7 +183,7 @@ const (
 	belluStrongSGR    = "38;2;237;237;237m" // Bellu `text-strong`, dark: the hint keys on Home
 	terminalStrongSGR = "38;2;240;240;240m" // the foreground of the answers below
 	emberPrimarySGR   = "38;2;17;34;51m"    // `primary` of the custom theme
-	belluPrimarySGR   = "38;2;255;74;35m"   // #FF4A23
+	belluPrimarySGR   = "38;2;255;127;94m"  // dark text accent #FF7F5E
 )
 
 // Choosing Terminal repaints the home view with the colors derived from the
@@ -216,7 +216,7 @@ func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 	if !strings.Contains(after, terminalStrongSGR) || strings.Contains(after, belluStrongSGR) {
 		t.Fatalf("frame after choosing Terminal keeps the launch colors:\n%q", after)
 	}
-	if !strings.Contains(after, belluPrimarySGR) {
+	if !strings.Contains(after, "38;2;255;74;35m") {
 		t.Fatalf("primary must stay #FF4A23:\n%q", after)
 	}
 	if h.State().Prefs.Theme != "Terminal" {

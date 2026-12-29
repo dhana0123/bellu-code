@@ -5,82 +5,67 @@ import (
 	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/tui/app"
+	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/timeline/tools"
 )
 
-// renderSidebar draws the sessions with pending badges, then context usage,
-// changed files and todos, each section as far as the height allows.
+// navItem is one clickable row of the sidebar navigation.
+type navItem struct {
+	icon, text string
+	action     keys.Action
+	sub        bool // indented under the row above
+}
+
+// sidebarNav is the navigation of the Web_App sidebar.
+var sidebarNav = []navItem{
+	{icon: "⊕", text: "New session", action: keys.ActSessionNew},
+	{icon: "◇", text: "Security", action: keys.ActGoFindings},
+	{icon: "⌕", text: "Scanners", action: keys.ActGoScanners, sub: true},
+	{icon: "▤", text: "BOM", action: keys.ActGoBOM, sub: true},
+	{icon: "!", text: "Findings", action: keys.ActGoFindings},
+	{icon: "≡", text: "Customize", action: keys.ActGoCustomize},
+}
+
+// navHit is a clickable sidebar row and the action it runs.
+type navHit struct {
+	line   int
+	action keys.Action
+}
+
+// renderSidebar draws the sidebar as the Web_App does: the navigation with a
+// close button, then the registered sections (pinned sessions, projects with
+// their sessions, MCP) and the todos, as far as the height allows. The
+// session context and usage are in the title row of the Timeline.
 func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
-	st := env.State
 	// Registered footer rows stay at the bottom while the sections scroll above
 	// them (Requirement 22.59).
 	footer := v.sidebarFooter(env, id, w, h)
 	h -= len(footer)
+	v.navHits = v.navHits[:0]
 	var lines []string
-	// The heading row has a close button at the right edge (✕).
-	head := "Sessions"
-	if w >= 12 {
-		// Two cells stay free on the right: they are the Pane_Handle.
-		head += strings.Repeat(" ", w-render.Width(head)-3) + paintTok(env, "text-weak", "✕") + "  "
+	for i, it := range sidebarNav {
+		lead := ""
+		if it.sub {
+			lead = "  "
+		}
+		row := lead + paintTok(env, "text-weak", it.icon) + " " + it.text
+		if i == 0 && w >= 16 {
+			// The close button; the two cells on the right are the Pane_Handle.
+			row += strings.Repeat(" ", max(w-render.Width(lead+it.icon+" "+it.text)-3, 1)) + paintTok(env, "text-weak", "✕")
+		}
+		v.navHits = append(v.navHits, navHit{line: len(lines), action: it.action})
+		lines = append(lines, row)
 	}
-	lines = append(lines, head)
-	list := st.SessionList
-	room := max(h/2, 3)
-	start := 0
-	if v.overlay && v.sbIdx >= room-1 {
-		start = v.sbIdx - room + 2
-	}
-	for i := start; i < len(list) && len(lines) < room; i++ {
-		x := list[i]
-		mark := "  "
-		if x.ID == id {
-			mark = "▸ "
-		}
-		if v.overlay && i == v.sbIdx {
-			mark = "> "
-		}
-		indent := ""
-		if x.ParentID != "" {
-			indent = "  "
-		}
-		title := x.Title
-		if title == "" {
-			title = x.ID
-		}
-		badge := ""
-		if x.Busy { // no pending badge (Requirement 8.11)
-			badge = " …"
-		}
-		lines = append(lines, render.Truncate(mark+indent+title, w-render.Width(badge))+badge)
-	}
-	if len(list) == 0 {
-		lines = append(lines, "  No sessions")
-	}
-	ss := st.Sessions[id]
-	lines = append(lines, "", "Context")
-	lines = append(lines, v.contextLines(st, id, ss)...)
-	lines = append(lines, "", "Changed files")
-	if ss == nil || len(ss.Diff) == 0 {
-		lines = append(lines, "  none")
-	} else {
-		for _, f := range ss.Diff {
-			stat := fmt.Sprintf("+%d -%d", f.Additions, f.Deletions)
-			if f.Binary {
-				stat = "binary"
-			}
-			lines = append(lines, "  "+render.Truncate(f.Path, w-3-render.Width(stat))+" "+stat)
-		}
-	}
-	if td := v.todoLines(env, ss, w-2); len(td) > 0 {
-		lines = append(lines, "", "Todos")
+	noteSidebar(w, len(lines))
+	lines = append(lines, extraSidebarLines(env, id, w)...)
+	if td := v.todoLines(env, env.State.Sessions[id], w-2); len(td) > 0 {
+		lines = append(lines, "", paintTok(env, "text-weak", "Todos"))
 		for _, l := range td {
 			lines = append(lines, "  "+l)
 		}
 	}
-	noteSidebar(w, len(lines))
-	lines = append(lines, extraSidebarLines(env, id, w)...)
 	for i, l := range lines {
 		lines[i] = render.Truncate(l, w)
 	}
@@ -100,6 +85,24 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 		}
 	}
 	return lines
+}
+
+// navClick runs the action of the navigation row at x, y (cells of the route
+// body). It reports false for a click on any other row.
+func (v *View) navClick(x, y int) (app.Outcome, bool) {
+	sidebarGeom.mu.Lock()
+	ok, w := sidebarGeom.ok, sidebarGeom.width
+	sidebarGeom.mu.Unlock()
+	if !ok || x < 0 || x >= w {
+		return app.Outcome{}, false
+	}
+	line := y + v.sbScroll
+	for _, n := range v.navHits {
+		if n.line == line {
+			return app.Outcome{Msgs: []any{app.RunAction{Action: n.action}}}, true
+		}
+	}
+	return app.Outcome{}, false
 }
 
 func (v *View) contextLines(st store.State, id string, ss *store.SessionState) []string {

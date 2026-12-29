@@ -2,6 +2,7 @@ package session
 
 import (
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -84,6 +85,7 @@ type ProjectRow struct {
 	Expanded  bool
 	Busy      bool
 	Pending   int
+	Updated   int64 // last update of a session row, in Unix milliseconds
 }
 
 // currentProject is the id of the current project: the first project of the
@@ -127,7 +129,7 @@ func (s *sideProj) rows(env app.Env) []ProjectRow {
 			if l, ok := live[x.ID]; ok {
 				busy = l.Busy
 			}
-			out = append(out, ProjectRow{ID: x.ID, ProjectID: p.ID, Text: t, Busy: busy, Pending: env.State.PendingCount(x.ID)})
+			out = append(out, ProjectRow{ID: x.ID, ProjectID: p.ID, Text: t, Busy: busy, Pending: env.State.PendingCount(x.ID), Updated: x.TimeUpdated})
 		}
 		out = append(out, ProjectRow{New: true, ID: "new:" + p.ID, ProjectID: p.ID, Text: SidebarNewSessionText})
 	}
@@ -166,7 +168,7 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 	if !s.loaded && s.err == "" {
 		return nil
 	}
-	out := []string{SidebarProjectsHeading}
+	out := []string{paintTok(env, "text-weak", SidebarProjectsHeading)}
 	hit := []int{-1} // row index of each line of the section, for mouse clicks
 	defer func() {
 		sidebarGeom.mu.Lock()
@@ -189,42 +191,45 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 		hit = append(hit, -1)
 		return append(out, "  No projects")
 	}
+	now := env.Now
 	for i, r := range rows {
 		mark := "  "
 		if i == s.cursor {
-			mark = "> "
+			mark = paintTok(env, "primary", "> ")
 		}
 		hit = append(hit, i)
 		if r.New {
-			out = append(out, paintTok(env, "text-weak", render.Truncate(mark+"  "+r.Text, w)))
+			out = append(out, mark+paintTok(env, "text-weak", render.Truncate("  "+r.Text, w-2)))
 			continue
 		}
 		if r.Project {
-			arrow := "▸ "
-			if r.Expanded {
-				arrow = "▾ "
-			}
-			txt := render.Truncate(mark+arrow+r.Text, w)
+			// A colored tile before the project name, as the Web_App marks a project.
+			txt := render.Truncate(r.Text, w-4)
 			if r.Current {
-				txt = paintTok(env, "primary", txt)
+				txt = paintTok(env, "primary", "\x1b[1m"+txt+"\x1b[22m")
 			}
-			out = append(out, txt)
+			out = append(out, mark+paintTok(env, projectTone(r.ID), "■")+" "+txt)
 			if e := s.sessErr[r.ID]; e != "" && r.Expanded {
 				out = append(out, paintTok(env, "error", "      "+e))
 				hit = append(hit, -1)
 			}
 			continue
 		}
-		badge := ""
+		dot := paintTok(env, "text-weak", "•")
 		if r.Busy { // no pending badge: a pending request shows as the dock (Requirement 8.11)
-			badge = " …"
+			dot = paintTok(env, "warning", "●")
 		}
-		lead := mark + "  "
+		age := ""
+		if r.Updated > 0 && !now.IsZero() {
+			age = sessionAge(now.UnixMilli() - r.Updated)
+		}
+		room := max(w-4-render.Width(age)-1, 1)
+		title := render.Truncate(r.Text, room)
 		if r.ID == sessionID {
-			lead = mark + "* " // the session this view shows
+			title = paintTok(env, "primary", title) // the session this view shows
 		}
-		line := render.Truncate(lead+r.Text, w-render.Width(badge)) + badge
-		out = append(out, line)
+		gap := max(w-4-render.Width(render.Truncate(r.Text, room))-render.Width(age), 1)
+		out = append(out, mark+"  "+dot+" "+title+strings.Repeat(" ", gap)+paintTok(env, "text-weak", age))
 	}
 	return out
 }
@@ -386,4 +391,30 @@ func resetSidebarProjects() {
 	s.loaded, s.err, s.req, s.projects, s.seeded, s.cursor = false, "", "", nil, false, -1
 	s.sessions, s.sessErr = map[string][]wire.SessionInfo{}, map[string]string{}
 	s.expanded, s.asked = map[string]bool{}, map[string]bool{}
+}
+
+// projectTones are the tile colors of the projects, picked by the project id.
+var projectTones = []theme.Token{"primary", "success", "info", "warning"}
+
+// projectTone is the tile color of a project.
+func projectTone(id string) theme.Token {
+	h := uint32(0)
+	for _, c := range id {
+		h = h*31 + uint32(c)
+	}
+	return projectTones[h%uint32(len(projectTones))]
+}
+
+// sessionAge is the age of a session in the short Web_App form: 45s, 16m, 3h, 2d.
+func sessionAge(ms int64) string {
+	sec := max(ms/1000, 0)
+	switch {
+	case sec < 60:
+		return strconv.FormatInt(sec, 10) + "s"
+	case sec < 3600:
+		return strconv.FormatInt(sec/60, 10) + "m"
+	case sec < 86400:
+		return strconv.FormatInt(sec/3600, 10) + "h"
+	}
+	return strconv.FormatInt(sec/86400, 10) + "d"
 }

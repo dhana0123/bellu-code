@@ -112,7 +112,7 @@ func TestClickOnAShellToolRowOpensTheShellOutputDialog(t *testing.T) {
 		r := shellRig(t, w)
 		if w >= 150 {
 			// the sidebar is docked from 121 columns: the timeline moves right
-			r.want(t, "Changed files")
+			r.want(t, "Customize")
 		}
 		rowOf := func(text string) (x, y int) {
 			for y, l := range strings.Split(r.screen(), "\n") {

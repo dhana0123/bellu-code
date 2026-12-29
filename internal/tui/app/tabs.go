@@ -153,40 +153,78 @@ func tabLabel(st store.State, id string) string {
 	return id
 }
 
-// TabStrip draws the Session_Tab strip in one row of w cells: one numbered tab
-// per open session, the active one in brackets. When the tabs do not fit, the
+// TabSpan is the cells of one tab in the strip: cells X0 up to X1 show the
+// tab at Index of the open tabs.
+type TabSpan struct {
+	Index, X0, X1 int
+}
+
+// shortTitle drops the creation time of an untitled session: "New session -
+// 2026-12-29T05:07:28Z" shows as "New session".
+func shortTitle(l string) string {
+	if strings.HasPrefix(l, "New session - ") || strings.HasPrefix(l, "New session – ") {
+		return "New session"
+	}
+	return l
+}
+
+// TabStrip draws the Session_Tab strip in one row of w cells.
+func TabStrip(t Tabs, st store.State, w int) string {
+	s, _ := TabStripSpans(t, st, w)
+	return s
+}
+
+// TabStripSpans draws the strip and returns where each tab is. The active tab
+// is drawn in the strong text with a primary bar before it, the others in the
+// weak text, with a thin separator between tabs. When the tabs do not fit, the
 // labels shrink and then tabs scroll out at the left so the active one stays
 // visible (Requirement 20.35).
-func TabStrip(t Tabs, st store.State, w int) string {
+func TabStripSpans(t Tabs, st store.State, w int) (string, []TabSpan) {
 	t = scopedTabs(t, st)
 	if len(t.Items) == 0 || w <= 0 {
-		return ""
+		return "", nil
 	}
-	cell := func(i, lw int) string {
-		l := strings.ReplaceAll(tabLabel(st, t.Items[i]), "\n", " ")
-		s := tabHead(st, t.Items[i], i) + " " + render.Truncate(l, lw) + tabBadge(st, t.Items[i])
+	th := st.Theme.Colors
+	type cellT struct{ plain, styled string }
+	cell := func(i, lw int) cellT {
+		l := shortTitle(strings.ReplaceAll(tabLabel(st, t.Items[i]), "\n", " "))
+		head := tabHead(st, t.Items[i], i)
+		label := render.Truncate(l, lw)
+		badge := tabBadge(st, t.Items[i])
+		plain := " " + head + " " + label + badge + " "
 		if i == t.Active {
-			return "[" + s + "]"
+			return cellT{"▎" + plain[1:], PaintIn(th, "primary", "▎") + "\x1b[1m" + head + " " + PaintIn(th, "text-strong", label) + "\x1b[22m" + badge + " "}
 		}
-		return " " + s + " "
+		return cellT{plain, " " + head + " " + PaintIn(th, "text-weak", label) + badge + " "}
 	}
-	build := func(from, lw int) (string, int) {
+	sep, sepStyled := "│", PaintIn(th, "border-weak-base", "│")
+	build := func(from, lw int) (string, int, []TabSpan) {
 		var b strings.Builder
+		x := 0
+		var spans []TabSpan
 		for i := from; i < len(t.Items); i++ {
-			b.WriteString(cell(i, lw))
+			if i > from {
+				b.WriteString(sepStyled)
+				x += render.Width(sep)
+			}
+			c := cell(i, lw)
+			cw := render.Width(c.plain)
+			spans = append(spans, TabSpan{Index: i, X0: x, X1: x + cw})
+			b.WriteString(c.styled)
+			x += cw
 		}
-		return b.String(), render.Width(b.String())
+		return b.String(), x, spans
 	}
-	for _, lw := range []int{24, 12, 6} {
-		if s, n := build(0, lw); n <= w {
-			return s
+	for _, lw := range []int{24, 16, 10, 6} {
+		if s, n, sp := build(0, lw); n <= w {
+			return s, sp
 		}
 	}
 	for from := 1; from <= t.Active; from++ {
-		if s, n := build(from, 6); n <= w {
-			return s
+		if s, n, sp := build(from, 6); n <= w {
+			return s, sp
 		}
 	}
-	s, _ := build(max(t.Active, 0), 6)
-	return render.Truncate(s, w)
+	s, _, sp := build(max(t.Active, 0), 6)
+	return render.Truncate(s, w), sp
 }

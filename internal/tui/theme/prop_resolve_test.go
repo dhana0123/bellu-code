@@ -99,7 +99,13 @@ func TestPropResolveOverridesAndReferences(tt *testing.T) {
 // Feature: bellu-code-tui, Property 2: Theme resolution applies overrides over base and resolves every reference
 // Validates: Requirements 2.1, 2.10
 func TestPropResolveMissingTokensTakeBellu(tt *testing.T) {
-	base, err := Bellu()
+	// Missing tokens take the values of the Bellu theme file. Bellu() also
+	// draws dark primary text with the text accent; custom files do not.
+	raw, err := Parse(belluJSON)
+	if err != nil {
+		tt.Fatal(err)
+	}
+	base, err := Resolve(raw)
 	if err != nil {
 		tt.Fatal(err)
 	}

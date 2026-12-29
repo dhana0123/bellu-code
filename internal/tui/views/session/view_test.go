@@ -393,19 +393,19 @@ func TestSessionQuestionPromptAnswers(t *testing.T) {
 
 func TestSessionSidebarNarrowOverlayAndPersistedToggle(t *testing.T) {
 	r := newRig(t, 80, 24, textMsg("m1", "s1", "user", 1, "go"))
-	r.wantNot(t, "Changed files")
+	r.wantNot(t, "Customize")
 	r.leader('b')
-	r.want(t, "Sessions", "Changed files", "Context", "Other")
+	r.want(t, "New session", "Customize", "Security")
 	r.down()
 	r.enter() // selects the second session and closes the overlay
-	r.wantNot(t, "Changed files")
+	r.wantNot(t, "Customize")
 	if got := r.h.State().Route.SessionID; got != "s2" {
 		t.Fatalf("route = %q, want s2", got)
 	}
 	r.h.Send(store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: "s1"}})
 	r.leader('b')
 	r.esc()
-	r.wantNot(t, "Changed files")
+	r.wantNot(t, "Customize")
 	// Wide terminal (more than 120 columns): the sidebar is docked by default and
 	// hiding it persists in the data directory.
 	dir := t.TempDir()
@@ -416,15 +416,15 @@ func TestSessionSidebarNarrowOverlayAndPersistedToggle(t *testing.T) {
 	st.Size = store.Size{Width: 130, Height: 30}
 	st.Route = store.Route{Kind: store.RouteSession, SessionID: "s1"}
 	env := app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
-	if s := strings.Join(v.Render(env, 130, 30), "\n"); !strings.Contains(s, "Changed files") {
+	if s := strings.Join(v.Render(env, 130, 30), "\n"); !strings.Contains(s, "Customize") {
 		t.Fatal("sidebar not docked at 130 columns")
 	}
-	if s := strings.Join(v.Render(env, 120, 30), "\n"); strings.Contains(s, "Changed files") {
+	if s := strings.Join(v.Render(env, 120, 30), "\n"); strings.Contains(s, "Customize") {
 		t.Fatal("sidebar docked at 120 columns")
 	}
 	v.Render(env, 130, 30)
 	v.Action(env, keys.ActSidebar)
-	if s := strings.Join(v.Render(env, 130, 30), "\n"); strings.Contains(s, "Changed files") {
+	if s := strings.Join(v.Render(env, 130, 30), "\n"); strings.Contains(s, "Customize") {
 		t.Fatal("sidebar still shown after hiding it")
 	}
 	if !statefiles.Open(dir, func(string) {}).SidebarHidden() {
@@ -434,7 +434,7 @@ func TestSessionSidebarNarrowOverlayAndPersistedToggle(t *testing.T) {
 	st.Sessions = map[string]*store.SessionState{"s1": {Meta: wire.SessionInfo{ID: "s1", ParentID: "p"}}}
 	env = app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
 	v2 := New(Deps{Profile: theme.Profile{NoColor: true}})
-	if s := strings.Join(v2.Render(env, 130, 30), "\n"); strings.Contains(s, "Changed files") {
+	if s := strings.Join(v2.Render(env, 130, 30), "\n"); strings.Contains(s, "Customize") {
 		t.Fatal("sidebar shown in a subagent session")
 	}
 }
@@ -450,7 +450,7 @@ func TestSessionPendingBadgesAndSidebarSections(t *testing.T) {
 	)
 	r.leader('b')
 	// A pending request is no badge: it shows as the dock above the Composer (8.11).
-	r.want(t, "Other", "main.go", "+3 -1", "Todos", "write tests", "Usage", "Cost $")
+	r.want(t, "New session", "Security", "Todos", "write tests")
 	r.wantNot(t, "●", "pending")
 	r.esc()
 }

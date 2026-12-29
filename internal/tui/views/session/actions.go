@@ -668,6 +668,11 @@ func (v *View) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 		if v.sidebarShown && m.Y == 0 && v.sbScroll == 0 && m.X >= v.mainX-5 && m.X <= v.mainX-3 {
 			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActSidebar}}}
 		}
+		if v.sidebarShown {
+			if out, ok := v.navClick(m.X, m.Y); ok {
+				return out
+			}
+		}
 		if v.menuY >= 0 && m.Y == v.menuY && m.X >= v.menuX-1 && m.X <= v.menuX {
 			return app.Outcome{Msgs: []any{app.RunAction{Action: keys.ActSidebar}}}
 		}

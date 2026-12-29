@@ -1,6 +1,7 @@
 package home
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 
 // Logo is the text logo. The first rune is drawn in the primary color.
 const (
-	logoMark = "ϟ"
+	logoMark = "❯"
 	logoText = "bellu code"
 )
 
@@ -234,6 +235,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	boxed := cw >= 20 && grant(4)
 	showAgent := boxed || grant(1)
 	showLogo := grant(1)
+	showLogo2 := showLogo && w >= 60 && grant(1)
 	startErr := v.startErr != ""
 	showErr := startErr && grant(1)
 	ucmd, urest, hasUpdate := updateNotice(env.State.Update)
@@ -276,15 +278,20 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		group = append(group, "")
 	}
 	if showLogo {
-		// The Bellu mark: a zigzag on a tile in the primary color, as in the
-		// brand logo, then the name.
-		mark := logoMark
-		if !nc {
-			mark = "\x1b[7m" + strings.TrimSuffix(paint(env, nc, "primary", " "+logoMark+" "), "\x1b[0m") + "\x1b[0m"
+		// The Bellu mark of the brand icon: two chevrons pointing right on a
+		// Bellu red tile, two rows high, with the name beside the top row.
+		rows := logoRows(nc, showLogo2)
+		name := paint(env, nc, "text-strong", "\x1b[1m"+logoText+"\x1b[22m")
+		tag := paint(env, nc, "text-weak", logoTagline)
+		lw := logoTileW + 1 + max(render.Width(logoText), render.Width(logoTagline))
+		if !showLogo2 {
+			lw = logoTileW + 1 + render.Width(logoText)
 		}
-		logo := mark + " " + paint(env, nc, "text-strong", logoText)
-		lw := render.Width(" "+logoMark+" ") + 1 + render.Width(logoText)
-		group = append(group, strings.Repeat(" ", max((w-lw)/2, 0))+logo)
+		ind := strings.Repeat(" ", max((w-lw)/2, 0))
+		group = append(group, ind+rows[0]+" "+name)
+		if showLogo2 {
+			group = append(group, ind+rows[1]+" "+tag)
+		}
 	}
 	if gapLogo {
 		group = append(group, "")
@@ -518,4 +525,24 @@ func chipKind(k string) int {
 		return hitModel
 	}
 	return hitAttach
+}
+
+// logoTagline is the line beside the lower row of the logo tile.
+const logoTagline = "Open source. AI-powered. Security-first."
+
+// logoTileW is the width of the logo tile in cells.
+const logoTileW = 3
+
+// logoRows draws the logo tile: one or two rows of a chevron on Bellu red.
+// Without color the chevrons alone stay.
+func logoRows(noColor, two bool) []string {
+	c := theme.BrandFill
+	cell := " " + logoMark + " "
+	if !noColor {
+		cell = "\x1b[48;2;" + strconv.Itoa(int(c.R)) + ";" + strconv.Itoa(int(c.G)) + ";" + strconv.Itoa(int(c.B)) + "m\x1b[38;2;0;0;0m\x1b[1m" + cell + "\x1b[0m"
+	}
+	if !two {
+		return []string{cell}
+	}
+	return []string{cell, cell}
 }

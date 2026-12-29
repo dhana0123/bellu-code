@@ -95,6 +95,7 @@ type View struct {
 	// chipY and chipX where the last frame drew it in the route body.
 	chipLine     int
 	chipY, chipX int
+	navHits      []navHit // clickable navigation rows of the last drawn sidebar
 	// sidebarShown is whether the last frame drew the sidebar; menuX and menuY
 	// are the cell of the ☰ button of the title row, menuY -1 when none.
 	sidebarShown bool
@@ -566,7 +567,9 @@ func (v *View) headerLines(env app.Env, id string, w int) []string {
 	if tok := ss.Meta.TokensInput + ss.Meta.TokensOutput; tok > 0 {
 		right = thousands(int64(tok)) + "  "
 	}
-	right += store.StatusStripOf(env.State, id).ContextText()
+	if ctx := store.StatusStripOf(env.State, id).ContextText(); !strings.HasPrefix(ctx, "--") {
+		right += ctx
+	}
 	if ss.Meta.Cost > 0 {
 		right += " (" + money(ss.Meta.Cost) + ")"
 	}

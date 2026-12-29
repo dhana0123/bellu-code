@@ -46,10 +46,10 @@ func (s style) rgb(tok theme.Token) (theme.RGB, bool) {
 // selectedRow draws the selected row on the primary color with dark text, as
 // the Web_App marks the active item. Without color it is reverse video.
 func (s style) selectedRow(text string, w int) string {
-	bg, ok := s.rgb(tokPrimary)
-	if !ok {
+	if _, ok := s.rgb(tokPrimary); !ok {
 		return selected(text, w)
 	}
+	bg := theme.BrandFill
 	return "\x1b[48;2;" + itoa(int(bg.R)) + ";" + itoa(int(bg.G)) + ";" + itoa(int(bg.B)) + "m\x1b[38;2;12;12;12m" + render.Bold + fit(text, w) + render.Reset
 }
 

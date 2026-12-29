@@ -174,11 +174,11 @@ func TestPrivateModes(t *testing.T) {
 		t.Fatal("cursor still visible")
 	}
 	st := newTermStyle(bellu(t, 24))
-	if strings.Contains(strings.Join(s.render(st, true), ""), "48;2;255;74;35") {
+	if strings.Contains(strings.Join(s.render(st, true), ""), "48;2;255;127;94") {
 		t.Fatal("hidden cursor drawn")
 	}
 	s.Write([]byte("\x1b[?25h"))
-	if !strings.Contains(strings.Join(s.render(st, true), ""), "48;2;255;74;35") {
+	if !strings.Contains(strings.Join(s.render(st, true), ""), "48;2;255;127;94") {
 		t.Fatal("cursor block not drawn in the primary token")
 	}
 }

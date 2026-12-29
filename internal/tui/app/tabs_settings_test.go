@@ -1,6 +1,7 @@
 package app
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -63,7 +64,7 @@ func TestDirectoryScopeListsOnlyTheActiveDirectory(t *testing.T) {
 		t.Fatalf("scoped %v active %d", got.Items, got.Active)
 	}
 	strip := TabStrip(tabs, st, 80)
-	if strings.Contains(strip, "b") || strings.Contains(strip, "d") || !strings.Contains(strip, "[2 c]") {
+	if strings.Contains(plainTabs(strip), "b") || strings.Contains(plainTabs(strip), "d") || !strings.Contains(plainTabs(strip), "▎2 c") {
 		t.Fatalf("strip %q", strip)
 	}
 	m := &Model{st: st, tabs: tabs}
@@ -100,11 +101,11 @@ func TestStatusIndicatorsReplaceNumbers(t *testing.T) {
 	}
 	strip := TabStrip(Tabs{Items: []string{"a", "b", "c", "d"}, Active: 3}, st, 120)
 	for _, n := range []string{"1 ", "2 ", "3 ", "4 "} {
-		if strings.Contains(strip, n+"a") || strings.Contains(strip, n+"b") {
+		if strings.Contains(plainTabs(strip), n+"a") || strings.Contains(plainTabs(strip), n+"b") {
 			t.Errorf("number %q still in %q", n, strip)
 		}
 	}
-	if !strings.Contains(strip, "! b") || !strings.Contains(strip, "• c") || !strings.Contains(strip, "[○ d]") {
+	if !strings.Contains(plainTabs(strip), "! b") || !strings.Contains(plainTabs(strip), "• c") || !strings.Contains(plainTabs(strip), "▎○ d") {
 		t.Fatalf("strip %q", strip)
 	}
 	// The number keys still select the tabs.
@@ -114,7 +115,7 @@ func TestStatusIndicatorsReplaceNumbers(t *testing.T) {
 	}
 	// numbers keeps the numbered strip.
 	st.Prefs.Ext = map[string]any{prefs.KeyTabsIndicators: "numbers"}
-	if s := TabStrip(Tabs{Items: []string{"a", "b"}, Active: 0}, st, 80); !strings.Contains(s, "[1 a]") || !strings.Contains(s, "2 b ") {
+	if s := TabStrip(Tabs{Items: []string{"a", "b"}, Active: 0}, st, 80); !strings.Contains(plainTabs(s), "▎1 a") || !strings.Contains(plainTabs(s), "2 b ") {
 		t.Fatalf("default strip %q", s)
 	}
 }
@@ -125,3 +126,8 @@ func TestTabSettingsDefaults(t *testing.T) {
 		t.Fatal("defaults must be auto, directory, status, horizontal")
 	}
 }
+
+var tabSGR = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+// plainTabs is the strip without its color codes.
+func plainTabs(s string) string { return tabSGR.ReplaceAllString(s, "") }

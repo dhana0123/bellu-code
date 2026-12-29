@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -135,7 +136,7 @@ func TestPropLayoutAndSizeGate(t *testing.T) {
 				// take the first line).
 				docked := false
 				for _, l := range strings.Split(view, "\n") {
-					docked = docked || strings.HasPrefix(lyStrip(l), "Sessions")
+					docked = docked || strings.HasPrefix(lySGR.ReplaceAllString(lyStrip(l), ""), "⊕Newsession")
 				}
 				if docked != (rw >= session.SidebarMinCols) {
 					rt.Fatalf("sidebar docked=%v at width %d:\n%s", docked, rw, lyStrip(view))
@@ -153,3 +154,5 @@ func TestPropLayoutAndSizeGate(t *testing.T) {
 		}
 	})
 }
+
+var lySGR = regexp.MustCompile(`\x1b\[[0-9;]*m`)

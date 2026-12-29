@@ -113,7 +113,7 @@ func TestClickFocusesThePaneAndMarksItWithPrimary(t *testing.T) {
 		t.Fatalf("focus %s", h.m.Focus())
 	}
 	rows := strings.Split(h.m.render(), "\n")
-	if !strings.Contains(rows[1], "\x1b[38;2;255;74;35m│\x1b[39m") {
+	if !strings.Contains(rows[1], "\x1b[38;2;255;127;94m│\x1b[39m") {
 		t.Fatalf("sidebar border is not primary: %q", rows[1])
 	}
 	h.Send(tea.MouseClickMsg{X: 30, Y: 1, Button: tea.MouseLeft})
@@ -121,7 +121,7 @@ func TestClickFocusesThePaneAndMarksItWithPrimary(t *testing.T) {
 		t.Fatalf("focus %s", h.m.Focus())
 	}
 	rows = strings.Split(h.m.render(), "\n")
-	if !strings.Contains(rows[1], "\x1b[38;2;255;74;35m▌") || strings.Contains(rows[1], "38;2;255;74;35m│") {
+	if !strings.Contains(rows[1], "\x1b[38;2;255;127;94m▌") || strings.Contains(rows[1], "38;2;255;127;94m│") {
 		t.Fatalf("timeline edge: %q", rows[1])
 	}
 }

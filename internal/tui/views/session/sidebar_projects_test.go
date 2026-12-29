@@ -58,14 +58,17 @@ func TestProjectsSectionListsProjectsAndSessions(t *testing.T) {
 	for i, l := range lines {
 		plain[i] = stripColors(l)
 	}
-	want := []string{"Projects", "  ▾ alpha", "    fix tests", "    busy one …", "  * (untitled)", "    + New session", "  ▸ beta"}
+	for i := range plain {
+		plain[i] = strings.TrimRight(plain[i], " ")
+	}
+	want := []string{"Projects", "  ■ alpha", "    • fix tests", "    ● busy one", "    • (untitled)", "    + New session", "  ■ beta"}
 	if strings.Join(plain, "|") != strings.Join(want, "|") {
 		t.Fatalf("lines %q, want %q", plain, want)
 	}
 	// The current project is in the primary token, the other is not; a pending request shows no badge (Requirement 8.11).
 	th, _ := theme.Bellu()
 	pc, _ := th.ColorAt(theme.Dark, "primary", theme.Truecolor)
-	if !strings.Contains(lines[1], render.FG(pc.R, pc.G, pc.B)) || strings.Contains(lines[6], render.FG(pc.R, pc.G, pc.B)) {
+	if !strings.Contains(lines[1], render.FG(pc.R, pc.G, pc.B)+"\x1b[1malpha") || strings.Contains(lines[6], render.FG(pc.R, pc.G, pc.B)+"\x1b[1mbeta") {
 		t.Fatalf("primary marks the wrong rows: %q", lines)
 	}
 }

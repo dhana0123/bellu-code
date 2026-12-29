@@ -113,7 +113,7 @@ func TestTUIPTYPaneHandleDragSavesTheWidth(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 
 	// At 160 columns the sidebar is docked from the first frame.
-	p.waitFor("the sidebar", 5*time.Second, func() bool { return strings.Contains(p.output(), "Changed files") })
+	p.waitFor("the sidebar", 5*time.Second, func() bool { return strings.Contains(p.output(), "Security") })
 
 	home := ptyHome(t, p)
 	if w := savedSidebarWidth(home); w != 0 {

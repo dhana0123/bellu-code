@@ -45,7 +45,7 @@ func TestClickOnACodemodeHeaderOpensTheExecuteDialog(t *testing.T) {
 	for _, w := range []int{100, 150} { // without and with the docked sidebar
 		r := codemodeRig(t, w)
 		if w >= 150 { // the sidebar is docked from 121 columns
-			r.want(t, "Changed files")
+			r.want(t, "Customize")
 		}
 		r.clickOn(t, "codemode")
 		d := topDialog(t, r)

@@ -839,6 +839,17 @@ func (m *Model) mouse(q *queue, ev dialogs.Mouse) {
 	}
 	if m.tabStripShown() {
 		if ev.Y == 0 {
+			// A click on a tab of the strip switches to its session.
+			if !ev.Release && ev.Wheel == 0 {
+				_, spans := TabStripSpans(m.tabs, m.st, lay.Body.W)
+				items := scopedTabs(m.tabs, m.st).Items
+				for _, sp := range spans {
+					if ev.X >= sp.X0 && ev.X < sp.X1 && sp.Index < len(items) {
+						m.navigate(q, store.Route{Kind: store.RouteSession, SessionID: items[sp.Index]})
+						return
+					}
+				}
+			}
 			return
 		}
 		ev.Y--

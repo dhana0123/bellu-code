@@ -40,14 +40,14 @@ func TestComposerChipsOpenAgentAndModelDialogs(t *testing.T) {
 
 func TestSidebarCloseAndOpenButtons(t *testing.T) {
 	r := newRigPrefs(t, 160, 40, map[string]any{prefs.KeySessionHeader: true}, textMsg("m1", "s1", "user", 1, "hello"))
-	r.want(t, "Sessions", "✕")
+	r.want(t, "New session", "✕")
 	y, x := chipCellOf(r, "✕")
 	r.h.Send(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
-	r.wantNot(t, "Sessions")
+	r.wantNot(t, "Security")
 	y, x = chipCellOf(r, "☰")
 	if y < 0 {
 		t.Fatalf("no ☰ button with the sidebar closed:\n%s", r.screen())
 	}
 	r.h.Send(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
-	r.want(t, "Sessions")
+	r.want(t, "Security")
 }
