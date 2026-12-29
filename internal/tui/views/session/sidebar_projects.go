@@ -223,12 +223,12 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 		if r.Updated > 0 && !now.IsZero() {
 			age = sessionAge(now.UnixMilli() - r.Updated)
 		}
-		room := max(w-4-render.Width(age)-1, 1)
+		room := max(w-6-render.Width(age)-1, 1)
 		title := render.Truncate(r.Text, room)
 		if r.ID == sessionID {
 			title = paintTok(env, "primary", title) // the session this view shows
 		}
-		gap := max(w-4-render.Width(render.Truncate(r.Text, room))-render.Width(age), 1)
+		gap := max(w-6-render.Width(render.Truncate(r.Text, room))-render.Width(age), 1)
 		out = append(out, mark+"  "+dot+" "+title+strings.Repeat(" ", gap)+paintTok(env, "text-weak", age))
 	}
 	return out
