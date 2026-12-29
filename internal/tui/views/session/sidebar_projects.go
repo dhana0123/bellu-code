@@ -27,6 +27,10 @@ const (
 	ActSidebarProjPrev   keys.Action = "sidebar.projects_prev"
 	ActSidebarProjSelect keys.Action = "sidebar.projects_select"
 	ActSidebarProjNew    keys.Action = "sidebar.projects_new"
+	// ActSidebarSessionNext and ActSidebarSessionPrev open the next or the
+	// previous session of the sidebar list, skipping the project rows.
+	ActSidebarSessionNext keys.Action = "sidebar.session_next"
+	ActSidebarSessionPrev keys.Action = "sidebar.session_prev"
 )
 
 // SidebarProjectsHeading is the first line of the section.
@@ -43,12 +47,16 @@ func init() {
 		{ID: ActSidebarProjPrev, Title: "Sidebar projects: previous row", Ctx: keys.CtxSession, Key: `<leader>\`},
 		{ID: ActSidebarProjSelect, Title: "Sidebar projects: expand project or open session", Ctx: keys.CtxSession, Key: "<leader>*"},
 		{ID: ActSidebarProjNew, Title: "Sidebar projects: new session in project", Ctx: keys.CtxSession, Key: "<leader>:"},
+		{ID: ActSidebarSessionNext, Title: "Sidebar: open the next session", Ctx: keys.CtxSession, Key: "ctrl+down"},
+		{ID: ActSidebarSessionPrev, Title: "Sidebar: open the previous session", Ctx: keys.CtxSession, Key: "ctrl+up"},
 	})
 	app.RegisterHandlers(map[keys.Action]app.Handler{
 		ActSidebarProjNext:   func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.move(env, 1) },
 		ActSidebarProjPrev:   func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.move(env, -1) },
 		ActSidebarProjSelect: func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.selectRow(env) },
 		ActSidebarProjNew:    func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.newSession(env) },
+		ActSidebarSessionNext: func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.stepSession(env, 1) },
+		ActSidebarSessionPrev: func(_ *app.Model, env app.Env, _ keys.Action) app.Outcome { return projSide.stepSession(env, -1) },
 	})
 	app.RegisterMsgHandler("sidebar-projects", 20, func(_ *app.Model, env app.Env, msg any) (app.Outcome, bool) {
 		return projSide.message(env, msg)
@@ -251,6 +259,33 @@ func (s *sideProj) move(env app.Env, d int) app.Outcome {
 		s.cursor = n - 1
 	default:
 		s.cursor = max(0, min(n-1, s.cursor+d))
+	}
+	return app.Outcome{}
+}
+
+// stepSession opens the session d rows away in the sidebar list from the open
+// session (or the cursor), skipping project and new-session rows. It moves the
+// cursor there.
+func (s *sideProj) stepSession(env app.Env, d int) app.Outcome {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rows := s.rows(env)
+	from := s.cursor
+	if env.State.Route.Kind == store.RouteSession {
+		for i, r := range rows {
+			if !r.Project && !r.New && r.ID == env.State.Route.SessionID {
+				from = i
+			}
+		}
+	}
+	if from < 0 && d < 0 {
+		from = len(rows)
+	}
+	for i := from + d; i >= 0 && i < len(rows); i += d {
+		if r := rows[i]; !r.Project && !r.New {
+			s.cursor = i
+			return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: r.ID}}}}
+		}
 	}
 	return app.Outcome{}
 }

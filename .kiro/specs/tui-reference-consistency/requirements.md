@@ -354,6 +354,7 @@ Bellu keeps Bubble Tea v2, which reports the same terminal mouse input (click, r
 | D14 | Undo fallback | `ctrl+z` is input undo where suspend is unavailable (§A `<leader>ctrl+z`) | Windows has no suspend |
 | D15 | Tab layout values | `bottom` is read as `horizontal` and `side` as `vertical` for saved configuration (§F Tab layout settings) | Existing saved settings keep working |
 | D16 | Migration | Migration_Note in the Help dialog; saved user keybindings stay valid | Existing users |
+| D17 | Sidebar toggle | `ctrl+s` also shows or hides the sidebar, next to `<leader>b` | A one-key chord, shown under the composer |
 
 ## Standing Rule for Every Task
 

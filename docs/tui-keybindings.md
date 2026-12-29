@@ -41,7 +41,7 @@ chord is reachable from the command palette and can still be bound by the user.
 | Compact session | `session.compact` | session | `<leader>c` |
 | Export session transcript | `session.export` | session | `<leader>x` |
 | Open editor | `composer.editor` | global | `<leader>e` |
-| Show or hide sidebar | `app.sidebar.toggle` | session | `<leader>b` |
+| Show or hide sidebar | `app.sidebar.toggle` | session | `ctrl+s`, `<leader>b` |
 | Go home | `app.home` | global | palette only |
 | Search | `app.search` | global | palette only |
 | Toggle thinking blocks visibility | `view.toggle_thinking` | session | palette only |
@@ -242,6 +242,7 @@ Only actions that rely on the default chord change.
 | Model cycle reverse | `<leader>N` | `shift+f2` |  |
 | Switch theme | `<leader>t` | palette only | <leader>t is now Show or hide terminal pane |
 | Help | `<leader>h` | palette only |  |
+| Show or hide sidebar | `<leader>b` | `ctrl+s`, `<leader>b` |  |
 | Go home | `<leader>g` | palette only | <leader>g is now Jump to message |
 | Search | `<leader>/` | palette only |  |
 | Toggle thinking blocks visibility | `<leader>k` | palette only |  |

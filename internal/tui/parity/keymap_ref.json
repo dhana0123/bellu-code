@@ -95,6 +95,12 @@
    "area": "Migration",
    "behavior": "Migration_Note in the Help dialog; saved user keybindings stay valid",
    "reason": "Existing users"
+  },
+  {
+   "id": "D17",
+   "area": "Sidebar toggle",
+   "behavior": "`ctrl+s` also shows or hides the sidebar, next to `\u003cleader\u003eb`",
+   "reason": "A one-key chord, shown under the composer"
   }
  ],
  "actions": [
@@ -444,8 +450,10 @@
     "\u003cleader\u003eb"
    ],
    "bellu": [
+    "ctrl+s",
     "\u003cleader\u003eb"
-   ]
+   ],
+   "deviation": "D17"
   },
   {
    "id": "app.home",

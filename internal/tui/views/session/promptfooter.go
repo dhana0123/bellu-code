@@ -191,6 +191,7 @@ func (v *View) promptFooter(env app.Env, id string, w int) string {
 			rightPlain += k + " " + word
 			right += base(k) + " " + weak(word)
 		}
+		hint(keys.ActSidebar, "ctrl+s", "sidebar")
 		hint(keys.ActVariantCycle, "ctrl+t", "variants")
 		hint(keys.ActAgentNext, "shift+tab", "agents")
 		hint(keys.ActPalette, "ctrl+p", "commands")

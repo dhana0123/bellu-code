@@ -42,7 +42,8 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 	// Registered footer rows stay at the bottom while the sections scroll above
 	// them (Requirement 22.59).
 	footer := v.sidebarFooter(env, id, w, h)
-	h -= len(footer)
+	keyHints := sidebarKeyHints(env, w, h-len(footer))
+	h -= len(footer) + len(keyHints)
 	v.navHits = v.navHits[:0]
 	var lines []string
 	for i, it := range sidebarNav {
@@ -76,15 +77,39 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 	if len(lines) > h {
 		lines = lines[v.sbScroll : v.sbScroll+h]
 	}
-	if len(footer) > 0 {
+	if len(footer)+len(keyHints) > 0 {
 		for len(lines) < h {
 			lines = append(lines, "")
 		}
+		lines = append(lines, keyHints...)
 		for _, l := range footer {
 			lines = append(lines, render.Truncate(l, w))
 		}
 	}
 	return lines
+}
+
+// sidebarKeyHints are the keys of the sidebar, pinned above its footer: the
+// sessions of the list and the sidebar toggle. A short sidebar has none.
+func sidebarKeyHints(env app.Env, w, h int) []string {
+	if h < 16 || w < 18 {
+		return nil
+	}
+	key := func(a keys.Action, def string) string {
+		if k := env.Keys.Display(a); k != "" {
+			return k
+		}
+		return def
+	}
+	next, prev := key(ActSidebarSessionNext, "ctrl+down"), key(ActSidebarSessionPrev, "ctrl+up")
+	sessions := prev + "/" + next
+	if prev == "ctrl+up" && next == "ctrl+down" {
+		sessions = "ctrl+↑↓"
+	}
+	row := func(k, word string) string {
+		return render.Truncate(paintTok(env, "text-base", k)+" "+paintTok(env, "text-weak", word), w)
+	}
+	return []string{row(sessions, "switch session"), row(key(keys.ActSidebar, "ctrl+s"), "hide sidebar")}
 }
 
 // navClick runs the action of the navigation row at x, y (cells of the route

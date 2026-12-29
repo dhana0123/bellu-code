@@ -5,7 +5,7 @@ size 80x24
 |      exit status 1: permission denied                                       │
 |      input: [filePath=parser.go]                                            │
 |  ✗ shell [command=go test ./..., description=Run tests]                     │
-|    exit status 1: permission denied                                         ┃
+|    exit status 1: permission denied                                         │
 |    input: [command=go test ./..., description=Run tests]                    ┃
 |  ✗ edit [filePath=parser.go, newString=y := 3, oldString=y := 2]            ┃
 |    exit status 1: permission denied                                         ┃
@@ -21,7 +21,7 @@ size 80x24
 |  │                                                                          │
 |  │ +  ◆ Secure Build ▴                                Default · Model One ▴ │
 |  ╰──────────────────────────────────────────────────────────────────────────╯
-|                            ctrl+t variants  shift+tab agents  ctrl+p commands
+|            ctrl+s sidebar  ctrl+t variants  shift+tab agents  ctrl+p commands
 |
 @ 0 0 1 38;2;255;74;35
 @ 0 1 1 1;38;2;112;112;112
@@ -37,7 +37,7 @@ size 80x24
 @ 5 2 54 38;2;252;83;58
 @ 5 77 1 38;2;40;40;40
 @ 6 4 32 38;2;252;83;58
-@ 6 77 1 38;2;112;112;112
+@ 6 77 1 38;2;40;40;40
 @ 7 77 1 38;2;112;112;112
 @ 8 2 63 38;2;252;83;58
 @ 8 77 1 38;2;112;112;112
@@ -65,6 +65,8 @@ size 80x24
 @ 20 55 21 38;2;112;112;112
 @ 20 77 1 38;2;80;80;80
 @ 21 2 76 38;2;80;80;80
+@ 22 12 6 38;2;237;237;237
+@ 22 19 7 38;2;112;112;112
 @ 22 28 6 38;2;237;237;237
 @ 22 35 8 38;2;112;112;112
 @ 22 45 9 38;2;237;237;237

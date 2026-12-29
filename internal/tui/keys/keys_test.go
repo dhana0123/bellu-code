@@ -171,7 +171,7 @@ var webTable = []struct {
 // Keys package).
 var documentedDiffs = map[Action]string{
 	ActHome:    "",
-	ActSidebar: "<leader>b",
+	ActSidebar: "ctrl+s",
 	ActSearch:  "",
 }
 

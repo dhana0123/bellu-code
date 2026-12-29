@@ -3,6 +3,7 @@ package render
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/tui/theme"
 )
@@ -78,6 +79,24 @@ func TokenSGR(p theme.Profile, tok theme.Token) string {
 		code = "38;2;" + strconv.Itoa(int(q.R)) + ";" + strconv.Itoa(int(q.G)) + ";" + strconv.Itoa(int(q.B))
 	}
 	return "\x1b[" + code + "m"
+}
+
+// TokenBGSGR is the SGR sequence that sets the background to a theme token,
+// "" when the profile has no color or the token is unknown.
+func TokenBGSGR(p theme.Profile, tok theme.Token) string {
+	fg := TokenSGR(p, tok)
+	switch {
+	case fg == "":
+		return ""
+	case strings.HasPrefix(fg, "\x1b[38;"):
+		return "\x1b[48;" + fg[len("\x1b[38;"):]
+	}
+	// A 16-color code: 30-37 become 40-47 and 90-97 become 100-107.
+	n, err := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(fg, "\x1b["), "m"))
+	if err != nil {
+		return ""
+	}
+	return "\x1b[" + strconv.Itoa(n+10) + "m"
 }
 
 // ScrollbarCells returns the cells of a scrollbar track rows high: `┃` in the

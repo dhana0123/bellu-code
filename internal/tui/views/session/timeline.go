@@ -213,28 +213,45 @@ func (v *View) baseRow(env app.Env, times map[string]int64, prof theme.Profile, 
 	}
 	switch row.Kind {
 	case timeline.RowUser:
-		// The user message has the primary bar on every line and a blank
-		// line under it, so the reply reads apart from the question.
-		bar := render.TokenSGR(prof, "primary") + "▌" + render.Reset + " "
-		if prof.NoColor || prof.Theme == nil {
-			bar = "▌ "
+		// The user message is a gray block the full width, with the primary
+		// bar on its left, a padding line above and below the text, and a
+		// blank line under it, so the reply reads apart from the question.
+		bg := render.TokenBGSGR(prof, "surface-raised-base-hover")
+		bar := render.TokenSGR(prof, "primary") + "▌"
+		strong := render.TokenSGR(prof, "text-strong")
+		if prof.NoColor || prof.Theme == nil || bg == "" {
+			bg, bar, strong = "", "▌", ""
 		}
-		out := []string{}
-		wrapped := render.Wrap(row.Text, max(width-2, 1))
+		tw := max(width-3, 1) // bar, space, text, one cell on the right
+		block := func(text, fg string) string {
+			text = render.Truncate(text, tw)
+			pad := strings.Repeat(" ", max(width-2-render.Width(text), 0))
+			if bg == "" {
+				return bar + " " + text
+			}
+			return bg + bar + " " + fg + text + pad + render.Reset
+		}
+		wrapped := render.Wrap(row.Text, tw)
 		hidden := 0
 		if !expanded && len(wrapped) > userMaxLines {
 			hidden = len(wrapped) - userShownLines
 			wrapped = wrapped[:userShownLines]
 		}
+		out := []string{}
+		if bg != "" {
+			out = append(out, block("", ""))
+		}
 		for i, l := range wrapped {
 			if i == 0 && stamp != "" {
 				l = stamp + l
 			}
-			out = append(out, bar+render.Truncate(l, max(width-2, 1)))
+			out = append(out, block(l, strong))
 		}
 		if hidden > 0 {
-			more := "… " + itoa(hidden) + " more lines · click to show all"
-			out = append(out, bar+render.TokenSGR(prof, "text-weak")+render.Truncate(more, max(width-2, 1))+render.Reset)
+			out = append(out, block("… "+itoa(hidden)+" more lines · click to show all", render.TokenSGR(prof, "text-weak")))
+		}
+		if bg != "" {
+			out = append(out, block("", ""))
 		}
 		return append(out, "")
 	case timeline.RowAssistantText:
