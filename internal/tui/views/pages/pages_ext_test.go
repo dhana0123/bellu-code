@@ -274,15 +274,15 @@ func TestFindingsGroupByStatusThenSeverityThenNone(t *testing.T) {
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoFindings)
 	s := screen(h)
-	ip, op, rs := strings.Index(s, "In progress (1)"), strings.Index(s, "Open (1)"), strings.Index(s, "Resolved (1)")
+	ip, op, rs := strings.Index(s, "In progress 1"), strings.Index(s, "Open 1"), strings.Index(s, "Resolved 1")
 	if ip < 0 || op < ip || rs < op {
 		t.Fatalf("status groups are not in work order:\n%s", s)
 	}
 	key(h, "g")
-	want(t, h, "Critical (1)", "Medium (1)", "Low (1)", "group: severity")
+	want(t, h, "Critical 1", "Medium 1", "Low 1", "group: severity")
 	key(h, "g")
 	want(t, h, "group: none")
-	notWant(t, h, "Critical (1)", "Open (1)")
+	notWant(t, h, "Critical 1", "Open 1")
 }
 
 func TestFindingsStatusChangeShowsTheCoreStatus(t *testing.T) {
@@ -298,7 +298,7 @@ func TestFindingsStatusChangeShowsTheCoreStatus(t *testing.T) {
 	if f.called("SetFindingStatus 2 resolved") != 1 {
 		t.Fatal(f.calls)
 	}
-	want(t, h, "Weak hash", "Completed (1)") // the status the Core returned, not the one asked for
+	want(t, h, "Weak hash", "Completed 1") // the status the Core returned, not the one asked for
 }
 
 func TestFindingsStatusFailureShowsToastAndKeepsStatus(t *testing.T) {
@@ -310,7 +310,7 @@ func TestFindingsStatusFailureShowsToastAndKeepsStatus(t *testing.T) {
 	key(h, "t")
 	typeText(h, "Ignored")
 	key(h, "enter")
-	want(t, h, "status is locked", "POST /api/experimental/findings/{id}/status 409", "In progress (1)")
+	want(t, h, "status is locked", "POST /api/experimental/findings/{id}/status 409", "In progress 1")
 	if toasts := h.State().Toasts; len(toasts) == 0 || toasts[len(toasts)-1].Level != store.ToastError {
 		t.Fatalf("toasts %+v", toasts)
 	}

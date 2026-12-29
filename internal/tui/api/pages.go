@@ -104,6 +104,8 @@ type Finding struct {
 	File        string     `json:"file,omitempty"`
 	StartLine   int        `json:"startLine,omitempty"`
 	Evidence    []Evidence `json:"evidence"`
+	// Details are the type-specific details, such as the remediation.
+	Details json.RawMessage `json:"details,omitempty"`
 }
 
 // FindingsPage is one page of findings.

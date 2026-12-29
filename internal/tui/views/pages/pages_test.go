@@ -671,17 +671,21 @@ func TestFindingsShowSeverityColoursAndEmpty(t *testing.T) {
 		{ID: "3", Title: "Banner", Severity: "low", Status: "open", AssetID: "repo"},
 	}
 	key(h, "r")
-	want(t, h, "CRITICAL  SQL injection  db.go:7", "MEDIUM  Weak hash", "LOW  Banner")
+	// Rows: severity bar, short id, status glyph and title; the selected
+	// finding opens in the detail pane with its evidence location.
+	want(t, h, "▂▄▆█  F-1      ○ SQL injection", "F-2      ○ Weak hash", "F-3      ○ Banner", "[Critical] [○ Open]")
 	th, _ := theme.Bellu()
-	for text, tok := range map[string]theme.Token{"CRITICAL": "error", "MEDIUM": "warning", "LOW": "info"} {
+	for text, tok := range map[string]theme.Token{"SQL injection": "error", "Weak hash": "warning", "Banner": "info"} {
 		c, err := th.ColorAt(theme.Dark, tok, theme.Truecolor)
 		if err != nil {
 			t.Fatal(err)
 		}
+		// The selected row is drawn on the brand fill instead.
+		fill := render.BG(theme.BrandFill.R, theme.BrandFill.G, theme.BrandFill.B)
 		painted := false
 		for _, row := range strings.Split(h.View(), "\n") {
-			if strings.Contains(sgr.ReplaceAllString(row, ""), text+"  ") {
-				painted = strings.Contains(row, render.FG(c.R, c.G, c.B))
+			if strings.Contains(sgr.ReplaceAllString(row, ""), "○ "+text) {
+				painted = strings.Contains(row, render.FG(c.R, c.G, c.B)) || text == "SQL injection" && strings.Contains(row, fill)
 			}
 		}
 		if !painted {

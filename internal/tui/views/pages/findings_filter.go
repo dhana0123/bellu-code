@@ -215,6 +215,11 @@ type Findings struct {
 	more    bool
 	refs    []findingRef
 	status  map[string]bool // finding ids with a status change in flight
+	// Layout of the last render: the detail pane is shown (wide), the first
+	// list row shown (top), the screen row of the list (listY) and its width.
+	wide         bool
+	top          int
+	listY, listW int
 }
 
 // findingRef says what a list row stands for.
@@ -259,25 +264,15 @@ func (v *Findings) layout() ([]line, []findingRef) {
 	var refs []findingRef
 	for _, g := range GroupFindings(v.shown(), v.group) {
 		if v.group != GroupNone {
-			out = append(out, line{Text: g.Label + " (" + strconv.Itoa(len(g.Rows)) + ")", Head: true})
+			out = append(out, line{Text: g.Label + " " + strconv.Itoa(len(g.Rows)), Head: true})
 			refs = append(refs, findingRef{kind: refHead})
 		}
 		for _, f := range g.Rows {
-			where := f.AssetID
-			if f.File != "" {
-				where = f.File
-				if f.StartLine > 0 {
-					where += ":" + strconv.Itoa(f.StartLine)
-				}
-			}
-			st := f.Status
-			if v.status[f.ID] {
-				st += " (saving...)"
-			}
-			out = append(out, line{Text: strings.ToUpper(f.Severity) + "  " + f.Title + "  " + where + "  " + st, Tok: SeverityToken(f.Severity)})
+			out = append(out, line{Text: f.Title, Tok: SeverityToken(f.Severity)})
 			refs = append(refs, findingRef{kind: refFinding, id: f.ID})
-			if v.open[f.ID] {
-				out = append(out, line{Text: "    " + f.Description + " (" + strconv.Itoa(f.Occurrences) + " occurrences, rule " + f.RuleID + ")", Head: true})
+			// The inline detail row is for terminals too narrow for the pane.
+			if v.open[f.ID] && !v.wide {
+				out = append(out, line{Text: f.Description + " (" + strconv.Itoa(f.Occurrences) + " occurrences, rule " + f.RuleID + ")", Head: true})
 				refs = append(refs, findingRef{kind: refDetail, id: f.ID})
 			}
 		}
@@ -338,15 +333,7 @@ func orAll(s string) string {
 // Render implements app.View.
 func (v *Findings) Render(env app.Env, w, h int) []string {
 	v.setup()
-	counts := map[string]int{}
-	for _, f := range v.items {
-		counts[strings.ToLower(f.Severity)]++
-	}
-	var sum []string
-	for _, s := range severities {
-		sum = append(sum, paint(env, v.opts.NoColor, SeverityToken(s), s+" "+strconv.Itoa(counts[s])))
-	}
-	head := []string{strings.Join(sum, "  "), v.filterHead()}
+	v.wide = w >= findingsPaneMin && len(v.shown()) > 0
 	rows := v.rows()
 	st := v.sec.lines("r")
 	if v.sec.loaded && len(st) == 0 && len(rows) == 0 {
@@ -359,7 +346,11 @@ func (v *Findings) Render(env app.Env, w, h int) []string {
 	if len(rows) > 0 && rows[v.sel].Head && v.refAt(v.sel).kind == refHead {
 		v.sel = selectable(rows, v.sel, 1)
 	}
-	return v.frame(env, w, h, head, rows, st, "enter details/more  t status  f filter  / search  g group  s severity  c clear  r reload  esc back")
+	hint := "↑↓ select  enter details/more  t status  f filter  / search  g group  s severity  c clear  r reload  esc back"
+	if v.wide {
+		hint = "↑↓ select  enter more  t status  f filter  / search  g group  s severity  c clear  r reload  esc back"
+	}
+	return v.renderPage(env, w, h, rows, st, hint)
 }
 
 // reloadArgs returns the args of a load of the first page.
