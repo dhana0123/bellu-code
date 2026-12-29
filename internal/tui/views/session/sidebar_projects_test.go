@@ -61,7 +61,7 @@ func TestProjectsSectionListsProjectsAndSessions(t *testing.T) {
 	for i := range plain {
 		plain[i] = strings.TrimRight(plain[i], " ")
 	}
-	want := []string{"Projects", "  ▀▀ alpha", "    • fix tests", "    ● busy one", "    ■ (untitled)", "    + New session", "  ▀▀ beta"}
+	want := []string{"Projects", "  ▄██▄ alpha", "  ▀██▀ 3 sessions", "    • fix tests", "    ● busy one", "    ■ (untitled)", "    + New session", "  ▄██▄ beta", "  ▀██▀"}
 	if strings.Join(plain, "|") != strings.Join(want, "|") {
 		t.Fatalf("lines %q, want %q", plain, want)
 	}

@@ -6,8 +6,8 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/views/dialogs"
 )
 
-// The sidebar also shows beside the Home view (the new session page), docked
-// on the left like in a session and hidden or shown with the same key. It is
+// The sidebar also shows beside the Home view (the new session page) once the
+// sidebar key opens it there; Home starts without it. It is
 // the same sidebar: navigation, projects and sessions, the key hints and the
 // footer; the session-only sections are empty there.
 
@@ -15,7 +15,7 @@ var _ app.HomeSidebar = (*View)(nil)
 
 // HomeSidebarWidth implements app.HomeSidebar.
 func (v *View) HomeSidebarWidth(env app.Env, w int) int {
-	if w < SidebarMinCols || v.files.SidebarHidden() {
+	if w < SidebarMinCols || !v.homeSide {
 		return 0
 	}
 	return SidebarWidth(env, w) + 1
@@ -68,5 +68,5 @@ func (v *View) HomeSidebarMouse(env app.Env, m dialogs.Mouse) app.Outcome {
 
 // HomeSidebarToggle implements app.HomeSidebar.
 func (v *View) HomeSidebarToggle(app.Env) {
-	v.files.SetSidebarHidden(!v.files.SidebarHidden())
+	v.homeSide = !v.homeSide
 }

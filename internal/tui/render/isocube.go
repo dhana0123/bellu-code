@@ -34,14 +34,29 @@ var isoBig = []string{
 }
 
 // IsoCubeBig is the big block, six cells on three rows.
-func IsoCubeBig(c theme.RGB) []string {
+func IsoCubeBig(c theme.RGB) []string { return isoRows(c, isoBig) }
+
+
+// isoMid is the block of the project rows: four cells on two rows, a small
+// hexagon with the three faces.
+var isoMid = []string{
+	".TT.",
+	"TTTT",
+	"FFSS",
+	".FS.",
+}
+
+// IsoCubeMid is the block of the project rows, four cells on two rows.
+func IsoCubeMid(c theme.RGB) []string { return isoRows(c, isoMid) }
+
+func isoRows(c theme.RGB, px []string) []string {
 	top, front, side := isoFaces(c)
 	col := map[byte]*theme.RGB{'T': &top, 'F': &front, 'S': &side}
 	var out []string
-	for y := 0; y+1 < len(isoBig); y += 2 {
+	for y := 0; y+1 < len(px); y += 2 {
 		var b strings.Builder
-		for x := 0; x < len(isoBig[y]); x++ {
-			u, d := col[isoBig[y][x]], col[isoBig[y+1][x]]
+		for x := 0; x < len(px[y]); x++ {
+			u, d := col[px[y][x]], col[px[y+1][x]]
 			switch {
 			case u == nil && d == nil:
 				b.WriteString(Reset + " ")
@@ -49,6 +64,8 @@ func IsoCubeBig(c theme.RGB) []string {
 				b.WriteString(Reset + FG(d.R, d.G, d.B) + "▄")
 			case d == nil:
 				b.WriteString(Reset + FG(u.R, u.G, u.B) + "▀")
+			case u == d:
+				b.WriteString(Reset + FG(u.R, u.G, u.B) + "█")
 			default:
 				b.WriteString(FG(u.R, u.G, u.B) + BG(d.R, d.G, d.B) + "▀")
 			}

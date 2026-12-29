@@ -214,11 +214,20 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 		}
 		if r.Project {
 			// A colored tile before the project name, as the Web_App marks a project.
-			txt := render.Truncate(r.Text, w-5)
+			txt := render.Truncate(r.Text, w-7)
 			if r.Current {
 				txt = paintTok(env, "primary", "\x1b[1m"+txt+"\x1b[22m")
 			}
-			out = append(out, mark+projectCube(env, projectTone(r.ID))+" "+txt)
+			// The isometric block takes two rows; the second row holds the
+			// number of sessions shown under the project.
+			cube := projectCube(env, projectTone(r.ID))
+			out = append(out, mark+cube[0]+" "+txt)
+			sub := ""
+			if r.Expanded {
+				sub = paintTok(env, "text-weaker", strconv.Itoa(countSessions(rows, r.ID))+" sessions")
+			}
+			out = append(out, "  "+cube[1]+" "+sub)
+			hit = append(hit, i)
 			if e := s.sessErr[r.ID]; e != "" && r.Expanded {
 				out = append(out, paintTok(env, "error", "      "+e))
 				hit = append(hit, -1)
@@ -447,11 +456,11 @@ func projectTone(id string) theme.Token {
 }
 
 // projectCube is the mark of a project: the Bellu isometric block in its
-// tone, two cells wide; a square without color.
-func projectCube(env app.Env, tok theme.Token) string {
+// tone, four cells on two rows; a square without color.
+func projectCube(env app.Env, tok theme.Token) []string {
 	th := theme.Or(env.State.Theme.Colors)
 	if th == nil || theme.NoColor(os.Getenv) {
-		return "■ "
+		return []string{"■   ", "    "}
 	}
 	mode := theme.Dark
 	if env.State.Theme.Mode == "light" {
@@ -459,9 +468,20 @@ func projectCube(env app.Env, tok theme.Token) string {
 	}
 	c, err := th.ColorAt(mode, tok, theme.Truecolor)
 	if err != nil {
-		return "■ "
+		return []string{"■   ", "    "}
 	}
-	return render.IsoCube(c)
+	return render.IsoCubeMid(c)
+}
+
+// countSessions is the number of session rows listed under a project.
+func countSessions(rows []ProjectRow, project string) int {
+	n := 0
+	for _, r := range rows {
+		if !r.Project && !r.New && r.ProjectID == project {
+			n++
+		}
+	}
+	return n
 }
 
 // sessionAge is the age of a session in the short Web_App form: 45s, 16m, 3h, 2d.

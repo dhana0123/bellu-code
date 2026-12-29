@@ -99,6 +99,22 @@ func TokenBGSGR(p theme.Profile, tok theme.Token) string {
 	return "\x1b[" + strconv.Itoa(n+10) + "m"
 }
 
+// BGToFG turns a background SGR of TokenBGSGR into the same color as the
+// foreground, "" for an empty or unknown sequence.
+func BGToFG(bg string) string {
+	switch {
+	case bg == "":
+		return ""
+	case strings.HasPrefix(bg, "\x1b[48;"):
+		return "\x1b[38;" + bg[len("\x1b[48;"):]
+	}
+	n, err := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(bg, "\x1b["), "m"))
+	if err != nil {
+		return ""
+	}
+	return "\x1b[" + strconv.Itoa(n-10) + "m"
+}
+
 // ScrollbarCells returns the cells of a scrollbar track rows high: `┃` in the
 // `text-weak` token for the thumb and `│` in the `border-weak-base` token for
 // the rest. With size 0 (no thumb) it returns blank cells.

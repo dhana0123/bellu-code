@@ -103,22 +103,37 @@ func Box(rows []string, chipRow string, w int, paint Painter) ([]string, int) {
 // sequence such as a gray of TokenBGSGR); "" leaves it without a fill.
 func BoxFill(rows []string, chipRow string, w int, paint Painter, bg string) ([]string, int) {
 	inner := max(w-4, 1)
-	edge := func(s string) string { return paint.paint("text-weaker", s) }
+	if bg == "" {
+		edge := func(s string) string { return paint.paint("text-weaker", s) }
+		line := func(s string) string {
+			s = render.Truncate(s, inner)
+			return edge("│") + " " + s + strings.Repeat(" ", max(inner-render.Width(s), 0)) + " " + edge("│")
+		}
+		out := []string{edge("╭" + strings.Repeat("─", max(w-2, 0)) + "╮")}
+		for _, r := range rows {
+			out = append(out, line(r))
+		}
+		out = append(out, line(""))
+		chipAt := len(out)
+		out = append(out, line(chipRow))
+		return append(out, edge("╰"+strings.Repeat("─", max(w-2, 0))+"╯")), chipAt
+	}
+	// With a fill the box is a gray card with no outline: half blocks in the
+	// fill color round it off above and below, so there is no gap between an
+	// edge and the fill. The text keeps the cells it has in the outlined box.
+	fg := render.BGToFG(bg)
 	line := func(s string) string {
 		s = render.Truncate(s, inner)
-		body := " " + s + strings.Repeat(" ", max(inner-render.Width(s), 0)) + " "
-		if bg != "" {
-			// Every reset inside the text puts the fill back.
-			body = bg + strings.ReplaceAll(strings.ReplaceAll(body, "\x1b[0m", "\x1b[0m"+bg), "\x1b[49m", bg) + render.Reset
-		}
-		return edge("│") + body + edge("│")
+		body := "  " + s + strings.Repeat(" ", max(inner-render.Width(s), 0)) + "  "
+		// Every reset inside the text puts the fill back.
+		return bg + strings.ReplaceAll(strings.ReplaceAll(body, "\x1b[0m", "\x1b[0m"+bg), "\x1b[49m", bg) + render.Reset
 	}
-	out := []string{edge("╭" + strings.Repeat("─", max(w-2, 0)) + "╮")}
+	out := []string{fg + strings.Repeat("▄", max(w, 0)) + render.Reset}
 	for _, r := range rows {
 		out = append(out, line(r))
 	}
 	out = append(out, line(""))
 	chipAt := len(out)
 	out = append(out, line(chipRow))
-	return append(out, edge("╰"+strings.Repeat("─", max(w-2, 0))+"╯")), chipAt
+	return append(out, fg+strings.Repeat("▀", max(w, 0))+render.Reset), chipAt
 }

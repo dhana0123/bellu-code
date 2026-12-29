@@ -78,6 +78,7 @@ type sessState struct {
 // View is the Session_View. It implements app.View, app.MessageView and
 // app.MouseView.
 type View struct {
+	homeSide bool // the sidebar is shown beside the Home view
 	deps   Deps
 	prof   theme.Profile
 	files  *statefiles.Store

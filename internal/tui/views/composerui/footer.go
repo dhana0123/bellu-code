@@ -182,7 +182,10 @@ func KeyCap(p theme.Profile, key string) string {
 	if p.NoColor || bg == "" {
 		return key
 	}
-	return bg + render.TokenSGR(p, "text-strong") + " " + key + " " + render.Reset
+	// The first space carries the background alone and the key the text
+	// color, so no SGR sets both at once from the reset state: some terminals
+	// misread that sequence once it is reduced to 256 colors.
+	return bg + " " + render.TokenSGR(p, "text-strong") + key + " " + render.Reset
 }
 
 // KeyCapWidth is the width of KeyCap(p, key).

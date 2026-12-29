@@ -2,13 +2,16 @@ package session
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
+	"github.com/dhana0123/bellu-code/internal/tui/theme"
 	"github.com/dhana0123/bellu-code/internal/tui/timeline/tools"
+	"github.com/dhana0123/bellu-code/internal/tui/views/composerui"
 )
 
 // navItem is one clickable row of the sidebar navigation.
@@ -141,8 +144,13 @@ func sidebarKeyHints(env app.Env, w, h int) []string {
 	if prev == "ctrl+up" && next == "ctrl+down" {
 		sessions = "ctrl+↑↓"
 	}
+	prof := theme.Profile{Theme: theme.Or(env.State.Theme.Colors), Mode: theme.Dark, Depth: theme.Truecolor, NoColor: theme.NoColor(os.Getenv)}
+	if env.State.Theme.Mode == "light" {
+		prof.Mode = theme.Light
+	}
+	// Each key is a keycap, as under the Composer.
 	row := func(k, word string) string {
-		return render.Truncate(paintTok(env, "text-base", k)+" "+paintTok(env, "text-weak", word), w)
+		return render.Truncate(composerui.KeyCap(prof, k)+" "+paintTok(env, "text-weak", word), w)
 	}
 	return []string{row(sessions, "switch session"), row(key(keys.ActSidebar, "ctrl+s"), "hide sidebar")}
 }
