@@ -117,7 +117,8 @@ func paletteState() PaletteState {
 // suggested lists the Suggested_Group rows whose condition holds
 // (Requirement 4.3).
 func suggested(s PaletteState) []Action {
-	var out []Action
+	// Connect to Bellu Intel always comes first, as on the Web_App.
+	out := []Action{ActIntelConnect}
 	if s.HasSessions {
 		out = append(out, ActSessionList)
 	}

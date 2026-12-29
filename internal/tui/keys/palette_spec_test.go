@@ -17,12 +17,12 @@ func TestPaletteSuggestedRowsFollowTheirConditions(t *testing.T) {
 	t.Cleanup(func() { SetPaletteState(PaletteState{TabsOn: true}) })
 	SetPaletteState(PaletteState{TabsOn: true})
 	got := palTitles(Palette(res, "").Items, GroupSuggested)
-	want := []string{"Switch model", "Open settings", "View status"}
+	want := []string{"Connect to Bellu Intel", "Switch model", "Open settings", "View status"}
 	if len(got) != len(want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 	SetPaletteState(PaletteState{TabsOn: true, HasSessions: true, InSession: true, NoProvider: true})
-	if got := palTitles(Palette(res, "").Items, GroupSuggested); len(got) != 6 || got[0] != "Switch session" || got[3] != "Connect an integration" {
+	if got := palTitles(Palette(res, "").Items, GroupSuggested); len(got) != 7 || got[0] != "Connect to Bellu Intel" || got[1] != "Switch session" || got[4] != "Connect an integration" {
 		t.Fatalf("got %v", got)
 	}
 	if got := palTitles(Palette(res, "model").Items, GroupSuggested); len(got) != 0 {
