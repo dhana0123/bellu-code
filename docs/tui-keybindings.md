@@ -27,7 +27,7 @@ chord is reachable from the command palette and can still be bound by the user.
 | Half page down | `timeline.half_page_down` | session | `ctrl+alt+d` |
 | First message | `timeline.first` | session | `ctrl+g`, `home`, `alt+home` |
 | Last message | `timeline.last` | session | `ctrl+alt+g`, `end` |
-| New session | `session.new` | global | `<leader>n` |
+| New session | `session.new` | global | `<leader>n`, `alt+1` |
 | Switch session | `session.list` | global | `<leader>l` |
 | Switch model | `model.list` | global | `<leader>m` |
 | Switch agent | `agent.list` | global | `<leader>a` |
@@ -50,11 +50,11 @@ chord is reachable from the command palette and can still be bound by the user.
 | Exit the app | `app.exit` | global | `ctrl+c`, `ctrl+d`, `<leader>q` |
 | Copy selection | `app.copy` | global | `ctrl+shift+c` |
 | Go to Projects | `nav.projects` | global | palette only |
-| Go to Customize | `nav.customize` | global | palette only |
+| Go to Customize | `nav.customize` | global | `alt+5` |
 | Open settings | `nav.settings` | global | palette only |
-| Go to Security Findings | `nav.security_findings` | global | palette only |
-| Go to Security BOM | `nav.security_bom` | global | palette only |
-| Go to Security Scanners | `nav.security_scanners` | global | palette only |
+| Go to Security Findings | `nav.security_findings` | global | `alt+2` |
+| Go to Security BOM | `nav.security_bom` | global | `alt+4` |
+| Go to Security Scanners | `nav.security_scanners` | global | `alt+3` |
 | Panel: changed files and diffs | `panel.changes` | session | palette only |
 | Panel: files | `panel.files` | session | palette only |
 | Panel: context and token statistics | `panel.context` | session | palette only |
@@ -238,6 +238,7 @@ Only actions that rely on the default chord change.
 | Half page down | `ctrl+d` | `ctrl+alt+d` | ctrl+d is now Exit the app; ctrl+d is now Diff viewer: scroll down half a page; ctrl+d is now Composer: delete character |
 | First message | `home` | `ctrl+g`, `home`, `alt+home` |  |
 | Last message | `end` | `ctrl+alt+g`, `end` |  |
+| New session | `<leader>n` | `<leader>n`, `alt+1` |  |
 | Model cycle | `<leader>M` | `f2` |  |
 | Model cycle reverse | `<leader>N` | `shift+f2` |  |
 | Switch theme | `<leader>t` | palette only | <leader>t is now Show or hide terminal pane |
@@ -251,11 +252,11 @@ Only actions that rely on the default chord change.
 | Exit the app | `<leader>q` | `ctrl+c`, `ctrl+d`, `<leader>q` |  |
 | Copy selection | `ctrl+shift+c`, `<leader>y` | `ctrl+shift+c` | <leader>y is now Copy last assistant message |
 | Go to Projects | `<leader>P` | palette only |  |
-| Go to Customize | `<leader>C` | palette only |  |
+| Go to Customize | `<leader>C` | `alt+5` |  |
 | Open settings | `<leader>S` | palette only |  |
-| Go to Security Findings | `<leader>F` | palette only |  |
-| Go to Security BOM | `<leader>B` | palette only |  |
-| Go to Security Scanners | `<leader>D` | palette only |  |
+| Go to Security Findings | `<leader>F` | `alt+2` |  |
+| Go to Security BOM | `<leader>B` | `alt+4` |  |
+| Go to Security Scanners | `<leader>D` | `alt+3` |  |
 | Panel: changed files and diffs | `<leader>d` | palette only |  |
 | Panel: files | `<leader>f` | palette only | <leader>f is now Find in session |
 | Panel: context and token statistics | `<leader>p` | palette only |  |

@@ -191,12 +191,9 @@ func (v *Scanners) pickedSegs(r api.ScanRoot, w int) []seg {
 
 // engineSegs draws one engine of the picker: the check box, the name, the
 // description, and the estimate or the state of the running scan.
-func (v *Scanners) engineSegs(r api.ScanRoot, engine string, w int) []seg {
+func (v *Scanners) engineSegs(r api.ScanRoot, engine string, w int, sel bool) []seg {
 	avail := availableEngines(v.data.Scanners, v.data.Roots.Available)
-	box, btok := "[ ]", theme.Token(tokWeak)
-	if contains(v.selected(r.Path, avail), engine) {
-		box, btok = "[x]", "primary"
-	}
+	on := contains(v.selected(r.Path, avail), engine)
 	name := engineName[engine]
 	tag := ""
 	if engine == "code" {
@@ -213,7 +210,7 @@ func (v *Scanners) engineSegs(r api.ScanRoot, engine string, w int) []seg {
 	case "failed":
 		right, rtok = "✗ Failed", tokError
 	}
-	left := []seg{{text: "     "}, {text: box, tok: btok}, {text: " "}, {text: padRight(name, 23), tok: "text-strong"}}
+	left := []seg{{text: "     "}, v.checkBox(on, sel), {text: " "}, {text: padRight(name, 23), tok: "text-strong"}}
 	if tag != "" {
 		left[len(left)-1].text = name
 		left = append(left, seg{text: tag, tok: tokWarning}, seg{text: strings.Repeat(" ", max(23-render.Width(name+tag), 0))})
@@ -223,6 +220,35 @@ func (v *Scanners) engineSegs(r api.ScanRoot, engine string, w int) []seg {
 	d := render.Truncate(engineDesc[engine], room)
 	left = append(left, seg{text: d + strings.Repeat(" ", max(room-render.Width(d), 0)), tok: tokWeak})
 	return append(left, rs...)
+}
+
+// checkBox is a check box three cells wide: checked is a filled box with a
+// check mark in the primary color, unchecked an empty gray box. On the
+// selected row (the brand fill) a checked box is dark with the mark in the
+// fill color. Without color it is `[x]` or `[ ]`.
+func (v *Scanners) checkBox(on, selected bool) seg {
+	if v.opts.NoColor || theme.Or(v.env.State.Theme.Colors) == nil {
+		if on {
+			return seg{text: "[x]"}
+		}
+		return seg{text: "[ ]"}
+	}
+	prof := theme.Profile{Theme: theme.Or(v.env.State.Theme.Colors), Mode: theme.Dark, Depth: theme.Truecolor}
+	if v.env.State.Theme.Mode == "light" {
+		prof.Mode = theme.Light
+	}
+	gray := render.TokenBGSGR(prof, "surface-raised-base-hover")
+	switch {
+	case on && selected:
+		f := theme.BrandFill
+		return seg{text: render.BG(12, 12, 12) + render.FG(f.R, f.G, f.B) + render.Bold + " ✓ " + render.Reset}
+	case on:
+		pr := render.TokenBGSGR(prof, "primary")
+		return seg{text: pr + render.FG(12, 12, 12) + render.Bold + " ✓ " + render.Reset}
+	case selected:
+		return seg{text: render.BG(12, 12, 12) + "   " + render.Reset}
+	}
+	return seg{text: gray + "   " + render.Reset}
 }
 
 // shortDate is an RFC 3339 time as `12/20/2026`, "" when it cannot be read.
@@ -299,7 +325,7 @@ func (v *Scanners) renderPage(env app.Env, w, h int, rows []line, status []strin
 		}
 		foot = append(foot, p(tok, render.Truncate(v.note, w)))
 	}
-	foot = append(foot, p(tokWeak, render.Truncate(hint, w)))
+	foot = append(foot, hintBar(env, nc, hint, w))
 	room := max(h-len(out)-len(foot), 1)
 	v.listY = len(out)
 	if v.sel < v.top {
@@ -333,7 +359,7 @@ func (v *Scanners) renderPage(env app.Env, w, h int, rows []line, status []strin
 		case scanPicked:
 			segs = v.pickedSegs(v.data.Roots.Items[r.i], lw)
 		case scanEngine:
-			segs = v.engineSegs(v.data.Roots.Items[r.i], r.engine, lw)
+			segs = v.engineSegs(v.data.Roots.Items[r.i], r.engine, lw, sel)
 		case scanBlank:
 		}
 		list = append(list, drawSegs(env, nc, segs, lw, sel))

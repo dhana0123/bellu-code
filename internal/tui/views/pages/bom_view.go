@@ -99,7 +99,7 @@ func (v *BOM) renderWide(env app.Env, w, h int, status []string, gaps []api.BOMG
 	for _, st := range status {
 		foot = append(foot, paintFailure(env, nc, render.Truncate(st, w)))
 	}
-	foot = append(foot, p(tokWeak, render.Truncate("↑↓ select  ←→ tab  / search  r reload  esc back", w)))
+	foot = append(foot, hintBar(env, nc, "↑↓ select  ←→ tab  / search  r reload  esc back", w))
 	room := max(h-len(out)-len(foot), 1)
 	v.listY = len(out)
 

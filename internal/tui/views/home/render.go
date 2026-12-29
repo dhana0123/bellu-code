@@ -236,7 +236,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	showLogo := grant(1)
 	showLogo2 := showLogo && w >= wordmarkW+4 && grant(2)
 	// The big dotted logo needs four rows more than the small one.
-	showLogoBig := showLogo2 && w >= dotLogoW+4 && h >= 30 && grant(dotRows-3)
+	showLogoBig := showLogo2 && w >= dotLogoW+4 && h >= 30 && grant(markBigRows-3)
 	startErr := v.startErr != ""
 	showErr := startErr && grant(1)
 	ucmd, urest, hasUpdate := updateNotice(env.State.Update)
@@ -631,8 +631,8 @@ func brandTile(noColor bool) []string {
 
 // The big logo is drawn in dots, like an LED sign: every pixel is a braille
 // cell with all eight dots (⣿), so the letters and the tile read as a grid of
-// small dots. The tile is the red Bellu icon with the two chevrons cut out of
-// it; the wordmark "Bellu Code" is in the strong text.
+// small dots. The arrow mark beside it is the shaded red tile of mark.go; the
+// wordmark "Bellu Code" is in the strong text.
 
 const (
 	dotPixel = "⣿"
@@ -650,16 +650,9 @@ var dotGlyphs = map[rune][]string{
 	'd': {"....#", "....#", ".####", "#...#", "#...#", "#...#", ".####"},
 }
 
-// dotTile is the icon: the red tile with the two chevrons as gaps.
-var dotTile = []string{
-	"#########",
-	"##..#####",
-	"###...###",
-	"##..#####",
-	"###...###",
-	"##..#####",
-	"#########",
-}
+// markBigRows is the height of the arrow mark of the big logo; the wordmark
+// is centered beside it.
+const markBigRows = 9
 
 // dotWord is the pixel rows of a word, one column between letters.
 func dotWord(word string) []string {
@@ -700,7 +693,7 @@ func dotRow(px string, color func(string) string) string {
 
 // dotLogoW is the width of the big logo: the tile, three cells, "Bellu",
 // three cells, "Code".
-var dotLogoW = len(dotTile[0]) + 3 + len(dotWord("Bellu")[0]) + 3 + len(dotWord("Code")[0])
+var dotLogoW = markWidth(markBigRows) + 3 + len(dotWord("Bellu")[0]) + 3 + len(dotWord("Code")[0])
 
 // dotLogo draws the big logo.
 func dotLogo(env app.Env, nc bool) []string {
@@ -713,9 +706,16 @@ func dotLogo(env app.Env, nc bool) []string {
 	}
 	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
 	bellu, code := dotWord("Bellu"), dotWord("Code")
-	out := make([]string, dotRows)
-	for y := 0; y < dotRows; y++ {
-		out[y] = dotRow(dotTile[y], red) + "   " + dotRow(bellu[y], strong) + "   " + dotRow(code[y], strong)
+	mark := markRows(markBigRows)
+	top := (markBigRows - dotRows) / 2
+	out := make([]string, markBigRows)
+	for y := range mark {
+		// The tile and its edges in Bellu red; the chevrons are left empty.
+		l := red(mark[y])
+		if wy := y - top; wy >= 0 && wy < dotRows {
+			l += "   " + dotRow(bellu[wy], strong) + "   " + dotRow(code[wy], strong)
+		}
+		out[y] = l
 	}
 	return out
 }

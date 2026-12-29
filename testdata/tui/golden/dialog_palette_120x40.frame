@@ -15,14 +15,14 @@ size 120x40
 |                        │ ╰──────────────────────────────────────────────────────────────────╯ │
 |                        │  Suggested                                                           │
 |                        │   Switch session                                           <leader>l │
-|                        │   New session                                              <leader>n │
+|                        │   New session                                       <leader>n, alt+1 │
 |                        │   Switch model                                             <leader>m │
 |                        │   Open settings                                                      │
 |                        │   View status                                              <leader>s │
 |                        │                                                                      │
 |                        │  Session                                                             │
 |                        │   Switch session                                           <leader>l │
-|                        │   New session                                              <leader>n │
+|                        │   New session                                       <leader>n, alt+1 │
 |                        │   Clear session                                                      │
 |                        │   Open session or project                                     ctrl+o │
 |                        │   Rename session                                              ctrl+r │
@@ -76,7 +76,7 @@ size 120x40
 @ 15 26 68 48;2;255;74;35;38;2;12;12;12;1
 @ 15 95 1 38;2;255;74;35
 @ 16 24 1 38;2;255;74;35
-@ 16 85 9 38;2;112;112;112
+@ 16 78 16 38;2;112;112;112
 @ 16 95 1 38;2;255;74;35
 @ 17 24 1 38;2;255;74;35
 @ 17 85 9 38;2;112;112;112
@@ -95,7 +95,7 @@ size 120x40
 @ 22 85 9 38;2;112;112;112
 @ 22 95 1 38;2;255;74;35
 @ 23 24 1 38;2;255;74;35
-@ 23 85 9 38;2;112;112;112
+@ 23 78 16 38;2;112;112;112
 @ 23 95 1 38;2;255;74;35
 @ 24 24 1 38;2;255;74;35
 @ 24 95 1 38;2;255;74;35

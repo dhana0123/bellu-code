@@ -271,7 +271,7 @@ func (b *base) frame(env app.Env, w, h int, head []string, rows []line, status [
 		}
 		foot = append(foot, paint(env, b.opts.NoColor, tok, render.Truncate(b.note, w)))
 	}
-	foot = append(foot, paint(env, b.opts.NoColor, tokWeak, render.Truncate(hint, w)))
+	foot = append(foot, hintBar(env, b.opts.NoColor, hint, w))
 	room := h - len(out) - len(foot)
 	if room < 1 {
 		room = 1

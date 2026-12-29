@@ -101,6 +101,12 @@
    "area": "Sidebar toggle",
    "behavior": "`ctrl+s` also shows or hides the sidebar, next to `\u003cleader\u003eb`",
    "reason": "A one-key chord, shown under the composer"
+  },
+  {
+   "id": "D18",
+   "area": "Sidebar navigation",
+   "behavior": "`alt+1` new session, `alt+2` Findings, `alt+3` Scanners, `alt+4` BOM and `alt+5` Customize, shown on the sidebar rows",
+   "reason": "Bellu sidebar navigation from the keyboard"
   }
  ],
  "actions": [
@@ -304,8 +310,10 @@
     "\u003cleader\u003en"
    ],
    "bellu": [
-    "\u003cleader\u003en"
-   ]
+    "\u003cleader\u003en",
+    "alt+1"
+   ],
+   "deviation": "D18"
   },
   {
    "id": "session.list",
@@ -527,7 +535,10 @@
    "context": "global",
    "title": "Go to Customize",
    "reference": [],
-   "bellu": []
+   "bellu": [
+    "alt+5"
+   ],
+   "deviation": "D18"
   },
   {
    "id": "nav.settings",
@@ -541,21 +552,30 @@
    "context": "global",
    "title": "Go to Security Findings",
    "reference": [],
-   "bellu": []
+   "bellu": [
+    "alt+2"
+   ],
+   "deviation": "D18"
   },
   {
    "id": "nav.security_bom",
    "context": "global",
    "title": "Go to Security BOM",
    "reference": [],
-   "bellu": []
+   "bellu": [
+    "alt+4"
+   ],
+   "deviation": "D18"
   },
   {
    "id": "nav.security_scanners",
    "context": "global",
    "title": "Go to Security Scanners",
    "reference": [],
-   "bellu": []
+   "bellu": [
+    "alt+3"
+   ],
+   "deviation": "D18"
   },
   {
    "id": "panel.changes",

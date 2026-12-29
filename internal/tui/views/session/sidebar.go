@@ -16,16 +16,17 @@ type navItem struct {
 	icon, text string
 	action     keys.Action
 	sub        bool // indented under the row above
+	key        bool // shows the shortcut of the action
 }
 
 // sidebarNav is the navigation of the Web_App sidebar.
 var sidebarNav = []navItem{
-	{icon: "⊕", text: "New session", action: keys.ActSessionNew},
+	{icon: "⊕", text: "New session", action: keys.ActSessionNew, key: true},
 	{icon: "◇", text: "Security", action: keys.ActGoFindings},
-	{icon: "⌕", text: "Scanners", action: keys.ActGoScanners, sub: true},
-	{icon: "▤", text: "BOM", action: keys.ActGoBOM, sub: true},
-	{icon: "!", text: "Findings", action: keys.ActGoFindings},
-	{icon: "≡", text: "Customize", action: keys.ActGoCustomize},
+	{icon: "⌕", text: "Scanners", action: keys.ActGoScanners, sub: true, key: true},
+	{icon: "▤", text: "BOM", action: keys.ActGoBOM, sub: true, key: true},
+	{icon: "!", text: "Findings", action: keys.ActGoFindings, key: true},
+	{icon: "≡", text: "Customize", action: keys.ActGoCustomize, key: true},
 }
 
 // navHit is a clickable sidebar row and the action it runs.
@@ -52,8 +53,27 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 			lead = "  "
 		}
 		row := lead + paintTok(env, "text-weak", it.icon) + " " + it.text
+		// The shortcut of the item on the right, before the close button of
+		// the first row; the two cells on the right are the Pane_Handle.
+		key := ""
+		if it.key {
+			key = navKey(env, it.action)
+		}
+		tail, tailW := "", 0
+		if key != "" {
+			tail, tailW = paintTok(env, "text-weaker", key), render.Width(key)
+		}
 		if i == 0 && w >= 16 {
-			// The close button; the two cells on the right are the Pane_Handle.
+			if tail != "" {
+				tail += " "
+				tailW++
+			}
+			tail += paintTok(env, "text-weak", "✕")
+			tailW++
+		}
+		if room := w - render.Width(lead+it.icon+" "+it.text) - 2 - tailW; tail != "" && room >= 1 {
+			row += strings.Repeat(" ", room) + tail
+		} else if i == 0 && w >= 16 {
 			row += strings.Repeat(" ", max(w-render.Width(lead+it.icon+" "+it.text)-3, 1)) + paintTok(env, "text-weak", "✕")
 		}
 		v.navHits = append(v.navHits, navHit{line: len(lines), action: it.action})
@@ -87,6 +107,21 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 		}
 	}
 	return lines
+}
+
+// navKey is the shortcut a navigation row shows: a one-chord binding (an alt
+// chord, say) rather than a leader sequence, else the first chord.
+func navKey(env app.Env, a keys.Action) string {
+	list := env.Keys.Keys(a)
+	for _, k := range list {
+		if !strings.Contains(k, "<leader>") && !strings.Contains(k, " ") {
+			return k
+		}
+	}
+	if len(list) > 0 {
+		return strings.ReplaceAll(list[0], "<leader>", "ctrl+x ")
+	}
+	return ""
 }
 
 // sidebarKeyHints are the keys of the sidebar, pinned above its footer: the

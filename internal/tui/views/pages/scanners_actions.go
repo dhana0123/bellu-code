@@ -109,15 +109,8 @@ func (v *Scanners) layout() ([]line, []scanRef) {
 			add(line{Head: true}, scanRef{kind: scanProgressRow, i: i})
 		}
 	}
-	if len(v.data.Scanners.Items) > 0 {
-		if len(v.data.Roots.Items) > 0 {
-			add(line{Head: true}, scanRef{kind: scanBlank})
-		}
-		add(line{Text: "Scanners", Head: true}, scanRef{})
-	}
-	for i, s := range v.data.Scanners.Items {
-		add(line{Text: s.Name}, scanRef{kind: scanScanner, i: i})
-	}
+	// The scanners are not listed: the engine picker of each project shows
+	// what runs and its state.
 	return out, refs
 }
 

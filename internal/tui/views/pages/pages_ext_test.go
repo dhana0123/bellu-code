@@ -424,17 +424,7 @@ func TestScannerJobCancelAutoScanAndRoots(t *testing.T) {
 	f := scannerFake()
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoScanners)
-	key(h, "down") // the scanner row, under the projects
-	key(h, "s")    // on the scanner row: a job for the only project
-	if f.called("StartScan vulnerability /work/alpha") != 1 {
-		t.Fatal(f.calls)
-	}
-	key(h, "c")
-	if f.called("CancelScan job1") != 1 {
-		t.Fatal(f.calls)
-	}
-	want(t, h, "Scan cancelled")
-	key(h, "up")
+	// The page lists the projects only; the selection is on the project.
 	key(h, "a")
 	want(t, h, "alpha", "Idle", "● Auto")
 	key(h, "a")

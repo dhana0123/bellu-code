@@ -7,14 +7,14 @@ size 80x24
 |    │ ╰──────────────────────────────────────────────────────────────────╯ │
 |    │  Suggested                                                           │
 |    │   Switch session                                           <leader>l │
-|    │   New session                                              <leader>n │
+|    │   New session                                       <leader>n, alt+1 │
 |    │   Switch model                                             <leader>m │
 |    │   Open settings                                                      │
 |    │   View status                                              <leader>s │
 |    │                                                                      │
 |    │  Session                                                             │
 |    │   Switch session                                           <leader>l │
-|    │   New session                                              <leader>n │
+|    │   New session                                       <leader>n, alt+1 │
 |    │   Clear session                                                      │
 |    │   Open session or project                                     ctrl+o │
 |    │   Rename session                                              ctrl+r │
@@ -53,7 +53,7 @@ size 80x24
 @ 7 6 68 48;2;255;74;35;38;2;12;12;12;1
 @ 7 75 1 38;2;255;74;35
 @ 8 4 1 38;2;255;74;35
-@ 8 65 9 38;2;112;112;112
+@ 8 58 16 38;2;112;112;112
 @ 8 75 1 38;2;255;74;35
 @ 9 4 1 38;2;255;74;35
 @ 9 65 9 38;2;112;112;112
@@ -72,7 +72,7 @@ size 80x24
 @ 14 65 9 38;2;112;112;112
 @ 14 75 1 38;2;255;74;35
 @ 15 4 1 38;2;255;74;35
-@ 15 65 9 38;2;112;112;112
+@ 15 58 16 38;2;112;112;112
 @ 15 75 1 38;2;255;74;35
 @ 16 4 1 38;2;255;74;35
 @ 16 75 1 38;2;255;74;35

@@ -506,7 +506,7 @@ func (v *Findings) renderPage(env app.Env, w, h int, rows []line, status []strin
 		}
 		foot = append(foot, p(tok, render.Truncate(v.note, w)))
 	}
-	foot = append(foot, p(tokWeak, render.Truncate(hint, w)))
+	foot = append(foot, hintBar(env, nc, hint, w))
 	room := max(h-len(out)-len(foot), 1)
 	v.listY = len(out)
 
