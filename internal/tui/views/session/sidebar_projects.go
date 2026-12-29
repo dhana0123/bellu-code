@@ -78,6 +78,9 @@ type sideProj struct {
 	seeded   bool
 	cursor   int // row of the cursor, -1 when the cursor is not in the section
 	jump     sideJump
+	// focus is the id of the row the session keys moved to; the sidebar
+	// scrolls it into view on the next frame and clears it.
+	focus string
 }
 
 // sideJump is a move of the session keys into a project whose sessions are
@@ -314,7 +317,7 @@ func (s *sideProj) stepSession(env app.Env, d int) app.Outcome {
 	for i := from + d; i >= 0 && i < len(rows); i += d {
 		r := rows[i]
 		if !r.Project && !r.New {
-			s.cursor = i
+			s.cursor, s.focus = i, r.ID
 			return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: r.ID}}}}
 		}
 		// A collapsed project on the way: open it and go on into its
@@ -346,7 +349,7 @@ func (s *sideProj) enterProject(id string, d int) (app.Outcome, bool) {
 	if d < 0 {
 		x = list[len(list)-1]
 	}
-	s.cursor = -1
+	s.cursor, s.focus = -1, x.ID
 	return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: x.ID}}}}, true
 }
 
@@ -437,6 +440,7 @@ func (s *sideProj) message(env app.Env, msg any) (app.Outcome, bool) {
 				if j.dir < 0 {
 					x = m.Sessions[len(m.Sessions)-1]
 				}
+				s.focus = x.ID
 				return app.Outcome{Msgs: []any{store.Navigate{Route: store.Route{Kind: store.RouteSession, SessionID: x.ID}}}}, true
 			}
 		}
@@ -542,4 +546,36 @@ func sessionAge(ms int64) string {
 		return strconv.FormatInt(sec/3600, 10) + "h"
 	}
 	return strconv.FormatInt(sec/86400, 10) + "d"
+}
+
+// focusLine is the line of the Projects section that holds the row the
+// session keys moved to, counted from the first line of the section; ok is
+// false when there is no such move or its row is not drawn yet. A found row
+// clears the move.
+func focusLine(env app.Env) (int, bool) {
+	projSide.mu.Lock()
+	id := projSide.focus
+	rows := projSide.rows(env)
+	projSide.mu.Unlock()
+	if id == "" {
+		return 0, false
+	}
+	idx := -1
+	for i, r := range rows {
+		if !r.Project && !r.New && r.ID == id {
+			idx = i
+		}
+	}
+	sidebarGeom.mu.Lock()
+	hit := sidebarGeom.proj
+	sidebarGeom.mu.Unlock()
+	for line, h := range hit {
+		if h == idx && idx >= 0 {
+			projSide.mu.Lock()
+			projSide.focus = ""
+			projSide.mu.Unlock()
+			return line, true
+		}
+	}
+	return 0, false
 }

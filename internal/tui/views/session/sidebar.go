@@ -95,6 +95,23 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 	for i, l := range lines {
 		lines[i] = render.Truncate(l, w)
 	}
+	// A row the session keys moved to scrolls into view, with a line of room
+	// around it where there is some.
+	if line, ok := focusLine(env); ok {
+		sidebarGeom.mu.Lock()
+		head, found := sidebarGeom.start["projects"]
+		base := sidebarGeom.base
+		sidebarGeom.mu.Unlock()
+		if found {
+			at := base + head + line
+			if at-1 < v.sbScroll {
+				v.sbScroll = max(at-1, 0)
+			}
+			if at+1 >= v.sbScroll+h {
+				v.sbScroll = at + 2 - h
+			}
+		}
+	}
 	// A sidebar taller than the area scrolls with the wheel (Requirement 21.149).
 	over := max(len(lines)-h, 0)
 	v.sbScroll = max(0, min(v.sbScroll, over))

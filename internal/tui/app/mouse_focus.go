@@ -160,10 +160,14 @@ func focusKeys(m *Model, _ Env, msg any) (Outcome, bool) {
 		return Outcome{}, false
 	}
 	k := toKey(kp)
+	// Only the plain arrows scroll: ctrl+up, alt+down and the like keep their
+	// own actions (the sidebar session keys, the tab keys).
+	c := k.Chord
+	plain := !c.Ctrl && !c.Alt && !c.Shift && !c.Super && k.Text == ""
 	switch {
-	case m.Focus() == PaneTimeline && k.Chord.Key == "up" && k.Text == "":
+	case m.Focus() == PaneTimeline && c.Key == "up" && plain:
 		return Outcome{Msgs: []any{RunAction{Action: keys.ActLineUp}}}, true
-	case m.Focus() == PaneTimeline && k.Chord.Key == "down" && k.Text == "":
+	case m.Focus() == PaneTimeline && c.Key == "down" && plain:
 		return Outcome{Msgs: []any{RunAction{Action: keys.ActLineDown}}}, true
 	case k.Text != "":
 		m.mx.focus = PaneComposer
