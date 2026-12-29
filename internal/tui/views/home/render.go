@@ -229,7 +229,10 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		return false
 	}
 	grant(1) // at least one input line
-	showAgent := grant(1)
+	// The Composer box (top edge, blank row, chip row, bottom edge) comes
+	// before everything else but the input line.
+	boxed := cw >= 20 && grant(4)
+	showAgent := boxed || grant(1)
 	showLogo := grant(1)
 	startErr := v.startErr != ""
 	showErr := startErr && grant(1)
@@ -237,10 +240,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	showUpdate := hasUpdate && grant(1)
 	hints := w >= narrowW && env.State.Prefs.Bool(prefs.KeyShortcutHints)
 	showHints := hints && grant(1)
-	showRule := grant(1)
-	// The box needs a top edge, a blank row and a bottom edge beyond the
-	// input, agent and rule rows.
-	boxed := showAgent && showRule && cw >= 20 && grant(2)
+	showRule := boxed || grant(1)
 	gapPrompt := grant(1)
 	gapLogo := showLogo && grant(1)
 	extraLines := 0

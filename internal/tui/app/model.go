@@ -894,7 +894,8 @@ func (m *Model) render() string {
 	lay := m.layoutFor(w, h)
 	rows := m.bodyRows(lay)
 	if n := len(m.live); n > 0 && lay.Dialog.W > 0 {
-		overlayDialog(rows, lay, m.live[n-1].Dialog)
+		dialogs.SetStyle(m.st)
+		overlayDialog(rows, lay, m.live[n-1].Dialog, m.st.Theme.Colors)
 	}
 	overlayToasts(rows, lay, m.st.Toasts)
 	if comps := m.mach.Pending(); len(comps) > 0 && len(m.live) == 0 {
@@ -947,22 +948,23 @@ func spaces(n int) string {
 
 func padTo(s string, w int) string { return s + spaces(w-render.Width(s)) }
 
-func overlayDialog(rows []string, lay Layout, d dialogs.Dialog) {
+func overlayDialog(rows []string, lay Layout, d dialogs.Dialog, colors *theme.Theme) {
+	edge := func(s string) string { return PaintIn(colors, "primary", s) }
 	r := lay.Dialog
 	iw, ih := r.W-4, r.H-2
 	inner := d.Render(iw, ih)
 	line := func(s string) string {
 		return spaces(r.X) + padTo(s, r.W) + spaces(lay.Body.W-r.X-r.W)
 	}
-	rows[r.Y] = line("┌" + strings.Repeat("─", r.W-2) + "┐")
+	rows[r.Y] = line(edge("╭" + strings.Repeat("─", r.W-2) + "╮"))
 	for i := 0; i < ih; i++ {
 		c := ""
 		if i < len(inner) {
 			c = render.Truncate(inner[i], iw)
 		}
-		rows[r.Y+1+i] = line("│ " + padTo(c, iw) + " │")
+		rows[r.Y+1+i] = line(edge("│") + " " + padTo(c, iw) + " " + edge("│"))
 	}
-	rows[r.Y+r.H-1] = line("└" + strings.Repeat("─", r.W-2) + "┘")
+	rows[r.Y+r.H-1] = line(edge("╰" + strings.Repeat("─", r.W-2) + "╯"))
 }
 
 func overlayToasts(rows []string, lay Layout, toasts []store.Toast) {

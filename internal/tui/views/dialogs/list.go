@@ -26,6 +26,8 @@ type listRow struct {
 // case-insensitive substring match over the row fields, or, when refilter is
 // set, whatever refilter decides (the command palette ranks with fuzzy scores).
 type pickList struct {
+	// searchH is the rows the search field took in the last render.
+	searchH int
 	// Empty is the message shown when no row is visible.
 	Empty string
 	// Placeholder is shown in the search line while the filter is empty.
@@ -166,7 +168,7 @@ func (l *pickList) mouse(m Mouse) (row listRow, chosen bool) {
 		l.cursor = clamp(l.cursor+m.Wheel, 0, len(l.vis)-1)
 		return listRow{}, false
 	}
-	i := m.Y - 2
+	i := m.Y - 1 - max(l.searchH, 1)
 	if i < 0 || i >= len(l.shown) || l.shown[i] < 0 {
 		return listRow{}, false
 	}
@@ -189,8 +191,9 @@ func (l *pickList) emptyText() string {
 func (l *pickList) lines(w, h int) []string {
 	l.refresh()
 	type disp struct {
-		text string
-		vi   int
+		text    string
+		vi      int
+		painted bool // a heading the caller painted already
 	}
 	var all []disp
 	cursorLine := 0
@@ -198,28 +201,44 @@ func (l *pickList) lines(w, h int) []string {
 	for i, vi := range l.vis {
 		r := l.rows[vi]
 		if r.Group != last && r.Group != "" {
+			if len(all) > 0 {
+				all = append(all, disp{"", -1, true}) // a blank row between groups
+			}
 			head := " " + r.Group
-			if r.GroupPaint != nil {
+			painted := r.GroupPaint != nil
+			if painted {
 				head = r.GroupPaint(head)
 			}
-			all = append(all, disp{head, -1})
+			all = append(all, disp{head, -1, painted})
 		}
 		last = r.Group
 		if i == l.cursor {
 			cursorLine = len(all)
 		}
-		all = append(all, disp{layoutRow(r, w), i})
+		all = append(all, disp{layoutRow(r, w), i, false})
 	}
-	search := "> " + l.filter
-	if l.filter == "" && l.Placeholder != "" {
-		search = "> " + l.Placeholder
+	st := curStyle()
+	var out []string
+	l.searchH = 1
+	if h >= 8 && w >= 12 {
+		ph := l.Placeholder
+		if ph == "" {
+			ph = "Search"
+		}
+		out = st.searchBox(l.filter, ph, w)
+		l.searchH = len(out)
+	} else {
+		search := "> " + l.filter
+		if l.filter == "" && l.Placeholder != "" {
+			search = "> " + l.Placeholder
+		}
+		out = []string{fit(search, w)}
 	}
-	out := []string{fit(search, w)}
 	l.shown = l.shown[:0]
 	if len(all) == 0 {
 		return append(out, fit(l.emptyText(), w))
 	}
-	room := h - 1
+	room := h - l.searchH
 	if room < 1 {
 		room = 1
 	}
@@ -239,11 +258,20 @@ func (l *pickList) lines(w, h int) []string {
 		d := all[i]
 		switch {
 		case d.vi < 0:
-			out = append(out, fit(d.text, w))
+			if d.painted {
+				out = append(out, fit(d.text, w))
+			} else {
+				out = append(out, st.heading(fit(d.text, w)))
+			}
 		case d.vi == l.cursor:
-			out = append(out, selected(d.text, w))
+			out = append(out, st.selectedRow(d.text, w))
 		default:
-			out = append(out, fit(d.text, w))
+			line := fit(d.text, w)
+			if h := l.rows[l.vis[d.vi]].Hint; h != "" && strings.HasSuffix(strings.TrimRight(line, " "), h) {
+				t := strings.TrimRight(line, " ")
+				line = strings.TrimSuffix(t, h) + st.paint(tokWeak, h)
+			}
+			out = append(out, line)
 		}
 		l.shown = append(l.shown, d.vi)
 	}

@@ -90,5 +90,5 @@ func (p *Palette) Render(w, h int) []string {
 	if len(body) > h-1 {
 		body = body[:h-1]
 	}
-	return append([]string{fit("Commands", w)}, body...)
+	return append([]string{titleLine("Commands", "esc", w)}, body...)
 }

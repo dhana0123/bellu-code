@@ -97,7 +97,7 @@ func ChipRow(st store.State, sessionID string, w int, paint Painter) (string, []
 // cell 2 of that line.
 func Box(rows []string, chipRow string, w int, paint Painter) ([]string, int) {
 	inner := max(w-4, 1)
-	edge := func(s string) string { return paint.paint("text-weak", s) }
+	edge := func(s string) string { return paint.paint("primary", s) }
 	line := func(s string) string {
 		s = render.Truncate(s, inner)
 		return edge("│") + " " + s + strings.Repeat(" ", max(inner-render.Width(s), 0)) + " " + edge("│")

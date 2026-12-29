@@ -119,7 +119,7 @@ func selected(s string, w int) string { return reverse + fit(s, w) + reset }
 // frame draws a title line, a body and a footer hint inside w x h.
 func frame(title string, body []string, hint string, w, h int) []string {
 	out := make([]string, 0, h)
-	out = append(out, fit(title, w))
+	out = append(out, render.Bold+fit(title, w)+render.Reset)
 	room := h - 2
 	if room < 0 {
 		room = 0

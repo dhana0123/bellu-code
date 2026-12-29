@@ -138,13 +138,13 @@ func TestFullscreenKeyFillsTheTerminalAndRestores(t *testing.T) {
 	s := &termServer{closed: make(chan struct{}, 4)}
 	h, _ := terminalHarness(t, s)
 	openFromPalette(h, keys.ActPanelTerminal)
-	if !strings.Contains(frame(h), "┌") {
+	if !strings.Contains(frame(h), "╭") {
 		t.Fatalf("no box before full screen:\n%s", frame(h))
 	}
 	h.Send(alt('=')) // user binding, see panelPrefs
 	f := frame(h)
 	rows := strings.Split(f, "\n")
-	if strings.Contains(f, "┌") || !strings.Contains(rows[0], "Terminals") {
+	if strings.Contains(f, "╭") || !strings.Contains(rows[0], "Terminals") {
 		t.Fatalf("not full screen:\n%s", f)
 	}
 	eventually(t, "the full-size resize frame", func() bool {
@@ -158,7 +158,7 @@ func TestFullscreenKeyFillsTheTerminalAndRestores(t *testing.T) {
 		return false
 	})
 	h.Send(alt('=')) // user binding, see panelPrefs
-	if !strings.Contains(frame(h), "┌") {
+	if !strings.Contains(frame(h), "╭") {
 		t.Fatalf("layout not restored:\n%s", frame(h))
 	}
 	eventually(t, "the restored size", func() bool {
