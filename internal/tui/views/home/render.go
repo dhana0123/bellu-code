@@ -730,7 +730,7 @@ func intelBanner(env app.Env, nc bool, w int) ([]string, []intelButton) {
 			intelButton{row: r, x0: x, x1: x + signW, kind: hitIntel},
 			intelButton{row: r, x0: x + signW + 2, x1: x + actsW, kind: hitOwnGraph})
 	}
-	side := 2 + render.Width(lead)+3+actsW <= inner
+	side := 2+render.Width(lead)+3+actsW <= inner
 	if side {
 		gap := inner - 2 - render.Width(lead) - actsW
 		rows = append(rows, row{mark + render.Bold + strong(lead) + render.Reset + strings.Repeat(" ", gap) + acts, inner})
