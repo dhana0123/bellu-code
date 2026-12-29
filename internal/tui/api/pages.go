@@ -132,6 +132,9 @@ type SBOMPackage struct {
 	Ecosystem string   `json:"ecosystem,omitempty"`
 	Licenses  []string `json:"licenses"`
 	Locations []string `json:"locations"`
+	// Properties carry scanner details such as `bellu-scan:relationship`
+	// (direct or transitive).
+	Properties map[string]string `json:"properties,omitempty"`
 }
 
 // ScanJob is the last run of a scanner.
@@ -170,6 +173,22 @@ type ScanRoot struct {
 	AutoScan bool           `json:"autoScan"`
 	Error    string         `json:"error,omitempty"`
 	Severity map[string]int `json:"severity"`
+	// The latest scan: its id, when it ended, the engines with their state,
+	// the warnings and the versions it ran with.
+	ScanID          string             `json:"scanId,omitempty"`
+	EndedAt         string             `json:"endedAt,omitempty"`
+	Engines         []ScanEngineResult `json:"engines,omitempty"`
+	Warnings        []string           `json:"warnings,omitempty"`
+	ToolVersion     string             `json:"toolVersion,omitempty"`
+	RulePackVersion string             `json:"rulePackVersion,omitempty"`
+	DataSource      string             `json:"dataSource,omitempty"`
+}
+
+// ScanEngineResult is the state of one engine in a project's latest scan.
+type ScanEngineResult struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // ScanRootPage is the list of scan roots. Available is false while bellu-scan

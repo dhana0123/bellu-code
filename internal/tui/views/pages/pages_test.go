@@ -713,7 +713,7 @@ func TestBOMAndScanners(t *testing.T) {
 	f.assets = []api.SBOMAsset{{AssetID: "repo-1", PackageCount: 1}}
 	f.packages = []api.SBOMPackage{{Name: "left-pad", Version: "1.3.0", Ecosystem: "npm", Licenses: []string{"MIT"}}}
 	key(h, "r")
-	want(t, h, "repo-1  1 packages", "left-pad 1.3.0  npm  MIT")
+	want(t, h, "repo-1  1 packages", "left-pad", "1.3.0", "npm", "[MIT]")
 
 	goTo(h, keys.ActGoScanners)
 	want(t, h, pages.EmptyScanners)
@@ -721,7 +721,7 @@ func TestBOMAndScanners(t *testing.T) {
 	f.roots = api.ScanRootPage{Available: true, Items: []api.ScanRoot{{Path: "/work/alpha", Status: "running", Percent: &pct, Severity: map[string]int{"high": 2, "low": 1}}}}
 	f.scanners = api.ScannerPage{Items: []api.Scanner{{Name: "bellu-scan", Kind: "vulnerability", Version: "1.0"}}}
 	key(h, "r")
-	want(t, h, "◆ Vulnerabilities", "Known CVEs", "Never run", "▾ ■ alpha", "Running 40%", " 3 ", "[■ Cancel]")
+	want(t, h, "◆ Vulnerabilities", "Known CVEs", "Never run", "▸ ■ alpha", "Running 40%", " 3 ", "[■ Cancel]")
 }
 
 func TestSecurityFailureNamesPageAndRetries(t *testing.T) {

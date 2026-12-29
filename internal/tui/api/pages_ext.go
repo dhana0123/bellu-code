@@ -123,11 +123,13 @@ type ProjectScan struct {
 
 // StartProjectScan scans one project directory with bellu-scan, as the
 // Web_App's Scan now does. force scans even when nothing changed.
-func (c *Client) StartProjectScan(ctx context.Context, directory string, force bool) (ProjectScan, error) {
+// engines names the bellu-scan engines to run; none runs every engine.
+func (c *Client) StartProjectScan(ctx context.Context, directory string, force bool, engines ...string) (ProjectScan, error) {
 	body := struct {
-		Directory string `json:"directory"`
-		Force     bool   `json:"force,omitempty"`
-	}{directory, force}
+		Directory string   `json:"directory"`
+		Force     bool     `json:"force,omitempty"`
+		Engines   []string `json:"engines,omitempty"`
+	}{directory, force, engines}
 	var out ProjectScan
 	err := c.call(ctx, rScanProject, nil, nil, body, &out)
 	return out, err

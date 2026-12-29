@@ -30,6 +30,9 @@ type BOMComponent struct {
 	Licenses  []string
 	Locations []string
 	Findings  []api.BOMFinding
+	Purl      string
+	// Properties are the scanner properties, such as the relationship.
+	Properties map[string]string
 }
 
 // Row is the text of the list row.
@@ -83,7 +86,7 @@ func docComponents(d api.BOMDocument) []BOMComponent {
 			g = "component"
 		}
 		out = append(out, BOMComponent{Group: g, Type: c.Type, Name: c.Name, Version: c.Version, Licenses: c.Licenses,
-			Locations: c.Locations, Findings: bomFindingsFor(d.Findings, c.Name, c.Version)})
+			Locations: c.Locations, Findings: bomFindingsFor(d.Findings, c.Name, c.Version), Properties: c.Properties})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Group < out[j].Group })
 	return out
@@ -99,7 +102,7 @@ func sbomComponents(assets []app.BOMAsset) []BOMComponent {
 				t = "library"
 			}
 			out = append(out, BOMComponent{Group: g, Type: t, Name: p.Name, Version: p.Version, Ecosystem: p.Ecosystem,
-				Licenses: p.Licenses, Locations: p.Locations})
+				Licenses: p.Licenses, Locations: p.Locations, Purl: p.Purl, Properties: p.Properties})
 		}
 		if len(a.Packages) == 0 {
 			out = append(out, BOMComponent{Group: g})
@@ -126,6 +129,12 @@ type BOM struct {
 	search string
 	csel   int // selected component of the active tab, among the shown ones
 	init_  bool
+	// Layout of the last wide render: first list row, screen row of the list,
+	// list width, and the component of each list row (-1 for a heading).
+	top, listY, listW int
+	rowComp           []int
+	tabX              [][2]int // cells of each tab in the tab row
+	wide              bool
 }
 
 var (
@@ -205,6 +214,7 @@ func orDash(s string) string {
 // Render implements app.View.
 func (v *BOM) Render(env app.Env, w, h int) []string {
 	v.setup()
+	v.wide = false
 	var tabs []string
 	for i, t := range bomTabs {
 		if i == v.tab {
@@ -232,6 +242,9 @@ func (v *BOM) Render(env app.Env, w, h int) []string {
 		if ts.sec.loaded && len(st) == 0 && len(v.shown()) == 0 {
 			st = []string{EmptyBOM}
 		}
+	}
+	if w >= findingsPaneMin && len(v.shown()) > 0 {
+		return v.renderWide(env, w, h, st, ts.gaps)
 	}
 	return v.frame(env, w, h, head, rows, st, "left/right tab  / search  r reload  esc back")
 }

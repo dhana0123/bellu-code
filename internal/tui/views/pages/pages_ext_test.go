@@ -83,7 +83,7 @@ func (f *extFake) StartScan(_ context.Context, in api.ScanRequest) (api.ScanJob,
 	return api.ScanJob{ID: "job1", Kind: in.Kind, Status: "queued", TargetID: in.TargetID}, nil
 }
 
-func (f *extFake) StartProjectScan(_ context.Context, dir string, force bool) (api.ProjectScan, error) {
+func (f *extFake) StartProjectScan(_ context.Context, dir string, force bool, _ ...string) (api.ProjectScan, error) {
 	if err := f.rec("StartProjectScan " + dir + " " + strconv.FormatBool(force)); err != nil {
 		return api.ProjectScan{}, err
 	}
@@ -361,12 +361,12 @@ func TestBOMTabsLoadWhenFirstShown(t *testing.T) {
 	if f.called("BOMDoc ai") != 1 {
 		t.Fatal(f.calls)
 	}
-	want(t, h, "[AI-BOM]", "gpt-x 1  MIT", "wiki")
+	want(t, h, "▎AI-BOM", "gpt-x", "wiki")
 	// The selected component shows its details and the findings that name it.
 	key(h, "down") // groups are sorted: dataset, then model
-	want(t, h, "type: model  version: 1  licenses: MIT", "locations: app.py", "HIGH  ai-1  unpinned model")
+	want(t, h, "Type          model", "[MIT]", "app.py", "HIGH  ai-1  unpinned model")
 	key(h, "up")
-	want(t, h, "type: dataset", "findings: none")
+	want(t, h, "Type          dataset", "No findings for this component.")
 	key(h, "left")
 	key(h, "right")
 	if f.called("BOMDoc ai") != 1 {
@@ -375,7 +375,7 @@ func TestBOMTabsLoadWhenFirstShown(t *testing.T) {
 	key(h, "/")
 	typeText(h, "wiki")
 	key(h, "enter")
-	want(t, h, "search: wiki", "wiki")
+	want(t, h, "⌕ wiki", "wiki")
 	notWant(t, h, "gpt-x")
 }
 
@@ -390,10 +390,10 @@ func TestBOMTabNotEnabledKeepsOtherTabs(t *testing.T) {
 	key(h, "right")
 	want(t, h, "AI-BOM is not enabled")
 	key(h, "right")
-	want(t, h, "[Cloud-BOM]", "logs")
+	want(t, h, "▎Cloud-BOM", "logs")
 	notWant(t, h, "is not enabled")
 	key(h, "right")
-	want(t, h, "[SBOM]", "left-pad 1.3.0")
+	want(t, h, "▎SBOM", "left-pad", "1.3.0")
 }
 
 // ---- scanners (Requirements 21.133 to 21.136) ----
@@ -445,7 +445,7 @@ func TestScannerJobCancelAutoScanAndRoots(t *testing.T) {
 	key(h, "n")
 	typeText(h, "/work/beta")
 	key(h, "enter")
-	want(t, h, "/work/beta")
+	want(t, h, "beta")
 	key(h, "d") // remove the selected root
 	key(h, "y")
 	if f.called("RemoveScanRoot") != 1 {

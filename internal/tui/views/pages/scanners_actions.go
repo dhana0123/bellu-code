@@ -21,7 +21,15 @@ type scanProgress struct {
 	Rounds  int
 	Done    bool
 	Status  string
+	// LogOnly marks a read of a finished scan's stream for its log.
+	LogOnly bool
+	// Engines is the state of each engine the stream reported: running, ran,
+	// skipped or failed.
+	Engines map[string]string
 }
+
+// maxLogLines bounds the log kept per project.
+const maxLogLines = 400
 
 // maxFollowRounds bounds the stream reads of one scan: 450 reads of at most 4
 // seconds is half an hour.
@@ -42,11 +50,18 @@ type Scanners struct {
 	// the buttons of the project rows.
 	top, listY int
 	btns       []scanBtn
+	wide       bool // the details pane is shown
+	listW      int
+	open       map[string]bool     // project path -> engine picker shown
+	choice     map[string][]string // project path -> checked engines, when changed
+	logs       map[string][]string // project path -> event log lines
+	logAsked   map[string]bool     // project path -> the log of its last scan was read
 }
 
 type scanRef struct {
-	kind scanRefKind
-	i    int
+	kind   scanRefKind
+	i      int
+	engine string // of a scanEngine row
 }
 
 type scanRefKind int
@@ -57,6 +72,8 @@ const (
 	scanProject
 	scanProgressRow // the bar under a running project
 	scanBlank       // the gap between the sections
+	scanPicked      // the bar and selected count over the engine picker
+	scanEngine      // one engine of the picker
 )
 
 var (
@@ -67,6 +84,7 @@ var (
 func (v *Scanners) setup() {
 	if v.prog == nil {
 		v.prog, v.jobs, v.active = map[string]*scanProgress{}, map[string]string{}, map[string]string{}
+		v.open, v.choice, v.logs, v.logAsked = map[string]bool{}, map[string][]string{}, map[string][]string{}, map[string]bool{}
 	}
 }
 
@@ -80,9 +98,14 @@ func (v *Scanners) layout() ([]line, []scanRef) {
 	}
 	for i, r := range v.data.Roots.Items {
 		state, _ := v.scanState(r)
-		add(line{Text: filepath.Base(r.Path) + "  " + state}, scanRef{scanProject, i})
-		if v.percentOf(r) >= 0 || r.Error != "" {
-			add(line{Head: true}, scanRef{scanProgressRow, i})
+		add(line{Text: filepath.Base(r.Path) + "  " + state}, scanRef{kind: scanProject, i: i})
+		if v.open[r.Path] {
+			add(line{Head: true}, scanRef{kind: scanPicked, i: i})
+			for _, e := range availableEngines(v.data.Scanners, v.data.Roots.Available) {
+				add(line{Text: engineName[e]}, scanRef{kind: scanEngine, i: i, engine: e})
+			}
+		} else if v.percentOf(r) >= 0 || r.Error != "" {
+			add(line{Head: true}, scanRef{kind: scanProgressRow, i: i})
 		}
 	}
 	if len(v.data.Scanners.Items) > 0 {
@@ -92,7 +115,7 @@ func (v *Scanners) layout() ([]line, []scanRef) {
 		add(line{Text: "Scanners", Head: true}, scanRef{})
 	}
 	for i, s := range v.data.Scanners.Items {
-		add(line{Text: s.Name}, scanRef{scanScanner, i})
+		add(line{Text: s.Name}, scanRef{kind: scanScanner, i: i})
 	}
 	return out, refs
 }
@@ -111,7 +134,7 @@ func (v *Scanners) refAt(i int) scanRef {
 // selection is on a scanner.
 func (v *Scanners) project() (api.ScanRoot, bool) {
 	r := v.refAt(v.sel)
-	if r.kind == scanProject {
+	if r.kind == scanProject || r.kind == scanEngine {
 		return v.data.Roots.Items[r.i], true
 	}
 	if len(v.data.Roots.Items) == 1 {
@@ -157,7 +180,7 @@ func (v *Scanners) Render(env app.Env, w, h int) []string {
 	if len(rows) > 0 && rows[v.sel].Head {
 		v.sel = selectable(rows, v.sel, 1)
 	}
-	return v.renderPage(env, w, h, rows, st, "↑↓ select  s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  r reload  esc back")
+	return v.renderPage(env, w, h, rows, st, "↑↓ select  enter engines  space check  s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  r reload  esc back")
 }
 
 // Action implements app.View.
@@ -166,7 +189,23 @@ func (v *Scanners) Action(_ app.Env, a keys.Action) (app.Outcome, bool) {
 		v.step(v.rows(), d)
 		return app.Outcome{}, true
 	}
+	if a == keys.ActSubmit {
+		return v.activate(), true
+	}
 	return app.Outcome{}, false
+}
+
+// activate opens or closes the engine picker of the project under the
+// selection, or checks or unchecks the engine under it.
+func (v *Scanners) activate() app.Outcome {
+	switch r := v.refAt(v.sel); r.kind {
+	case scanProject:
+		p := v.data.Roots.Items[r.i].Path
+		v.open[p] = !v.open[p]
+	case scanEngine:
+		v.toggleEngine(v.data.Roots.Items[r.i].Path, r.engine)
+	}
+	return app.Outcome{}
 }
 
 // failNote is the failure message of a scanners request: it names the page and
@@ -193,6 +232,8 @@ func (v *Scanners) Key(env app.Env, k dialogs.Key) app.Outcome {
 	switch t {
 	case "S":
 		return v.scan(true)
+	case " ":
+		return v.activate()
 	}
 	switch strings.ToLower(t) {
 	case copyKey:
@@ -241,8 +282,17 @@ func (v *Scanners) scan(force bool) app.Outcome {
 		s := v.data.Scanners.Items[r.i]
 		return app.Outcome{Effects: []store.Effect{app.PageAction(app.PageScanners, "", app.OpScanJob, "kind", s.Kind, "target", p.Path)}}
 	}
-	return app.Outcome{Effects: []store.Effect{app.PageAction(app.PageScanners, "", app.OpScanProject,
-		"path", p.Path, "force", strconv.FormatBool(force))}}
+	kv := []string{"path", p.Path, "force", strconv.FormatBool(force)}
+	avail := availableEngines(v.data.Scanners, v.data.Roots.Available)
+	if _, changed := v.choice[p.Path]; changed {
+		sel := v.selected(p.Path, avail)
+		if len(sel) == 0 {
+			v.setNote("Check at least one engine to scan.", true)
+			return app.Outcome{}
+		}
+		kv = append(kv, "engines", strings.Join(sel, ","))
+	}
+	return app.Outcome{Effects: []store.Effect{app.PageAction(app.PageScanners, "", app.OpScanProject, kv...)}}
 }
 
 // cancel cancels the scan the selection stands for.
@@ -255,7 +305,7 @@ func (v *Scanners) cancel() app.Outcome {
 		if id == "" && s.LastRun != nil && (s.LastRun.Status == "queued" || s.LastRun.Status == "running") {
 			id = s.LastRun.ID
 		}
-	case scanProject:
+	case scanProject, scanEngine:
 		id = v.active[v.data.Roots.Items[r.i].Path]
 	}
 	if id == "" {
@@ -269,7 +319,7 @@ func (v *Scanners) cancel() app.Outcome {
 // autoScan toggles the automatic scan of the project under the selection.
 func (v *Scanners) autoScan() app.Outcome {
 	r := v.refAt(v.sel)
-	if r.kind != scanProject {
+	if r.kind != scanProject && r.kind != scanEngine {
 		v.setNote("Select a project first.", false)
 		return app.Outcome{}
 	}
@@ -287,6 +337,43 @@ func (v *Scanners) removeRoot() app.Outcome {
 	p := v.data.Roots.Items[r.i]
 	return app.Outcome{Msgs: []any{openDialog(DialogConfirm, "title", "Remove scan root", "message", "Stop watching "+p.Path+"? Its findings stay.",
 		"page", app.PageScanners, "section", "", "op", app.OpRootDel, "a.path", p.Path)}}
+}
+
+// readLogs reads the event log of the last scan of each project that has one
+// and whose log was not read yet, at most 10 at a time.
+func (v *Scanners) readLogs() []store.Effect {
+	var effs []store.Effect
+	for _, r := range v.data.Roots.Items {
+		if len(effs) == 10 {
+			break
+		}
+		if r.ScanID == "" || v.logAsked[r.Path] || v.prog[r.Path] != nil {
+			continue
+		}
+		v.logAsked[r.Path] = true
+		// A scan that runs now (started elsewhere) is followed live; the log
+		// of a finished one is read once.
+		running := r.Status == "running" || r.Status == "queued"
+		p := &scanProgress{ID: r.ScanID, Percent: -1, LogOnly: !running, Engines: map[string]string{}}
+		v.prog[r.Path] = p
+		if running {
+			v.active[r.Path] = r.ScanID
+		}
+		effs = append(effs, follow(p))
+	}
+	return effs
+}
+
+// logLine is one line of the scan log, as the Web_App log shows an event:
+// `engine_start sbom`, `file sbom go.mod`, `engine_end sbom ran`.
+func logLine(e api.ScanEvent) string {
+	parts := []string{e.Kind}
+	for _, s := range []string{e.Engine, e.File, e.Status, e.Reason, e.Message} {
+		if s != "" {
+			parts = append(parts, s)
+		}
+	}
+	return strings.Join(parts, " ")
 }
 
 // follow asks for the next read of the event stream of a scan.
@@ -314,6 +401,7 @@ func (v *Scanners) Message(env app.Env, msg any) app.Outcome {
 			v.data = d
 			v.sec.done()
 			v.sec.name = "Security Scanners"
+			return app.Outcome{Effects: v.readLogs()}
 		}
 	case app.PageFailed:
 		if m.Page == app.PageScanners {
@@ -346,8 +434,9 @@ func (v *Scanners) actionResult(env app.Env, m app.PageActionResult) app.Outcome
 			v.setNote("Nothing changed since the last scan. Press S to scan anyway.", false)
 			break
 		}
-		p := &scanProgress{ID: d.ScanID, Percent: -1}
+		p := &scanProgress{ID: d.ScanID, Percent: -1, Engines: map[string]string{}}
 		v.prog[d.Directory], v.active[d.Directory] = p, d.ScanID
+		v.logs[d.Directory], v.logAsked[d.Directory] = nil, true
 		v.setNote("Scan started: "+d.Directory, false)
 		return app.Outcome{Effects: []store.Effect{follow(p), app.PageLoad(app.PageScanners, "")}}
 	case api.ScanJob:
@@ -395,11 +484,36 @@ func (v *Scanners) followed(_ app.Env, m app.ScanFollowed) app.Outcome {
 		return app.Outcome{}
 	}
 	if m.Err != "" {
-		v.failNote("Scan progress", m.Err, m.Request)
+		if !p.LogOnly {
+			v.failNote("Scan progress", m.Err, m.Request)
+		}
 		delete(v.prog, path)
 		return app.Outcome{}
 	}
 	pr := m.Progress
+	if p.Engines == nil {
+		p.Engines = map[string]string{}
+	}
+	for _, e := range pr.Events {
+		v.logs[path] = append(v.logs[path], logLine(e))
+		switch e.Kind {
+		case "engine_start":
+			p.Engines[e.Engine] = "running"
+		case "engine_end":
+			p.Engines[e.Engine] = e.Status
+		}
+	}
+	if n := len(v.logs[path]); n > maxLogLines {
+		v.logs[path] = v.logs[path][n-maxLogLines:]
+	}
+	if p.LogOnly {
+		p.After, p.Rounds = pr.LastSeq, p.Rounds+1
+		if pr.Done || len(pr.Events) == 0 || p.Rounds >= 20 {
+			delete(v.prog, path)
+			return app.Outcome{}
+		}
+		return app.Outcome{Effects: []store.Effect{follow(p)}}
+	}
 	if pr.Percent >= 0 {
 		p.Percent = pr.Percent
 	}

@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/dhana0123/bellu-code/internal/tui/api"
 	"github.com/dhana0123/bellu-code/internal/tui/app"
@@ -29,7 +30,7 @@ func projectTileTone(path string) theme.Token {
 
 // scanState is the state text and token of a project.
 func (v *Scanners) scanState(r api.ScanRoot) (string, theme.Token) {
-	if p := v.prog[r.Path]; p != nil && !p.Done {
+	if p := v.prog[r.Path]; p != nil && !p.Done && !p.LogOnly {
 		if p.Percent >= 0 {
 			return "Running " + strconv.Itoa(p.Percent) + "%", tokWarning
 		}
@@ -52,14 +53,17 @@ func (v *Scanners) scanState(r api.ScanRoot) (string, theme.Token) {
 	case "", "never":
 		return "Not scanned", tokWeak
 	case "succeeded", "completed", "done":
-		return "Scanned", "success"
+		if d := shortDate(r.EndedAt); d != "" {
+			return "Done " + d, "success"
+		}
+		return "Done", "success"
 	}
 	return strings.ToUpper(r.Status[:1]) + r.Status[1:], tokWeak
 }
 
 // percentOf is the progress of a running project, -1 when it is not running.
 func (v *Scanners) percentOf(r api.ScanRoot) int {
-	if p := v.prog[r.Path]; p != nil && !p.Done {
+	if p := v.prog[r.Path]; p != nil && !p.Done && !p.LogOnly {
 		return max(p.Percent, 0)
 	}
 	if r.Percent != nil && (r.Status == "running" || r.Status == "scanning") {
@@ -108,14 +112,14 @@ type scanBtn struct {
 // projectSegs draws a project row in w cells and records its buttons.
 func (v *Scanners) projectSegs(r api.ScanRoot, row, w int) []seg {
 	caret := "▸"
-	if v.percentOf(r) >= 0 || r.Error != "" {
+	if v.open[r.Path] {
 		caret = "▾"
 	}
 	name := padRight(filepath.Base(r.Path), v.nameW())
 	left := []seg{{text: " " + caret + " ", tok: tokWeak}, {text: "■", tok: projectTileTone(r.Path)}, {text: " "},
 		{text: name, tok: "text-strong", bold: true}}
 	state, stok := v.scanState(r)
-	left = append(left, seg{text: "  "}, seg{text: padRight(state, 12), tok: stok})
+	left = append(left, seg{text: "  "}, seg{text: padRight(state, 16), tok: stok})
 
 	running := v.active[r.Path] != "" || v.percentOf(r) >= 0
 	btn := "[⟳ Scan]"
@@ -136,7 +140,7 @@ func (v *Scanners) projectSegs(r api.ScanRoot, row, w int) []seg {
 		{text: btn, tok: "primary", bold: true}, {text: " "}}
 	// The path fills the room between the state and the right columns.
 	room := w - segsWidth(left) - segsWidth(right)
-	if room > 6 {
+	if room > 30 {
 		path := truncLeft(r.Path, room-4)
 		left = append(left, seg{text: "  " + path, tok: tokWeak})
 	}
@@ -149,6 +153,78 @@ func (v *Scanners) projectSegs(r api.ScanRoot, row, w int) []seg {
 	return append(left, right...)
 }
 
+// bar is a progress bar of n cells at pct percent; pct < 0 is an empty bar.
+func bar(n, pct int) []seg {
+	fill := 0
+	if pct > 0 {
+		fill = min(n*pct/100, n)
+	}
+	return []seg{{text: strings.Repeat("━", fill), tok: "primary"}, {text: strings.Repeat("━", n-fill), tok: "border-weak-base"}}
+}
+
+// pickedSegs draws the line over the engine picker: the progress bar, how
+// many engines are checked and the estimate of the checked ones.
+func (v *Scanners) pickedSegs(r api.ScanRoot, w int) []seg {
+	avail := availableEngines(v.data.Scanners, v.data.Roots.Available)
+	sel := v.selected(r.Path, avail)
+	total := 0
+	for _, e := range sel {
+		total += estimateMS(e, r)
+	}
+	right := strconv.Itoa(len(sel)) + " of " + strconv.Itoa(len(avail)) + " selected   ⏱ " + formatMS(total) + " total "
+	if len(avail) == 0 {
+		right = "bellu-scan is not available "
+	}
+	bw := max(w-5-render.Width(right)-3, 6)
+	out := append([]seg{{text: "     "}}, bar(bw, v.percentOf(r))...)
+	return append(out, seg{text: "   "}, seg{text: right, tok: tokWeak})
+}
+
+// engineSegs draws one engine of the picker: the check box, the name, the
+// description, and the estimate or the state of the running scan.
+func (v *Scanners) engineSegs(r api.ScanRoot, engine string, w int) []seg {
+	avail := availableEngines(v.data.Scanners, v.data.Roots.Available)
+	box, btok := "[ ]", theme.Token(tokWeak)
+	if contains(v.selected(r.Path, avail), engine) {
+		box, btok = "[x]", "primary"
+	}
+	name := engineName[engine]
+	tag := ""
+	if engine == "code" {
+		tag = " slow"
+	}
+	right, rtok := formatMS(estimateMS(engine, r)), theme.Token(tokWeak)
+	switch v.engineRunState(r, engine) {
+	case "running":
+		right, rtok = "◌ Running", tokWarning
+	case "ran":
+		right, rtok = "● Done", "success"
+	case "skipped":
+		right, rtok = "Skipped", tokWeak
+	case "failed":
+		right, rtok = "✗ Failed", tokError
+	}
+	left := []seg{{text: "     "}, {text: box, tok: btok}, {text: " "}, {text: padRight(name, 23), tok: "text-strong"}}
+	if tag != "" {
+		left[len(left)-1].text = name
+		left = append(left, seg{text: tag, tok: tokWarning}, seg{text: strings.Repeat(" ", max(23-render.Width(name+tag), 0))})
+	}
+	rs := []seg{{text: "  " + padLeft(right, 10) + " ", tok: rtok}}
+	room := max(w-segsWidth(left)-segsWidth(rs), 0)
+	d := render.Truncate(engineDesc[engine], room)
+	left = append(left, seg{text: d + strings.Repeat(" ", max(room-render.Width(d), 0)), tok: tokWeak})
+	return append(left, rs...)
+}
+
+// shortDate is an RFC 3339 time as `12/20/2026`, "" when it cannot be read.
+func shortDate(iso string) string {
+	t, err := time.Parse(time.RFC3339, iso)
+	if err != nil {
+		return ""
+	}
+	return t.Format("01/02/2006")
+}
+
 // progressSegs draws the bar and the last event under a running project.
 func (v *Scanners) progressSegs(r api.ScanRoot, w int) []seg {
 	if r.Error != "" && v.percentOf(r) < 0 {
@@ -156,8 +232,7 @@ func (v *Scanners) progressSegs(r api.ScanRoot, w int) []seg {
 	}
 	pct := v.percentOf(r)
 	bw := min(max(w/3, 10), 40)
-	fill := bw * pct / 100
-	out := []seg{{text: "     "}, {text: strings.Repeat("━", fill), tok: "primary"}, {text: strings.Repeat("━", bw-fill), tok: "border-weak-base"}}
+	out := append([]seg{{text: "     "}}, bar(bw, pct)...)
 	if p := v.prog[r.Path]; p != nil && p.Last != "" {
 		out = append(out, seg{text: "  " + p.Last, tok: tokWeak})
 	}
@@ -225,6 +300,13 @@ func (v *Scanners) renderPage(env app.Env, w, h int, rows []line, status []strin
 	}
 	v.top = max(min(v.top, len(rows)-room), 0)
 	v.btns = v.btns[:0]
+	v.wide = w >= findingsPaneMin && len(v.data.Roots.Items) > 0
+	lw := w
+	if v.wide {
+		lw = w - min(max(w*40/100, 44), 70) - 1
+	}
+	v.listW = lw
+	var list []string
 	for i := v.top; i < len(rows) && i < v.top+room; i++ {
 		r := v.refs[i]
 		sel := i == v.sel && !rows[i].Head
@@ -233,14 +315,35 @@ func (v *Scanners) renderPage(env app.Env, w, h int, rows []line, status []strin
 		case scanHead:
 			segs = []seg{{text: " " + rows[i].Text, tok: tokWeak, bold: true}}
 		case scanScanner:
-			segs = scannerSegs(v.data.Scanners.Items[r.i], w)
+			segs = scannerSegs(v.data.Scanners.Items[r.i], lw)
 		case scanProject:
-			segs = v.projectSegs(v.data.Roots.Items[r.i], i, w)
+			segs = v.projectSegs(v.data.Roots.Items[r.i], i, lw)
 		case scanProgressRow:
-			segs = v.progressSegs(v.data.Roots.Items[r.i], w)
+			segs = v.progressSegs(v.data.Roots.Items[r.i], lw)
+		case scanPicked:
+			segs = v.pickedSegs(v.data.Roots.Items[r.i], lw)
+		case scanEngine:
+			segs = v.engineSegs(v.data.Roots.Items[r.i], r.engine, lw)
 		case scanBlank:
 		}
-		out = append(out, drawSegs(env, nc, segs, w, sel))
+		list = append(list, drawSegs(env, nc, segs, lw, sel))
+	}
+	if v.wide {
+		pane := v.pane(env, w-lw-2, room)
+		edge := p("border-weak-base", "│")
+		for i := 0; i < room; i++ {
+			l := strings.Repeat(" ", lw)
+			if i < len(list) {
+				l = list[i]
+			}
+			r := ""
+			if i < len(pane) {
+				r = " " + render.Truncate(pane[i], w-lw-2)
+			}
+			out = append(out, l+edge+r)
+		}
+	} else {
+		out = append(out, list...)
 	}
 	for len(out) < h-len(foot) {
 		out = append(out, "")
@@ -267,6 +370,9 @@ func (v *Scanners) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 	if !m.Release || m.Y < v.listY {
 		return app.Outcome{}
 	}
+	if v.wide && m.X >= v.listW {
+		return app.Outcome{}
+	}
 	i := v.top + m.Y - v.listY
 	if i >= len(rows) || rows[i].Head {
 		return app.Outcome{}
@@ -277,5 +383,134 @@ func (v *Scanners) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 			return v.Key(env, dialogs.Key{Text: b.key})
 		}
 	}
+	// A click on a project opens or closes its engines; on an engine it
+	// checks or unchecks it.
+	if k := v.refs[i].kind; k == scanProject || k == scanEngine {
+		return v.activate()
+	}
 	return app.Outcome{}
+}
+
+// paneRoot is the project the details pane shows: the one under the
+// selection, else the first.
+func (v *Scanners) paneRoot() (api.ScanRoot, bool) {
+	if r, ok := v.project(); ok {
+		return r, true
+	}
+	if len(v.data.Roots.Items) > 0 {
+		return v.data.Roots.Items[0], true
+	}
+	return api.ScanRoot{}, false
+}
+
+// pane draws the details of a project in w cells, as the Web_App scan dock:
+// the name and path, the state with the bar, the finding count, the engines of
+// the last scan, its warnings, the versions, and the event log in a box.
+func (v *Scanners) pane(env app.Env, w, h int) []string {
+	nc := v.opts.NoColor
+	p := func(tok theme.Token, s string) string { return paint(env, nc, tok, s) }
+	r, ok := v.paneRoot()
+	if !ok {
+		return nil
+	}
+	inner := max(w-1, 10)
+	out := []string{
+		p(projectTileTone(r.Path), "■") + " " + render.Bold + p("text-strong", render.Truncate(filepath.Base(r.Path)+" logs", inner-2)) + render.Reset,
+		p(tokWeak, truncLeft(r.Path, inner)),
+		"",
+	}
+	state, stok := v.scanState(r)
+	out = append(out, p(stok, state))
+	out = append(out, drawSegs(env, nc, bar(inner, max(v.percentOf(r), map[bool]int{true: 100, false: 0}[strings.HasPrefix(state, "Done")])), inner, false))
+	if n := findingTotal(r.Severity); n > 0 || len(r.Severity) > 0 {
+		var sev []string
+		for _, s := range severities {
+			if c := r.Severity[s]; c > 0 {
+				sev = append(sev, p(SeverityToken(s), "●")+" "+strconv.Itoa(c)+" "+p(tokWeak, s))
+			}
+		}
+		out = append(out, "", render.Bold+p("text-strong", strconv.Itoa(n)+" findings")+render.Reset+"  "+strings.Join(sev, "  "))
+	}
+	// Engines: the live state while a scan runs, else the last scan's.
+	var eng []string
+	live := v.prog[r.Path]
+	for _, e := range r.Engines {
+		st := e.Status
+		if live != nil && !live.LogOnly && !live.Done {
+			if s, ok := live.Engines[e.Name]; ok {
+				st = s
+			}
+		}
+		eng = append(eng, engineLine(env, nc, e.Name, st))
+	}
+	if len(r.Engines) == 0 && live != nil {
+		for _, e := range scanEngines {
+			if s, ok := live.Engines[e]; ok {
+				eng = append(eng, engineLine(env, nc, e, s))
+			}
+		}
+	}
+	if len(eng) > 0 {
+		out = append(out, "")
+		out = append(out, eng...)
+	}
+	if len(r.Warnings) > 0 {
+		out = append(out, "")
+		for _, x := range r.Warnings {
+			for _, l := range render.Wrap(x, inner) {
+				out = append(out, p(tokWarning, l))
+			}
+		}
+	}
+	var ver []string
+	for _, kv := range [][2]string{{"Tool", r.ToolVersion}, {"Rule pack", r.RulePackVersion}, {"Data source", r.DataSource}} {
+		if kv[1] != "" {
+			ver = append(ver, kv[0]+" "+kv[1])
+		}
+	}
+	if len(ver) > 0 {
+		out = append(out, "", p(tokWeak, render.Truncate(strings.Join(ver, " · "), inner)))
+	}
+	// The event log, newest at the bottom, in a box.
+	log := v.logs[r.Path]
+	edge := func(s string) string { return p("border-weak-base", s) }
+	bw := max(inner-2, 4)
+	out = append(out, "", edge("╭"+strings.Repeat("─", bw)+"╮"))
+	if len(log) == 0 {
+		msg := "No log yet. Press s to scan."
+		if live != nil {
+			msg = "Reading the log..."
+		}
+		out = append(out, edge("│")+" "+p(tokWeak, padRight(render.Truncate(msg, bw-2), bw-2))+" "+edge("│"))
+	}
+	var body []string
+	for _, l := range log {
+		for _, c := range render.Chunks(l, bw-2) {
+			body = append(body, edge("│")+" "+p(tokWeak, padRight(c, bw-2))+" "+edge("│"))
+		}
+	}
+	// The newest lines that fit above the closing edge.
+	if room := h - len(out) - 1; len(body) > room {
+		body = body[len(body)-max(room, 0):]
+	}
+	out = append(out, body...)
+	return append(out, edge("╰"+strings.Repeat("─", bw)+"╯"))
+}
+
+// engineLine is one engine of the pane: a dot and the name with its state.
+func engineLine(env app.Env, nc bool, engine, status string) string {
+	name := engineName[engine]
+	if name == "" {
+		name = engine
+	}
+	label, tok := strings.ToUpper(status[:min(1, len(status))])+status[min(1, len(status)):], theme.Token(tokWeak)
+	switch status {
+	case "ran":
+		label, tok = "Ran", "success"
+	case "failed":
+		label, tok = "Failed", tokError
+	case "running":
+		label, tok = "Running", tokWarning
+	}
+	return paint(env, nc, "text-strong", "● "+name) + "  " + paint(env, nc, tok, label)
 }

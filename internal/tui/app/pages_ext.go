@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -137,7 +138,7 @@ type PageExtAPI interface {
 	SetFindingStatus(ctx context.Context, id, status, reason string) (api.Finding, error)
 	BOMDoc(ctx context.Context, kind string) (api.BOMDocument, error)
 	StartScan(ctx context.Context, in api.ScanRequest) (api.ScanJob, error)
-	StartProjectScan(ctx context.Context, directory string, force bool) (api.ProjectScan, error)
+	StartProjectScan(ctx context.Context, directory string, force bool, engines ...string) (api.ProjectScan, error)
 	CancelScan(ctx context.Context, id string) (api.ScanJob, error)
 	ScanEvents(ctx context.Context, id string, after uint64, window time.Duration) (api.ScanProgress, error)
 	SetAutoScan(ctx context.Context, path string, on bool) (api.ScanRoot, error)
@@ -302,7 +303,11 @@ func (x *pageExt) actEff(ctx context.Context, eff store.Effect) ([]any, bool) {
 	case OpFindingStatus:
 		res.Data, err = a.SetFindingStatus(ctx, g["id"], g["status"], g["reason"])
 	case OpScanProject:
-		res.Data, err = a.StartProjectScan(ctx, g["path"], g["force"] == "true")
+		var engines []string
+		if e := g["engines"]; e != "" {
+			engines = strings.Split(e, ",")
+		}
+		res.Data, err = a.StartProjectScan(ctx, g["path"], g["force"] == "true", engines...)
 	case OpScanJob:
 		res.Data, err = a.StartScan(ctx, api.ScanRequest{Kind: g["kind"], TargetType: "repository", TargetID: g["target"]})
 	case OpScanCancel:

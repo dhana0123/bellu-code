@@ -2,8 +2,8 @@ size 80x24
 |Security Scanners  2 projects  ● bellu-scan available
 |────────────────────────────────────────────────────────────────────────────────
 | Projects
-| ▸ ■ proj      Idle          /home/u/proj                3    ● Auto   [⟳ Scan]
-| ▸ ■ other     Idle          /home/u/other               0    ○ Auto   [⟳ Scan]
+| ▸ ■ proj      Idle                                      3    ● Auto   [⟳ Scan]
+| ▸ ■ other     Idle                                      0    ○ Auto   [⟳ Scan]
 |
 | Scanners
 |   ◆ sast                    bellu-scan 1.0                           Never run
@@ -21,7 +21,7 @@ size 80x24
 |
 |
 |
-|↑↓ select  s scan  S rescan  c cancel  a auto-scan  n add root  d remove root  …
+|↑↓ select  enter engines  space check  s scan  S rescan  c cancel  a auto-scan …
 |
 @ 0 0 17 1;38;2;237;237;237
 @ 0 17 14 38;2;112;112;112
@@ -32,7 +32,7 @@ size 80x24
 @ 4 0 3 38;2;112;112;112
 @ 4 3 1 38;2;18;201;5
 @ 4 5 8 1;38;2;237;237;237
-@ 4 15 27 38;2;112;112;112
+@ 4 15 16 38;2;112;112;112
 @ 4 56 3 38;2;112;112;112
 @ 4 62 6 38;2;112;112;112
 @ 4 71 8 1;38;2;255;74;35
