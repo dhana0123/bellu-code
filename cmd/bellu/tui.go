@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -751,7 +752,10 @@ func buildTUIRegistry(l tuiLaunch, runner *app.Runner) *app.Registry {
 
 	app.RegisterCoreDialogs(reg, app.CoreDialogs{CustomThemes: l.Themes.Names, ThemeFailures: l.Themes.Failures})
 	app.RegisterCoreDialogEffects(runner, &app.CoreDialogEffects{API: l.Client, ConfigPaths: tuiConfigPaths})
-	app.RegisterProviderDialogs(reg, runner, l.Client)
+	pe := app.RegisterProviderDialogs(reg, runner, l.Client)
+	pe.Browser = func(u string) error { return term.OpenURL(term.OpenEnv{GOOS: runtime.GOOS}, u) }
+	pe.Clipboard = app.CopyText
+	pe.Remote = func() bool { return os.Getenv("SSH_CONNECTION") != "" || os.Getenv("SSH_TTY") != "" }
 	app.RegisterShellEffects(runner, app.ShellEffects{})
 	app.RegisterExtendedDialogs(reg, runner, app.ExtendedDialogs{API: l.Client, Stash: l.Files, NoColor: func() bool { return prof.NoColor }})
 

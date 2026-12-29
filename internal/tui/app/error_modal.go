@@ -99,9 +99,7 @@ func (m *Model) overlayErrorCard(rows []string, lay Layout) {
 		return
 	}
 	c, hasBG := dialogs.ModalBG(m.st.Theme.Colors, m.st.Theme.Mode == "light")
-	put := func(y int, s string) {
-		rows[r.Y+y] = spaces(r.X) + padTo(s, r.W) + spaces(lay.Body.W-r.X-r.W)
-	}
+	put := func(y int, s string) { rows[r.Y+y] = splice(rows[r.Y+y], r.X, r.W, s, lay.Body.W) }
 	if !hasBG || m.getenv != nil && theme.NoColor(m.getenv) {
 		put(0, "╭"+strings.Repeat("─", r.W-2)+"╮")
 		put(1, "│ "+padTo("x Error", r.W-4)+" │")

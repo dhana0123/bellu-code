@@ -300,6 +300,37 @@ func want(t *testing.T, h *app.Headless, subs ...string) {
 	}
 }
 
+// wantRow checks that one screen row holds the parts in order.
+func wantRow(t *testing.T, h *app.Headless, parts ...string) {
+	t.Helper()
+	s := screen(h)
+	for _, l := range strings.Split(s, "\n") {
+		at, ok := 0, true
+		for _, p := range parts {
+			i := strings.Index(l[at:], p)
+			if i < 0 {
+				ok = false
+				break
+			}
+			at += i + len(p)
+		}
+		if ok {
+			return
+		}
+	}
+	t.Fatalf("no row holds %q:\n%s", parts, s)
+}
+
+// wantTab checks that the tab with this label is the open one: it is drawn
+// on the selection fill.
+func wantTab(t *testing.T, h *app.Headless, label string) {
+	t.Helper()
+	re := regexp.MustCompile(`\x1b\[(7|48;[0-9;]+)m(\x1b\[[0-9;]*m)* ` + regexp.QuoteMeta(label) + ` `)
+	if !re.MatchString(h.View()) {
+		t.Fatalf("tab %q is not open:\n%s", label, screen(h))
+	}
+}
+
 func notWant(t *testing.T, h *app.Headless, subs ...string) {
 	t.Helper()
 	s := screen(h)
@@ -496,27 +527,31 @@ func TestCustomizeListsAndToggles(t *testing.T) {
 	f.mcp = []api.MCPStatus{{Name: "docs", Status: "connected", Tools: 3}}
 	h := rig(t, f)
 	goTo(h, keys.ActGoCustomize)
-	want(t, h, "[All]", "Plugins", "MCPs", "Skills", "Subagents", "Rules", "Commands", "Hooks")
+	wantTab(t, h, "All")
+	want(t, h, "Plugins", "MCPs", "Skills", "Subagents", "Rules", "Commands", "Hooks")
 	tabs(h, 3) // All, Plugins, MCPs, Skills
-	want(t, h, "[Skills]", "[x] review", "reviews code")
+	wantTab(t, h, "Skills")
+	want(t, h, "■ review", "reviews code")
 	key(h, "space")
-	want(t, h, "[ ] review")
+	want(t, h, "□ review")
 	if f.called("UpdateSkill review") != 1 {
 		t.Fatal(f.calls)
 	}
 	// A failed action shows the Core message and keeps the state.
 	f.fail["UpdateSkill review"] = &api.APIError{Status: 409, Message: "skill is locked"}
 	key(h, "space")
-	want(t, h, "skill is locked", "[ ] review")
+	want(t, h, "skill is locked", "□ review")
 	key(h, "shift+tab") // subagents
-	want(t, h, "[Subagents]", "explore", "built-in")
+	wantTab(t, h, "Subagents")
+	want(t, h, "explore", "built-in")
 	notWant(t, h, "build  primary")
 	tabs(h, 2) // commands
 	want(t, h, "/init")
 	tabs(h, 4) // hooks, all, plugins, mcp
-	want(t, h, "[MCPs]", "[x] docs", "3 tools")
+	wantTab(t, h, "MCPs")
+	want(t, h, "■ docs", "3 tools")
 	key(h, "space")
-	want(t, h, "[ ] docs")
+	want(t, h, "□ docs")
 	if f.called("PatchConfig") != 1 {
 		t.Fatal(f.calls)
 	}
@@ -531,18 +566,18 @@ func TestCustomizeCreateAndInstall(t *testing.T) {
 	key(h, "n")
 	typeText(h, "lint")
 	key(h, "enter")
-	want(t, h, "[x] lint")
+	want(t, h, "■ lint")
 	key(h, "i")
 	typeText(h, "https://example.com/index.json")
 	key(h, "enter")
 	typeText(h, "formatter")
 	key(h, "enter")
-	want(t, h, "[x] formatter")
+	want(t, h, "■ formatter")
 	if f.called("InstallSkill formatter https://example.com/index.json") != 1 {
 		t.Fatal(f.calls)
 	}
 	tabs(h, 7) // around to MCPs
-	want(t, h, "[MCPs]")
+	wantTab(t, h, "MCPs")
 	key(h, "n")
 	typeText(h, "docs2")
 	key(h, "enter")
@@ -568,7 +603,7 @@ func TestSettingsListsPagesInWebOrder(t *testing.T) {
 		}
 		last = i
 	}
-	want(t, h, "Default model (provider/model): openai/gpt-x")
+	wantRow(t, h, "Default model (provider/model)", "openai/gpt-x")
 }
 
 func TestSettingsWriteShowsCoreValueAndValidationError(t *testing.T) {
@@ -588,7 +623,7 @@ func TestSettingsWriteShowsCoreValueAndValidationError(t *testing.T) {
 	}
 	typeText(h, "anthropic/claude")
 	key(h, "enter")
-	want(t, h, "Default model (provider/model): anthropic/claude-core")
+	wantRow(t, h, "Default model (provider/model)", "anthropic/claude-core")
 	notWant(t, h, "anthropic/claude\n")
 
 	// A rejected write shows the error next to the field and keeps the value.
@@ -597,7 +632,8 @@ func TestSettingsWriteShowsCoreValueAndValidationError(t *testing.T) {
 	key(h, "enter")
 	typeText(h, "x")
 	key(h, "enter")
-	want(t, h, "Default model (provider/model): anthropic/claude-core\n", "^ model must be provider/model")
+	wantRow(t, h, "Default model (provider/model)", "anthropic/claude-core")
+	want(t, h, "^ model must be provider/model")
 	if s := screen(h); strings.Index(s, "^ model must") < strings.Index(s, "Default model") || strings.Index(s, "^ model must") > strings.Index(s, "Title model") {
 		t.Fatalf("error is not next to its field:\n%s", s)
 	}
@@ -609,9 +645,9 @@ func TestSettingsWriteShowsCoreValueAndValidationError(t *testing.T) {
 	key(h, "down")
 	key(h, "down")
 	key(h, "down")
-	want(t, h, "Automatic compaction: on")
+	wantRow(t, h, "Automatic compaction", "● On")
 	key(h, "enter")
-	want(t, h, "Automatic compaction: off")
+	wantRow(t, h, "Automatic compaction", "○ Off")
 }
 
 func TestConfigReloadAppliesToOpenSettings(t *testing.T) {
@@ -631,19 +667,20 @@ func TestSettingsOtherPages(t *testing.T) {
 	h := rig(t, f)
 	goTo(h, keys.ActGoSettings)
 	key(h, "shift+tab") // appearance
-	want(t, h, "Theme mode: system")
+	wantRow(t, h, "Theme mode", "system")
 	key(h, "enter") // cycles
-	want(t, h, "Theme mode: light")
+	wantRow(t, h, "Theme mode", "light")
 	key(h, "shift+tab") // models
 	want(t, h, "openai/gpt-x  GPT X")
 	key(h, "shift+tab") // providers
-	want(t, h, "OpenAI  connected", "Other  not connected")
+	wantRow(t, h, "OpenAI", "● connected")
+	wantRow(t, h, "Other", "○ not connected")
 	key(h, "shift+tab") // knowledge graph
-	want(t, h, "state: \"ready\"")
+	wantRow(t, h, "state", "\"ready\"")
 	for i := 0; i < 4; i++ {
 		key(h, "shift+tab")
 	}
-	want(t, h, "[x] review") // skills
+	want(t, h, "■ review") // skills
 	key(h, "shift+tab")
 	want(t, h, "bash  ls *") // approvals
 }

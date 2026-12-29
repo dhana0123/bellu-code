@@ -69,6 +69,13 @@ type DialogEffects struct {
 	// Sleep waits for d or until ctx is done; nil uses a timer that also ends
 	// when the user cancels the login.
 	Sleep func(ctx context.Context, d time.Duration) error
+	// Browser opens the login address and Clipboard copies it. Remote
+	// reports a terminal reached over SSH, where the browser of the server
+	// is not the user's: the login prompt then copies the address instead
+	// of opening it. Nil leaves the action out.
+	Browser   func(url string) error
+	Clipboard func(text string) error
+	Remote    func() bool
 
 	mu   sync.Mutex
 	flow *loginFlow
@@ -111,6 +118,7 @@ func RegisterProviderDialogs(reg *Registry, r *Runner, a DialogAPI) *DialogEffec
 	reg.Dialog(DialogProviderLogin, e.providerLogin)
 	reg.Dialog(DialogProviderRetry, e.providerRetry)
 	reg.Dialog(DialogSearch, e.search)
+	intelEffects.Store(e)
 	if r != nil {
 		if r.Custom == nil {
 			r.Custom = map[store.EffectKind]func(context.Context, store.Effect) []any{}
@@ -315,12 +323,44 @@ func (e *DialogEffects) CancelLogin() {
 }
 
 func (e *DialogEffects) providerLogin(_ Env, d store.DialogState) *DialogEntry {
-	return &DialogEntry{Dialog: &dialogs.LoginPrompt{
-		Title:  "Sign in to Bellu",
-		URL:    d.Args["url"],
+	url := d.Args["url"]
+	p := &dialogs.LoginPrompt{
+		Title:  "Connect to Bellu Intel",
+		URL:    url,
 		Code:   d.Args["code"],
 		Cancel: e.CancelLogin,
-	}}
+	}
+	if e.Clipboard != nil {
+		p.Copy = func() string {
+			if e.Clipboard(url) != nil {
+				return "Could not copy the address. Select it with the mouse instead."
+			}
+			return "Copied the address to your clipboard. Paste it in your browser."
+		}
+	}
+	if e.Browser != nil {
+		p.Open = func() string {
+			if e.Browser(url) != nil {
+				if p.Copy != nil {
+					return "Could not open a browser. " + p.Copy()
+				}
+				return "Could not open a browser. Open the address yourself."
+			}
+			return "Opened the address in your browser."
+		}
+	}
+	// Start the sign-in right away: open the browser on this machine, or
+	// copy the address when the terminal is reached over SSH, since the
+	// browser of the server would not be the user's.
+	switch {
+	case e.Remote != nil && e.Remote() && p.Copy != nil:
+		p.Note = p.Copy()
+	case p.Open != nil:
+		open := e.Browser
+		go func() { _ = open(url) }()
+		p.Note = "Opening your browser. If it does not open, press c to copy the address."
+	}
+	return &DialogEntry{Dialog: p}
 }
 
 func (e *DialogEffects) providerRetry(_ Env, d store.DialogState) *DialogEntry {
@@ -418,7 +458,7 @@ func (e *DialogEffects) pollLogin(ctx context.Context, eff store.Effect) []any {
 		case store.LoginContinue:
 			continue
 		case store.LoginDone:
-			out := []any{store.DialogClosed{}, e.toast(store.ToastSuccess, "Signed in to Bellu")}
+			out := []any{store.DialogClosed{}, e.toast(store.ToastSuccess, "Connected to Bellu Intel"), IntelConnected{}}
 			return append(out, e.catalogMsgs(ctx)...)
 		case store.LoginFail:
 			return e.loginFailed(reason)

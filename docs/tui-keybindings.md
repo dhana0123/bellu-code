@@ -113,6 +113,7 @@ chord is reachable from the command palette and can still be bound by the user.
 | Composer: kill to line start | `composer.kill_to_line_start` | global | `ctrl+u` |
 | Connect an integration | `app.provider_connect` | global | palette only |
 | MCP servers | `app.mcp_list` | global | palette only |
+| Connect to Bellu Intel | `intel.connect` | global | palette only |
 | Clear session | `session.clear` | session | palette only |
 | Clear completed todos | `todos.clear_completed` | session | palette only |
 | Show completed todos | `todos.show_completed` | session | palette only |

@@ -51,8 +51,18 @@ func DefaultRunner(ctx context.Context, name string, args []string, stdin string
 // OSC52Supported decides from $TERM and $TERM_PROGRAM whether OSC 52 is likely honored.
 func OSC52Supported(getenv func(string) string) bool {
 	t := getenv("TERM")
-	if t == "" || t == "dumb" || t == "linux" || strings.HasPrefix(t, "screen") {
+	if t == "" || t == "dumb" || t == "linux" {
 		return false
+	}
+	// Over SSH the clipboard commands of the server cannot reach the user's
+	// clipboard, and the variables that name the terminal (WT_SESSION,
+	// TERM_PROGRAM) stay on the client, so OSC 52 is the only way.
+	if getenv("SSH_CONNECTION") != "" || getenv("SSH_TTY") != "" || getenv("SSH_CLIENT") != "" {
+		return true
+	}
+	// tmux and screen pass OSC 52 on to the outer terminal.
+	if getenv("TMUX") != "" || strings.HasPrefix(t, "screen") || strings.HasPrefix(t, "tmux") {
+		return true
 	}
 	switch getenv("TERM_PROGRAM") {
 	case "iTerm.app", "WezTerm", "ghostty", "vscode", "kitty", "Alacritty", "foot":

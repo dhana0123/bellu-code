@@ -3,6 +3,8 @@ package pages
 import (
 	"strings"
 
+	"github.com/dhana0123/bellu-code/internal/tui/render"
+
 	"github.com/dhana0123/bellu-code/internal/tui/api"
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
@@ -37,6 +39,10 @@ type Customize struct {
 	// authName is the MCP server whose sign-in is running.
 	authName   string
 	authRounds int
+
+	// Where the last render put the tabs and the rows, for Mouse.
+	tabX                 []([2]int)
+	tabY, listY, listTop int
 }
 
 var (
@@ -62,14 +68,6 @@ func check(on bool) string {
 
 // Render implements app.View.
 func (v *Customize) Render(env app.Env, w, h int) []string {
-	var tabs []string
-	for i, t := range customizeTabs {
-		if i == v.tab {
-			tabs = append(tabs, "["+t.label+"]")
-		} else {
-			tabs = append(tabs, " "+t.label+" ")
-		}
-	}
 	rows := v.rows()
 	st := v.statusLines()
 	if v.allLoaded() && len(st) == 0 && countSelectable(rows) == 0 && (customizeTabs[v.tab].kind != kindRules || len(RulePaths(v.cfg)) == 0) {
@@ -79,7 +77,70 @@ func (v *Customize) Render(env app.Env, w, h int) []string {
 	if len(rows) > 0 && rows[v.sel].Head {
 		v.sel = selectable(rows, v.sel, 1)
 	}
-	return v.frame(env, w, h, []string{strings.Join(tabs, " ")}, rows, st, v.hint())
+	nc := v.opts.NoColor
+	head := pageHeading(env, nc, "Customize", "Extend the agent with your own tools, knowledge and automation.", w)
+	// The tabs, as pills: the open one on the brand fill.
+	rule := head[len(head)-1]
+	head = head[:len(head)-1]
+	tabRow, x := " ", 1
+	v.tabX = v.tabX[:0]
+	for i, t := range customizeTabs {
+		label := " " + t.label + " "
+		cell := drawSegs(env, nc, []seg{{text: label, tok: tokWeak}}, render.Width(label), i == v.tab)
+		v.tabX = append(v.tabX, [2]int{x, x + render.Width(label)})
+		tabRow += cell + " "
+		x += render.Width(label) + 1
+	}
+	head = append(head, "", render.Truncate(tabRow, w), rule)
+	v.tabY = len(head) - 2
+	foot := v.pageFoot(env, w, st, v.hint())
+	room := max(h-len(head)-len(foot), 1)
+	list, top := styledList(env, nc, rows, v.sel, w, room, false)
+	v.listY, v.listTop = len(head), top
+	out := append(head, list...)
+	for len(out) < h-len(foot) {
+		out = append(out, "")
+	}
+	out = append(out, foot...)
+	if len(out) > h {
+		out = out[:h]
+	}
+	return out
+}
+
+// Mouse implements app.MouseView: a click on a tab opens it, a click on a
+// row selects it and a second click toggles it; the wheel moves the
+// selection.
+func (v *Customize) Mouse(_ app.Env, m dialogs.Mouse) app.Outcome {
+	rows := v.rows()
+	if m.Wheel != 0 {
+		d := 1
+		if m.Wheel < 0 {
+			d = -1
+		}
+		v.step(rows, d)
+		return app.Outcome{}
+	}
+	if !m.Release {
+		return app.Outcome{}
+	}
+	if m.Y == v.tabY {
+		for i, r := range v.tabX {
+			if m.X >= r[0] && m.X < r[1] && i != v.tab {
+				v.switchTab(i - v.tab)
+			}
+		}
+		return app.Outcome{}
+	}
+	i := v.listTop + m.Y - v.listY
+	if m.Y < v.listY || i >= len(rows) || rows[i].Head {
+		return app.Outcome{}
+	}
+	if i == v.sel {
+		return v.toggle()
+	}
+	v.sel = i
+	return app.Outcome{}
 }
 
 func (v *Customize) switchTab(d int) {

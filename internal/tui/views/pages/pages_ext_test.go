@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -471,7 +472,7 @@ func TestCustomizeTabsAreInWebOrderAndAllShowsScopes(t *testing.T) {
 		}
 		last = i
 	}
-	want(t, h, "Plugins (1)", "fmt  running", "[Configured]", "Skills (1)", "[Project]", "Hooks (1)", "tool.after")
+	want(t, h, "Plugins  1", "fmt", "Configured", "Skills  1", "Project", "Hooks  1", "tool.after")
 }
 
 func TestCustomizePluginsToggleWritesConfig(t *testing.T) {
@@ -480,7 +481,8 @@ func TestCustomizePluginsToggleWritesConfig(t *testing.T) {
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoCustomize)
 	tabs(h, 1)
-	want(t, h, "[Plugins]", "[x] fmt")
+	wantTab(t, h, "Plugins")
+	want(t, h, "■ fmt")
 	key(h, "space")
 	if f.called("PatchConfig") != 1 {
 		t.Fatal(f.calls)
@@ -498,9 +500,11 @@ func TestCustomizeRulesAndHooksTabs(t *testing.T) {
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoCustomize)
 	tabs(h, 5)
-	want(t, h, "[Rules]", "docs/STYLE.md", ".bellu/rules.md", pages.AgentsMDLine)
+	wantTab(t, h, "Rules")
+	want(t, h, "docs/STYLE.md", ".bellu/rules.md", pages.AgentsMDLine)
 	tabs(h, 2)
-	want(t, h, "[Hooks]", pages.NoHooksText)
+	wantTab(t, h, "Hooks")
+	want(t, h, pages.NoHooksText)
 	f.plugins = []api.PluginStatus{{Name: "fmt", Status: "running", Hooks: []string{"tool.after", "session.start"}}}
 	key(h, "r")
 	want(t, h, "tool.after", "session.start", "From plugin fmt")
@@ -515,7 +519,8 @@ func TestCustomizeMCPSignInShowsURLAndRefreshes(t *testing.T) {
 	h := rigExt(t, f, nil)
 	goTo(h, keys.ActGoCustomize)
 	tabs(h, 2)
-	want(t, h, "[MCPs]", "sign-in needed")
+	wantTab(t, h, "MCPs")
+	want(t, h, "sign-in needed")
 	key(h, "l")
 	if f.called("MCPAuth docs") != 1 {
 		t.Fatal(f.calls)
@@ -594,11 +599,14 @@ func openGeneral(t *testing.T, f *extFake) *app.Headless {
 }
 
 // selectRow moves the selection to the row that starts with text.
+var fillRE = regexp.MustCompile(`\x1b\[(7|48;[0-9;]+)m`)
+
 func selectRow(t *testing.T, h *app.Headless, text string) {
 	t.Helper()
 	for i := 0; i < 40; i++ {
-		for _, l := range strings.Split(screen(h), "\n") {
-			if strings.Contains(l, "> "+text) {
+		// The selected row is drawn on the selection fill.
+		for _, l := range strings.Split(h.View(), "\n") {
+			if fillRE.MatchString(l) && strings.Contains(sgr.ReplaceAllString(l, ""), text) {
 				return
 			}
 		}
@@ -610,7 +618,7 @@ func selectRow(t *testing.T, h *app.Headless, text string) {
 func TestSettingsWebSearchValues(t *testing.T) {
 	f := newExt()
 	h := openGeneral(t, f)
-	want(t, h, "Web search: Ask on first use")
+	wantRow(t, h, "Web search", "Ask on first use")
 	for choice, check := range map[string]func() bool{
 		"Exa":    func() bool { return jsonOf(f.cfg["websearch"]) == `{"provider":"exa"}` },
 		"Tavily": func() bool { return jsonOf(f.cfg["websearch"]) == `{"provider":"tavily"}` },
@@ -623,7 +631,7 @@ func TestSettingsWebSearchValues(t *testing.T) {
 		if !check() {
 			t.Fatalf("%s: config %v", choice, f.cfg)
 		}
-		want(t, h, "Web search: "+choice)
+		wantRow(t, h, "Web search", choice)
 	}
 	selectRow(t, h, "Web search")
 	key(h, "enter")
@@ -632,7 +640,7 @@ func TestSettingsWebSearchValues(t *testing.T) {
 	if _, ok := f.cfg["websearch"]; ok {
 		t.Fatalf("the key was not removed: %v", f.cfg)
 	}
-	want(t, h, "Web search: Ask on first use")
+	wantRow(t, h, "Web search", "Ask on first use")
 }
 
 func jsonOf(v any) string { b, _ := json.Marshal(v); return string(b) }
@@ -640,7 +648,7 @@ func jsonOf(v any) string { b, _ := json.Marshal(v); return string(b) }
 func TestSettingsFormattersOffBuiltInAndCustom(t *testing.T) {
 	f := newExt()
 	h := openGeneral(t, f)
-	want(t, h, "Formatters: Off")
+	wantRow(t, h, "Formatters", "○ Off")
 	selectRow(t, h, "Formatters")
 	key(h, "enter")
 	typeText(h, "Built-in")
@@ -648,7 +656,7 @@ func TestSettingsFormattersOffBuiltInAndCustom(t *testing.T) {
 	if f.cfg["formatters"] != true {
 		t.Fatalf("config %v", f.cfg)
 	}
-	want(t, h, "Formatters: Built-in")
+	wantRow(t, h, "Formatters", "Built-in")
 	selectRow(t, h, "Formatters")
 	key(h, "enter")
 	typeText(h, "Add a custom")
@@ -659,7 +667,9 @@ func TestSettingsFormattersOffBuiltInAndCustom(t *testing.T) {
 	key(h, "enter")
 	typeText(h, ".go,.mod")
 	key(h, "enter")
-	want(t, h, "Formatters: Built-in and custom (1)", "gofmt2  gofmt -w $FILE  .go .mod")
+	wantRow(t, h, "Formatters", "Built-in and custom (1)")
+	want(t, h, "gofmt2")
+	wantRow(t, h, "gofmt2", "gofmt -w $FILE", ".go .mod")
 	// Turn the entry off: the disabled flag is written.
 	selectRow(t, h, "    gofmt2")
 	key(h, "enter")
@@ -678,14 +688,15 @@ func TestSettingsRejectedValueShowsCoreMessageAndKeepsPrevious(t *testing.T) {
 	f.patchEcho = nil
 	f.fail["PatchConfig"] = &api.APIError{Status: 400, Message: "invalid websearch provider", Method: "PATCH", Path: "/api/config"}
 	h := openGeneral(t, f)
-	want(t, h, "Web search: Exa")
+	wantRow(t, h, "Web search", "Exa")
 	selectRow(t, h, "Web search")
 	key(h, "enter")
 	typeText(h, "Tavily")
 	key(h, "enter")
 	want(t, h, "x Error", "invalid websearch provider")
 	key(h, "esc") // closes the error card; the field keeps its own error line
-	want(t, h, "^ invalid websearch provider", "Web search: Exa")
+	want(t, h, "^ invalid websearch provider")
+	wantRow(t, h, "Web search", "Exa")
 }
 
 func TestSettingsPageLabelsFollowTheWebFixture(t *testing.T) {

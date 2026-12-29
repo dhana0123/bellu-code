@@ -1006,21 +1006,21 @@ func overlayDialog(rows []string, lay Layout, d dialogs.Dialog, colors *theme.Th
 	r := lay.Dialog
 	iw, ih := r.W-4, r.H-2
 	inner := d.Render(iw, ih)
-	line := func(s string) string {
-		return spaces(r.X) + padTo(s, r.W) + spaces(lay.Body.W-r.X-r.W)
-	}
+	// The card covers its own cells only: the screen stays on its left and
+	// right.
+	put := func(y int, s string) { rows[y] = splice(rows[y], r.X, r.W, s, lay.Body.W) }
 	c, ok := dialogs.ModalBG(colors, light)
 	if !ok || os.Getenv("NO_COLOR") != "" {
 		edge := func(s string) string { return PaintIn(colors, "primary", s) }
-		rows[r.Y] = line(edge("╭" + strings.Repeat("─", r.W-2) + "╮"))
+		put(r.Y, edge("╭"+strings.Repeat("─", r.W-2)+"╮"))
 		for i := 0; i < ih; i++ {
 			cell := ""
 			if i < len(inner) {
 				cell = render.Truncate(inner[i], iw)
 			}
-			rows[r.Y+1+i] = line(edge("│") + " " + padTo(cell, iw) + " " + edge("│"))
+			put(r.Y+1+i, edge("│")+" "+padTo(cell, iw)+" "+edge("│"))
 		}
-		rows[r.Y+r.H-1] = line(edge("╰" + strings.Repeat("─", r.W-2) + "╯"))
+		put(r.Y+r.H-1, edge("╰"+strings.Repeat("─", r.W-2)+"╯"))
 		return
 	}
 	// A gray card: the dialog area on the modal gray, rounded off above and
@@ -1029,7 +1029,7 @@ func overlayDialog(rows []string, lay Layout, d dialogs.Dialog, colors *theme.Th
 	bg := render.BG(c.R, c.G, c.B)
 	fg := render.FG(c.R, c.G, c.B)
 	bar := PaintIn(colors, "primary", "▌")
-	rows[r.Y] = line(fg + strings.Repeat("▄", r.W) + render.Reset)
+	put(r.Y, fg+strings.Repeat("▄", r.W)+render.Reset)
 	for i := 0; i < ih; i++ {
 		cell := ""
 		if i < len(inner) {
@@ -1037,9 +1037,21 @@ func overlayDialog(rows []string, lay Layout, d dialogs.Dialog, colors *theme.Th
 		}
 		// Every reset inside the text puts the gray back.
 		cell = strings.ReplaceAll(padTo(cell, iw), render.Reset, render.Reset+bg)
-		rows[r.Y+1+i] = line(bar + bg + " " + cell + "  " + render.Reset)
+		put(r.Y+1+i, bar+bg+" "+cell+"  "+render.Reset)
 	}
-	rows[r.Y+r.H-1] = line(fg + strings.Repeat("▀", r.W) + render.Reset)
+	put(r.Y+r.H-1, fg+strings.Repeat("▀", r.W)+render.Reset)
+}
+
+// splice puts card, w cells wide, at cell x of row, keeping the row's cells
+// (with their colors) on both sides; the row is total cells wide.
+func splice(row string, x, w int, card string, total int) string {
+	left := render.CropStyled(row, 0, x)
+	left += spaces(x - render.Width(render.Plain(left)))
+	right := ""
+	if total > x+w {
+		right = render.CropStyled(row, x+w, total)
+	}
+	return left + padTo(card, w) + render.Reset + right
 }
 func overlayToasts(rows []string, lay Layout, toasts []store.Toast) {
 	t := lay.Toasts

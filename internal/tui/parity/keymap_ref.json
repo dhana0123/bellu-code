@@ -1202,6 +1202,13 @@
    "bellu": []
   },
   {
+   "id": "intel.connect",
+   "context": "global",
+   "title": "Connect to Bellu Intel",
+   "reference": [],
+   "bellu": []
+  },
+  {
    "id": "composer.clear",
    "context": "home",
    "title": "Clear prompt",

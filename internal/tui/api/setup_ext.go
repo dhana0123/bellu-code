@@ -24,3 +24,39 @@ func (c *Client) SetupStatus(ctx context.Context) (SetupStatus, error) {
 	err := c.call(ctx, rSetupStatus, nil, nil, nil, &v)
 	return v, err
 }
+
+// Routes of the vulnerability source and the Bellu Intel connection.
+var (
+	rVulnSource  = route{"GET", "/api/vuln/source"}
+	rIntelStatus = route{"GET", "/api/intel/status"}
+)
+
+// VulnSource is the vulnerability data source in use: kind "basic" (OSV),
+// "hosted" (Bellu Intel) or "own" (an own graph), and its label.
+type VulnSource struct {
+	Kind  string `json:"kind"`
+	Label string `json:"label"`
+}
+
+// VulnSource reads GET /api/vuln/source.
+func (c *Client) VulnSource(ctx context.Context) (VulnSource, error) {
+	var v VulnSource
+	err := c.call(ctx, rVulnSource, nil, nil, nil, &v)
+	return v, err
+}
+
+// IntelStatus is the Bellu Intel connection of the Core.
+type IntelStatus struct {
+	State     string `json:"state"`
+	Connected bool   `json:"connected"`
+	Email     string `json:"email,omitempty"`
+	Name      string `json:"name,omitempty"`
+	IntelURL  string `json:"intelUrl,omitempty"`
+}
+
+// IntelStatus reads GET /api/intel/status.
+func (c *Client) IntelStatus(ctx context.Context) (IntelStatus, error) {
+	var v IntelStatus
+	err := c.call(ctx, rIntelStatus, nil, nil, nil, &v)
+	return v, err
+}

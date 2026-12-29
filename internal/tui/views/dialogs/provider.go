@@ -163,6 +163,13 @@ type LoginPrompt struct {
 	Code  string
 	// Cancel is called once when the user cancels.
 	Cancel func()
+	// Open opens the address in the browser again (enter or o); Copy puts it
+	// on the clipboard (c). Each returns the note shown under the code. Nil
+	// leaves the key out.
+	Open, Copy func() string
+	// Note says what happened to the address: opened in the browser or
+	// copied to the clipboard.
+	Note string
 
 	cancelled bool
 }
@@ -170,13 +177,20 @@ type LoginPrompt struct {
 // Cancelled reports whether the user asked to stop the login.
 func (l *LoginPrompt) Cancelled() bool { return l.cancelled }
 
-// Key implements Dialog. Every key is consumed; only the cancel key acts.
+// Key implements Dialog. Every key is consumed; esc cancels, enter or o opens
+// the browser and c copies the address.
 func (l *LoginPrompt) Key(k Key) Result {
-	if k.Cancel() && !l.cancelled {
+	switch {
+	case l.cancelled:
+	case k.Cancel():
 		l.cancelled = true
 		if l.Cancel != nil {
 			l.Cancel()
 		}
+	case (k.Is("enter") || k.Text == "o") && l.Open != nil:
+		l.Note = l.Open()
+	case k.Text == "c" && l.Copy != nil:
+		l.Note = l.Copy()
 	}
 	return Result{}
 }
@@ -191,8 +205,21 @@ func (l *LoginPrompt) Render(w, h int) []string {
 	if l.Code != "" {
 		body = append(body, fit("", w), fit("Enter this code: "+l.Code, w))
 	}
+	if l.Note != "" {
+		body = append(body, fit("", w))
+		for _, line := range wrap(l.Note, w) {
+			body = append(body, fit(line, w))
+		}
+	}
 	status := "Waiting for you to finish signing in..."
-	hint := "esc cancel"
+	var keys []string
+	if l.Open != nil {
+		keys = append(keys, "enter open")
+	}
+	if l.Copy != nil {
+		keys = append(keys, "c copy")
+	}
+	hint := strings.Join(append(keys, "esc cancel"), "  ")
 	if l.cancelled {
 		status, hint = "Cancelling...", ""
 	}

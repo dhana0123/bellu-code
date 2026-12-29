@@ -50,7 +50,7 @@ var paletteSpec = map[string][]Action{
 		ActModelList, ActModelCycle, ActModelCycleRev, ActFavoriteNext, ActFavoritePrev, ActAgentList, ActMCPList,
 		ActAgentNext, ActVariantCycle, ActVariantList, ActAgentPrev,
 	},
-	GroupIntegration: {ActProviderConnect},
+	GroupIntegration: {ActProviderConnect, ActIntelConnect},
 	GroupSystem: {
 		ActGoSettings, ActStatus, ActUpdate, ActReloadConfig, ActDebugInfo, ActThemeList, ActThemeModeToggle,
 		ActThemeLock, ActHelp, ActOpenDocs, ActExit, ActSuspend, ActTitleToggle, ActToggleAnimations,

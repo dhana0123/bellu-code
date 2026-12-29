@@ -170,7 +170,7 @@ func TestUpdateNoticeUnderTheLogo(t *testing.T) {
 	lines := strings.Split(got, "\n")
 	logo, note := -1, -1
 	for i, l := range lines {
-		if strings.Contains(l, "▀▀▀▀ ▀▀▀▀ ▀ ▀ ▀▀▀▀") || strings.Contains(l, "bellu code") {
+		if strings.Contains(l, "▀▀▀▀ ▀▀▀▀ ▀ ▀ ▀▀▀▀") || strings.Contains(l, "█▄▄▄█ █▄▄▄▄") || strings.Contains(l, "bellu code") {
 			logo = i
 		}
 		if strings.Contains(l, "/exit restart") {

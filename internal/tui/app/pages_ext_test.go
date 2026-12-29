@@ -96,7 +96,7 @@ func TestSetupAndSidebarEffects(t *testing.T) {
 	if c, ok := r.Run(ctx, store.NewEffect(EffSidebarNewSession, "project_id", "p1"))[0].(SidebarSessionCreated); !ok || c.Session.ID != "s9" {
 		t.Fatalf("created %+v", c)
 	}
-	want := []string{"GET /api/setup/status", "GET /api/project", "GET /api/session?project=p1", "POST /api/session"}
+	want := []string{"GET /api/setup/status", "GET /api/vuln/source", "GET /api/project", "GET /api/session?project=p1", "POST /api/session"}
 	for i, w := range want {
 		if (*hits)[i] != w {
 			t.Errorf("hit %d = %q, want %q", i, (*hits)[i], w)

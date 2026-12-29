@@ -181,6 +181,7 @@ const (
 	hitAgent
 	hitModel
 	hitAttach
+	hitIntel
 )
 
 // Render implements app.View. It returns exactly h rows of at most w cells.
@@ -236,13 +237,16 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	showLogo := grant(1)
 	showLogo2 := showLogo && w >= wordmarkW+4 && grant(2)
 	// The big dotted logo needs four rows more than the small one.
-	showLogoBig := showLogo2 && w >= dotLogoW+4 && h >= 30 && grant(dotRows-3)
+	showLogoBig := showLogo2 && w >= dotLogoW+4 && h >= 24 && grant(dotRows-3)
 	startErr := v.startErr != ""
 	showErr := startErr && grant(1)
 	ucmd, urest, hasUpdate := updateNotice(env.State.Update)
 	showUpdate := hasUpdate && grant(1)
 	hints := w >= narrowW && env.State.Prefs.Bool(prefs.KeyShortcutHints)
 	showHints := hints && grant(1)
+	// The Bellu Intel banner under the Composer while scans use the basic
+	// source, as on the Web_App new session page.
+	showIntel := v.setup.vuln == "basic" && cw >= 40 && grant(6)
 	showRule := boxed || grant(1)
 	gapPrompt := grant(1)
 	gapLogo := showLogo && grant(1)
@@ -290,10 +294,10 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		} else if showLogo2 && w >= wordmarkW+4 {
 			ind := strings.Repeat(" ", max((w-wordmarkW)/2, 0))
 			for i := range wordBellu {
-				group = append(group, ind+paint(env, nc, "text-strong", wordBellu[i]+"  "+wordCode[i]))
+				group = append(group, ind+paint(env, nc, "text-weak", wordBellu[i])+"  "+paint(env, nc, "primary", wordCode[i]))
 			}
 		} else {
-			name := paint(env, nc, "primary", "\x1b[1mbellu\x1b[22m") + " " + paint(env, nc, "text-strong", "\x1b[1mcode\x1b[22m")
+			name := paint(env, nc, "text-weak", "\x1b[1mbellu\x1b[22m") + " " + paint(env, nc, "primary", "\x1b[1mcode\x1b[22m")
 			group = append(group, strings.Repeat(" ", max((w-render.Width(logoText))/2, 0))+name)
 		}
 	}
@@ -327,6 +331,15 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	}
 	if showHints {
 		group = append(group, ind+hintRow(cw, homeProfile(env, nc), weak))
+	}
+	if showIntel {
+		group = append(group, "")
+		for i, l := range intelBanner(env, nc, cw) {
+			if i == 2 {
+				hits = append(hits, hit{row: len(group), kind: hitIntel})
+			}
+			group = append(group, ind+l)
+		}
 	}
 	if showErr {
 		group = append(group, emit(paint(env, nc, "error", "x "+v.startErr)))
@@ -589,35 +602,33 @@ var (
 // pixel wordmark.
 var wordmarkW = render.Width(wordBellu[0]) + 2 + render.Width(wordCode[0])
 
+// The big logo is the wordmark "bellu code" in a lowercase pixel font drawn
+// with half blocks, so one pixel is half a cell tall and the strokes look
+// even: "bellu" in the weak text, "code" in the primary color.
 
-// The big logo is the wordmark "Bellu Code" in solid blocks, five rows tall,
-// in the strong text.
-
+// dotPx is the height of a letter in pixels; two pixels make one row.
 const (
-	dotPixel = "█"
-	dotRows  = 5
+	dotPx   = 8
+	dotRows = dotPx / 2
 )
 
-// dotGlyphs are the letters of the wordmark, five rows each; '#' is a solid
-// block.
+// dotGlyphs are the letters, dotPx pixel rows each; '#' is a lit pixel.
 var dotGlyphs = map[rune][]string{
-	'B': {"####.", "#...#", "####.", "#...#", "####."},
-	'e': {".###.", "#...#", "#####", "#....", ".###."},
-	'l': {"#.", "#.", "#.", "#.", "##"},
-	'u': {"#...#", "#...#", "#...#", "#..##", ".##.#"},
-	'C': {".####", "#....", "#....", "#....", ".####"},
-	'o': {".###.", "#...#", "#...#", "#...#", ".###."},
-	'd': {"....#", ".####", "#...#", "#...#", ".####"},
+	'b': {"#....", "#....", "#####", "#...#", "#...#", "#...#", "#...#", "#####"},
+	'e': {".....", ".....", "#####", "#...#", "#####", "#....", "#....", "#####"},
+	'l': {"#", "#", "#", "#", "#", "#", "#", "#"},
+	'u': {".....", ".....", "#...#", "#...#", "#...#", "#...#", "#...#", "#####"},
+	'c': {".....", ".....", "#####", "#....", "#....", "#....", "#....", "#####"},
+	'o': {".....", ".....", "#####", "#...#", "#...#", "#...#", "#...#", "#####"},
+	'd': {"....#", "....#", "#####", "#...#", "#...#", "#...#", "#...#", "#####"},
 }
-
-
 
 // dotWord is the pixel rows of a word, one column between letters.
 func dotWord(word string) []string {
-	rows := make([]string, dotRows)
+	rows := make([]string, dotPx)
 	for i, r := range word {
 		g := dotGlyphs[r]
-		for y := 0; y < dotRows; y++ {
+		for y := 0; y < dotPx; y++ {
 			if i > 0 {
 				rows[y] += "."
 			}
@@ -627,39 +638,108 @@ func dotWord(word string) []string {
 	return rows
 }
 
-// dotRow turns a pixel row into dots in one color.
-func dotRow(px string, color func(string) string) string {
+// dotRow draws two pixel rows as one row of half blocks in one color.
+func dotRow(top, bottom string, color func(string) string) string {
 	var b strings.Builder
 	run := ""
 	flush := func() {
 		if run != "" {
-			b.WriteString(color(strings.Repeat(dotPixel, render.Width(run))))
+			b.WriteString(color(run))
 			run = ""
 		}
 	}
-	for _, c := range px {
-		if c == '#' {
-			run += "#"
-			continue
+	for i := 0; i < len(top); i++ {
+		t, u := top[i] == '#', bottom[i] == '#'
+		switch {
+		case t && u:
+			run += "█"
+		case t:
+			run += "▀"
+		case u:
+			run += "▄"
+		default:
+			flush()
+			b.WriteString(" ")
 		}
-		flush()
-		b.WriteString(" ")
 	}
 	flush()
 	return b.String()
 }
 
-// dotLogoW is the width of the big logo: the tile, three cells, "Bellu",
-// three cells, "Code".
-var dotLogoW = len(dotWord("Bellu")[0]) + 3 + len(dotWord("Code")[0])
+// dotLogoW is the width of the big logo: "bellu", three cells, "code".
+var dotLogoW = len(dotWord("bellu")[0]) + 3 + len(dotWord("code")[0])
 
 // dotLogo draws the big logo.
 func dotLogo(env app.Env, nc bool) []string {
-	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
-	bellu, code := dotWord("Bellu"), dotWord("Code")
+	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
+	brand := func(s string) string { return paint(env, nc, "primary", s) }
+	bellu, code := dotWord("bellu"), dotWord("code")
 	out := make([]string, dotRows)
 	for y := range out {
-		out[y] = dotRow(bellu[y], strong) + "   " + dotRow(code[y], strong)
+		out[y] = dotRow(bellu[2*y], bellu[2*y+1], weak) + "   " + dotRow(code[2*y], code[2*y+1], brand)
+	}
+	return out
+}
+
+// Texts of the Bellu Intel banner, as on the Web_App.
+const (
+	IntelLead = "Running a basic OSV scan."
+	IntelNote = "Switch to the Bellu Intel security knowledge graph for exploited CVEs, risk ranking and fixes."
+)
+
+// intelBanner is the gray card under the Composer while the scans use the
+// basic source: the lead, the note and the connect action with its keys.
+func intelBanner(env app.Env, nc bool, w int) []string {
+	prof := homeProfile(env, nc)
+	bg := render.TokenBGSGR(prof, "surface-raised-base")
+	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
+	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
+	action := composerui.KeyCap(prof, "ctrl+p") + " " + weak("Connect to Bellu Intel")
+	actionW := composerui.KeyCapWidth(prof, "ctrl+p") + 1 + render.Width("Connect to Bellu Intel")
+	inner := w - 4
+	lead := render.Truncate(IntelLead, inner-2)
+	rows := []string{paint(env, nc, "primary", "◆") + " " + strong(lead)}
+	widths := []int{2 + render.Width(lead)}
+	for _, l := range wrapWords(IntelNote, inner, 2) {
+		rows, widths = append(rows, weak(l)), append(widths, render.Width(l))
+	}
+	rows, widths = append(rows, action), append(widths, actionW)
+	if bg == "" || nc {
+		return append([]string{""}, rows...)[1:]
+	}
+	fg := render.BGToFG(bg)
+	out := []string{fg + strings.Repeat("▄", w) + render.Reset}
+	for i, r := range rows {
+		pad := strings.Repeat(" ", max(inner-widths[i], 0))
+		body := "  " + r + pad + "  "
+		out = append(out, bg+strings.ReplaceAll(body, render.Reset, render.Reset+bg)+render.Reset)
+	}
+	return append(out, fg+strings.Repeat("▀", w)+render.Reset)
+}
+
+// wrapWords breaks text at spaces into at most n lines of w cells; the last
+// line is cut with an ellipsis when the text does not fit.
+func wrapWords(text string, w, n int) []string {
+	var out []string
+	cur := ""
+	words := strings.Fields(text)
+	for i, word := range words {
+		next := word
+		if cur != "" {
+			next = cur + " " + word
+		}
+		if render.Width(next) <= w || cur == "" {
+			cur = next
+			continue
+		}
+		if len(out) == n-1 {
+			cur = render.Truncate(cur+" "+strings.Join(words[i:], " "), w)
+			break
+		}
+		out, cur = append(out, cur), word
+	}
+	if cur != "" {
+		out = append(out, render.Truncate(cur, w))
 	}
 	return out
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/keys"
 	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
+	"github.com/dhana0123/bellu-code/internal/tui/theme"
 	"github.com/dhana0123/bellu-code/internal/tui/views/dialogs"
 	"github.com/dhana0123/bellu-code/internal/tui/wire"
 )
@@ -130,6 +131,9 @@ type Settings struct {
 	cfg      api.Config
 	data     map[string]any
 	fieldErr map[string]string
+
+	// Where the last wide render put the page list and the rows, for Mouse.
+	navW, listY, listTop int
 }
 
 var (
@@ -247,13 +251,13 @@ func emptyText(id string) string {
 func (v *Settings) hint() string {
 	switch v.id() {
 	case "general", "appearance":
-		return "enter change  tab page  r reload  esc back"
+		return "enter change  shift+tab page  r reload  esc back"
 	case "mcp", "skills", "plugins":
-		return "space enable/disable  tab page  r reload  esc back"
+		return "space enable/disable  shift+tab page  r reload  esc back"
 	case "providers", "approvals", "projects":
-		return "enter open  tab page  r reload  esc back"
+		return "enter open  shift+tab page  r reload  esc back"
 	}
-	return "tab page  r reload  esc back"
+	return "shift+tab page  r reload  esc back"
 }
 
 // Render implements app.View.
@@ -270,29 +274,135 @@ func (v *Settings) Render(env app.Env, w, h int) []string {
 	v.title = "Settings: " + SettingsPages[v.page].Label
 	defer func() { v.title = title }()
 	if w < 60 {
+		v.navW = 0
 		pos := strconv.Itoa(v.page+1) + "/" + strconv.Itoa(len(SettingsPages))
 		return v.frame(env, w, h, []string{"< " + SettingsPages[v.page].Label + " > " + pos}, rows, st, v.hint())
 	}
-	lw := w / 3
-	if lw > 28 {
-		lw = 28
+	nc := v.opts.NoColor
+	p := func(tok theme.Token, s string) string { return paint(env, nc, tok, s) }
+	lw := 30
+	if w < 100 {
+		lw = max(w/4, 22)
 	}
-	right := v.frame(env, w-lw-3, h, nil, rows, st, v.hint())
-	out := make([]string, len(right))
-	for i, r := range right {
-		left := ""
-		if i == 0 {
-			left = "Settings"
-		} else if i-1 < len(SettingsPages) {
-			mark := "  "
-			if i-1 == v.page {
-				mark = "> "
-			}
-			left = render.Truncate(mark+SettingsPages[i-1].Label, lw)
+	rw := w - lw - 1
+	// The page list on the left, as in the Web_App: an icon and the label,
+	// the open page marked with the primary bar.
+	left := []string{" " + render.Bold + p("text-strong", "Settings") + render.Reset, ""}
+	for i, sp := range SettingsPages {
+		label := render.Truncate(settingsIcon(sp.ID)+"  "+sp.Label, lw-3)
+		if i == v.page {
+			left = append(left, p("primary", "▌")+" "+render.Bold+p("text-strong", label)+render.Reset)
+			continue
 		}
-		out[i] = left + strings.Repeat(" ", lw-render.Width(left)) + " | " + r
+		left = append(left, "  "+p(tokWeak, label))
+	}
+	head := pageHeading(env, nc, SettingsPages[v.page].Label, settingsDesc[id], rw)
+	foot := v.pageFoot(env, rw, st, v.hint())
+	room := max(h-len(head)-len(foot), 1)
+	_, field := settingsFields[id]
+	field = field || id == "general" || id == "knowledge-graph"
+	// Rows stay readable on a wide screen: the values sit at most 96 cells
+	// from the bar.
+	cw := min(rw, 96)
+	list, top := styledList(env, nc, rows, v.sel, cw, room, field)
+	v.navW, v.listY, v.listTop = lw, len(head), top
+	right := append([]string(nil), head...)
+	right = append(right, list...)
+	for len(right) < h-len(foot) {
+		right = append(right, "")
+	}
+	right = append(right, foot...)
+	edge := p("border-weak-base", "│")
+	out := make([]string, h)
+	for i := range out {
+		l := ""
+		if i < len(left) {
+			l = left[i]
+		}
+		r := ""
+		if i < len(right) {
+			r = right[i]
+		}
+		out[i] = l + strings.Repeat(" ", max(lw-render.Width(l), 0)) + edge + r
 	}
 	return out
+}
+
+// settingsNavY is the screen row of the first page in the page list.
+const settingsNavY = 2
+
+// Mouse implements app.MouseView: a click on a page in the list opens it, a
+// click on a row selects it and a second click changes it; the wheel moves
+// the selection.
+func (v *Settings) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
+	rows := v.rows()
+	if m.Wheel != 0 {
+		d := 1
+		if m.Wheel < 0 {
+			d = -1
+		}
+		v.step(rows, d)
+		return app.Outcome{}
+	}
+	if !m.Release || v.navW == 0 {
+		return app.Outcome{}
+	}
+	if m.X < v.navW {
+		if i := m.Y - settingsNavY; i >= 0 && i < len(SettingsPages) && i != v.page {
+			return v.switchPage(env, i-v.page)
+		}
+		return app.Outcome{}
+	}
+	i := v.listTop + m.Y - v.listY
+	if m.Y < v.listY || i >= len(rows) || rows[i].Head {
+		return app.Outcome{}
+	}
+	if i == v.sel {
+		return v.activate(env, true)
+	}
+	v.sel = i
+	return app.Outcome{}
+}
+
+// settingsIcon is the glyph of a settings page in the page list.
+func settingsIcon(id string) string {
+	switch id {
+	case "general":
+		return "≡"
+	case "appearance":
+		return "◐"
+	case "models":
+		return "◆"
+	case "providers":
+		return "⇄"
+	case "knowledge-graph":
+		return "◇"
+	case "projects":
+		return "▤"
+	case "mcp":
+		return "⊞"
+	case "plugins":
+		return "⊕"
+	case "skills":
+		return "✦"
+	case "approvals":
+		return "✓"
+	}
+	return "·"
+}
+
+// settingsDesc is the line under the title of each settings page.
+var settingsDesc = map[string]string{
+	"general":         "The defaults every new session starts with.",
+	"appearance":      "Theme and colors of the terminal UI.",
+	"models":          "Models of the connected providers.",
+	"providers":       "Connect AI providers with an API key or by signing in.",
+	"knowledge-graph": "The Bellu Intel security knowledge graph that ranks findings.",
+	"projects":        "Folders Bellu Code works in.",
+	"mcp":             "Model Context Protocol servers and their tools.",
+	"plugins":         "Plugins the Core loads.",
+	"skills":          "Skills the agent can use.",
+	"approvals":       "Tool calls you chose to always allow.",
 }
 
 func (v *Settings) switchPage(env app.Env, d int) app.Outcome {

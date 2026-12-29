@@ -26,6 +26,7 @@ type setupView struct {
 	loaded bool
 	failed bool
 	status api.SetupStatus
+	vuln   string // the vulnerability source kind, "basic" before Bellu Intel
 }
 
 // SetupCount is the number of finished steps the Core reports.
@@ -62,8 +63,10 @@ func setupStepTexts(s api.SetupStatus, f func(done bool, text string) string) []
 func (v *View) setupMessage(msg any) (app.Outcome, bool) {
 	switch m := msg.(type) {
 	case app.SetupLoaded:
-		v.setup = setupView{loaded: m.Err == "", failed: m.Err != "", status: m.Status}
+		v.setup = setupView{loaded: m.Err == "", failed: m.Err != "", status: m.Status, vuln: m.Vuln}
 		return app.Outcome{}, true
+	case app.IntelConnected:
+		return app.Outcome{Effects: []store.Effect{store.NewEffect(app.EffSetupStatus)}}, true
 	case app.RouteChange:
 		if m.To.Kind == store.RouteHome && m.From.Kind != store.RouteHome {
 			v.rotate()

@@ -320,7 +320,7 @@ func TestLoginShowsURLCodeAndCompletes(t *testing.T) {
 			t.Fatalf("poll interval %v", d)
 		}
 	}
-	if len(rg.slept) != 3 || len(rg.h.State().Dialogs) != 0 || !hasToast(rg.h.State(), "Signed in") {
+	if len(rg.slept) != 3 || len(rg.h.State().Dialogs) != 0 || !hasToast(rg.h.State(), "Connected to Bellu Intel") {
 		t.Fatalf("slept=%v dialogs=%v toasts=%v", rg.slept, rg.h.State().Dialogs, rg.h.State().Toasts)
 	}
 	if len(rg.h.State().Models.Providers) != 2 {
@@ -351,7 +351,7 @@ func TestLoginFailureOffersRetryThatSucceeds(t *testing.T) {
 	if rg.topKind() != DialogProviderRetry || !strings.Contains(rg.screen(), "denied") {
 		t.Fatalf("top=%s\n%s", rg.topKind(), rg.screen())
 	}
-	if hasToast(rg.h.State(), "Signed in") {
+	if hasToast(rg.h.State(), "Connected to Bellu Intel") {
 		t.Fatal("failure marked connected")
 	}
 	rg.api.polls, rg.api.pollCalls = []string{"connected"}, 0

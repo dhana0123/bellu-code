@@ -105,6 +105,9 @@ type SetupLoaded struct {
 	Status  api.SetupStatus
 	Err     string
 	Request string
+	// Vuln is the vulnerability source kind ("basic", "hosted", "own"), ""
+	// when the Core does not report it.
+	Vuln string
 }
 
 // SidebarProjectsLoaded is the answer of EffSidebarProjects.
@@ -409,7 +412,15 @@ func (x *pageExt) setup(ctx context.Context, _ store.Effect) []any {
 		}
 		return []any{SetupLoaded{Err: redact(actionErr(err)), Request: api.RequestLine(err)}}
 	}
-	return []any{SetupLoaded{Status: st}}
+	out := SetupLoaded{Status: st}
+	if vs, ok := x.api.(interface {
+		VulnSource(context.Context) (api.VulnSource, error)
+	}); ok {
+		if src, err := vs.VulnSource(ctx); err == nil {
+			out.Vuln = src.Kind
+		}
+	}
+	return []any{out}
 }
 
 func (x *pageExt) sidebarProjects(ctx context.Context, _ store.Effect) []any {

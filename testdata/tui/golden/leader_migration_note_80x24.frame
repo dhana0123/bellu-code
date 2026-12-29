@@ -1,22 +1,22 @@
 size 80x24
 |▎○ Fix the parser ×
-|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+|  # ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ☰
 |    ▌ Migration note                                             esc/enter
-|    ▌ Default keys that changed:
-|    ▌ Command palette: ctrl+p → ctrl+p, ctrl+shift+p, super+k
-|    ▌ Insert newline: shift+return, ctrl+j → shift+return, ctrl+return,
+|  ▌ ▌ Default keys that changed:
+|  ▌ ▌ Command palette: ctrl+p → ctrl+p, ctrl+shift+p, super+k
+|  ▌ ▌ Insert newline: shift+return, ctrl+j → shift+return, ctrl+return,
 |    ▌   alt+return, ctrl+j
-|    ▌ Agent cycle: tab → shift+tab
-|    ▌   tab is now Composer: complete the suggestion
-|    ▌ Agent cycle reverse: shift+tab → palette only
-|    ▌   shift+tab is now Agent cycle
+|  Th▌ Agent cycle: tab → shift+tab
+|  ▌ ▌   tab is now Composer: complete the suggestion
+|  ▌ ▌ Agent cycle reverse: shift+tab → palette only
+|  ▌ ▌   shift+tab is now Agent cycle
 |    ▌ Page up: pgup → pgup, ctrl+alt+b
-|    ▌ Page down: pgdn → pgdn, ctrl+alt+f
+|  Do▌ Page down: pgdn → pgdn, ctrl+alt+f
 |    ▌ Half page up: ctrl+u → ctrl+alt+u
 |    ▌   ctrl+u is now Composer: kill to line start; ctrl+u is now Diff
 |    ▌   viewer: scroll up half a page
 |    ▌ Half page down: ctrl+d → ctrl+alt+d
-|    ▌   ctrl+d is now Exit the app; ctrl+d is now Diff viewer: scroll down
+|  ▄▄▌   ctrl+d is now Exit the app; ctrl+d is now Diff viewer: scroll down  ▄▄
 |    ▌   half a page; ctrl+d is now Composer: delete character
 |    ▌ up/down scroll  enter ok
 |    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
@@ -28,27 +28,41 @@ size 80x24
 @ 0 3 14 38;2;237;237;237
 @ 0 17 1 22
 @ 0 18 1 22;38;2;112;112;112
+@ 1 2 2 1
 @ 1 4 72 38;2;46;46;46
+@ 1 76 2 1;22;38;2;112;112;112
 @ 2 4 1 38;2;255;74;35
 @ 2 5 1 48;2;46;46;46
 @ 2 6 68 48;2;46;46;46;1
 @ 2 74 2 48;2;46;46;46
+@ 3 2 2 48;2;40;40;40;38;2;255;74;35
 @ 3 4 1 38;2;255;74;35
 @ 3 5 71 48;2;46;46;46
+@ 3 76 2 48;2;40;40;40;38;2;255;74;35
+@ 4 2 2 48;2;40;40;40;38;2;255;74;35
 @ 4 4 1 38;2;255;74;35
 @ 4 5 71 48;2;46;46;46
+@ 4 76 2 48;2;40;40;40;38;2;255;74;35;38;2;237;237;237
+@ 5 2 2 48;2;40;40;40;38;2;255;74;35
 @ 5 4 1 38;2;255;74;35
 @ 5 5 71 48;2;46;46;46
+@ 5 76 2 48;2;40;40;40;38;2;255;74;35
 @ 6 4 1 38;2;255;74;35
 @ 6 5 71 48;2;46;46;46
 @ 7 4 1 38;2;255;74;35
 @ 7 5 71 48;2;46;46;46
+@ 8 2 2 48;2;40;40;40;38;2;255;74;35
 @ 8 4 1 38;2;255;74;35
 @ 8 5 71 48;2;46;46;46
+@ 8 76 2 48;2;40;40;40;38;2;255;74;35
+@ 9 2 2 48;2;40;40;40;38;2;255;74;35
 @ 9 4 1 38;2;255;74;35
 @ 9 5 71 48;2;46;46;46
+@ 9 76 2 48;2;40;40;40;38;2;255;74;35;38;2;237;237;237
+@ 10 2 2 48;2;40;40;40;38;2;255;74;35
 @ 10 4 1 38;2;255;74;35
 @ 10 5 71 48;2;46;46;46
+@ 10 76 2 48;2;40;40;40;38;2;255;74;35
 @ 11 4 1 38;2;255;74;35
 @ 11 5 71 48;2;46;46;46
 @ 12 4 1 38;2;255;74;35
@@ -61,13 +75,21 @@ size 80x24
 @ 15 5 71 48;2;46;46;46
 @ 16 4 1 38;2;255;74;35
 @ 16 5 71 48;2;46;46;46
+@ 17 2 2 38;2;35;35;35
 @ 17 4 1 38;2;255;74;35
 @ 17 5 71 48;2;46;46;46
+@ 17 76 2 38;2;35;35;35
+@ 18 2 2 48;2;35;35;35
 @ 18 4 1 38;2;255;74;35
 @ 18 5 71 48;2;46;46;46
+@ 18 76 2 48;2;35;35;35
+@ 19 2 2 48;2;35;35;35
 @ 19 4 1 38;2;255;74;35
 @ 19 5 71 48;2;46;46;46
+@ 19 76 2 48;2;35;35;35
+@ 20 2 2 48;2;35;35;35
 @ 20 4 72 38;2;46;46;46
+@ 20 76 2 48;2;35;35;35;38;2;112;112;112
 @ 21 2 76 38;2;35;35;35
 @ 22 4 1 48;2;40;40;40
 @ 22 5 7 48;2;40;40;40;38;2;237;237;237

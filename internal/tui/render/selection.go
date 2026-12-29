@@ -202,3 +202,35 @@ func ReplaceCell(s string, col int, f func(cell string) string) string {
 	}
 	return b.String()
 }
+
+// CropStyled returns the cells c0 up to c1 of s with their styles: the escape
+// sequences before c0 that are still in effect come first, the ones inside
+// the range stay, and the result ends with a reset. A row shorter than c1 is
+// not padded.
+func CropStyled(s string, c0, c1 int) string {
+	var b strings.Builder
+	var pending strings.Builder // escapes seen before c0
+	col := 0
+	for _, sg := range segments(s) {
+		if sg.esc {
+			if col < c0 {
+				pending.WriteString(sg.text)
+			} else if col < c1 {
+				b.WriteString(sg.text)
+			}
+			continue
+		}
+		if col >= c1 {
+			break
+		}
+		if col >= c0 {
+			if pending.Len() > 0 {
+				b.WriteString(pending.String())
+				pending.Reset()
+			}
+			b.WriteString(sg.text)
+		}
+		col += sg.width
+	}
+	return b.String() + Reset
+}
