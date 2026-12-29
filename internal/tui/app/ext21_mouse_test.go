@@ -66,7 +66,7 @@ func TestClicksDismissToastsOneAtATime(t *testing.T) {
 	h, _ := newPaneApp(t, Options{})
 	h.SendAll(
 		store.ToastShown{Level: store.ToastInfo, Text: "one", At: h.m.nowMS()},
-		store.ToastShown{Level: store.ToastError, Text: "two", At: h.m.nowMS()},
+		store.ToastShown{Level: store.ToastWarning, Text: "two", At: h.m.nowMS()},
 		store.ToastShown{Level: store.ToastWarning, Text: "three", At: h.m.nowMS()},
 	)
 	// The top toast first: the two below it keep their order.
@@ -80,7 +80,7 @@ func TestClicksDismissToastsOneAtATime(t *testing.T) {
 	if got := strings.Join(toastTexts(h), ","); got != "two" {
 		t.Fatalf("after the second click: %s", got)
 	}
-	// The persistent error toast goes with a click too.
+	// The last toast goes with a click too.
 	h.Send(tea.MouseClickMsg{X: 79, Y: h.m.layout().Toasts.Y, Button: tea.MouseLeft})
 	if len(h.State().Toasts) != 0 {
 		t.Fatalf("toasts left: %v", toastTexts(h))

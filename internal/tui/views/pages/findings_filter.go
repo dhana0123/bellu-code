@@ -501,6 +501,9 @@ func (v *Findings) onChosen(env app.Env, c chosen) app.Outcome {
 	case "sort":
 		f.Sort = c.Value
 	case "status-set":
+		if needsReason(c.Value) {
+			return app.Outcome{Msgs: []any{openInput(app.PageFindings, "reason:"+c.Value, reasonTitle(c.Value), "", c.Extra)}}
+		}
 		return v.changeStatus(env, c.Extra, c.Value)
 	}
 	return v.setFilters(f)
@@ -592,6 +595,13 @@ func (v *Findings) Message(env app.Env, msg any) app.Outcome {
 		}
 	case input:
 		if m.Page == app.PageFindings {
+			if status, ok := strings.CutPrefix(m.Key, "reason:"); ok {
+				if m.Value == "" {
+					v.setNote("A reason is needed to set "+StatusLabel(status)+".", true)
+					return app.Outcome{}
+				}
+				return v.changeStatusReason(env, m.Extra, status, m.Value)
+			}
 			return v.onInput(m)
 		}
 	}

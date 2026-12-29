@@ -22,7 +22,13 @@ func (v *Findings) statusMenu(_ app.Env) app.Outcome {
 
 // changeStatus sends the status change. The row keeps its status until the
 // Core answers, so it never shows a status the Core did not confirm.
-func (v *Findings) changeStatus(_ app.Env, id, status string) app.Outcome {
+func (v *Findings) changeStatus(env app.Env, id, status string) app.Outcome {
+	return v.changeStatusReason(env, id, status, "")
+}
+
+// changeStatusReason sends the status change with the reason the Core asks
+// for when a finding is ignored or its risk accepted.
+func (v *Findings) changeStatusReason(_ app.Env, id, status, reason string) app.Outcome {
 	for _, f := range v.items {
 		if f.ID == id && f.Status == status {
 			return app.Outcome{}
@@ -34,7 +40,7 @@ func (v *Findings) changeStatus(_ app.Env, id, status string) app.Outcome {
 	v.status[id] = true
 	v.setNote("", false)
 	return app.Outcome{Effects: []store.Effect{app.PageAction(app.PageFindings, "", app.OpFindingStatus,
-		"id", id, "status", status, "field", id)}}
+		"id", id, "status", status, "field", id, "reason", reason)}}
 }
 
 // statusResult shows the status the Core returned, or the Core error in an

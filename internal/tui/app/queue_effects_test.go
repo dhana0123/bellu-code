@@ -140,8 +140,13 @@ func TestQueuePanelErrorsKeepTheListAndToast(t *testing.T) {
 	press(h, "down")
 	h.Send(altKey(tea.KeyDown))
 	f := frame(h)
-	if order(f) != "alpha,beta,gamma" || strings.Count(f, "inbox is busy") < 2 {
-		t.Fatalf("list or error line (panel line and toast) wrong:\n%s", f)
+	// The panel shows the error on its line; the error card waits until the
+	// panel closes, and the error stays in the toast list.
+	if order(f) != "alpha,beta,gamma" || !strings.Contains(f, "inbox is busy") {
+		t.Fatalf("list or error line wrong:\n%s", f)
+	}
+	if ts := h.State().Toasts; len(ts) == 0 || !strings.Contains(ts[len(ts)-1].Text, "inbox is busy") {
+		t.Fatalf("toasts %+v", ts)
 	}
 }
 

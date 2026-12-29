@@ -19,7 +19,7 @@ func (m *Model) fullBody() bool {
 // layoutFor is the layout of the screen: ComputeLayout, or in full body mode
 // the same with the footer row given to the body.
 func (m *Model) layoutFor(w, h int) Layout {
-	dialog, toasts := len(m.live) > 0, len(m.st.Toasts)
+	dialog, toasts := len(m.live) > 0, len(visibleToasts(m.st.Toasts))
 	if h > 0 && m.fullBody() {
 		lay := ComputeLayout(w, h+1, dialog, toasts) // the body gets h rows
 		lay.Footer = Rect{}

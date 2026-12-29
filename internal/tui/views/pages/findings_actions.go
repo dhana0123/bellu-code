@@ -56,6 +56,9 @@ func (v *Findings) runAct(env app.Env, key string) app.Outcome {
 		if a.status == "" {
 			return v.fix(env, f)
 		}
+		if needsReason(a.status) {
+			return app.Outcome{Msgs: []any{openInput(app.PageFindings, "reason:"+a.status, reasonTitle(a.status), "", f.ID)}}
+		}
 		return v.changeStatus(env, f.ID, a.status)
 	}
 	return app.Outcome{}
@@ -111,4 +114,15 @@ func FixPrompt(f api.Finding) string {
 			"without changing intended behavior, then explain what you changed. If it is a false positive, say why and "+
 			"change nothing.")
 	return strings.Join(lines, "\n")
+}
+
+// needsReason reports whether the Core asks for a reason with a status:
+// ignoring a finding or accepting its risk.
+func needsReason(status string) bool { return status == "ignored" || status == "accepted_risk" }
+
+func reasonTitle(status string) string {
+	if status == "accepted_risk" {
+		return "Why is this risk accepted?"
+	}
+	return "Why ignore this finding?"
 }

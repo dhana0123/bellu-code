@@ -1,7 +1,10 @@
 package app
 
 import (
+	"strings"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/wire"
@@ -30,5 +33,20 @@ func TestLastUsedIsReportedAndApplied(t *testing.T) {
 	ApplyLastUsed(&flag, LastUsed{Agent: "plan"})
 	if flag.ActiveAgent != "build" {
 		t.Fatalf("the launch flag lost: %q", flag.ActiveAgent)
+	}
+}
+
+// An error shows in the error card with its readable message; esc closes it.
+func TestErrorCardShowsReadableMessageAndEscCloses(t *testing.T) {
+	h, _ := newPaneApp(t, Options{})
+	h.Send(store.ToastShown{Level: store.ToastError, At: h.m.nowMS(),
+		Text: `{"_tag":"InvalidRequestError","field":"reason","message":"invalid reason: required for ignored"} (POST /api/experimental/findings/{id}/status 400)`})
+	f := h.m.render()
+	if !strings.Contains(f, "invalid reason: required for ignored") || strings.Contains(f, `"_tag"`) {
+		t.Fatalf("card:\n%s", f)
+	}
+	h.Send(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if len(h.State().Toasts) != 0 || strings.Contains(h.m.render(), "x Error") {
+		t.Fatal("esc did not close the error card")
 	}
 }

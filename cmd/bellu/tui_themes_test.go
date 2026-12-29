@@ -147,7 +147,7 @@ func TestStartupLoadsCustomThemesAndReportsFailures(t *testing.T) {
 		t.Fatal("a failed theme must leave the Bellu theme in use")
 	}
 	h.Send(store.DialogOpened{Dialog: store.DialogState{Kind: app.DialogThemes}})
-	screen := h.View()
+	screen := viewNoErrors(h)
 	for _, want := range []string{"Ember", "custom", "broken"} {
 		if !strings.Contains(screen, want) {
 			t.Fatalf("theme dialog lacks %q:\n%s", want, screen)
@@ -192,7 +192,7 @@ const (
 func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 	act, _ := theme.NewActive()
 	h, stopTimers := homeHarness(t, tuiLaunch{Files: statefiles.NewMemory(), Theme: act, Prefs: prefs.Default()})
-	before := h.View()
+	before := viewNoErrors(h)
 	if !strings.Contains(before, belluStrongSGR) || strings.Contains(before, terminalStrongSGR) {
 		t.Fatalf("launch frame is not Bellu:\n%q", before)
 	}
@@ -212,7 +212,7 @@ func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 	if derived == nil || h.State().Theme.Colors != derived {
 		t.Fatalf("the derived theme is not the one in use: %+v", h.State().Theme)
 	}
-	after := h.View()
+	after := viewNoErrors(h)
 	if !strings.Contains(after, terminalStrongSGR) || strings.Contains(after, belluStrongSGR) {
 		t.Fatalf("frame after choosing Terminal keeps the launch colors:\n%q", after)
 	}
@@ -223,7 +223,7 @@ func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 		t.Fatalf("choice not kept in the preferences: %q", h.State().Prefs.Theme)
 	}
 	h.Send(app.ThemeChosen{Pick: dialogs.ThemePick{Name: "bellu"}})
-	if got := h.View(); !strings.Contains(got, belluStrongSGR) || strings.Contains(got, terminalStrongSGR) {
+	if got := viewNoErrors(h); !strings.Contains(got, belluStrongSGR) || strings.Contains(got, terminalStrongSGR) {
 		t.Fatalf("choosing Bellu did not restore the colors:\n%q", got)
 	}
 }
@@ -236,21 +236,32 @@ func TestCustomThemeRepaintsTheViews(t *testing.T) {
 	l := tuiLaunch{Files: statefiles.NewMemory(), Theme: act, Prefs: prefs.Default(), DataDir: data}
 	l.loadThemes()
 	h, _ := homeHarness(t, l)
-	if got := h.View(); strings.Contains(got, emberPrimarySGR) {
+	if got := viewNoErrors(h); strings.Contains(got, emberPrimarySGR) {
 		t.Fatalf("custom colors before the choice:\n%q", got)
 	}
 	h.Send(app.ThemeChosen{Pick: dialogs.ThemePick{Name: "Ember"}})
-	if got := h.View(); !strings.Contains(got, emberPrimarySGR) || strings.Contains(got, belluPrimarySGR) {
+	if got := viewNoErrors(h); !strings.Contains(got, emberPrimarySGR) || strings.Contains(got, belluPrimarySGR) {
 		t.Fatalf("frame after choosing Ember:\n%q", got)
 	}
 	l.Prefs.Theme = "Ember"
 	h2, _ := homeHarness(t, l)
-	if got := h2.View(); !strings.Contains(got, emberPrimarySGR) {
+	if got := viewNoErrors(h2); !strings.Contains(got, emberPrimarySGR) {
 		t.Fatalf("saved custom theme not in use at start:\n%q", got)
 	}
 	l.Prefs.Theme = "Gone"
 	h3, _ := homeHarness(t, l)
-	if got := h3.View(); !strings.Contains(got, belluPrimarySGR) {
+	if got := viewNoErrors(h3); !strings.Contains(got, belluPrimarySGR) {
 		t.Fatalf("an unknown saved theme must fall back to Bellu:\n%q", got)
 	}
+}
+
+// viewNoErrors closes the error card (the Core of these tests is unreachable,
+// so saving a theme fails) and returns the frame.
+func viewNoErrors(h *app.Headless) string {
+	for _, ts := range h.State().Toasts {
+		if ts.Level == store.ToastError {
+			h.Send(store.ToastExpired{ID: ts.ID})
+		}
+	}
+	return h.View()
 }

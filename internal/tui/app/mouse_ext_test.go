@@ -211,7 +211,7 @@ func TestClickDismissesAnyToastAndKeepsTheOrder(t *testing.T) {
 	h, _ := newPaneApp(t, Options{})
 	h.SendAll(
 		store.ToastShown{Level: store.ToastInfo, Text: "one", At: h.m.nowMS()},
-		store.ToastShown{Level: store.ToastError, Text: "two", At: h.m.nowMS()},
+		store.ToastShown{Level: store.ToastWarning, Text: "two", At: h.m.nowMS()},
 		store.ToastShown{Level: store.ToastWarning, Text: "three", At: h.m.nowMS()},
 	)
 	lay := h.m.layout()
@@ -223,7 +223,7 @@ func TestClickDismissesAnyToastAndKeepsTheOrder(t *testing.T) {
 	if len(h.State().Toasts) != 3 {
 		t.Fatal("a click beside the toast dismissed it")
 	}
-	h.Send(tea.MouseClickMsg{X: 79, Y: lay.Toasts.Y + 1, Button: tea.MouseLeft}) // the error toast
+	h.Send(tea.MouseClickMsg{X: 79, Y: lay.Toasts.Y + 1, Button: tea.MouseLeft}) // the middle toast
 	if got := toastTexts(h); len(got) != 2 || got[0] != "one" || got[1] != "three" {
 		t.Fatalf("toasts %v", got)
 	}
@@ -233,7 +233,7 @@ func TestToastClickIgnoredWhileMouseIsOff(t *testing.T) {
 	p := prefs.Default()
 	p.Mouse = false
 	h, _ := newPaneApp(t, Options{Prefs: p})
-	h.Send(store.ToastShown{Level: store.ToastError, Text: "boom", At: h.m.nowMS()})
+	h.Send(store.ToastShown{Level: store.ToastWarning, Text: "boom", At: h.m.nowMS()})
 	h.Send(tea.MouseClickMsg{X: 79, Y: h.m.layout().Toasts.Y, Button: tea.MouseLeft})
 	if len(h.State().Toasts) != 1 {
 		t.Fatal("toast dismissed with the mouse off")

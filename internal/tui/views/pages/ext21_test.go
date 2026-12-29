@@ -23,6 +23,11 @@ func TestExt21FindingStatusSendsEveryCoreStatus(t *testing.T) {
 		key(h, "t")
 		typeText(h, label)
 		key(h, "enter")
+		if id == "ignored" || id == "accepted_risk" {
+			// The Core needs a reason for these two; the page asks for it.
+			typeText(h, "test fixture")
+			key(h, "enter")
+		}
 		if f.called("SetFindingStatus 1 "+id) != 1 {
 			t.Errorf("%s: calls %v", label, f.calls)
 		}

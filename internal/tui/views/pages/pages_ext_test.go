@@ -310,6 +310,8 @@ func TestFindingsStatusFailureShowsToastAndKeepsStatus(t *testing.T) {
 	key(h, "t")
 	typeText(h, "Ignored")
 	key(h, "enter")
+	typeText(h, "test fixture") // the reason the Core asks for
+	key(h, "enter")
 	want(t, h, "status is locked", "POST /api/experimental/findings/{id}/status 409", "In progress 1")
 	if toasts := h.State().Toasts; len(toasts) == 0 || toasts[len(toasts)-1].Level != store.ToastError {
 		t.Fatalf("toasts %+v", toasts)
@@ -681,6 +683,8 @@ func TestSettingsRejectedValueShowsCoreMessageAndKeepsPrevious(t *testing.T) {
 	key(h, "enter")
 	typeText(h, "Tavily")
 	key(h, "enter")
+	want(t, h, "x Error", "invalid websearch provider")
+	key(h, "esc") // closes the error card; the field keeps its own error line
 	want(t, h, "^ invalid websearch provider", "Web search: Exa")
 }
 

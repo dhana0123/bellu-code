@@ -384,8 +384,9 @@ func TestToastExpiresThroughEffect(t *testing.T) {
 	if n := len(h.State().Toasts); n != 1 {
 		t.Fatalf("error toast must persist: %d", n)
 	}
-	if s := screen(h, 80, 24); !strings.Contains(s, "x bad") {
-		t.Fatalf("toast not drawn:\n%s", s)
+	// The error shows in the error card, not as a toast row.
+	if s := screen(h, 80, 24); !strings.Contains(s, "x Error") || !strings.Contains(s, "bad") {
+		t.Fatalf("error card not drawn:\n%s", s)
 	}
 }
 

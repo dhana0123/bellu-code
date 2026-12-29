@@ -30,7 +30,7 @@ func (m *Model) toastAt(x, y int) (store.Toast, bool) {
 	if t.H == 0 || y < t.Y || y >= t.Y+t.H || x < t.X || x >= t.X+t.W {
 		return store.Toast{}, false
 	}
-	toasts := m.st.Toasts
+	toasts := visibleToasts(m.st.Toasts)
 	if len(toasts) > t.H {
 		toasts = toasts[len(toasts)-t.H:]
 	}

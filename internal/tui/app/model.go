@@ -162,6 +162,7 @@ func New(opts Options) *Model {
 		reg = NewRegistry()
 	}
 	reg.installExt()
+
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -627,6 +628,11 @@ func (m *Model) routeContext() keys.Context {
 }
 
 func (m *Model) key(q *queue, k dialogs.Key) {
+	// esc closes the error card before it does anything else.
+	if _, _, shown := m.errorCard(m.layout().Body.W, m.layout().Body.H); shown && k.Is("esc") {
+		m.dismissErrors(q)
+		return
+	}
 	// A dialog takes every key (Requirement 12.7).
 	if n := len(m.live); n > 0 {
 		if terminalOpen(m.env()) && k.Chord.Key != "" {
@@ -833,6 +839,13 @@ func (m *Model) mouse(q *queue, ev dialogs.Mouse) {
 		return // mouse disabled: ignore every mouse event (Requirement 12.11)
 	}
 	lay := m.layout()
+	// A click on the error card closes it.
+	if r, _, ok := m.errorCard(lay.Body.W, lay.Body.H); ok && !ev.Release && ev.Wheel == 0 {
+		if y := ev.Y - lay.Body.Y; y >= r.Y && y < r.Y+r.H && ev.X >= r.X && ev.X < r.X+r.W {
+			m.dismissErrors(q)
+			return
+		}
+	}
 	if n := len(m.live); n > 0 {
 		d := lay.Dialog
 		ev.X, ev.Y = ev.X-d.X-2, ev.Y-d.Y-1
@@ -934,7 +947,8 @@ func (m *Model) render() string {
 		dialogs.SetStyle(m.st)
 		overlayDialog(rows, lay, m.live[n-1].Dialog, m.st.Theme.Colors, m.st.Theme.Mode == "light")
 	}
-	overlayToasts(rows, lay, m.st.Toasts)
+	overlayToasts(rows, lay, visibleToasts(m.st.Toasts))
+	m.overlayErrorCard(rows, lay)
 	if comps := m.mach.Pending(); len(comps) > 0 && len(m.live) == 0 {
 		overlayWhichKey(rows, comps, lay.Body.W, m.whichRows) // Requirement 20.20
 	}
