@@ -1,9 +1,9 @@
 size 120x40
-|Fix the parser · proj · build · Model One · 50%
-|▌ Why does the parser drop the last token?
-|The loop stops one early.
-|▌ Fix the parser and add a test.
-|Done.
+|[○ Fix the parser]
+|  ▌ Why does the parser drop the last token?
+|  The loop stops one early.
+|  ▌ Fix the parser and add a test.
+|  Done.
 |
 |
 |
@@ -34,14 +34,15 @@ size 120x40
 |
 |
 |
-|> Type a message, / for commands, ! for shell
-|build · Model One · 50%
-|idle · connected · 50%
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
 |
+|> Type a message, / for commands, ! for shell
+|build · Model One
+|500 (50%)
+|
+@ 0 1 1 38;2;112;112;112
 @ 11 26 48 38;2;252;83;58
 @ 13 26 7 7
-@ 36 0 5 38;2;255;74;35
-@ 36 5 3 38;2;112;112;112
-@ 36 8 9 38;2;237;237;237
-@ 36 17 6 38;2;112;112;112
+@ 37 0 5 38;2;255;74;35
+@ 37 5 3 38;2;112;112;112
+@ 37 8 9 38;2;237;237;237
+@ 38 0 9 38;2;112;112;112

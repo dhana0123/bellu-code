@@ -58,19 +58,15 @@ func TestProjectsSectionListsProjectsAndSessions(t *testing.T) {
 	for i, l := range lines {
 		plain[i] = stripColors(l)
 	}
-	want := []string{"Projects", "  ▾ alpha", "    fix tests ●2", "    busy one …", "  * (untitled)", "    + New session", "  ▸ beta"}
+	want := []string{"Projects", "  ▾ alpha", "    fix tests", "    busy one …", "  * (untitled)", "    + New session", "  ▸ beta"}
 	if strings.Join(plain, "|") != strings.Join(want, "|") {
 		t.Fatalf("lines %q, want %q", plain, want)
 	}
-	// The current project is in the primary token, the other is not; the badge is in the warning token.
+	// The current project is in the primary token, the other is not; a pending request shows no badge (Requirement 8.11).
 	th, _ := theme.Bellu()
 	pc, _ := th.ColorAt(theme.Dark, "primary", theme.Truecolor)
-	wc, _ := th.ColorAt(theme.Dark, "warning", theme.Truecolor)
 	if !strings.Contains(lines[1], render.FG(pc.R, pc.G, pc.B)) || strings.Contains(lines[6], render.FG(pc.R, pc.G, pc.B)) {
 		t.Fatalf("primary marks the wrong rows: %q", lines)
-	}
-	if !strings.Contains(lines[2], render.FG(wc.R, wc.G, wc.B)) {
-		t.Fatalf("the pending badge is not in the warning token: %q", lines[2])
 	}
 }
 
@@ -274,7 +270,7 @@ func TestSidebarProjectsRowsTakeMouseClicksThroughTheApp(t *testing.T) {
 	projSide.message(env, app.SidebarProjectsLoaded{Projects: []api.Project{{ID: "p1", Name: "alpha", Current: true}, {ID: "p2", Name: "beta"}}})
 	projSide.message(env, app.SidebarSessionsLoaded{ProjectID: "p1", Sessions: []wire.SessionInfo{
 		{ID: "s1", ProjectID: "p1", Title: "Work"}, {ID: "s2", ProjectID: "p1", Title: "Other"}}})
-	r.leader('b') // show the sidebar
+	r.h.Send(store.ToastExpired{ID: 999}) // any redraw: the sidebar is docked at 150 columns
 	rowOf := func(text string) int {
 		t.Helper()
 		in := false

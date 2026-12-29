@@ -1,11 +1,12 @@
 size 80x24
-|Fix the parser · proj · build · Model One · 50%
-|▌ Track the work
-|# Todos
-|  [✓] Read the parser
-|  [•] Fix the loop bound
-|  [-] Drop the old lexer
-|  [ ] Add a test
+|[○ Fix the parser]
+|  ▌ Track the work
+|  # Todos
+|    [✓] Read the parser
+|    [•] Fix the loop bound
+|    [-] Drop the old lexer
+|    [ ] Add a test
+|
 |
 |
 |
@@ -19,16 +20,16 @@ size 80x24
 |
 |
 |> Type a message, / for commands, ! for shell
-|build · Model One · 50%
-|idle · connected · 50%
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|build · Model One
+|500 (50%)
 |
-@ 3 0 21 38;2;112;112;112
-@ 4 0 24 38;2;252;213;58
-@ 5 0 6 38;2;112;112;112
-@ 5 6 18 38;2;112;112;112;9
-@ 6 0 16 38;2;112;112;112
-@ 20 0 5 38;2;255;74;35
-@ 20 5 3 38;2;112;112;112
-@ 20 8 9 38;2;237;237;237
-@ 20 17 6 38;2;112;112;112
+@ 0 1 1 38;2;112;112;112
+@ 3 2 21 38;2;112;112;112
+@ 4 2 24 38;2;252;213;58
+@ 5 2 6 38;2;112;112;112
+@ 5 8 18 38;2;112;112;112;9
+@ 6 2 16 38;2;112;112;112
+@ 21 0 5 38;2;255;74;35
+@ 21 5 3 38;2;112;112;112
+@ 21 8 9 38;2;237;237;237
+@ 22 0 9 38;2;112;112;112

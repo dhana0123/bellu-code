@@ -52,8 +52,8 @@ func TestPropTabVisibilityFollowsModeScopeAndCount(t *testing.T) {
 		}
 		st.TabNav = st.TabNav.WithTabs(items, active)
 
-		// off shows no strip, on shows it for one or more tabs, auto for more than one.
-		want := map[string]bool{prefs.TabsModeOff: false, prefs.TabsModeOn: n >= 1, prefs.TabsModeAuto: n > 1}[mode]
+		// off shows no strip, on and auto show it for one or more tabs (Requirement 8.3).
+		want := map[string]bool{prefs.TabsModeOff: false, prefs.TabsModeOn: n >= 1, prefs.TabsModeAuto: n >= 1}[mode]
 		if got := tabsHere(st); got != want {
 			t.Fatalf("mode %s with %d tabs: strip shown = %v, want %v", mode, n, got, want)
 		}

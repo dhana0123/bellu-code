@@ -1,5 +1,5 @@
 size 80x24
-|Fix the parser · proj · build · Model One · 50%
+|[○ Fix the parser]
 |    ┌──────────────────────────────────────────────────────────────────────┐
 |    │ Terminals  Shells  Subagents                                         │
 |    │ No background subagents.                                             │
@@ -20,8 +20,13 @@ size 80x24
 |    │                                                                      │
 |    │ left/right switch tab  down or esc back                              │
 |    └──────────────────────────────────────────────────────────────────────┘
-|idle · connected · 50%
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|build · Model One
+|500 (50%)
 |
+@ 0 1 1 38;2;112;112;112
 @ 2 25 9 38;2;255;74;35
 @ 19 6 41 38;2;112;112;112
+@ 21 0 5 38;2;255;74;35
+@ 21 5 3 38;2;112;112;112
+@ 21 8 9 38;2;237;237;237
+@ 22 0 9 38;2;112;112;112

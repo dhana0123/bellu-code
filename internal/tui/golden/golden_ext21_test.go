@@ -194,7 +194,7 @@ func pressMod21(h *app.Headless, code rune, mod tea.KeyMod) {
 }
 
 func TestExt21TabStripPositions(t *testing.T) {
-	for _, pos := range []string{"top", "bottom", "side"} {
+	for _, pos := range []string{"horizontal", "vertical"} {
 		pos := pos
 		t.Run(pos, func(t *testing.T) {
 			eachSize(t, "ext21_tabs_"+pos, func(t *testing.T, sz size) *app.Headless {

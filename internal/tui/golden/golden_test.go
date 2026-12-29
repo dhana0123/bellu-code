@@ -245,6 +245,10 @@ func TestHomeFooterAndUpdateNotice(t *testing.T) {
 	})
 }
 
+// sessionSizes are the sizes of the session frames: a small terminal, the usual
+// two, and a wide one where the sidebar is docked (more than 120 columns).
+var sessionSizes = []size{{60, 16}, {80, 24}, {120, 40}, {140, 40}}
+
 func TestSessionRows(t *testing.T) {
 	rows := []struct {
 		name string
@@ -278,7 +282,7 @@ func TestSessionRows(t *testing.T) {
 	for _, rc := range rows {
 		rc := rc
 		t.Run(rc.name, func(t *testing.T) {
-			eachSize(t, rc.name, func(t *testing.T, sz size) *app.Headless {
+			eachSizeIn(t, sessionSizes, rc.name, func(t *testing.T, sz size) *app.Headless {
 				h := newApp(t, sz)
 				openSession(h, rc.msgs...)
 				h.SendAll(rc.more...)

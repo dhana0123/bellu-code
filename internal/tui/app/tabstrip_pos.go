@@ -15,14 +15,15 @@ const SideRailWidth = 22
 // minSideBody is the least width the Session_View keeps beside the rail.
 const minSideBody = 20
 
-// tabsPosition returns the configured strip position; anything but bottom and
-// side is top, the default.
+// tabsPosition returns the configured layout: vertical (a rail at the left) or
+// horizontal (the strip above the route), the default. The old values side,
+// top and bottom are read as vertical, horizontal and horizontal.
 func tabsPosition(p prefs.Prefs) string {
-	switch v := p.String(prefs.KeyTabsPosition); v {
-	case prefs.TabsBottom, prefs.TabsSide:
-		return v
+	switch p.String(prefs.KeyTabsPosition) {
+	case prefs.TabsVertical, prefs.TabsSide:
+		return prefs.TabsVertical
 	}
-	return prefs.TabsTop
+	return prefs.TabsHorizontal
 }
 
 func tabsHere(st store.State) bool {
@@ -68,20 +69,9 @@ func SideRail(st store.State, w, h int) []string {
 }
 
 func init() {
-	AddStrip(StripBottom, "tabs.bottom", 0, Strip{
-		Size: func(env Env, w, h int) int {
-			if tabsPosition(env.State.Prefs) == prefs.TabsBottom && tabsHere(env.State) && h > 2 {
-				return 1
-			}
-			return 0
-		},
-		Render: func(env Env, w, h int) []string {
-			return []string{TabStrip(tabsOf(env.State), env.State, w)}
-		},
-	})
 	AddStrip(StripSide, "tabs.side", 0, Strip{
 		Size: func(env Env, w, h int) int {
-			if tabsPosition(env.State.Prefs) == prefs.TabsSide && tabsHere(env.State) && w >= SideRailWidth+minSideBody {
+			if tabsPosition(env.State.Prefs) == prefs.TabsVertical && tabsHere(env.State) && w >= SideRailWidth+minSideBody {
 				return SideRailWidth
 			}
 			return 0
@@ -92,4 +82,4 @@ func init() {
 
 // tabsAtTop reports whether the Session_Tab strip is drawn by the Session_View
 // itself, above the view (the default position).
-func (m *Model) tabsAtTop() bool { return tabsPosition(m.st.Prefs) == prefs.TabsTop }
+func (m *Model) tabsAtTop() bool { return tabsPosition(m.st.Prefs) == prefs.TabsHorizontal }

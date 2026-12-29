@@ -1,7 +1,7 @@
 size 60x16
-|Fix the parser · proj · build · Model One · 50%
-|▌ Why does the parser drop the last token?
-|The loop stops one early. The parser needs one more step.
+|[○ Fix the parser]
+|  ▌ Why does the parser drop the last token?
+|  The loop stops one early. The parser needs one more
 |┌─ Leader: press a key ────────────────────────────────────┐
 |│ *    Open project  g      Jump to msg   s  Status        │
 |│ 0-9  Go to tab     i      View media    t  Terminal      │
@@ -15,3 +15,4 @@ size 60x16
 |│ f    Find          right  Right pane                     │
 |└──────────────────────────────────────────────────────────┘
 |
+@ 0 1 1 38;2;112;112;112

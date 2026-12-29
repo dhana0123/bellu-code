@@ -99,7 +99,7 @@ func TestJobTabsDisplayOrder(t *testing.T) {
 	for _, tb := range tabs {
 		got = append(got, tb.Name())
 	}
-	want := []string{"Subagents", "Shells", "Jobs", "Terminals"}
+	want := []string{"Subagents", "Shell", "Jobs", "Terminals"}
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("order %v, want %v", got, want)

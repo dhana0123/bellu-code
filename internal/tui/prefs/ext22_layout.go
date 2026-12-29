@@ -5,7 +5,7 @@ import "time"
 // Sidebar width limits of the Pane_Handle (Requirements 22.47 to 22.49).
 const (
 	// SidebarDefaultWidth is the width the sidebar returns to on a double press.
-	SidebarDefaultWidth = 32
+	SidebarDefaultWidth = 42
 	// SidebarMinWidth is the narrowest the sidebar can be dragged.
 	SidebarMinWidth = 24
 	// SidebarMaxWidth is the widest the sidebar can be dragged.

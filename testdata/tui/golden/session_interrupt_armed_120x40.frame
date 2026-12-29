@@ -1,0 +1,46 @@
+size 120x40
+|  ▌ Why does the parser drop the last token?
+|  The loop stops one early. The parser needs one more step.
+|  ▌ Fix the parser and add a test for the last token.
+|  Done: the parser now reads the final token.
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One
+|500 (50%) · $0.42 · 75% cache                                                                     esc again to interrupt
+|
+@ 37 0 5 38;2;255;74;35
+@ 37 5 3 38;2;112;112;112
+@ 37 8 9 38;2;237;237;237
+@ 38 0 29 38;2;112;112;112
+@ 38 98 22 38;2;252;213;58

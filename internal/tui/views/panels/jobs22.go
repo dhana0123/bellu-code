@@ -30,7 +30,7 @@ const (
 // JobTabCount is the number of tabs.
 const JobTabCount = int(jobTabCount)
 
-var jobTabNames = [jobTabCount]string{"Subagents", "Jobs", "Shells", "Terminals"}
+var jobTabNames = [jobTabCount]string{"Subagents", "Jobs", "Shell", "Terminals"}
 
 // Name is the label of the tab.
 func (t JobTab) Name() string {

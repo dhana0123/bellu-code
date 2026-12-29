@@ -13,7 +13,9 @@ import (
 func newTabsShell(t *testing.T, pos string, gallery bool) *shellHarness {
 	t.Helper()
 	p := prefs.Default()
-	p.Ext = map[string]any{prefs.KeyTabsPosition: pos, prefs.KeyGallery: gallery}
+	// The strip tests read the numbers and every directory, as before the defaults changed.
+	p.Ext = map[string]any{prefs.KeyTabsPosition: pos, prefs.KeyGallery: gallery,
+		prefs.KeyTabsScope: prefs.TabsScopeAll, prefs.KeyTabsIndicators: prefs.TabsIndicatorNumbers}
 	return newShell(t, Options{Prefs: p})
 }
 
@@ -80,8 +82,12 @@ func TestTabStripPositions(t *testing.T) {
 		want func(rows []string) bool
 	}{
 		{"top", func(r []string) bool { return strings.Contains(r[0], "[3 c]") }},
-		{"bottom", func(r []string) bool { return strings.Contains(r[28], "[3 c]") && !strings.Contains(r[0], "[3 c]") }},
-		{"side", func(r []string) bool {
+		{"horizontal", func(r []string) bool { return strings.Contains(r[0], "[3 c]") }},
+		{"bottom", func(r []string) bool { return strings.Contains(r[0], "[3 c]") }}, // read as horizontal
+		{"vertical", func(r []string) bool {
+			return strings.HasPrefix(r[2], " 3 c") || strings.HasPrefix(r[2], ">3 c") || strings.HasPrefix(r[2], "> 3 c")
+		}},
+		{"side", func(r []string) bool { // read as vertical
 			return strings.HasPrefix(r[2], " 3 c") || strings.HasPrefix(r[2], ">3 c") || strings.HasPrefix(r[2], "> 3 c")
 		}},
 	} {
@@ -91,7 +97,7 @@ func TestTabStripPositions(t *testing.T) {
 		if !c.want(rows) {
 			t.Errorf("%s:\n%s", c.pos, strings.Join(rows, "\n"))
 		}
-		if c.pos == "side" {
+		if c.pos == "side" || c.pos == "vertical" {
 			if !strings.Contains(rows[0], "1 a") || !strings.Contains(rows[1], "2 b") {
 				t.Errorf("rail rows:\n%s", strings.Join(rows[:4], "\n"))
 			}

@@ -1,0 +1,32 @@
+size 80x24
+| ○ Fix the parser [○ Write release notes] ○ Investigate flaky test
+|  This session has no messages yet.
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|                                               shift+tab agents  ctrl+p commands
+|
+@ 0 1 1 38;2;112;112;112
+@ 0 19 1 38;2;112;112;112
+@ 0 42 1 38;2;112;112;112
+@ 22 47 9 38;2;237;237;237
+@ 22 57 6 38;2;112;112;112
+@ 22 65 6 38;2;237;237;237
+@ 22 72 8 38;2;112;112;112

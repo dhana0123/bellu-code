@@ -19,7 +19,7 @@ import (
 
 // SidebarDockCols is the width of the route area from which the sidebar is
 // docked. The Session_View checks that it equals its own SidebarMinCols.
-const SidebarDockCols = 100
+const SidebarDockCols = 121
 
 // sidebarHandleCells is the width of the click target of the Pane_Handle: the
 // edge cell and the last column of the sidebar.

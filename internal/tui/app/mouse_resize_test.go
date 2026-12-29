@@ -19,13 +19,13 @@ import (
 // **Validates: Requirements 22.47, 22.48, 22.49**
 func TestPaneDragPropWidthStaysInBoundsAndResets(t *testing.T) {
 	termtest.Check(t, func(t *rapid.T) {
-		total := rapid.IntRange(100, 400).Draw(t, "total")
+		total := rapid.IntRange(121, 400).Draw(t, "total")
 		ox := rapid.IntRange(0, 3).Draw(t, "ox")
 		lo, hi := prefs.SidebarBounds(total)
 		if lo != 24 || hi != min(60, total-44) {
 			t.Fatalf("bounds [%d,%d] at %d columns, want [24,%d]", lo, hi, total, min(60, total-44))
 		}
-		if prefs.SidebarDoublePress != 300*time.Millisecond || prefs.SidebarDefaultWidth != 32 {
+		if prefs.SidebarDoublePress != 300*time.Millisecond || prefs.SidebarDefaultWidth != 42 {
 			t.Fatalf("double press %v, default width %d", prefs.SidebarDoublePress, prefs.SidebarDefaultWidth)
 		}
 		d := paneDrag{}
@@ -103,10 +103,10 @@ func TestSidebarWidthForReclampsWithoutWriting(t *testing.T) {
 	if got := SidebarWidthFor(200); got != 60 {
 		t.Fatalf("width at 200 = %d, want 60", got)
 	}
-	if got := SidebarWidthFor(100); got != 56 {
-		t.Fatalf("width at 100 = %d, want 56 (100-44)", got)
+	if got := SidebarWidthFor(121); got != 60 {
+		t.Fatalf("width at 121 = %d, want 60 (clamped)", got)
 	}
-	if got := SidebarWidthFor(99); got != 0 {
+	if got := SidebarWidthFor(120); got != 0 {
 		t.Fatalf("overlay width = %d, want 0 (default)", got)
 	}
 	if got := st.LoadLayout().SidebarWidth; got != 60 {
@@ -151,18 +151,18 @@ func newDragApp(t *testing.T, w, h int) (*Headless, *statefiles.Store) {
 }
 
 func TestPaneHandleDragSavesOnReleaseAndRedraws(t *testing.T) {
-	hl, files := newDragApp(t, 120, 30)
-	edge := SidebarWidthFor(120)
-	if edge != 32 {
-		t.Fatalf("start width = %d, want 32", edge)
+	hl, files := newDragApp(t, 130, 30)
+	edge := SidebarWidthFor(130)
+	if edge != 42 {
+		t.Fatalf("start width = %d, want 42", edge)
 	}
 	hl.Send(tea.MouseClickMsg{X: edge, Y: 5, Button: tea.MouseLeft})
 	if !SidebarDragging() || !SidebarHandleActive() {
 		t.Fatal("a press on the handle must start a drag")
 	}
-	hl.Send(tea.MouseMotionMsg{X: 45, Y: 20, Button: tea.MouseLeft})
+	hl.Send(tea.MouseMotionMsg{X: 55, Y: 20, Button: tea.MouseLeft})
 	hl.Send(tea.MouseMotionMsg{X: 50, Y: 2, Button: tea.MouseLeft}) // left the handle: still follows
-	if got := SidebarWidthFor(120); got != 50 {
+	if got := SidebarWidthFor(130); got != 50 {
 		t.Fatalf("width during the drag = %d, want 50", got)
 	}
 	if got := files.LoadLayout().SidebarWidth; got != 0 {
@@ -178,16 +178,16 @@ func TestPaneHandleDragSavesOnReleaseAndRedraws(t *testing.T) {
 }
 
 func TestPaneHandleDoublePressResetsToDefault(t *testing.T) {
-	hl, files := newDragApp(t, 120, 30)
+	hl, files := newDragApp(t, 130, 30)
 	SetSidebarWidth(48)
-	edge := SidebarWidthFor(120)
+	edge := SidebarWidthFor(130)
 	press := func() {
 		hl.Send(tea.MouseClickMsg{X: edge, Y: 5, Button: tea.MouseLeft})
 		hl.Send(tea.MouseReleaseMsg{X: edge, Y: 5, Button: tea.MouseLeft})
 	}
 	press()
 	press() // the headless clock moves by a frame per message, well under 300 ms
-	if got := SidebarWidthFor(120); got != prefs.SidebarDefaultWidth {
+	if got := SidebarWidthFor(130); got != prefs.SidebarDefaultWidth {
 		t.Fatalf("width = %d, want %d", got, prefs.SidebarDefaultWidth)
 	}
 	if got := files.LoadLayout().SidebarWidth; got != prefs.SidebarDefaultWidth {
@@ -196,21 +196,21 @@ func TestPaneHandleDoublePressResetsToDefault(t *testing.T) {
 }
 
 func TestPaneHandleIgnoredWhenNotDockedOrOffHandle(t *testing.T) {
-	hl, _ := newDragApp(t, 90, 30) // below SidebarDockCols: overlay sidebar, no handle
-	hl.Send(tea.MouseClickMsg{X: 32, Y: 5, Button: tea.MouseLeft})
+	hl, _ := newDragApp(t, 100, 30) // below SidebarDockCols: overlay sidebar, no handle
+	hl.Send(tea.MouseClickMsg{X: 42, Y: 5, Button: tea.MouseLeft})
 	if SidebarDragging() {
 		t.Fatal("no Pane_Handle below the docked width")
 	}
-	hl2, _ := newDragApp(t, 120, 30)
+	hl2, _ := newDragApp(t, 130, 30)
 	hl2.Send(tea.MouseClickMsg{X: 10, Y: 5, Button: tea.MouseLeft})
 	if SidebarDragging() {
 		t.Fatal("a press inside the sidebar is not on the handle")
 	}
-	hl2.Send(tea.MouseMotionMsg{X: 32, Y: 5})
+	hl2.Send(tea.MouseMotionMsg{X: 42, Y: 5})
 	if !SidebarHandleActive() {
 		t.Fatal("the pointer over the handle must mark it")
 	}
-	hl2.Send(tea.MouseMotionMsg{X: 60, Y: 5})
+	hl2.Send(tea.MouseMotionMsg{X: 80, Y: 5})
 	if SidebarHandleActive() {
 		t.Fatal("the pointer left the handle")
 	}

@@ -1,5 +1,5 @@
 size 60x16
-|Fix the parser · proj · build · Model One · 50%
+|[○ Fix the parser]
 |  ┌──────────────────────────────────────────────────────┐
 |  │ Commands                                             │
 |  │ > Search commands                                    │
@@ -13,6 +13,8 @@ size 60x16
 |  │   Switch session                           <leader>l │
 |  │   New session                              <leader>n │
 |  └──────────────────────────────────────────────────────┘
-|return send  esc interrupt  ctrl+p commands  <leader>b side…
+|500 (50%)
 |
+@ 0 1 1 38;2;112;112;112
 @ 5 4 52 7
+@ 14 0 9 38;2;112;112;112

@@ -2,7 +2,6 @@ package session
 
 import (
 	"github.com/dhana0123/bellu-code/internal/tui/app"
-	"github.com/dhana0123/bellu-code/internal/tui/views/composerui"
 )
 
 var _ app.PaneView = (*View)(nil)
@@ -15,13 +14,7 @@ func (v *View) Panes(env app.Env, w, h int) []app.PaneRect {
 	if w <= 0 || h <= 0 || v.permFull {
 		return nil
 	}
-	sbW := 0
-	switch {
-	case v.sidebarDocked(w):
-		sbW = SidebarWidth(env, w)
-	case v.overlay:
-		sbW = min(SidebarWidth(env, w)+4, w-1)
-	}
+	sbW := v.sidebarWidthFor(env, id, w)
 	mw, mx := w, 0
 	if sbW > 0 {
 		mw, mx = max(w-sbW-1, 1), sbW+1
@@ -31,10 +24,7 @@ func (v *View) Panes(env app.Env, w, h int) []app.PaneRect {
 		out = append(out, app.PaneRect{Pane: app.PaneSidebar, Rect: app.Rect{X: 0, Y: 0, W: sbW, H: h}, Edge: sbW})
 	}
 
-	top := 1 // header
-	if v.updateBanner(env, mw) != "" {
-		top++
-	}
+	top := 0 // no header line and no update banner row
 	dock := v.promptDock(env, id, mw)
 	bottom := len(dock)
 	if v.hintLine(env, id, mw) != "" {
@@ -46,19 +36,28 @@ func (v *View) Panes(env app.Env, w, h int) []app.PaneRect {
 	bottom += len(v.extraComposerRows(env, id, mw))
 	comp := len(v.composerLines(env, id, mw))
 	bottom += comp
-	below := 2 // status strip and footer hints
-	if composerui.Footer(env.State, id, mw, composerui.NewPainter(v.profile(env))) != "" {
+	below := 0 // lines under the composer: agent line and Prompt_Footer
+	if v.agentLine(env, id, mw) != "" {
+		below++
+	}
+	if v.promptFooter(env, id, mw) != "" {
 		below++
 	}
 	bottom += below
+	rowBelow := 0 // loading text or jump control under the Timeline
+	if h-bottom >= 3 {
+		rowBelow = 1
+	}
+	bottom += rowBelow
 	th := h - top - bottom
 	for th < 1 && len(dock) > 0 && bottom > 3 {
 		bottom-- // small terminals drop dock lines first, as renderMain does
 		th = h - top - bottom
 	}
 	if th > 0 {
-		right, _ := v.bodyColumns(env, id, mw, th)
-		out = append(out, app.PaneRect{Pane: app.PaneTimeline, Rect: app.Rect{X: mx, Y: top, W: mw - right, H: th}, Edge: mx})
+		pad := timelinePad(mw)
+		right, _ := v.bodyColumns(env, id, mw-2*pad, th)
+		out = append(out, app.PaneRect{Pane: app.PaneTimeline, Rect: app.Rect{X: mx + pad, Y: top, W: mw - 2*pad - right, H: th}, Edge: mx})
 	}
 	// The Composer sits above the footer lines.
 	if y := h - below - comp; comp > 0 && y >= top {

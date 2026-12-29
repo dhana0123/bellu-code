@@ -1,5 +1,5 @@
 size 60x16
-|Fix the parser · proj · build · Model One · 50%
+|[○ Fix the parser]
 |  ┌──────────────────────────────────────────────────────┐
 |  │ Migration note                             esc/enter │
 |  │ Default keys that changed:                           │
@@ -13,5 +13,7 @@ size 60x16
 |  │   shift+tab is now Agent cycle                       │
 |  │ up/down scroll  enter ok                             │
 |  └──────────────────────────────────────────────────────┘
-|return send  esc interrupt  ctrl+p commands  <leader>b side…
+|500 (50%)
 |
+@ 0 1 1 38;2;112;112;112
+@ 14 0 9 38;2;112;112;112

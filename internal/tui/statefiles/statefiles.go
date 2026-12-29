@@ -24,10 +24,11 @@ const HistoryLimit = 100
 const UnavailableNotice = "State files are unavailable; history, favorites, drafts and sidebar state are kept in memory for this session."
 
 const (
-	fileHistory   = "history.json"
-	fileFavorites = "favorites.json"
-	fileDrafts    = "drafts.json"
-	fileSidebar   = "sidebar.json"
+	fileHistory     = "history.json"
+	fileFavorites   = "favorites.json"
+	fileDrafts      = "drafts.json"
+	fileSidebar     = "sidebar.json"
+	fileSidebarHide = "sidebar-hidden.json"
 )
 
 // Store holds the state files. It is safe for concurrent use.
@@ -35,13 +36,14 @@ type Store struct {
 	dir    string
 	notice func(string)
 
-	mu        sync.Mutex
-	once      sync.Once
-	history   map[string][]string
-	favorites []string
-	drafts    map[string]string
-	sidebar   bool
-	stash     []StashEntry
+	mu            sync.Mutex
+	once          sync.Once
+	history       map[string][]string
+	favorites     []string
+	drafts        map[string]string
+	sidebar       bool
+	sidebarHidden bool
+	stash         []StashEntry
 
 	namedMu sync.Mutex
 	named   map[string]*Named // state files made by Named, see named.go
@@ -60,6 +62,7 @@ func Open(dataDir string, notice func(string)) *Store {
 	s.load(fileFavorites, &s.favorites)
 	s.load(fileDrafts, &s.drafts)
 	s.load(fileSidebar, &s.sidebar)
+	s.load(fileSidebarHide, &s.sidebarHidden)
 	s.load(fileStash, &s.stash)
 	if len(s.stash) > StashLimit {
 		s.stash = s.stash[:StashLimit]
@@ -215,4 +218,20 @@ func (s *Store) SetSidebarVisible(v bool) {
 	defer s.mu.Unlock()
 	s.sidebar = v
 	s.save(fileSidebar, s.sidebar)
+}
+
+// SidebarHidden reports whether the user hid the sidebar that is docked on a
+// wide screen. The default is false: the sidebar is shown.
+func (s *Store) SidebarHidden() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sidebarHidden
+}
+
+// SetSidebarHidden saves whether the user hid the docked sidebar.
+func (s *Store) SetSidebarHidden(v bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sidebarHidden = v
+	s.save(fileSidebarHide, s.sidebarHidden)
 }

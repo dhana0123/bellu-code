@@ -11,6 +11,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/timeline"
 	"github.com/dhana0123/bellu-code/internal/tui/views/composerui"
 	"github.com/dhana0123/bellu-code/internal/tui/views/dialogs"
+	"github.com/dhana0123/bellu-code/internal/tui/views/panels"
 	"github.com/dhana0123/bellu-code/internal/tui/wire"
 )
 
@@ -53,9 +54,6 @@ func (v *View) Key(env app.Env, k dialogs.Key) app.Outcome {
 		return v.openMessageActions(env, id, s)
 	case k.Is("alt+a"):
 		return app.Outcome{Msgs: []any{store.DialogOpened{Dialog: store.DialogState{Kind: DialogSessionActions, Args: map[string]string{"session_id": id}}}}}
-	case k.Is("alt+d"):
-		v.banner = true
-		return app.Outcome{}
 	case k.Is("alt+t"):
 		if n := len(env.State.Toasts); n > 0 {
 			return app.Outcome{Msgs: []any{store.ToastExpired{ID: env.State.Toasts[n-1].ID}}}
@@ -172,6 +170,13 @@ func (v *View) Action(env app.Env, a keys.Action) (app.Outcome, bool) {
 		}
 		return app.Outcome{}, true
 	case keys.ActHistoryPrev, keys.ActHistoryNext:
+		// `down` on an empty prompt opens the Composer top slot: the tabs
+		// subagents, shell, jobs, terminals (Requirement 8.7).
+		if a == keys.ActHistoryNext && in != nil && in.Len() == 0 && !panels.JobTabsOf(id).Open {
+			if _, load := panels.ToggleJobTabs(id); load.Kind != "" {
+				return app.Outcome{Effects: []store.Effect{load}}, true
+			}
+		}
 		v.history(env, ss, a == keys.ActHistoryPrev)
 		if in != nil {
 			return app.Outcome{Effects: v.ui.Sync(in, id)}, true
@@ -232,8 +237,11 @@ func (v *View) Action(env app.Env, a keys.Action) (app.Outcome, bool) {
 }
 
 func (v *View) toggleSidebar(env app.Env, id string) {
-	if env.State.Size.Width >= SidebarMinCols {
-		v.files.SetSidebarVisible(!v.files.SidebarVisible())
+	if isSubagent(env.State, id) { // a subagent session has no sidebar (Requirement 8.15)
+		return
+	}
+	if v.area(env) >= SidebarMinCols {
+		v.files.SetSidebarHidden(!v.files.SidebarHidden())
 		v.overlay = false
 		return
 	}
@@ -664,6 +672,9 @@ func (v *View) Mouse(env app.Env, m dialogs.Mouse) app.Outcome {
 		if out, ok := sidebarMCPClick(m.X, m.Y); ok {
 			return out
 		}
+		if v.jumpClick(env, m) {
+			return app.Outcome{}
+		}
 		return v.timelineClick(env, m)
 	}
 	rows := max(env.State.Prefs.ScrollSpeed, 1) * m.Wheel
@@ -769,4 +780,19 @@ func lastAssistantText(ss *store.SessionState) string {
 		}
 	}
 	return ""
+}
+
+// jumpClick scrolls the Timeline to the end when the click lands on the
+// jump-to-bottom control under it (Requirement 8.6).
+func (v *View) jumpClick(env app.Env, m dialogs.Mouse) bool {
+	s := v.sess(routeID(env))
+	if s.jumpY < 0 || m.Y != s.jumpY+s.tlY {
+		return false
+	}
+	x := m.X - v.mainX
+	if x < s.jumpX0 || x >= s.jumpX1 {
+		return false
+	}
+	s.scroll = store.ScrollState{Pinned: true}
+	return true
 }

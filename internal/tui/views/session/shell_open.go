@@ -101,7 +101,7 @@ func (v *View) enterOnShell(env app.Env, id string, s *sessState) (app.Outcome, 
 func (v *View) timelineClick(env app.Env, m dialogs.Mouse) app.Outcome {
 	id := routeID(env)
 	s := v.sess(id)
-	x, y := m.X-v.mainX, m.Y-s.tlY
+	x, y := m.X-v.mainX-s.tlX, m.Y-s.tlY
 	if s.layout == nil || s.tlH <= 0 || x < 0 || x >= s.viewW || y < 0 || y >= s.tlH {
 		return app.Outcome{}
 	}

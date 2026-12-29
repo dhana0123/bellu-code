@@ -92,5 +92,5 @@ func TestSubmitWithPendingAttachmentUploadsFirst(t *testing.T) {
 
 func TestPromptFooterShowsAgentModelAndContext(t *testing.T) {
 	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hi"))
-	r.want(t, "build · Model One · 50%")
+	r.want(t, "build · Model One", "500 (50%)") // the context is in the Prompt_Footer
 }

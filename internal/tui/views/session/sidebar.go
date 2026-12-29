@@ -43,9 +43,7 @@ func (v *View) renderSidebar(env app.Env, id string, w, h int) []string {
 			title = x.ID
 		}
 		badge := ""
-		if n := st.PendingCount(x.ID); n > 0 {
-			badge = fmt.Sprintf(" ●%d", n)
-		} else if x.Busy {
+		if x.Busy { // no pending badge (Requirement 8.11)
 			badge = " …"
 		}
 		lines = append(lines, render.Truncate(mark+indent+title, w-render.Width(badge))+badge)

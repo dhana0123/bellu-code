@@ -295,7 +295,7 @@ func footerClick(m *app.Model, env app.Env, _ app.Layout, ev dialogs.Mouse) (app
 	if g.id != id || g.dir == "" {
 		return app.Outcome{}, false
 	}
-	if !v.overlay && !v.sidebarDocked(env.State.Size.Width) {
+	if !v.overlay && !v.sidebarDocked(env, id, v.area(env)) {
 		return app.Outcome{}, false
 	}
 	rows := v.sidebarFooter(env, id, g.w, g.h)

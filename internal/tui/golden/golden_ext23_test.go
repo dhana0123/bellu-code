@@ -631,8 +631,10 @@ func TestExt23TabStripModes(t *testing.T) {
 		{"auto_one", nil, []string{"s1"}, false},
 		{"on_one", map[string]any{prefs.KeyTabsMode: "on"}, []string{"s1"}, false},
 		{"off_three", map[string]any{prefs.KeyTabsMode: "off"}, []string{"s1", "s2", "s3"}, false},
-		{"scope_directory", map[string]any{prefs.KeyTabsScope: "directory"}, []string{"s1", "s3", "s2"}, false},
-		{"status", map[string]any{prefs.KeyTabsIndicators: "status"}, []string{"s1", "s2", "s3"}, true},
+		{"scope_directory", nil, []string{"s1", "s3", "s2"}, false},
+		{"scope_all", map[string]any{prefs.KeyTabsScope: "all"}, []string{"s1", "s3", "s2"}, false},
+		{"status", nil, []string{"s1", "s2", "s3"}, true},
+		{"numbers", map[string]any{prefs.KeyTabsIndicators: "numbers"}, []string{"s1", "s2", "s3"}, true},
 	}
 	for _, c := range cases {
 		c := c

@@ -732,7 +732,9 @@ func (m *Model) chordAction(a keys.Action) keys.Action {
 			return keys.ActHistoryPrev
 		}
 	case keys.ActSubagentPicker:
-		if parent == "" && !hasKids {
+		// On an empty prompt `down` opens the Composer top slot, which the
+		// Session_View does for the history action (Requirement 8.7).
+		if m.comp != nil && m.comp.Len() == 0 || parent == "" && !hasKids {
 			return keys.ActHistoryNext
 		}
 	}

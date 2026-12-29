@@ -1,9 +1,9 @@
 size 80x24
-|Fix the parser · proj · build · Model One · 50%
-|▌ Why does the parser drop the last token?
-|The loop stops one early. The parser needs one more step.
-|▌ Fix the parser and add a test for the last token.
-|Done: the parser now reads the final token.
+|[○ Fix the parser]
+|  ▌ Why does the parser drop the last token?
+|  The loop stops one early. The parser needs one more step.
+|  ▌ Fix the parser and add a test for the last token.
+|  Done: the parser now reads the final token.
 |
 |
 |
@@ -15,24 +15,25 @@ size 80x24
 |
 |
 |
-|Subagents  Shells                                                      esc close
+|
+|Subagents  Shell                                                       esc close
 |> * explore  ses_child1
 |  * review  ses_child2
 |> Type a message, / for commands, ! for shell
-|build · Model One · 50%
-|idle · connected · 50%
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|build · Model One
+|2 subagents · 1 shell · 500 (50%)
 |
-@ 16 0 9 1;38;2;237;237;237
-@ 16 11 6 38;2;112;112;112
-@ 16 71 9 38;2;112;112;112
-@ 17 0 3 38;2;255;74;35
-@ 17 4 7 38;2;237;237;237
-@ 17 13 10 38;2;112;112;112
-@ 18 2 1 38;2;255;74;35
-@ 18 4 6 38;2;237;237;237
-@ 18 12 10 38;2;112;112;112
-@ 20 0 5 38;2;255;74;35
-@ 20 5 3 38;2;112;112;112
-@ 20 8 9 38;2;237;237;237
-@ 20 17 6 38;2;112;112;112
+@ 0 1 1 38;2;112;112;112
+@ 17 0 9 1;38;2;237;237;237
+@ 17 11 5 38;2;112;112;112
+@ 17 71 9 38;2;112;112;112
+@ 18 0 3 38;2;255;74;35
+@ 18 4 7 38;2;237;237;237
+@ 18 13 10 38;2;112;112;112
+@ 19 2 1 38;2;255;74;35
+@ 19 4 6 38;2;237;237;237
+@ 19 12 10 38;2;112;112;112
+@ 21 0 5 38;2;255;74;35
+@ 21 5 3 38;2;112;112;112
+@ 21 8 9 38;2;237;237;237
+@ 22 0 33 38;2;112;112;112

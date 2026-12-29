@@ -40,7 +40,7 @@ func withBodyHooks(t *testing.T) {
 
 func TestSidebarWidthDefaultAndRegistered(t *testing.T) {
 	withBodyHooks(t)
-	if got := SidebarWidth(app.Env{}, 120); got != 32 {
+	if got := SidebarWidth(app.Env{}, 130); got != 42 {
 		t.Fatalf("default = %d", got)
 	}
 	RegisterSidebarWidth(func(_ app.Env, total int) int { return 40 })
@@ -152,7 +152,7 @@ func TestBodyDecoratorAndComposerRows(t *testing.T) {
 		t.Fatalf("focus %s", r.h.Model().Focus())
 	}
 	for _, p := range r.v.Panes(app.Env{State: r.h.Model().State()}, 80, 24) {
-		if p.Pane == app.PaneTimeline && p.Rect.W != 78 {
+		if p.Pane == app.PaneTimeline && p.Rect.W != 74 {
 			t.Fatalf("timeline pane width %d", p.Rect.W)
 		}
 	}

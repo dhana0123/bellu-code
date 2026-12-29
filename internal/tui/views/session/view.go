@@ -18,15 +18,15 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/theme"
 	"github.com/dhana0123/bellu-code/internal/tui/timeline"
 	"github.com/dhana0123/bellu-code/internal/tui/views/composerui"
-	"github.com/dhana0123/bellu-code/internal/tui/wire"
 )
 
 // Layout constants.
 const (
-	// SidebarMinCols is the terminal width from which the sidebar is docked.
-	// Below it the sidebar is hidden and shown only as an overlay on request.
-	SidebarMinCols = 100
-	sidebarWidth   = 32
+	// SidebarMinCols is the width of the session area from which the sidebar is
+	// docked: more than 120 columns once the vertical tabs are taken off
+	// (Requirement 8.13). At 120 or less it opens as a side pane on request.
+	SidebarMinCols = 121
+	sidebarWidth   = 42
 	maxComposer    = 6
 	maxDockLines   = 14
 	maxDiffLines   = 10
@@ -63,6 +63,10 @@ type sessState struct {
 	find       findState
 	viewW      int    // width of the last timeline frame
 	tlY, tlH   int    // first line and height of the timeline in the route body, for clicks
+	tlX        int    // padding left of the timeline, for clicks
+	jumpY      int    // row of the jump control under the timeline, -1 when absent
+	jumpX0     int    // first column of the jump control in the main column
+	jumpX1     int    // column after the jump control
 	jumpTo     string // message to scroll to when its row is laid out
 	jumpAnchor string // Anchor to go to when the rows are laid out
 	// jumpAction is `Go to error` or `Go to request` to run when the rows are
@@ -81,11 +85,11 @@ type View struct {
 	prompt promptUI
 	// permFull shows the permission prompt across the whole area (Requirement 20.27).
 	permFull bool
-	overlay  bool
+	overlay  bool // the side pane of an area of 120 columns or less
+	areaW    int  // width of the session area of the last frame
 	sbIdx    int
-	mainX    int  // column where the main column starts (the sidebar and its rule come before)
-	sbScroll int  // first sidebar line shown when the sidebar is taller than the area
-	banner   bool // update banner dismissed for this run
+	mainX    int // column where the main column starts (the sidebar and its rule come before)
+	sbScroll int // first sidebar line shown when the sidebar is taller than the area
 	ui       *composerui.UI
 	drafts   map[string]*composer.Drafts
 	clk      draftClock
@@ -155,8 +159,49 @@ func (v *View) profile(env app.Env) theme.Profile {
 	return p
 }
 
-// sidebarDocked reports whether the sidebar is drawn beside the timeline.
-func (v *View) sidebarDocked(w int) bool { return w >= SidebarMinCols && v.files.SidebarVisible() }
+// isSubagent reports whether the session is a subagent session.
+func isSubagent(st store.State, id string) bool {
+	if ss := st.Sessions[id]; ss != nil && ss.Meta.ParentID != "" {
+		return true
+	}
+	for _, x := range st.SessionList {
+		if x.ID == id {
+			return x.ParentID != ""
+		}
+	}
+	return false
+}
+
+// sidebarDocked reports whether the sidebar is drawn beside the timeline: the
+// session area (the width minus the vertical tabs) is more than 120 columns,
+// the user did not hide it, and the session is not a subagent session
+// (Requirements 8.13, 8.15). w is the width of that area.
+func (v *View) sidebarDocked(env app.Env, id string, w int) bool {
+	return w >= SidebarMinCols && !v.files.SidebarHidden() && !isSubagent(env.State, id)
+}
+
+// area is the width of the session area: the one of the last frame, else the
+// terminal width.
+func (v *View) area(env app.Env) int {
+	if v.areaW > 0 {
+		return v.areaW
+	}
+	return env.State.Size.Width
+}
+
+// sidebarWidthFor is the width of the sidebar drawn beside the timeline in a
+// session area w columns wide, or 0 when there is none.
+func (v *View) sidebarWidthFor(env app.Env, id string, w int) int {
+	switch {
+	case isSubagent(env.State, id):
+		return 0
+	case v.sidebarDocked(env, id, w):
+		return SidebarWidth(env, w)
+	case v.overlay:
+		return min(SidebarWidth(env, w), w-1)
+	}
+	return 0
+}
 
 // Render implements app.View.
 func (v *View) Render(env app.Env, w, h int) []string {
@@ -164,19 +209,14 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	if w <= 0 || h <= 0 {
 		return nil
 	}
+	v.areaW = w
 	if v.permFull {
 		if a := v.active(env.State, id); a.perm != nil {
 			return v.permissionFullscreen(env, id, *a.perm, w, h)
 		}
 		v.permFull = false
 	}
-	sbW := 0
-	switch {
-	case v.sidebarDocked(w):
-		sbW = SidebarWidth(env, w)
-	case v.overlay:
-		sbW = min(SidebarWidth(env, w)+4, w-1)
-	}
+	sbW := v.sidebarWidthFor(env, id, w)
 	mw := w
 	if sbW > 0 {
 		mw = w - sbW - 1
@@ -217,15 +257,22 @@ func padRight(s string, w int) string {
 	return s
 }
 
-// renderMain draws header, timeline, prompt dock, composer and status strip.
+// timelinePad is the padding of the Timeline on each side: 2 columns, 1 below
+// 44 columns (Requirement 8.5).
+func timelinePad(w int) int {
+	if w < 44 {
+		return 1
+	}
+	return 2
+}
+
+// renderMain draws the timeline, the row under it, the prompt dock, the
+// composer and the Prompt_Footer. The session has no header line and no update
+// banner row (Requirements 8.1, 8.2).
 func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 	st := env.State
 	ss := st.Sessions[id]
-	var top, bottom []string
-	top = append(top, v.header(env, id, w))
-	if b := v.updateBanner(env, w); b != "" {
-		top = append(top, b)
-	}
+	var bottom []string
 	dock := v.promptDock(env, id, w)
 	bottom = append(bottom, dock...)
 	if hint := v.hintLine(env, id, w); hint != "" {
@@ -236,28 +283,49 @@ func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 	}
 	bottom = append(bottom, v.extraComposerRows(env, id, w)...)
 	bottom = append(bottom, v.composerLines(env, id, w)...)
-	if f := composerui.Footer(env.State, id, w, composerui.NewPainter(v.profile(env))); f != "" {
-		bottom = append(bottom, f) // agent, model, variant, context (Requirement 21.49)
+	if f := v.agentLine(env, id, w); f != "" {
+		bottom = append(bottom, f) // agent, model, variant (Requirement 21.49)
 	}
-	bottom = append(bottom, v.statusStrip(env, id, w), v.footerHints(env, w))
-	th := h - len(top) - len(bottom)
+	if pf := v.promptFooter(env, id, w); pf != "" {
+		bottom = append(bottom, pf)
+	}
+	// One row under the Timeline holds the loading text or the jump control.
+	rowBelow := 0
+	if h-len(bottom) >= 3 {
+		rowBelow = 1
+	}
+	th := h - len(bottom) - rowBelow
 	for th < 1 && len(dock) > 0 && len(bottom) > 3 {
 		// Small terminals: drop dock lines before the timeline disappears.
 		bottom = bottom[1:]
-		th = h - len(top) - len(bottom)
+		th = h - len(bottom) - rowBelow
 	}
 	var body []string
 	s := v.sess(id)
-	s.tlY, s.tlH = len(top), 0
+	s.tlY, s.tlH, s.tlX, s.jumpY = 0, 0, 0, -1
 	if th > 0 {
-		if right, cols := v.bodyColumns(env, id, w, th); right > 0 {
-			body = withColumns(v.renderTimeline(env, id, ss, w-right, th), cols, w, right, th)
+		pad := timelinePad(w)
+		tw := w - 2*pad
+		if tw < 1 {
+			pad, tw = 0, w
+		}
+		s.tlX = pad
+		var tl []string
+		if right, cols := v.bodyColumns(env, id, tw, th); right > 0 {
+			tl = withColumns(v.renderTimeline(env, id, ss, tw-right, th), cols, tw, right, th)
 		} else {
-			body = v.renderTimeline(env, id, ss, w, th)
+			tl = v.renderTimeline(env, id, ss, tw, th)
+		}
+		margin := strings.Repeat(" ", pad)
+		for _, l := range tl {
+			body = append(body, margin+l)
 		}
 		s.tlH = th
+		if rowBelow == 1 {
+			body = append(body, v.belowTimeline(env, id, s, ss, w, pad, th))
+		}
 	}
-	out := append(append(top, body...), bottom...)
+	out := append(body, bottom...)
 	if len(out) > h {
 		out = out[len(out)-h:]
 	}
@@ -267,61 +335,42 @@ func (v *View) renderMain(env app.Env, id string, w, h int) []string {
 	return out
 }
 
-func (v *View) updateBanner(env app.Env, w int) string {
-	u := env.State.Update
-	if u == nil || v.banner {
+// JumpText is the jump-to-bottom control under the Timeline.
+const JumpText = "Jump to latest ↓"
+
+// HistoryText is shown under the Timeline while the session history loads.
+const HistoryText = "Loading session history…"
+
+// belowTimeline draws the row under the Timeline (Requirement 8.6): the loading
+// text while the history loads, else the jump-to-bottom control while the
+// Timeline is scrolled away from the end. It records where the control is for
+// the mouse.
+func (v *View) belowTimeline(env app.Env, id string, s *sessState, ss *store.SessionState, w, pad, th int) string {
+	paint := composerui.NewPainter(v.profile(env))
+	loading := ss == nil || ss.Loading == store.LoadLoading || ss.Loading == store.LoadNone
+	if loading && (ss == nil || len(ss.Messages) == 0) {
+		txt := HistoryText
+		x := max(w-pad-render.Width(txt), 0)
+		return strings.Repeat(" ", x) + paint("text-weak", txt)
+	}
+	if s.scroll.Pinned {
 		return ""
 	}
-	return render.Truncate("⬆ Update available: "+u.Version+"  (alt+d dismiss)", w)
+	txt := JumpText
+	if s.scroll.NewBelow {
+		txt = "↓ New content below  " + JumpText
+	}
+	x := max(w-pad-render.Width(txt), 0)
+	s.jumpY, s.jumpX0, s.jumpX1 = th, x, x+render.Width(txt)
+	return strings.Repeat(" ", x) + paint("primary", txt)
 }
 
-// header is "title · project · agent · model · NN%" with the title truncated
-// first (Requirement 9.21).
-func (v *View) header(env app.Env, id string, w int) string {
-	st := env.State
-	title, project, agent, model := "New session", "", st.ActiveAgent, ""
-	ss := st.Sessions[id]
-	if ss != nil {
-		if t := strings.TrimSpace(ss.Meta.Title); t != "" {
-			title = t
-		}
-		if ss.Meta.Agent != "" && st.ActiveAgent == "" {
-			agent = ss.Meta.Agent
-		}
-		project = projectName(st, ss.Meta.ProjectID, ss.Meta.Directory)
-		ref := st.Selection.Model
-		if ss.Meta.Model != nil && ref == (wire.ModelRef{}) {
-			ref = *ss.Meta.Model
-		}
-		model = modelName(st, ref.ProviderID, ref.ModelID)
-	}
-	if ss == nil || strings.TrimSpace(ss.Meta.Title) == "" {
-		for _, x := range st.SessionList {
-			if x.ID == id && strings.TrimSpace(x.Title) != "" {
-				title = x.Title
-			}
-		}
-	}
-	if ss == nil {
-		model = modelName(st, st.Selection.Model.ProviderID, st.Selection.Model.ModelID)
-	}
-	ctx := store.StatusStripOf(st, id).ContextText()
-	var rest []string
-	for _, p := range []string{project, agent, model, ctx} {
-		if p != "" {
-			rest = append(rest, p)
-		}
-	}
-	tail := ""
-	if len(rest) > 0 {
-		tail = " · " + strings.Join(rest, " · ")
-	}
-	budget := w - render.Width(tail)
-	if budget < 4 {
-		// Not even room for a short title: keep the title and drop the tail.
-		return render.Truncate(title, w)
-	}
-	return render.Truncate(title, budget) + tail
+// agentLine is the agent, model and variant line under the prompt. The context
+// usage is in the Prompt_Footer, not here.
+func (v *View) agentLine(env app.Env, id string, w int) string {
+	f := composerui.FooterOf(env.State, id)
+	f.Context = ""
+	return f.Line(w, composerui.NewPainter(v.profile(env)))
 }
 
 func projectName(st store.State, projectID, dir string) string {
@@ -349,28 +398,6 @@ func modelName(st store.State, provider, model string) string {
 	return model
 }
 
-// statusStrip shows agent state, connection state and context percentage
-// (Requirement 13.1, 13.2).
-func (v *View) statusStrip(env app.Env, id string, w int) string {
-	s := store.StatusStripOf(env.State, id)
-	text := s.String()
-	if n := env.State.PendingCount(id); n > 0 {
-		text += " · " + pendingBadge(n)
-	}
-	switch s.Agent {
-	case "error":
-		text = v.profile(env).Paint(theme.RoleError, text)
-	}
-	return render.Truncate(text, w)
-}
-
-func pendingBadge(n int) string {
-	if n == 1 {
-		return "● 1 pending"
-	}
-	return "● " + itoa(n) + " pending"
-}
-
 func itoa(n int) string {
 	if n == 0 {
 		return "0"
@@ -393,36 +420,12 @@ func itoa(n int) string {
 	return string(b[i:])
 }
 
-// footerHints lists the main shortcuts from the resolved keys.
-func (v *View) footerHints(env app.Env, w int) string {
-	var parts []string
-	add := func(a keys.Action, label string) {
-		if k := env.Keys.Display(a); k != "" {
-			parts = append(parts, k+" "+label)
-		}
-	}
-	add(keys.ActSubmit, "send")
-	add(keys.ActInterrupt, "interrupt")
-	add(keys.ActPalette, "commands")
-	add(keys.ActSidebar, "sidebar")
-	add(keys.ActHelp, "help")
-	return render.Truncate(strings.Join(parts, "  "), w)
-}
-
-// hintLine shows the interrupt indicator and the selected message.
+// hintLine shows the selected message. The interrupt wording is in the
+// Prompt_Footer; there is no "Interrupting" row (Requirement 8.8).
 func (v *View) hintLine(env app.Env, id string, w int) string {
 	s := v.per[id]
 	if s == nil {
 		return ""
-	}
-	if s.intPending && !env.State.Busy(id) {
-		s.intPending, s.interrupt = false, store.InterruptState{}
-	}
-	if s.intPending {
-		if s.interrupt.Armed && env.Now.UnixMilli()-s.interrupt.At <= store.InterruptWindowMS {
-			return render.Truncate("⏸ Interrupting… press "+env.Keys.Display(keys.ActInterrupt)+" again to confirm", w)
-		}
-		return render.Truncate("⏸ Interrupting…", w)
 	}
 	if ss := env.State.Sessions[id]; ss != nil && s.selected >= 0 {
 		if ms := ss.OrderedMessages(); s.selected < len(ms) {
@@ -432,7 +435,6 @@ func (v *View) hintLine(env app.Env, id string, w int) string {
 	}
 	return ""
 }
-
 func snippet(m *store.MessageState) string {
 	for _, p := range m.Parts {
 		if t := strings.TrimSpace(p.Part.Text()); t != "" {

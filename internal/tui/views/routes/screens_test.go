@@ -129,7 +129,7 @@ func TestNotFoundScreen(t *testing.T) {
 func TestGalleryShowsEverySample(t *testing.T) {
 	g := &Gallery{}
 	got := plain(g.Render(app.Env{}, 80, 200))
-	for _, want := range []string{"Info:", "Success:", "Warning:", "Error:", "Spinner", "Session tabs", "[2 Review]",
+	for _, want := range []string{"Info:", "Success:", "Warning:", "Error:", "Spinner", "Session tabs", "[○ Review]",
 		"pending", "critical", "informational", "@@ -1,3 +1,4 @@", "Leader", "Something went wrong"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)

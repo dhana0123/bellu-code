@@ -26,10 +26,10 @@ func TestTabsEnoughByMode(t *testing.T) {
 		open int
 		want bool
 	}{
-		{"auto", 0, false}, {"auto", 1, false}, {"auto", 2, true},
+		{"auto", 0, false}, {"auto", 1, true}, {"auto", 2, true},
 		{"on", 0, false}, {"on", 1, true}, {"on", 3, true},
 		{"off", 1, false}, {"off", 5, false},
-		{"", 2, true}, {"bogus", 1, false},
+		{"", 2, true}, {"bogus", 1, true},
 	}
 	for _, c := range cases {
 		p := prefs.Default()
@@ -55,7 +55,7 @@ func TestTabsModeOnShowsOneTabAndOffHidesStrip(t *testing.T) {
 }
 
 func TestDirectoryScopeListsOnlyTheActiveDirectory(t *testing.T) {
-	st := tabState(map[string]any{prefs.KeyTabsScope: "directory"},
+	st := tabState(map[string]any{prefs.KeyTabsScope: "directory", prefs.KeyTabsIndicators: "numbers"},
 		map[string]string{"a": "/x", "b": "/y", "c": "/x", "d": "/y"})
 	tabs := Tabs{Items: []string{"a", "b", "c", "d"}, Active: 2}
 	got := scopedTabs(tabs, st)
@@ -112,8 +112,8 @@ func TestStatusIndicatorsReplaceNumbers(t *testing.T) {
 	if id, ok := m.scopedSlot(2); !ok || id != "b" {
 		t.Fatalf("slot 2 = %q", id)
 	}
-	// numbers (default) keeps the numbered strip.
-	st.Prefs.Ext = nil
+	// numbers keeps the numbered strip.
+	st.Prefs.Ext = map[string]any{prefs.KeyTabsIndicators: "numbers"}
 	if s := TabStrip(Tabs{Items: []string{"a", "b"}, Active: 0}, st, 80); !strings.Contains(s, "[1 a]") || !strings.Contains(s, "2 b ") {
 		t.Fatalf("default strip %q", s)
 	}
@@ -121,7 +121,7 @@ func TestStatusIndicatorsReplaceNumbers(t *testing.T) {
 
 func TestTabSettingsDefaults(t *testing.T) {
 	p := prefs.Default()
-	if tabsMode(p) != "auto" || tabsDirectoryScope(p) || tabsStatus(p) {
-		t.Fatal("defaults must be auto, all, numbers")
+	if tabsMode(p) != "auto" || !tabsDirectoryScope(p) || !tabsStatus(p) || tabsPosition(p) != prefs.TabsHorizontal {
+		t.Fatal("defaults must be auto, directory, status, horizontal")
 	}
 }

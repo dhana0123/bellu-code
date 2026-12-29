@@ -1,13 +1,13 @@
 size 140x40
-|Fix the parser · proj · build · Model One · 50%
-|▌ Why does the parser drop the last token?
-|The loop stops one early. The parser needs one more step.
-|▌ Fix the parser and add a test for the last token.
-|Done: the parser now reads the final token.
-|
-|
-|
-|
+|[○ Fix the parser]
+|Sessions                                  ┃  ▌ Why does the parser drop the last token?
+|▸ Fix the parser                          ┃  The loop stops one early. The parser needs one more step.
+|  Write release notes                     ┃  ▌ Fix the parser and add a test for the last token.
+|  Investigate flaky test                  ┃  Done: the parser now reads the final token.
+|                                          ┃
+|Context                                   ┃
+|  Usage 50%                               ┃
+|  Tokens 500 in, 0 out                    ┃
 |                                  ┌──────────────────────────────────────────────────────────────────────┐
 |                                  │ Commands                                                             │
 |                                  │ > thinking                                                           │
@@ -28,19 +28,39 @@ size 140x40
 |                                  │                                                                      │
 |                                  │                                                                      │
 |                                  └──────────────────────────────────────────────────────────────────────┘
+|                                          ┃
+|                                          ┃
+|                                          ┃
+|                                          ┃
+|                                          ┃
+|                                          ┃
+|                                          ┃
+|                                          ┃> Type a message, / for commands, ! for shell
+|/home/u/proj                              ┃build · Model One
+|dev                                       ┃500 (50%)
 |
-|
-|
-|
-|
-|
-|> Type a message, / for commands, ! for shell
-|build · Model One · 50%
-|idle · connected · 50%
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
-|
+@ 0 1 1 38;2;112;112;112
+@ 1 42 1 38;2;40;40;40
+@ 2 42 1 38;2;40;40;40
+@ 3 42 1 38;2;40;40;40
+@ 4 42 1 38;2;40;40;40
+@ 5 42 1 38;2;40;40;40
+@ 6 42 1 38;2;40;40;40
+@ 7 42 1 38;2;40;40;40
+@ 8 42 1 38;2;40;40;40
 @ 12 36 68 7
-@ 36 0 5 38;2;255;74;35
-@ 36 5 3 38;2;112;112;112
-@ 36 8 9 38;2;237;237;237
-@ 36 17 6 38;2;112;112;112
+@ 29 42 1 38;2;40;40;40
+@ 30 42 1 38;2;40;40;40
+@ 31 42 1 38;2;40;40;40
+@ 32 42 1 38;2;40;40;40
+@ 33 42 1 38;2;40;40;40
+@ 34 42 1 38;2;40;40;40
+@ 35 42 1 38;2;40;40;40
+@ 36 42 1 38;2;40;40;40
+@ 37 42 1 38;2;40;40;40
+@ 37 43 5 38;2;255;74;35
+@ 37 48 3 38;2;112;112;112
+@ 37 51 9 38;2;237;237;237
+@ 38 0 3 38;2;112;112;112
+@ 38 42 1 38;2;40;40;40
+@ 38 43 9 38;2;112;112;112

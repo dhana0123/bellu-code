@@ -37,6 +37,9 @@ type Key struct {
 	Min, Max float64
 	// Enum lists the allowed values of a String key; empty allows any text.
 	Enum []string
+	// Aliases maps an old value of a String key to the value now used, so a
+	// saved file with the old value still loads.
+	Aliases map[string]string
 	// Doc is a one-line description for settings pages.
 	Doc string
 }
@@ -126,6 +129,18 @@ func (k Key) apply(v any, fromEnv bool) (any, error) {
 		}
 		return f, nil
 	case KindString:
+		if len(k.Aliases) > 0 {
+			switch t := v.(type) {
+			case string:
+				if a, ok := k.Aliases[t]; ok {
+					v = a
+				}
+			case envValue:
+				if a, ok := k.Aliases[string(t)]; ok {
+					v = a
+				}
+			}
+		}
 		if len(k.Enum) > 0 {
 			return asEnum(v, k.Enum...)
 		}

@@ -1,7 +1,8 @@
 size 120x40
-|Fix the parser · proj · build · Model One · 50%
-|▌ Deploy the build.
-|? shell
+|[○ Fix the parser (1)]
+|  ▌ Deploy the build.
+|  ? shell
+|
 |
 |
 |
@@ -35,12 +36,15 @@ size 120x40
 |  3 Deny
 |  up/down choose · enter confirm · y once · a always · d deny
 |> Type a message, / for commands, ! for shell
-|build · Model One · 50%
-|waiting for permission · connected · 50% · ● 1 pending
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|build · Model One
+|500 (50%)                                                                                                  esc interrupt
 |
-@ 2 0 7 38;2;252;213;58
-@ 36 0 5 38;2;255;74;35
-@ 36 5 3 38;2;112;112;112
-@ 36 8 9 38;2;237;237;237
-@ 36 17 6 38;2;112;112;112
+@ 0 1 1 38;2;112;112;112
+@ 0 18 3 38;2;252;213;58
+@ 2 2 7 38;2;252;213;58
+@ 37 0 5 38;2;255;74;35
+@ 37 5 3 38;2;112;112;112
+@ 37 8 9 38;2;237;237;237
+@ 38 0 9 38;2;112;112;112
+@ 38 107 3 38;2;237;237;237
+@ 38 111 9 38;2;112;112;112

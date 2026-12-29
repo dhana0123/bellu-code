@@ -131,10 +131,14 @@ func TestPropLayoutAndSizeGate(t *testing.T) {
 					rt.Fatalf("size %dx%d should show only the warning, got %q", rw, rh, view)
 				}
 			} else {
-				// Sidebar docked exactly from 100 columns.
-				first := strings.SplitN(view, "\n", 2)[0]
-				if docked := strings.HasPrefix(first, "Sessions"); docked != (rw >= session.SidebarMinCols) {
-					rt.Fatalf("sidebar docked=%v at width %d: %q", docked, rw, first)
+				// Sidebar docked exactly from 121 columns (the tab strip may
+				// take the first line).
+				docked := false
+				for _, l := range strings.Split(view, "\n") {
+					docked = docked || strings.HasPrefix(lyStrip(l), "Sessions")
+				}
+				if docked != (rw >= session.SidebarMinCols) {
+					rt.Fatalf("sidebar docked=%v at width %d:\n%s", docked, rw, lyStrip(view))
 				}
 			}
 		}

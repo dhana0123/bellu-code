@@ -125,7 +125,7 @@ func viewDecorator(v *View, env app.Env, id string, w, h int) *BodyColumns {
 			out[i] = " " + cells[i]
 		}
 		if size > 0 {
-			x.geo = scrollGeom{id: id, col: v.mainX + w - 1, top: s.tlY, rows: rows, total: total, pos: pos, size: size}
+			x.geo = scrollGeom{id: id, col: v.mainX + s.tlX + w - 1, top: s.tlY, rows: rows, total: total, pos: pos, size: size}
 		}
 		return out
 	}}
@@ -252,7 +252,7 @@ func rowClick(m *app.Model, env app.Env, _ app.Layout, ev dialogs.Mouse) (app.Ou
 	ox, oy := m.RouteOrigin()
 	id := routeID(env)
 	s := v.sess(id)
-	x, y := ev.X-ox-v.mainX, ev.Y-oy-s.tlY
+	x, y := ev.X-ox-v.mainX-s.tlX, ev.Y-oy-s.tlY
 	if s.layout == nil || s.tlH <= 0 || x < 0 || x >= s.viewW || y < 0 || y >= s.tlH {
 		return app.Outcome{}, false
 	}

@@ -34,12 +34,12 @@ func init() {
 		Doc:  "Session tabs: auto shows the strip while more than one session is open, on while one is open, off never.",
 	})
 	RegisterExt(Key{
-		Name: KeyTabsScope, Env: "BELLU_TUI_TABS_SCOPE", Kind: KindString, Default: TabsScopeAll,
+		Name: KeyTabsScope, Env: "BELLU_TUI_TABS_SCOPE", Kind: KindString, Default: TabsScopeDirectory,
 		Enum: []string{TabsScopeAll, TabsScopeDirectory},
 		Doc:  "Which Session_Tabs the strip lists: all, or only those of the active session's directory.",
 	})
 	RegisterExt(Key{
-		Name: KeyTabsIndicators, Env: "BELLU_TUI_TABS_INDICATORS", Kind: KindString, Default: TabsIndicatorNumbers,
+		Name: KeyTabsIndicators, Env: "BELLU_TUI_TABS_INDICATORS", Kind: KindString, Default: TabsIndicatorStatus,
 		Enum: []string{TabsIndicatorNumbers, TabsIndicatorStatus},
 		Doc:  "Tab marks: numbers, or a state glyph per tab (busy, error, activity, idle).",
 	})

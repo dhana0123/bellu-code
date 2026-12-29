@@ -63,9 +63,6 @@ func (v *View) renderTimeline(env app.Env, id string, ss *store.SessionState, w,
 	for len(lines) < h {
 		lines = append(lines, "")
 	}
-	if s.scroll.NewBelow && h > 0 {
-		lines[h-1] = render.Truncate("↓ New content below", w)
-	}
 	return lines
 }
 

@@ -259,22 +259,17 @@ func busy(r *rig) {
 
 func TestSessionHeaderAndStatusStrip(t *testing.T) {
 	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hello"))
-	r.want(t, "Work", "proj", "build", "Model One", "50%", "idle · connected · 50%")
+	// The Prompt_Footer shows the context tokens with the percent; the agent
+	// line shows agent and model. No row joins the title with them (8.1).
+	r.want(t, "Model One", "500 (50%)")
+	r.wantNot(t, "Work · proj", "idle · connected", "pending")
 	// A model without a known limit shows the placeholder instead of a number.
 	st := r.h.State()
 	st.Models = store.ModelCatalog{}
-	env := app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
 	if got := store.StatusStripOf(st, "s1").ContextText(); got != store.ContextPlaceholder {
 		t.Fatalf("placeholder = %q", got)
 	}
-	long := strings.Repeat("title ", 30)
-	st.Sessions["s1"].Meta.Title = long
-	hd := New(Deps{Profile: theme.Profile{NoColor: true}}).header(env, "s1", 60)
-	if !strings.HasSuffix(hd, "--%") || !strings.Contains(hd, "…") || len([]rune(hd)) > 60 {
-		t.Fatalf("header not truncated by title: %q", hd)
-	}
 }
-
 func TestSessionTimelineAndEmptyState(t *testing.T) {
 	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hello there"), textMsg("m2", "s1", "assistant", 2, "**bold** answer"))
 	r.want(t, "hello there", "bold answer")
@@ -409,27 +404,38 @@ func TestSessionSidebarNarrowOverlayAndPersistedToggle(t *testing.T) {
 	r.leader('b')
 	r.esc()
 	r.wantNot(t, "Changed files")
-	// Wide terminal: toggle persists in the data directory.
+	// Wide terminal (more than 120 columns): the sidebar is docked by default and
+	// hiding it persists in the data directory.
 	dir := t.TempDir()
 	files := statefiles.Open(dir, func(string) {})
 	reg := app.NewRegistry()
 	v := Register(reg, Deps{Files: files, Profile: theme.Profile{NoColor: true}})
 	st := store.NewState()
-	st.Size = store.Size{Width: 120, Height: 30}
+	st.Size = store.Size{Width: 130, Height: 30}
 	st.Route = store.Route{Kind: store.RouteSession, SessionID: "s1"}
 	env := app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
+	if s := strings.Join(v.Render(env, 130, 30), "\n"); !strings.Contains(s, "Changed files") {
+		t.Fatal("sidebar not docked at 130 columns")
+	}
 	if s := strings.Join(v.Render(env, 120, 30), "\n"); strings.Contains(s, "Changed files") {
-		t.Fatal("sidebar shown before toggle")
+		t.Fatal("sidebar docked at 120 columns")
 	}
+	v.Render(env, 130, 30)
 	v.Action(env, keys.ActSidebar)
-	if s := strings.Join(v.Render(env, 120, 30), "\n"); !strings.Contains(s, "Changed files") {
-		t.Fatal("sidebar not shown after toggle")
+	if s := strings.Join(v.Render(env, 130, 30), "\n"); strings.Contains(s, "Changed files") {
+		t.Fatal("sidebar still shown after hiding it")
 	}
-	if !statefiles.Open(dir, func(string) {}).SidebarVisible() {
-		t.Fatal("toggle not persisted")
+	if !statefiles.Open(dir, func(string) {}).SidebarHidden() {
+		t.Fatal("hiding not persisted")
+	}
+	// A subagent session never has the sidebar, docked or not.
+	st.Sessions = map[string]*store.SessionState{"s1": {Meta: wire.SessionInfo{ID: "s1", ParentID: "p"}}}
+	env = app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
+	v2 := New(Deps{Profile: theme.Profile{NoColor: true}})
+	if s := strings.Join(v2.Render(env, 130, 30), "\n"); strings.Contains(s, "Changed files") {
+		t.Fatal("sidebar shown in a subagent session")
 	}
 }
-
 func TestSessionPendingBadgesAndSidebarSections(t *testing.T) {
 	data, _ := json.Marshal(map[string]any{"tool": "todo", "status": "completed",
 		"input": map[string]any{"todos": []map[string]string{{"content": "write tests", "status": "pending"}}}})
@@ -441,7 +447,9 @@ func TestSessionPendingBadgesAndSidebarSections(t *testing.T) {
 		store.PermissionRequested{Data: wire.PermissionRequest{ID: "pp", SessionID: "s2", Tool: "shell", Target: "ls"}},
 	)
 	r.leader('b')
-	r.want(t, "Other ●1", "main.go", "+3 -1", "Todos", "write tests", "Usage", "Cost $")
+	// A pending request is no badge: it shows as the dock above the Composer (8.11).
+	r.want(t, "Other", "main.go", "+3 -1", "Todos", "write tests", "Usage", "Cost $")
+	r.wantNot(t, "●", "pending")
 	r.esc()
 }
 
@@ -456,12 +464,13 @@ func TestSessionInterruptDoublePress(t *testing.T) {
 	if r.api.interrupt != 1 {
 		t.Fatalf("first press interrupts: %d", r.api.interrupt)
 	}
-	r.want(t, "Interrupting")
+	r.want(t, "esc again to interrupt")
+	r.wantNot(t, "Interrupting")
 	r.esc()
 	if r.api.interrupt != 2 {
 		t.Fatalf("second press within 2 s confirms: %d", r.api.interrupt)
 	}
-	r.wantNot(t, "again to confirm")
+	r.wantNot(t, "again to confirm", "Interrupting")
 }
 
 func TestSessionUndoRedoAndRestore(t *testing.T) {
@@ -654,20 +663,15 @@ func TestSessionToastsAndUpdateBanner(t *testing.T) {
 	// An error toast stays until dismissed.
 	r.alt('t')
 	r.wantNot(t, "x provider exploded")
-	// The update banner shows the version and hides for the run once dismissed.
+	// The update banner row is gone from the session (Requirement 8.2).
 	st := r.h.State()
 	st.Update = &store.UpdateBanner{Version: "9.9.9"}
 	env := app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
 	v := New(Deps{Profile: theme.Profile{NoColor: true}})
-	if s := strings.Join(v.Render(env, 100, 20), "\n"); !strings.Contains(s, "Update available: 9.9.9") {
-		t.Fatalf("no banner:\n%s", s)
-	}
-	v.Key(env, keyChord("alt+d"))
 	if s := strings.Join(v.Render(env, 100, 20), "\n"); strings.Contains(s, "Update available") {
-		t.Fatal("banner still shown after dismissal")
+		t.Fatalf("banner shown:\n%s", s)
 	}
 }
-
 func TestSessionSubmitKeepsTextOnFailure(t *testing.T) {
 	r := newRig(t, 100, 24, textMsg("m1", "s1", "user", 1, "hello"))
 	r.api.promptErr = errors.New("rejected")

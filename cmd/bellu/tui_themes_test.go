@@ -196,6 +196,9 @@ func TestChoosingTerminalThemeRepaintsTheViews(t *testing.T) {
 	if !strings.Contains(before, belluErrorSGR) || strings.Contains(before, terminalErrorSGR) {
 		t.Fatalf("launch frame is not Bellu:\n%q", before)
 	}
+	if os.Getenv("DUMPV") != "" {
+		t.Logf("%q", before)
+	}
 	// With the context ended the 200 ms palette timer never fires, so the
 	// answers decide, as on a terminal that answers quickly.
 	stopTimers()

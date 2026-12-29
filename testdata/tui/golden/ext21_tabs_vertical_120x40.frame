@@ -1,7 +1,9 @@
 size 120x40
-| 1 Fix the parser    │Write release notes · --%
-|>2 Write release no… │This session has no messages yet.
-| 3 Investigate flak… │
+| ○ Fix the parser    │  This session has no messages yet.
+|>○ Write release no… │
+| ○ Investigate flak… │
+|                     │
+|                     │
 |                     │
 |                     │
 |                     │
@@ -35,13 +37,13 @@ size 120x40
 |                     │
 |                     │
 |                     │> Type a message, / for commands, ! for shell
-|                     │--%
-|                     │idle · connected · --%
-|                     │return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|                     │                                                                 shift+tab agents  ctrl+p commands
 |
+@ 0 1 1 38;2;112;112;112
 @ 0 21 1 38;2;112;112;112
-@ 1 1 19 38;2;255;74;35
+@ 1 1 1 38;2;255;74;35;38;2;112;112;112
 @ 1 21 1 38;2;112;112;112
+@ 2 1 1 38;2;112;112;112
 @ 2 21 1 38;2;112;112;112
 @ 3 21 1 38;2;112;112;112
 @ 4 21 1 38;2;112;112;112
@@ -76,6 +78,10 @@ size 120x40
 @ 33 21 1 38;2;112;112;112
 @ 34 21 1 38;2;112;112;112
 @ 35 21 1 38;2;112;112;112
-@ 36 21 4 38;2;112;112;112
+@ 36 21 1 38;2;112;112;112
 @ 37 21 1 38;2;112;112;112
 @ 38 21 1 38;2;112;112;112
+@ 38 87 9 38;2;237;237;237
+@ 38 97 6 38;2;112;112;112
+@ 38 105 6 38;2;237;237;237
+@ 38 112 8 38;2;112;112;112

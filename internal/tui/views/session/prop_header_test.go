@@ -19,7 +19,7 @@ import (
 
 var hdPctRe = regexp.MustCompile(`^(\d{1,3})%$`)
 
-// Feature: bellu-code-tui, Property 32: Context usage and header text are bounded
+// Feature: bellu-code-tui, Property 32: Context usage text is bounded and the session has no header line
 // **Validates: Requirements 9.21, 13.1, 13.2**
 func TestPropHeaderContextUsageBounded(t *testing.T) {
 	termtest.Check(t, func(rt *rapid.T) {
@@ -65,60 +65,16 @@ func TestPropHeaderContextUsageBounded(t *testing.T) {
 			rt.Fatalf("context text %q, want placeholder", txt)
 		}
 
-		// Header line.
-		word := rapid.StringOfN(rapid.RuneFrom([]rune("abcXYZ019 -_世界é")), 0, 120, -1)
-		title := strings.TrimSpace(rapid.OneOf(word, rapid.StringOfN(rapid.RuneFrom([]rune("ab ")), 0, 300, -1)).Draw(rt, "title"))
-		ident := rapid.StringMatching(`[a-z0-9]{0,30}`)
-		project := ident.Draw(rt, "project")
-		agent := ident.Draw(rt, "agent")
-		model := ident.Draw(rt, "model")
+		// No header line (Requirement 8.1): the frame has no row that joins the
+		// title with the project, agent, model and percent, and every row fits.
+		title := strings.TrimSpace(rapid.StringOfN(rapid.RuneFrom([]rune("abcXYZ019 -_世界é")), 0, 120, -1).Draw(rt, "title"))
 		w := rapid.IntRange(20, 200).Draw(rt, "width")
-
-		st.ActiveAgent = agent
-		st.Selection.Model = wire.ModelRef{}
 		st.Sessions["s1"].Meta.Title = title
-		st.Sessions["s1"].Meta.ProjectID = ""
-		st.Sessions["s1"].Meta.Directory = "/x/" + project
-		st.SessionList = nil
-		st.Projects = nil
-		st.Models.Models[0].Name = model
-		if model == "" {
-			model = "m1" // the header falls back to the model id
-		}
 		env := app.Env{State: st, Composer: composer.NewBuffer(), Now: time.Now()}
-		hd := New(Deps{Profile: theme.Profile{NoColor: true}}).header(env, "s1", w)
-
-		if render.Width(hd) > w {
-			rt.Fatalf("header width %d exceeds %d: %q", render.Width(hd), w, hd)
-		}
-		shownTitle := title
-		if shownTitle == "" {
-			shownTitle = "New session"
-		}
-		if project == "" {
-			project = "x" // projectName of "/x/"
-		}
-		if agent == "" {
-			agent = "build" // the session's own agent shows when none is active
-		}
-		var rest []string
-		for _, p := range []string{project, agent, model, txt} {
-			if p != "" {
-				rest = append(rest, p)
+		for _, row := range New(Deps{Profile: theme.Profile{NoColor: true}}).Render(env, w, 12) {
+			if render.Width(row) > w {
+				rt.Fatalf("row width %d exceeds %d: %q", render.Width(row), w, row)
 			}
-		}
-		tail := " · " + strings.Join(rest, " · ")
-		if render.Width(tail) > w-4 {
-			// The header keeps only the title when the tail leaves under 4 cells.
-			if hd != render.Truncate(shownTitle, w) {
-				rt.Fatalf("tail-less header %q, want %q", hd, render.Truncate(shownTitle, w))
-			}
-		} else if render.Width(shownTitle)+render.Width(tail) <= w {
-			if hd != shownTitle+tail {
-				rt.Fatalf("title truncated though it fits: %q (want %q)", hd, shownTitle+tail)
-			}
-		} else if !strings.HasSuffix(hd, tail) {
-			rt.Fatalf("tail was cut before the title: %q", hd)
 		}
 	})
 }

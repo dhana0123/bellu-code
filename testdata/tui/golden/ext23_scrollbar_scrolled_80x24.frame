@@ -1,47 +1,49 @@
 size 80x24
-|Fix the parser · proj · build · Model One · 50%
-|▌ Message number 7 of the long conversation.                                   │
-|Message number 8 of the long conversation.                                     │
-|▌ Message number 9 of the long conversation.                                   ┃
-|Message number 10 of the long conversation.                                    ┃
-|▌ Message number 11 of the long conversation.                                  ┃
-|Message number 12 of the long conversation.                                    ┃
-|▌ Message number 13 of the long conversation.                                  ┃
-|Message number 14 of the long conversation.                                    │
-|▌ Message number 15 of the long conversation.                                  │
-|Message number 16 of the long conversation.                                    │
-|▌ Message number 17 of the long conversation.                                  │
-|Message number 18 of the long conversation.                                    │
-|▌ Message number 19 of the long conversation.                                  │
-|Message number 20 of the long conversation.                                    │
-|▌ Message number 21 of the long conversation.                                  │
-|Message number 22 of the long conversation.                                    │
-|▌ Message number 23 of the long conversation.                                  │
-|Message number 24 of the long conversation.                                    │
+|[○ Fix the parser]
+|  ▌ Message number 7 of the long conversation.                               │
+|  Message number 8 of the long conversation.                                 │
+|  ▌ Message number 9 of the long conversation.                               ┃
+|  Message number 10 of the long conversation.                                ┃
+|  ▌ Message number 11 of the long conversation.                              ┃
+|  Message number 12 of the long conversation.                                ┃
+|  ▌ Message number 13 of the long conversation.                              ┃
+|  Message number 14 of the long conversation.                                │
+|  ▌ Message number 15 of the long conversation.                              │
+|  Message number 16 of the long conversation.                                │
+|  ▌ Message number 17 of the long conversation.                              │
+|  Message number 18 of the long conversation.                                │
+|  ▌ Message number 19 of the long conversation.                              │
+|  Message number 20 of the long conversation.                                │
+|  ▌ Message number 21 of the long conversation.                              │
+|  Message number 22 of the long conversation.                                │
+|  ▌ Message number 23 of the long conversation.                              │
+|  Message number 24 of the long conversation.                                │
+|                                                              Jump to latest ↓
 |> Type a message, / for commands, ! for shell
-|build · Model One · 50%
-|idle · connected · 50%
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|build · Model One
+|500 (50%)
 |
-@ 1 79 1 38;2;40;40;40
-@ 2 79 1 38;2;40;40;40
-@ 3 79 1 38;2;112;112;112
-@ 4 79 1 38;2;112;112;112
-@ 5 79 1 38;2;112;112;112
-@ 6 79 1 38;2;112;112;112
-@ 7 79 1 38;2;112;112;112
-@ 8 79 1 38;2;40;40;40
-@ 9 79 1 38;2;40;40;40
-@ 10 79 1 38;2;40;40;40
-@ 11 79 1 38;2;40;40;40
-@ 12 79 1 38;2;40;40;40
-@ 13 79 1 38;2;40;40;40
-@ 14 79 1 38;2;40;40;40
-@ 15 79 1 38;2;40;40;40
-@ 16 79 1 38;2;40;40;40
-@ 17 79 1 38;2;40;40;40
-@ 18 79 1 38;2;40;40;40
-@ 20 0 5 38;2;255;74;35
-@ 20 5 3 38;2;112;112;112
-@ 20 8 9 38;2;237;237;237
-@ 20 17 6 38;2;112;112;112
+@ 0 1 1 38;2;112;112;112
+@ 1 77 1 38;2;40;40;40
+@ 2 77 1 38;2;40;40;40
+@ 3 77 1 38;2;112;112;112
+@ 4 77 1 38;2;112;112;112
+@ 5 77 1 38;2;112;112;112
+@ 6 77 1 38;2;112;112;112
+@ 7 77 1 38;2;112;112;112
+@ 8 77 1 38;2;40;40;40
+@ 9 77 1 38;2;40;40;40
+@ 10 77 1 38;2;40;40;40
+@ 11 77 1 38;2;40;40;40
+@ 12 77 1 38;2;40;40;40
+@ 13 77 1 38;2;40;40;40
+@ 14 77 1 38;2;40;40;40
+@ 15 77 1 38;2;40;40;40
+@ 16 77 1 38;2;40;40;40
+@ 17 77 1 38;2;40;40;40
+@ 18 77 1 38;2;40;40;40
+@ 19 62 16 38;2;255;74;35
+@ 21 0 5 38;2;255;74;35
+@ 21 5 3 38;2;112;112;112
+@ 21 8 9 38;2;237;237;237
+@ 22 0 9 38;2;112;112;112

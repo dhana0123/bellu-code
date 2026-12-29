@@ -296,14 +296,14 @@
           "3.3"
         ],
         "tests": [
-          "TestHomeShowsLogoPathVersionAndRecentSessions",
-          "TestEmptyAndErrorStatesWithRetry",
-          "TestMinimumSizeKeepsComposerAndVersion"
+          "TestHomeShowsLogoPlaceholderFooterAndNoSessionList",
+          "TestSplashErrorOffersRetryAndQuit",
+          "TestHomeKeepsExactRowsAtSizes"
         ],
         "exclusion": ""
       },
       "status": "same",
-      "notes": "views/home draws the text logo, the prompt (composer.Input), project path, version and up to 10 recent sessions. Registered in buildTUIRegistry.",
+      "notes": "views/home draws the text logo, the prompt (composer.Input), the footer with project path and version, the update notice and the onboarding hint. The recent sessions block was removed from Home by this spec (Requirement 7.5); sessions are reached through the Open/Switch session dialog. Registered in buildTUIRegistry.",
       "gap": ""
     },
     {
@@ -414,10 +414,9 @@
           "21.110"
         ],
         "tests": [
-          "TestEmptyAndErrorStatesWithRetry",
+          "TestSplashErrorOffersRetryAndQuit",
           "TestSplashShowsWhenNoDataAndHoldsOneSecond",
           "TestSplashNotDrawnWhenDataArrivesInTime",
-          "TestSplashErrorOffersRetryAndQuit",
           "TestSplashSpinnerStaticWithoutAnimations",
           "TestPropSplashHoldTime",
           "TestSplashLinesFillTerminalWithBrandingAndText"
@@ -425,7 +424,7 @@
         "exclusion": ""
       },
       "status": "same",
-      "notes": "Startup_Splash fills the terminal with the logo, spinner and `Connecting to the Core…` or `Loading sessions…` when no data arrives within 500 ms, stays at least 1 second, is not drawn when data arrives in time, and shows the error with Retry and Quit when the Core cannot be reached (the error text is the fixed line `The Core cannot be reached.`). Home keeps its Loading sessions line and retry row.",
+      "notes": "Startup_Splash fills the terminal with the logo, spinner and `Connecting to the Core…` or `Loading sessions…` when no data arrives within 500 ms, stays at least 1 second, is not drawn when data arrives in time, and shows the error with Retry and Quit when the Core cannot be reached (the error text is the fixed line `The Core cannot be reached.`).",
       "gap": ""
     },
     {
@@ -860,7 +859,7 @@
           "3.11"
         ],
         "tests": [
-          "TestProviderActionOpensDialogThroughRoot",
+          "TestExtendedActionsOpenDialogs",
           "TestProviderListShowsConnectedMarks"
         ],
         "exclusion": ""
@@ -4196,12 +4195,13 @@
           "TestPendingBadgeText",
           "TestTabsShowThePendingBadgeInTheWarningToken",
           "TestOpenDialogPendingBadgeUsesTheWarningToken",
-          "TestRecentListShowsThePendingBadge"
+          "TestSessionPermissionPromptReplies",
+          "TestSessionQuestionPromptAnswers"
         ],
         "exclusion": ""
       },
       "status": "same",
-      "notes": "The pending badge with the request count shows in the warning token on Session_Tabs, Home recent rows, Open dialog rows, the sidebar session list, the session list dialog and the status strip. Counts come from the store reducers for permission.requested, permission.replied, question.asked and question.replied in the same update (no timer), so the 100 ms bound holds by construction.",
+      "notes": "The pending badge with the request count shows in the warning token on Session_Tabs, Open dialog rows, the sidebar session list, the session list dialog and the status strip. Home no longer lists recent sessions or their badges (Requirement 8.11); pending requests are answered in the permission/question dock of the session. Counts come from the store reducers for permission.requested, permission.replied, question.asked and question.replied in the same update (no timer), so the 100 ms bound holds by construction.",
       "gap": ""
     },
     {
@@ -4560,12 +4560,13 @@
           "3.1"
         ],
         "tests": [
-          "TestMinimumSizeKeepsComposerAndVersion"
+          "TestHomeKeepsExactRowsAtSizes",
+          "TestHomeFooterAndUpdateNotice"
         ],
         "exclusion": ""
       },
       "status": "same",
-      "notes": "Home view draws the version on its last row and the absolute project path under the logo; both stay visible down to 40x11 body rows (task 15.2).",
+      "notes": "Home view draws the footer with the project path and version; the rows stay exact down to the small sizes (task 4.1, golden home frames).",
       "gap": ""
     },
     {
@@ -5198,8 +5199,8 @@
           "3.9"
         ],
         "tests": [
-          "TestHomeShowsLogoPathVersionAndRecentSessions",
-          "TestSelectionDoesNotWrapAndEnterOpens",
+          "TestHomeShowsLogoPlaceholderFooterAndNoSessionList",
+          "TestOpenDialogOpensSessionAndLoads",
           "TestSubmitCreatesSessionAndSendsFirstPrompt",
           "TestWhitespaceOnlyPromptCreatesNothing",
           "TestFailureKeepsTextShowsErrorAndRetryReusesSession"
@@ -5207,7 +5208,7 @@
         "exclusion": ""
       },
       "status": "same",
-      "notes": "Implemented in views/home (task 15.2). Suggestion list and project picker of the web page are not part of the TUI requirements.",
+      "notes": "Implemented in views/home. The recent sessions list was removed from Home by this spec (Requirement 7.5); sessions open through the Open/Switch session dialog. Suggestion list and project picker of the web page are not part of the TUI requirements.",
       "gap": ""
     },
     {
@@ -5224,18 +5225,16 @@
           "21.148"
         ],
         "tests": [
-          "TestProviderNoticeAndSetupStatus",
-          "TestHomeShowsSetupCountAndSteps",
-          "TestHomeHidesSetupWhenFinishedOrDismissed",
-          "TestHomeSetupRequestFailureShowsTheLineWithoutCount",
+          "TestOnboardingHintWithoutProvider",
+          "TestHomeRequestsSetupStatusAndShowsOnlyTheOnboardingHint",
+          "TestHomeHidesOnboardingWhenFinishedOrDismissed",
           "TestPropSetupCountEqualsFinishedSteps",
-          "TestExt21SetupStepsUseSuccessAndTextWeak",
           "TestSetupAndSidebarEffects"
         ],
         "exclusion": ""
       },
       "status": "same",
-      "notes": "Home reads GET /api/setup/status and shows `Setup <done> of 3` with provider, intel and project steps (success when done, text-weak when pending), hides it when finished or dismissed, and shows the setup line without a count when the request fails. The provider notice with its action is unchanged.",
+      "notes": "Home reads GET /api/setup/status and shows only the onboarding hint, hidden when setup is finished or dismissed. The `Setup N of 3` row and step list were removed from Home by this spec (Requirement 7.7); setup state lives in the onboarding hint. The provider notice with its action is unchanged.",
       "gap": ""
     },
     {

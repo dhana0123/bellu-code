@@ -69,7 +69,7 @@ func TestTabsOpenFromRoutesAndStrip(t *testing.T) {
 	if got := s.Model().Tabs(); len(got.Items) != 3 || got.Active != 2 {
 		t.Fatalf("tabs = %+v", got)
 	}
-	if scr := screen(s.Headless, 100, 30); !strings.Contains(scr, "1 a") || !strings.Contains(scr, "[3 c]") {
+	if scr := screen(s.Headless, 100, 30); !strings.Contains(scr, "○ a") || !strings.Contains(scr, "[○ c]") {
 		t.Fatalf("strip missing:\n%s", scr)
 	}
 	s.SendAll(RunAction{keys.ActTabPrev}, RunAction{keys.ActTabPrev}, RunAction{keys.ActTabPrev})

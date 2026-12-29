@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"strconv"
 	"time"
 
@@ -10,7 +11,7 @@ import (
 )
 
 // The tab settings of task 23.8 (Requirements 22.70 to 22.72): tui.tabs_mode,
-// tui.tabs_scope and tui.tabs_indicators. The defaults (auto, all, numbers)
+// tui.tabs_scope and tui.tabs_indicators. The defaults (auto, directory, status)
 // give the strip of task 22.2 unchanged.
 
 // tabsMode returns the configured mode; anything but on and off is auto.
@@ -34,15 +35,27 @@ func tabsStatus(p prefs.Prefs) bool {
 }
 
 // tabsEnough reports whether open Session_Tabs call for a strip under the
-// mode: auto needs more than one, on at least one, off never shows it.
+// mode: auto and on need at least one, off never shows it (Requirement 8.3).
 func tabsEnough(p prefs.Prefs, open int) bool {
 	switch tabsMode(p) {
 	case prefs.TabsModeOff:
 		return false
-	case prefs.TabsModeOn:
-		return open >= 1
+	case prefs.TabsModeAuto:
+		if inMultiplexer() { // the multiplexer has tabs of its own
+			return false
+		}
 	}
-	return open > 1
+	return open >= 1
+}
+
+// inMultiplexer reports whether the terminal runs inside tmux, screen or zellij.
+func inMultiplexer() bool {
+	for _, k := range []string{"TMUX", "STY", "ZELLIJ"} {
+		if os.Getenv(k) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // scopedTabs returns the tabs the strip lists under tui.tabs_scope, with the
@@ -54,7 +67,8 @@ func scopedTabs(t Tabs, st store.State) Tabs {
 	dir := tabDirectory(st, t.ActiveID())
 	out := Tabs{Active: -1, Closed: t.Closed}
 	for i, id := range t.Items {
-		if i == t.Active || tabDirectory(st, id) == dir {
+		// A session whose directory is not known yet (not loaded) stays listed.
+		if d := tabDirectory(st, id); i == t.Active || d == dir || d == "" || dir == "" {
 			if i == t.Active {
 				out.Active = len(out.Items)
 			}

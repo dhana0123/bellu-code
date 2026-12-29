@@ -2,7 +2,6 @@ package session
 
 import (
 	"os"
-	"strconv"
 	"strings"
 	"sync"
 
@@ -217,9 +216,7 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 			continue
 		}
 		badge := ""
-		if r.Pending > 0 {
-			badge = " ●" + strconv.Itoa(r.Pending)
-		} else if r.Busy {
+		if r.Busy { // no pending badge: a pending request shows as the dock (Requirement 8.11)
 			badge = " …"
 		}
 		lead := mark + "  "
@@ -227,9 +224,6 @@ func projectsSidebar(env app.Env, sessionID string, w int) []string {
 			lead = mark + "* " // the session this view shows
 		}
 		line := render.Truncate(lead+r.Text, w-render.Width(badge)) + badge
-		if r.Pending > 0 {
-			line = render.Truncate(lead+r.Text, w-render.Width(badge)) + paintTok(env, "warning", badge)
-		}
 		out = append(out, line)
 	}
 	return out

@@ -1,0 +1,22 @@
+size 60x16
+|[○ Fix the parser]
+|  ▌ Open the parser
+|  ▸ Explored: 1 read (1 call)
+|
+|
+|
+|
+|
+|
+|
+|
+|
+|> Type a message, / for commands, ! for shell
+|build · Model One
+|500 (50%)
+|
+@ 0 1 1 38;2;112;112;112
+@ 13 0 5 38;2;255;74;35
+@ 13 5 3 38;2;112;112;112
+@ 13 8 9 38;2;237;237;237
+@ 14 0 9 38;2;112;112;112

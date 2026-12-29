@@ -1,15 +1,16 @@
 size 120x40
-|Fix the parser · proj · build · Model One · 50%
-|▌ Find why the parser drops the last token and fix it.
-|▸ Thinking: The loop bound looks off by one.
-|✓ bash [command=go test ./internal/parser]
-|  ok
-|▸ Explored: 1 search, 1 read (2 calls)
-|← Edit internal/parser/parser.go
-|@@ -1,1 +1,1 @@
-|1 -i < n-1                                                 │ 1 +i < n
-|Fixed: the loop now reads the final token.
-|Build · Model One · 21s · 15.0 tok/s
+|[○ Fix the parser]
+|  ▌ Find why the parser drops the last token and fix it.
+|  ▸ Thinking: The loop bound looks off by one.
+|  ✓ bash [command=go test ./internal/parser]
+|    ok
+|  ▸ Explored: 1 search, 1 read (2 calls)
+|  ← Edit internal/parser/parser.go
+|  @@ -1,1 +1,1 @@
+|  1   -i < n-1
+|    1 +i < n
+|  Fixed: the loop now reads the final token.
+|  Build · Model One · 21s · 15.0 tok/s
 |
 |
 |
@@ -35,16 +36,16 @@ size 120x40
 |
 |
 |> Type a message, / for commands, ! for shell
-|build · Model One · 50%
-|idle · connected · 50%
-|return send  esc interrupt  ctrl+p commands  <leader>b sidebar
+|build · Model One
+|500 (50%)
 |
-@ 2 0 44 38;2;112;112;112
-@ 8 2 56 38;2;252;83;58
-@ 8 63 56 38;2;200;255;196
-@ 10 0 5 1;38;2;255;74;35
-@ 10 5 31 38;2;112;112;112
-@ 36 0 5 38;2;255;74;35
-@ 36 5 3 38;2;112;112;112
-@ 36 8 9 38;2;237;237;237
-@ 36 17 6 38;2;112;112;112
+@ 0 1 1 38;2;112;112;112
+@ 2 2 44 38;2;112;112;112
+@ 8 6 112 38;2;252;83;58
+@ 9 6 112 38;2;200;255;196
+@ 11 2 5 1;38;2;255;74;35
+@ 11 7 31 38;2;112;112;112
+@ 37 0 5 38;2;255;74;35
+@ 37 5 3 38;2;112;112;112
+@ 37 8 9 38;2;237;237;237
+@ 38 0 9 38;2;112;112;112

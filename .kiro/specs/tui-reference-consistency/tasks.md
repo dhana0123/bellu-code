@@ -19,38 +19,38 @@ Every task below also requires:
 
 ## Tasks
 
-- [ ] 1. Keymap foundation: Chord_List defaults, user override, migration note
-  - [ ] 1.1 Implement keymap foundation: Chord_List defaults, user override, migration note
+- [x] 1. Keymap foundation: Chord_List defaults, user override, migration note
+  - [x] 1.1 Implement keymap foundation: Chord_List defaults, user override, migration note
     - Replace the default chords with the reference Chord_List table, several chords per action, and remove default chords from Bellu-only actions. A user override replaces the whole list for that action. Saved user keybindings stay valid.
     - Requirements: 1.1–1.16, 2.1–2.7, 3.1–3.9
     - Reference (read only, this page only): `config/keybind.ts`, `context/keymap.tsx` (grep `leader`, `default` if the files are large)
     - Bellu files: `internal/tui/keys/defaults.go`, `keys/resolve.go`, `keys/seq.go`, `keys/keyseq.go`, `keys/reference_actions.go`, `keys/ext_*.go`, `keys/ext22_*.go`
     - Done when: build, vet, `go test ./internal/tui/keys/...` pass; `go run ./tools/tuicheck keymap` exits 0 against the table you wrote in this task.
-  - [ ]* 1.2 Write a property test: an override list replaces the default list and never merges with it
+  - [x]* 1.2 Write a property test: an override list replaces the default list and never merges with it
     - _Requirements: 2.3_
 
-- [ ] 2. Leader pending state, which-key panel, help dialog
-  - [ ] 2.1 Implement leader pending state, which-key panel, help dialog
+- [x] 2. Leader pending state, which-key panel, help dialog
+  - [x] 2.1 Implement leader pending state, which-key panel, help dialog
     - Implement the leader pending indicator, timeout, Which_Key_Panel (Deviation D9) and the Help dialog including the Migration_Note (D16).
     - Requirements: 6.1–6.11
     - Reference (read only, this page only): `ui/dialog-help.tsx`, `context/keymap.tsx` (grep `leader`, `pending`)
     - Bellu files: `internal/tui/keys/leader.go`, `keys/seqmatch.go`, `internal/tui/views/dialogs/` (help dialog), `internal/tui/app/model.go`
     - Done when: build, vet, `go test ./internal/tui/keys/... ./internal/tui/views/... ./internal/tui/app/...` pass; help and which-key golden frames regenerated and checked at 60x16, 80x24 and 140x40.
-  - [ ]* 2.2 Write a test for leader timeout and cancel with `esc`
+  - [x]* 2.2 Write a test for leader timeout and cancel with `esc`
     - _Requirements: 6.5, 6.8_
 
-- [ ] 3. Command palette and slash aliases
-  - [ ] 3.1 Implement command palette and slash aliases
+- [x] 3. Command palette and slash aliases
+  - [x] 3.1 Implement command palette and slash aliases
     - Match palette groups, titles, order, chord column and layout. Add Slash_Aliases; Core_Commands win on a name clash (D13). Keep the "Bellu" group (D7) and omitted features (D12).
     - Requirements: 4.1–4.17, 5.1–5.5
     - Reference (read only, this page only): `component/command-palette.tsx`, `ui/dialog-select.tsx`, `feature-plugins/prompt/footer.tsx` (grep `slash`)
     - Bellu files: `internal/tui/keys/palette.go`, `keys/ext22_cmds.go`, `internal/tui/term/palette_query.go`, `internal/tui/views/dialogs/` (palette), `internal/tui/composer/` (slash menu)
     - Done when: build, vet, `go test ./internal/tui/keys/... ./internal/tui/composer/... ./internal/tui/views/...` pass; palette golden frames regenerated and checked at 60x16, 80x24 and 140x40.
-  - [ ]* 3.2 Write a test that a Slash_Alias never shadows a Core_Command
+  - [x]* 3.2 Write a test that a Slash_Alias never shadows a Core_Command
     - _Requirements: 5.3_
 
-- [ ] 4. Home screen
-  - [ ] 4.1 Implement home screen
+- [x] 4. Home screen
+  - [x] 4.1 Implement home screen
     - Match layout, wording, logo position (Bellu logo art kept), prompt box, tips and footer.
     - Requirements: 7.1–7.11
     - Reference (read only, this page only): `routes/home.tsx`, `feature-plugins/home/footer.tsx`, `component/logo.tsx` (layout only)
@@ -58,7 +58,7 @@ Every task below also requires:
     - Done when: build, vet, `go test ./internal/tui/views/... ./internal/tui/app/...` pass; home golden frames regenerated and checked at 60x16, 80x24 and 140x40.
 
 - [ ] 5. Session screen and prompt footer
-  - [ ] 5.1 Implement session screen and prompt footer
+  - [-] 5.1 Implement session screen and prompt footer
     - Match header, message column width and padding, prompt box, status line and footer hints.
     - Requirements: 8.1–8.18
     - Reference (read only, this page only): `routes/session/index.tsx`, `routes/session/composer/index.tsx`, `feature-plugins/prompt/footer.tsx`

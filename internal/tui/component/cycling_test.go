@@ -51,7 +51,7 @@ func TestAgentCyclingWrapsInBothViews(t *testing.T) {
 func TestAgentShownInSessionHeaderAfterCycling(t *testing.T) {
 	r := newRig(t, rigOpts{route: session1(), init: withRecent()})
 	r.agentNext()
-	r.want("Work · proj · plan")
+	r.want("plan") // the agent line under the prompt; the session has no header line
 }
 
 func TestFewerThanTwoAgentsKeepTheActiveAgent(t *testing.T) {
