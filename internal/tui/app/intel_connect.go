@@ -29,6 +29,9 @@ func init() {
 			}
 			return e.connectIntel()
 		},
+		keys.ActIntelOwnGraph: func(_ *Model, _ Env, _ keys.Action) Outcome {
+			return Outcome{Msgs: []any{OpenSettingsPage{ID: "knowledge-graph"}}}
+		},
 	})
 }
 

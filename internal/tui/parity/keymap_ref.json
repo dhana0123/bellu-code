@@ -1209,6 +1209,13 @@
    "bellu": []
   },
   {
+   "id": "intel.own_graph",
+   "context": "global",
+   "title": "Host your own graph",
+   "reference": [],
+   "bellu": []
+  },
+  {
    "id": "composer.clear",
    "context": "home",
    "title": "Clear prompt",

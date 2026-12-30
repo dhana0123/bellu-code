@@ -247,8 +247,8 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	showHints := hints && grant(1)
 	// The Bellu Intel banner under the Composer while scans use the basic
 	// source, as on the Web_App new session page.
-	iLead, iNote, iActs, hasIntel := v.intelStrip()
-	showIntel := hasIntel && cw >= 40 && grant(6)
+	iLead, _, iActs, hasIntel := v.intelStrip()
+	showIntel := hasIntel && cw >= 40 && grant(1)
 	showRule := boxed || grant(1)
 	gapPrompt := grant(1)
 	gapLogo := showLogo && grant(1)
@@ -334,16 +334,6 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	if showHints {
 		group = append(group, ind+hintRow(cw, homeProfile(env, nc), weak))
 	}
-	if showIntel {
-		group = append(group, "")
-		lines, btns := intelBanner(env, nc, cw, iLead, iNote, iActs)
-		for _, b := range btns {
-			hits = append(hits, hit{row: len(group) + b.row, kind: b.kind, x0: left + b.x0, x1: left + b.x1})
-		}
-		for _, l := range lines {
-			group = append(group, ind+l)
-		}
-	}
 	if showErr {
 		group = append(group, emit(paint(env, nc, "error", "x "+v.startErr)))
 	}
@@ -367,6 +357,13 @@ func (v *View) Render(env app.Env, w, h int) []string {
 		out = append(out, "")
 	}
 	out = out[:avail]
+	// The Bellu Intel line on the last free row, plain text under the
+	// Composer, so it does not draw the eye.
+	if showIntel && avail > 0 {
+		line, lw := intelLine(env, nc, iLead, iActs, cw)
+		v.hits = append(v.hits, hit{row: avail - 1, kind: iActs[0].kind, x0: left, x1: left + lw})
+		out[avail-1] = ind + line
+	}
 
 	// Footer area.
 	if footerLine {
@@ -698,13 +695,6 @@ const (
 	IntelOwnGraph = "Host your own graph"
 )
 
-// intelButton is where one action of the strip sits: the row in the strip
-// and the cells from the left edge of the strip.
-type intelButton struct {
-	row, x0, x1 int
-	kind        int
-}
-
 // intelBanner is the gray strip under the Composer while the scans use the
 // basic source, as on the Web_App new session page: the Bellu mark, the lead
 // and the note, and the Sign in and Host your own graph actions. On a wide
@@ -723,89 +713,35 @@ type intelAction struct {
 func (v *View) intelStrip() (lead, note string, acts []intelAction, ok bool) {
 	switch v.setup.vuln {
 	case "basic":
-		return IntelLead, IntelNote, []intelAction{{IntelSignIn, hitIntel, true}, {IntelOwnGraph, hitOwnGraph, false}}, true
+		return "Basic OSV scan", IntelNote, []intelAction{{"Connect to Bellu Intel", hitIntel, true}, {IntelOwnGraph, hitOwnGraph, false}}, true
 	case "hosted":
-		lead = "Bellu Intel is connected."
+		lead = "Bellu Intel connected"
 		if v.setup.intelEmail != "" {
-			lead = "Connected to Bellu Intel as " + v.setup.intelEmail + "."
+			lead += " as " + v.setup.intelEmail
 		}
 		return lead, IntelHostedNote, []intelAction{{IntelOwnGraph, hitOwnGraph, false}}, true
 	case "own":
-		return "Using your own security knowledge graph.", IntelHostedNote, []intelAction{{"Settings", hitOwnGraph, true}}, true
+		return "Using your own knowledge graph", IntelHostedNote, []intelAction{{IntelOwnGraph, hitOwnGraph, false}}, true
 	}
 	return "", "", nil, false
 }
 
-func intelBanner(env app.Env, nc bool, w int, leadText, note string, actions []intelAction) ([]string, []intelButton) {
+// intelLine is the Bellu Intel line: the mark, the state in the weak text
+// and the palette commands behind ctrl+p. It returns the line and its width.
+func intelLine(env app.Env, nc bool, lead string, acts []intelAction, w int) (string, int) {
 	prof := homeProfile(env, nc)
-	bg := render.TokenBGSGR(prof, "surface-raised-base")
-	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
 	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
-	inner := w - 4
-	var acts string
-	actsW := 0
-	type span struct{ x0, x1, kind int }
-	var spans []span
-	for i, a := range actions {
-		if i > 0 {
-			acts += "  "
-			actsW += 2
-		}
-		aw := render.Width(a.label)
-		if a.cap {
-			acts += composerui.KeyCap(prof, a.label)
-			aw = composerui.KeyCapWidth(prof, a.label)
-		} else {
-			acts += render.Bold + strong(a.label) + render.Reset
-		}
-		spans = append(spans, span{actsW, actsW + aw, a.kind})
-		actsW += aw
+	var labels []string
+	for _, a := range acts {
+		labels = append(labels, a.label)
 	}
-	mark := paint(env, nc, "primary", "◆") + " "
-	lead := render.Truncate(leadText, inner-2)
-	type row struct {
-		text string
-		w    int
-	}
-	var rows []row
-	var btns []intelButton
-	button := func(r, x int) {
-		for _, sp := range spans {
-			btns = append(btns, intelButton{row: r, x0: x + sp.x0, x1: x + sp.x1, kind: sp.kind})
-		}
-	}
-	side := 2+render.Width(lead)+3+actsW <= inner
-	if side {
-		gap := inner - 2 - render.Width(lead) - actsW
-		rows = append(rows, row{mark + render.Bold + strong(lead) + render.Reset + strings.Repeat(" ", gap) + acts, inner})
-		button(0, 2+inner-actsW)
-	} else {
-		rows = append(rows, row{mark + render.Bold + strong(lead) + render.Reset, 2 + render.Width(lead)})
-	}
-	for _, l := range wrapWords(note, inner-2, 2) {
-		rows = append(rows, row{"  " + weak(l), 2 + render.Width(l)})
-	}
-	if !side {
-		button(len(rows), 2+2)
-		rows = append(rows, row{"  " + acts, 2 + actsW})
-	}
-	if bg == "" || nc {
-		out := make([]string, len(rows))
-		for i, r := range rows {
-			out[i] = "  " + r.text
-		}
-		return out, btns
-	}
-	fg := render.BGToFG(bg)
-	out := []string{fg + strings.Repeat("▄", w) + render.Reset}
-	for _, r := range rows {
-		body := "  " + r.text + strings.Repeat(" ", max(inner-r.w, 0)) + "  "
-		out = append(out, bg+strings.ReplaceAll(body, render.Reset, render.Reset+bg)+render.Reset)
-	}
-	for i := range btns {
-		btns[i].row++ // the top edge
-	}
-	return append(out, fg+strings.Repeat("▀", w)+render.Reset), btns
+	tail := strings.Join(labels, " · ")
+	capW := composerui.KeyCapWidth(prof, "ctrl+p")
+	room := w - 2 - capW - 4
+	lead = render.Truncate(lead, max(room-render.Width(tail), 8))
+	tail = render.Truncate(tail, max(room-render.Width(lead), 1))
+	line := paint(env, nc, "primary", "◆") + " " + weak(lead) + "   " + composerui.KeyCap(prof, "ctrl+p") + " " + weak(tail)
+	return line, 2 + render.Width(lead) + 3 + capW + 1 + render.Width(tail)
 }
 
 // wrapWords breaks text at spaces into at most n lines of w cells; the last
