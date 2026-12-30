@@ -50,6 +50,30 @@ function get(url, redirects = 0) {
   });
 }
 
+// banner prints the Bellu Code logo ("bellu" in gray, "code" in the brand orange). npm hides the
+// output of install scripts, so it is written to the terminal itself; without a terminal (CI) it
+// goes to stderr.
+function banner(version) {
+  const logo = [
+    ["█           █ █      ", "                █      "],
+    ["█▀▀▀█ █▀▀▀█ █ █ █   █", "█▀▀▀▀ █▀▀▀█ █▀▀▀█ █▀▀▀█"],
+    ["█   █ █▀▀▀▀ █ █ █   █", "█     █   █ █   █ █▀▀▀▀"],
+    ["█▄▄▄█ █▄▄▄▄ █ █ █▄▄▄█", "█▄▄▄▄ █▄▄▄█ █▄▄▄█ █▄▄▄▄"],
+  ];
+  const color = !process.env.NO_COLOR && (process.platform !== "win32" || process.env.WT_SESSION || process.env.TERM_PROGRAM);
+  const c = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
+  let text = "\n";
+  for (const [a, b] of logo) text += `  ${c("38;2;140;140;140", a)}   ${c("38;2;255;74;35", b)}\n`;
+  text += `\n  Bellu Code ${version} is installed.\n  Type ${c("1", "bellu")} in a project folder to get started.\n\n`;
+  try {
+    const fd = fs.openSync(process.platform === "win32" ? "\\\\.\\CON" : "/dev/tty", "w");
+    fs.writeSync(fd, text);
+    fs.closeSync(fd);
+  } catch {
+    process.stderr.write(text);
+  }
+}
+
 async function main() {
   if (process.env.BELLU_SKIP_DOWNLOAD === "1") return;
   const version = pkg.version;
@@ -80,7 +104,7 @@ async function main() {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  process.stderr.write(`bellu: installed Bellu Code ${version} (${t})\n`);
+  banner(version);
 }
 
 main().catch((err) => {

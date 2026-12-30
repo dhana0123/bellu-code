@@ -22,6 +22,21 @@ modify_path=1
 
 err() { printf 'bellu install: %s\n' "$*" >&2; }
 die() { err "$*"; exit 1; }
+# print_banner shows the Bellu Code logo: "bellu" in gray, "code" in the brand orange.
+print_banner() {
+  if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    gray=$(printf '\033[38;2;140;140;140m'); orange=$(printf '\033[38;2;255;74;35m'); bold=$(printf '\033[1m'); reset=$(printf '\033[0m')
+  else
+    gray=''; orange=''; bold=''; reset=''
+  fi
+  printf '\n'
+  printf '  %s%s%s   %s%s%s\n' "$gray" '█           █ █      ' "$reset" "$orange" '                █      ' "$reset"
+  printf '  %s%s%s   %s%s%s\n' "$gray" '█▀▀▀█ █▀▀▀█ █ █ █   █' "$reset" "$orange" '█▀▀▀▀ █▀▀▀█ █▀▀▀█ █▀▀▀█' "$reset"
+  printf '  %s%s%s   %s%s%s\n' "$gray" '█   █ █▀▀▀▀ █ █ █   █' "$reset" "$orange" '█     █   █ █   █ █▀▀▀▀' "$reset"
+  printf '  %s%s%s   %s%s%s\n' "$gray" '█▄▄▄█ █▄▄▄▄ █ █ █▄▄▄█' "$reset" "$orange" '█▄▄▄▄ █▄▄▄█ █▄▄▄█ █▄▄▄▄' "$reset"
+  printf '\n  Bellu Code %s is installed.\n' "$1"
+  printf '  Type %sbellu%s in a project folder to get started.\n\n' "$bold" "$reset"
+}
 
 usage() {
   cat <<EOF
@@ -156,4 +171,4 @@ if [ "$modify_path" = 1 ]; then
       ;;
   esac
 fi
-printf '\nRun: bellu serve\n'
+print_banner "$version"
