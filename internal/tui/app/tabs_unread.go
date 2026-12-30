@@ -33,6 +33,22 @@ func PaintIn(th *theme.Theme, tok theme.Token, s string) string {
 	return "\x1b[38;2;" + itoa(int(c.R)) + ";" + itoa(int(c.G)) + ";" + itoa(int(c.B)) + "m" + s + "\x1b[0m"
 }
 
+// BGIn is the background SGR of tok in th, "" without color.
+func BGIn(th *theme.Theme, tok theme.Token) string {
+	if os.Getenv("NO_COLOR") != "" {
+		return ""
+	}
+	th = theme.Or(th)
+	if th == nil {
+		return ""
+	}
+	c, err := th.Color(theme.Dark, tok)
+	if err != nil {
+		return ""
+	}
+	return "\x1b[48;2;" + itoa(int(c.R)) + ";" + itoa(int(c.G)) + ";" + itoa(int(c.B)) + "m"
+}
+
 func itoa(n int) string {
 	if n == 0 {
 		return "0"

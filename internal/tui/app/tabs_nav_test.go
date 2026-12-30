@@ -81,9 +81,9 @@ func TestTabStripPositions(t *testing.T) {
 		pos  string
 		want func(rows []string) bool
 	}{
-		{"top", func(r []string) bool { return strings.Contains(r[0], "▎3 c") }},
-		{"horizontal", func(r []string) bool { return strings.Contains(r[0], "▎3 c") }},
-		{"bottom", func(r []string) bool { return strings.Contains(r[0], "▎3 c") }}, // read as horizontal
+		{"top", func(r []string) bool { return strings.Contains(r[0], "▎ 3 c") }},
+		{"horizontal", func(r []string) bool { return strings.Contains(r[0], "▎ 3 c") }},
+		{"bottom", func(r []string) bool { return strings.Contains(r[0], "▎ 3 c") }}, // read as horizontal
 		{"vertical", func(r []string) bool {
 			return strings.HasPrefix(r[2], " 3 c") || strings.HasPrefix(r[2], ">3 c") || strings.HasPrefix(r[2], "> 3 c")
 		}},

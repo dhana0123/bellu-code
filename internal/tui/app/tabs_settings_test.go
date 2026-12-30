@@ -64,7 +64,7 @@ func TestDirectoryScopeListsOnlyTheActiveDirectory(t *testing.T) {
 		t.Fatalf("scoped %v active %d", got.Items, got.Active)
 	}
 	strip := TabStrip(tabs, st, 80)
-	if strings.Contains(plainTabs(strip), "b") || strings.Contains(plainTabs(strip), "d") || !strings.Contains(plainTabs(strip), "▎2 c") {
+	if strings.Contains(plainTabs(strip), "b") || strings.Contains(plainTabs(strip), "d") || !strings.Contains(plainTabs(strip), "▎ 2 c") {
 		t.Fatalf("strip %q", strip)
 	}
 	m := &Model{st: st, tabs: tabs}
@@ -105,7 +105,7 @@ func TestStatusIndicatorsReplaceNumbers(t *testing.T) {
 			t.Errorf("number %q still in %q", n, strip)
 		}
 	}
-	if !strings.Contains(plainTabs(strip), "! b") || !strings.Contains(plainTabs(strip), "• c") || !strings.Contains(plainTabs(strip), "▎○ d") {
+	if !strings.Contains(plainTabs(strip), "! b") || !strings.Contains(plainTabs(strip), "• c") || !strings.Contains(plainTabs(strip), "▎ ○ d") {
 		t.Fatalf("strip %q", strip)
 	}
 	// The number keys still select the tabs.
@@ -115,7 +115,7 @@ func TestStatusIndicatorsReplaceNumbers(t *testing.T) {
 	}
 	// numbers keeps the numbered strip.
 	st.Prefs.Ext = map[string]any{prefs.KeyTabsIndicators: "numbers"}
-	if s := TabStrip(Tabs{Items: []string{"a", "b"}, Active: 0}, st, 80); !strings.Contains(plainTabs(s), "▎1 a") || !strings.Contains(plainTabs(s), "2 b ") {
+	if s := TabStrip(Tabs{Items: []string{"a", "b"}, Active: 0}, st, 80); !strings.Contains(plainTabs(s), "▎ 1 a") || !strings.Contains(plainTabs(s), "2 b") {
 		t.Fatalf("default strip %q", s)
 	}
 }

@@ -187,19 +187,23 @@ func TabStripSpans(t Tabs, st store.State, w int) (string, []TabSpan) {
 	}
 	th := st.Theme.Colors
 	type cellT struct{ plain, styled string }
+	// Each tab has two cells of padding on each side. The active tab is a
+	// gray card with the primary bar at its left edge; the others are plain.
 	cell := func(i, lw int) cellT {
 		l := ShortTitle(strings.ReplaceAll(tabLabel(st, t.Items[i]), "\n", " "))
 		head := tabHead(st, t.Items[i], i)
 		label := render.Truncate(l, lw)
 		badge := tabBadge(st, t.Items[i])
-		x := PaintIn(th, "text-weak", "×")
-		plain := " " + head + " " + label + badge + " × "
+		plain := "  " + head + " " + label + badge + "  ×  "
 		if i == t.Active {
-			return cellT{"▎" + plain[1:], PaintIn(th, "primary", "▎") + "\x1b[1m" + head + " " + PaintIn(th, "text-strong", label) + "\x1b[22m" + badge + " " + x + " "}
+			bg := BGIn(th, "surface-raised-base")
+			keep := func(x string) string { return strings.ReplaceAll(x, "\x1b[0m", "\x1b[0m"+bg) }
+			body := keep(PaintIn(th, "primary", "▎")) + " " + "\x1b[1m" + keep(head) + " " + keep(PaintIn(th, "text-strong", label)) + "\x1b[22m" + keep(badge) + "  " + keep(PaintIn(th, "text-weak", "×")) + "  "
+			return cellT{"▎ " + plain[2:], bg + body + "\x1b[0m"}
 		}
-		return cellT{plain, " " + head + " " + PaintIn(th, "text-weak", label) + badge + " " + x + " "}
+		return cellT{plain, "  " + head + " " + PaintIn(th, "text-weak", label) + badge + "  " + PaintIn(th, "text-weaker", "×") + "  "}
 	}
-	sep, sepStyled := "│", PaintIn(th, "border-weak-base", "│")
+	sep, sepStyled := " ", " "
 	build := func(from, lw int) (string, int, []TabSpan) {
 		var b strings.Builder
 		x := 0
@@ -211,22 +215,22 @@ func TabStripSpans(t Tabs, st store.State, w int) (string, []TabSpan) {
 			}
 			c := cell(i, lw)
 			cw := render.Width(c.plain)
-			spans = append(spans, TabSpan{Index: i, X0: x, X1: x + cw, Close: x + cw - 2})
+			spans = append(spans, TabSpan{Index: i, X0: x, X1: x + cw, Close: x + cw - 3})
 			b.WriteString(c.styled)
 			x += cw
 		}
 		return b.String(), x, spans
 	}
-	for _, lw := range []int{24, 16, 10, 6} {
+	for _, lw := range []int{24, 18, 14, 10} {
 		if s, n, sp := build(0, lw); n <= w {
 			return s, sp
 		}
 	}
 	for from := 1; from <= t.Active; from++ {
-		if s, n, sp := build(from, 6); n <= w {
+		if s, n, sp := build(from, 10); n <= w {
 			return s, sp
 		}
 	}
-	s, _, sp := build(max(t.Active, 0), 6)
+	s, _, sp := build(max(t.Active, 0), 10)
 	return render.Truncate(s, w), sp
 }
