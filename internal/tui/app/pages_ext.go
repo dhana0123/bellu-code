@@ -108,6 +108,8 @@ type SetupLoaded struct {
 	// Vuln is the vulnerability source kind ("basic", "hosted", "own"), ""
 	// when the Core does not report it.
 	Vuln string
+	// IntelEmail is the Bellu Intel account while it is the source.
+	IntelEmail string
 }
 
 // SidebarProjectsLoaded is the answer of EffSidebarProjects.
@@ -418,6 +420,15 @@ func (x *pageExt) setup(ctx context.Context, _ store.Effect) []any {
 	}); ok {
 		if src, err := vs.VulnSource(ctx); err == nil {
 			out.Vuln = src.Kind
+		}
+	}
+	if out.Vuln == "hosted" {
+		if is, ok := x.api.(interface {
+			IntelStatus(context.Context) (api.IntelStatus, error)
+		}); ok {
+			if st, err := is.IntelStatus(ctx); err == nil && st.Connected {
+				out.IntelEmail = st.Email
+			}
 		}
 	}
 	return []any{out}

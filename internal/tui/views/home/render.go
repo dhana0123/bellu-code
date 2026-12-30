@@ -247,7 +247,8 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	showHints := hints && grant(1)
 	// The Bellu Intel banner under the Composer while scans use the basic
 	// source, as on the Web_App new session page.
-	showIntel := v.setup.vuln == "basic" && cw >= 40 && grant(6)
+	iLead, iNote, iActs, hasIntel := v.intelStrip()
+	showIntel := hasIntel && cw >= 40 && grant(6)
 	showRule := boxed || grant(1)
 	gapPrompt := grant(1)
 	gapLogo := showLogo && grant(1)
@@ -335,7 +336,7 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	}
 	if showIntel {
 		group = append(group, "")
-		lines, btns := intelBanner(env, nc, cw)
+		lines, btns := intelBanner(env, nc, cw, iLead, iNote, iActs)
 		for _, b := range btns {
 			hits = append(hits, hit{row: len(group) + b.row, kind: b.kind, x0: left + b.x0, x1: left + b.x1})
 		}
@@ -687,6 +688,8 @@ func dotLogo(env app.Env, nc bool) []string {
 const (
 	IntelLead = "Running a basic OSV scan."
 	IntelNote = "Switch to the Bellu Intel security knowledge graph for exploited CVEs, risk ranking and fixes."
+	// IntelHostedNote is the note while a knowledge graph is the source.
+	IntelHostedNote = "Scans use the security knowledge graph for exploited CVEs, risk ranking and fixes."
 )
 
 // Labels of the actions of the Bellu Intel strip, as on the Web_App.
@@ -706,19 +709,60 @@ type intelButton struct {
 // basic source, as on the Web_App new session page: the Bellu mark, the lead
 // and the note, and the Sign in and Host your own graph actions. On a wide
 // strip the actions sit right of the lead; else on their own row.
-func intelBanner(env app.Env, nc bool, w int) ([]string, []intelButton) {
+// intelAction is one action of the strip: a key cap (outlined button) or
+// bold text (ghost button), as on the Web_App.
+type intelAction struct {
+	label string
+	kind  int
+	cap   bool
+}
+
+// intelStrip is the content of the strip for the vulnerability source in use:
+// the basic OSV source offers Sign in; Bellu Intel and an own graph say what
+// is in use.
+func (v *View) intelStrip() (lead, note string, acts []intelAction, ok bool) {
+	switch v.setup.vuln {
+	case "basic":
+		return IntelLead, IntelNote, []intelAction{{IntelSignIn, hitIntel, true}, {IntelOwnGraph, hitOwnGraph, false}}, true
+	case "hosted":
+		lead = "Bellu Intel is connected."
+		if v.setup.intelEmail != "" {
+			lead = "Connected to Bellu Intel as " + v.setup.intelEmail + "."
+		}
+		return lead, IntelHostedNote, []intelAction{{IntelOwnGraph, hitOwnGraph, false}}, true
+	case "own":
+		return "Using your own security knowledge graph.", IntelHostedNote, []intelAction{{"Settings", hitOwnGraph, true}}, true
+	}
+	return "", "", nil, false
+}
+
+func intelBanner(env app.Env, nc bool, w int, leadText, note string, actions []intelAction) ([]string, []intelButton) {
 	prof := homeProfile(env, nc)
 	bg := render.TokenBGSGR(prof, "surface-raised-base")
 	strong := func(s string) string { return paint(env, nc, "text-strong", s) }
 	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
 	inner := w - 4
-	sign := composerui.KeyCap(prof, IntelSignIn)
-	signW := composerui.KeyCapWidth(prof, IntelSignIn)
-	own := render.Bold + strong(IntelOwnGraph) + render.Reset
-	actsW := signW + 2 + render.Width(IntelOwnGraph)
-	acts := sign + "  " + own
+	var acts string
+	actsW := 0
+	type span struct{ x0, x1, kind int }
+	var spans []span
+	for i, a := range actions {
+		if i > 0 {
+			acts += "  "
+			actsW += 2
+		}
+		aw := render.Width(a.label)
+		if a.cap {
+			acts += composerui.KeyCap(prof, a.label)
+			aw = composerui.KeyCapWidth(prof, a.label)
+		} else {
+			acts += render.Bold + strong(a.label) + render.Reset
+		}
+		spans = append(spans, span{actsW, actsW + aw, a.kind})
+		actsW += aw
+	}
 	mark := paint(env, nc, "primary", "◆") + " "
-	lead := render.Truncate(IntelLead, inner-2)
+	lead := render.Truncate(leadText, inner-2)
 	type row struct {
 		text string
 		w    int
@@ -726,9 +770,9 @@ func intelBanner(env app.Env, nc bool, w int) ([]string, []intelButton) {
 	var rows []row
 	var btns []intelButton
 	button := func(r, x int) {
-		btns = append(btns,
-			intelButton{row: r, x0: x, x1: x + signW, kind: hitIntel},
-			intelButton{row: r, x0: x + signW + 2, x1: x + actsW, kind: hitOwnGraph})
+		for _, sp := range spans {
+			btns = append(btns, intelButton{row: r, x0: x + sp.x0, x1: x + sp.x1, kind: sp.kind})
+		}
 	}
 	side := 2+render.Width(lead)+3+actsW <= inner
 	if side {
@@ -738,7 +782,7 @@ func intelBanner(env app.Env, nc bool, w int) ([]string, []intelButton) {
 	} else {
 		rows = append(rows, row{mark + render.Bold + strong(lead) + render.Reset, 2 + render.Width(lead)})
 	}
-	for _, l := range wrapWords(IntelNote, inner-2, 2) {
+	for _, l := range wrapWords(note, inner-2, 2) {
 		rows = append(rows, row{"  " + weak(l), 2 + render.Width(l)})
 	}
 	if !side {
