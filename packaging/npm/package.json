@@ -6,9 +6,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/dhana0123/bellu-code.git" },
   "license": "MIT",
   "bin": { "bellu": "bin/bellu.js" },
-  "scripts": { "postinstall": "node install.js" },
-  "files": ["bin/bellu.js", "install.js", "README.md"],
-  "os": ["darwin", "linux", "win32"],
-  "cpu": ["x64", "arm64"],
-  "engines": { "node": ">=18" }
+  "files": ["bin/bellu.js", "README.md"],
+  "engines": { "node": ">=18" },
+  "optionalDependencies": {}
 }

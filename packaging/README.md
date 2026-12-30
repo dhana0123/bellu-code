@@ -5,12 +5,14 @@ the `packages` job of `.github/workflows/release.yml`. A step is skipped while i
 
 | Command | Source | Secret |
 |---|---|---|
-| `npm install -g @belluai/cli` | `packaging/npm` | `NPM_TOKEN` |
-| `bun install -g --trust @belluai/cli` | same npm package | `NPM_TOKEN` |
+| `npm install -g @belluai/cli` | `packaging/npm` (launcher + one package per system) | `NPM_TOKEN` |
+| `bun install -g @belluai/cli` | same npm package | `NPM_TOKEN` |
 | `brew install dhana0123/tap/bellu` | `packaging/render.py` → `dhana0123/homebrew-tap` | `HOMEBREW_TAP_TOKEN` |
 | `paru -S bellu-code-bin` | `packaging/render.py` → AUR `bellu-code-bin` | `AUR_SSH_KEY` |
 
-All of them download the CLI archives of the GitHub release and check `SHA256SUMS`.
+Homebrew and the AUR download the CLI archives of the GitHub release and check `SHA256SUMS`. npm ships
+the binaries in `@belluai/cli-<os>-<cpu>` packages that `@belluai/cli` lists as `optionalDependencies`;
+npm installs only the one for the machine, with no install script.
 
 ## One-time setup
 
@@ -33,10 +35,11 @@ gh release download v0.0.55 --repo dhana0123/bellu-code --pattern SHA256SUMS --d
 python3 packaging/render.py 0.0.55 /tmp/SHA256SUMS /tmp/pkg
 ```
 
-## Test the npm package locally
+## Test the npm packages locally
 
 ```sh
-cd packaging/npm && npm version 0.0.55 --no-git-tag-version && npm pack
-npm install -g --prefix /tmp/b ./belluai-cli-0.0.55.tgz && /tmp/b/bin/bellu help
-git checkout package.json
+mkdir -p /tmp/arch && gh release download v0.0.56 --repo dhana0123/bellu-code --pattern 'bellu-0.0.56-linux-x64*' --dir /tmp/arch
+python3 packaging/npm/build.py 0.0.56 /tmp/arch /tmp/npm --only linux-x64
+# publish to a local registry (verdaccio) with packaging/npm/publish.sh, then:
+npm install -g @belluai/cli && bellu version
 ```

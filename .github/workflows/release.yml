@@ -308,15 +308,16 @@ jobs:
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir /tmp
           python3 packaging/render.py "$VERSION" /tmp/SHA256SUMS /tmp/pkg
       - name: Publish to npm
-        working-directory: packaging/npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           [ -n "$NODE_AUTH_TOKEN" ] || { echo "NPM_TOKEN not set; skipping npm"; exit 0; }
-          npm version "$VERSION" --no-git-tag-version
-          tag=latest
-          case "$VERSION" in *-*) tag=next ;; esac
-          npm publish --access public --tag "$tag"
+          # One package per system holding the binaries, then the @belluai/cli launcher that lists
+          # them as optionalDependencies. No install script, so it works with any npm settings.
+          mkdir -p /tmp/arch
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "bellu-$VERSION-*" --dir /tmp/arch
+          python3 packaging/npm/build.py "$VERSION" /tmp/arch /tmp/npm
+          sh packaging/npm/publish.sh "$VERSION" /tmp/npm
       - name: Update the Homebrew tap
         env:
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

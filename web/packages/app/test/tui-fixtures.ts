@@ -21,6 +21,7 @@
 // (the same file the TUI embeds). The minimal shim below merges the three sections, follows var(--x) chains and
 // composites alpha over `surface-base`, as the design specifies. Values that are not colors (shadows, relative
 // colors) are skipped unless a palette or overrides entry uses them, which is an error.
+// @ts-expect-error jsdom ships no types and @types/jsdom is not a dependency; this is a dev-only script.
 import { JSDOM } from "jsdom";
 import { createServer } from "vite";
 import solid from "vite-plugin-solid";
@@ -185,7 +186,7 @@ try {
           spinner: row.spinner,
           tone: row.tone,
           header: fmt.headerFor(view) ?? null,
-          path: (typeof input.filePath === "string" ? input.filePath : typeof input.path === "string" ? input.path : "") as string,
+          path: ((rec) => (typeof rec.filePath === "string" ? rec.filePath : typeof rec.path === "string" ? rec.path : ""))(input as Record<string, unknown>),
         });
       }
     }

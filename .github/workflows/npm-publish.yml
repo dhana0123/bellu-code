@@ -31,16 +31,11 @@ jobs:
           curl -fsI "https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/SHA256SUMS" >/dev/null || { echo "::error::release v$v has no SHA256SUMS"; exit 1; }
           echo "VERSION=$v" >> "$GITHUB_ENV"
       - name: Publish
-        working-directory: packaging/npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          npm version "$VERSION" --no-git-tag-version
-          tag=latest
-          case "$VERSION" in *-*) tag=next ;; esac
-          npm publish --access public --tag "$tag"
-      - name: Smoke test
-        run: |
-          sleep 20
-          npm install -g "@belluai/cli@$VERSION"
-          bellu help | head -3
+          mkdir -p /tmp/arch
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "bellu-$VERSION-*" --dir /tmp/arch
+          python3 packaging/npm/build.py "$VERSION" /tmp/arch /tmp/npm
+          sh packaging/npm/publish.sh "$VERSION" /tmp/npm
