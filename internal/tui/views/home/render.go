@@ -361,7 +361,9 @@ func (v *View) Render(env app.Env, w, h int) []string {
 	// Composer, so it does not draw the eye.
 	if showIntel && avail > 0 {
 		line, lw := intelLine(env, nc, iLead, iActs, cw)
-		v.hits = append(v.hits, hit{row: avail - 1, kind: iActs[0].kind, x0: left, x1: left + lw})
+		if len(iActs) > 0 {
+			v.hits = append(v.hits, hit{row: avail - 1, kind: iActs[0].kind, x0: left, x1: left + lw})
+		}
 		out[avail-1] = ind + line
 	}
 
@@ -719,9 +721,9 @@ func (v *View) intelStrip() (lead, note string, acts []intelAction, ok bool) {
 		if v.setup.intelEmail != "" {
 			lead += " as " + v.setup.intelEmail
 		}
-		return lead, IntelHostedNote, []intelAction{{IntelOwnGraph, hitOwnGraph, false}}, true
+		return lead, IntelHostedNote, nil, true
 	case "own":
-		return "Using your own knowledge graph", IntelHostedNote, []intelAction{{IntelOwnGraph, hitOwnGraph, false}}, true
+		return "Using your own knowledge graph", IntelHostedNote, nil, true
 	}
 	return "", "", nil, false
 }
@@ -731,6 +733,11 @@ func (v *View) intelStrip() (lead, note string, acts []intelAction, ok bool) {
 func intelLine(env app.Env, nc bool, lead string, acts []intelAction, w int) (string, int) {
 	prof := homeProfile(env, nc)
 	weak := func(s string) string { return paint(env, nc, "text-weak", s) }
+	if len(acts) == 0 {
+		// Connected: the label alone.
+		lead = render.Truncate(lead, max(w-2, 1))
+		return paint(env, nc, "primary", "◆") + " " + weak(lead), 2 + render.Width(lead)
+	}
 	var labels []string
 	for _, a := range acts {
 		labels = append(labels, a.label)
