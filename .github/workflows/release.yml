@@ -283,7 +283,8 @@ jobs:
           fi
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
             bellu-"$VERSION"-* SHA256SUMS ./*.dmg ./*.exe ./*.AppImage ./*.deb SHA256SUMS-desktop \
-            bellu-code-"$VERSION"-mac-*.zip ./*.blockmap latest*.yml
+            bellu-code-"$VERSION"-mac-*.zip ./*.blockmap latest*.yml \
+            "$GITHUB_WORKSPACE/install.sh" "$GITHUB_WORKSPACE/install.ps1"
           if [ -n "$created" ]; then
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
           fi
