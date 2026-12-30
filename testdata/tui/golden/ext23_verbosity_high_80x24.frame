@@ -6,7 +6,7 @@ size 80x24
 |
 |    ✱ Grep "lastToken" in internal                                           │
 |    → Read internal/parser/parser.go                                         │
-|  ← Edit internal/parser/parser.go                                           │
+|  ← Edit internal/parser/parser.go  +1 -1                                    │
 |  @@ -1,1 +1,1 @@                                                            │
 |  1   -i < n-1                                                               │
 |    1 +i < n                                                                 ┃
@@ -38,6 +38,8 @@ size 80x24
 @ 3 66 12 1;22;38;2;112;112;112
 @ 5 77 1 38;2;40;40;40
 @ 6 77 1 38;2;40;40;40
+@ 7 36 2 38;2;18;201;5
+@ 7 39 2 38;2;252;83;58
 @ 7 77 1 38;2;40;40;40
 @ 8 77 1 38;2;40;40;40
 @ 9 6 70 38;2;252;83;58

@@ -28,19 +28,23 @@ func RenderGroup(row timeline.Row, ctx RenderCtx) []string {
 	if ctx.Expanded {
 		arrow = "▾"
 	}
-	head := fmt.Sprintf("%s %s (%d %s)", arrow, ExplorationLabel(views), len(views), plural(len(views), "call", "calls"))
+	// As on the Web_App: the chevron and the muted label, then the running
+	// tool and the failed count in the error token.
+	head := paintToken(ctx.Profile, "text-weak", arrow+" "+ExplorationLabel(views))
 	if running != "" {
 		head += "  " + render.SpinnerFrame(ctx.Elapsed) + " " + running
 	}
 	if failed > 0 {
-		head += fmt.Sprintf("  %d failed", failed)
+		head += "  " + paintErr(ctx.Profile, fmt.Sprintf("%d failed", failed))
 	}
 	lines := []string{head}
 	child := ctx
 	child.Expanded = false
 	if ctx.Expanded {
 		for _, v := range views {
-			lines = append(lines, indent(Render(v, child), 2)...)
+			c := child
+			c.Expanded = v.Status == "error" // a failed call shows its error
+			lines = append(lines, indent(Render(v, c), 2)...)
 		}
 		return fit(lines, ctx.width())
 	}

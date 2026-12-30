@@ -112,6 +112,10 @@ func ErrorCard(v ToolView, ctx RenderCtx) []string {
 		msg = "tool failed"
 	}
 	lines := []string{paintErr(p, "✗ "+LabelFor(v).Text)}
+	if !ctx.Expanded {
+		// As on the Web_App, the error text shows once the row is opened.
+		return lines
+	}
 	for _, l := range splitLines(msg) {
 		lines = append(lines, "  "+paintErr(p, l))
 	}
@@ -154,8 +158,9 @@ func inputLines(v ToolView) []string {
 	return []string{"input: " + clip(s, MaxSummary)}
 }
 
-// Generic shows the tool name, an input summary of at most MaxSummary
-// characters and the output.
+// Generic shows the tool name and an input summary of at most MaxSummary
+// characters, as one line like the closed card of the Web_App. Expanded it
+// shows the input and the output.
 func Generic(v ToolView, ctx RenderCtx) []string {
 	if IsActive(v.Status) {
 		return []string{Header(v, ctx)}
@@ -164,21 +169,16 @@ func Generic(v ToolView, ctx RenderCtx) []string {
 	if s := InputSummary(v); s != "" {
 		lines[0] += " " + s
 	}
-	out := splitLines(stripANSI(v.Output))
 	if !ctx.Expanded {
-		if s, ok := jsonSummary(v.Output); ok {
-			out = s
-		}
+		return lines
 	}
-	lim := 10
-	if ctx.Expanded {
-		lim = len(out)
+	if in := inputLines(v); len(in) > 0 {
+		lines = append(lines, "  "+paintToken(ctx.Profile, "text-weak", "input"))
+		lines = append(lines, indent(in, 4)...)
 	}
-	if len(out) > lim {
-		lines = append(lines, indent(out[:lim], 2)...)
-		lines = append(lines, fmt.Sprintf("  … %d more %s", len(out)-lim, plural(len(out)-lim, "line", "lines")))
-	} else {
-		lines = append(lines, indent(out, 2)...)
+	if out := splitLines(stripANSI(v.Output)); len(out) > 0 {
+		lines = append(lines, "  "+paintToken(ctx.Profile, "text-weak", "output"))
+		lines = append(lines, indent(out, 4)...)
 	}
 	return lines
 }
@@ -344,32 +344,49 @@ func ShellHidden(output string, limit int) int {
 	return 0
 }
 
-// Shell renders shell: the command with its working directory, the exit
-// status and the output. Output over the line limit is cut to its last lines
-// with the hidden count and an expand action; expanded shows all lines and a
-// collapse action.
-func Shell(v ToolView, ctx RenderCtx) []string {
+// ShellCommandLine is the command as the Web_App shows it: `cd <dir> && `
+// before the command unless the directory is the current one.
+func ShellCommandLine(v ToolView) string {
 	cmd := str(v.Input["command"])
 	dir := firstNonEmpty(str(v.Input["workdir"]), str(v.Input["cwd"]))
-	if IsActive(v.Status) {
-		line := Header(v, ctx)
-		if cmd != "" {
-			line += " $ " + cmd
-		}
-		lines := []string{line}
-		if dir != "" {
-			lines = append(lines, "  cwd: "+dir)
-		}
-		return append(lines, tail(v, ctx)...)
+	if dir != "" && dir != "." && cmd != "" {
+		return "cd " + dir + " && " + cmd
 	}
-	lines := []string{"$ " + cmd}
-	if dir != "" {
-		lines = append(lines, "  cwd: "+dir)
+	return cmd
+}
+
+// Shell renders shell as on the Web_App: the header `$ <command>`, a spinner
+// and the command while it runs. The output shows while the command runs or
+// failed, or when the row is opened; it is cut to its last lines with the
+// count of the earlier ones unless the row is opened.
+func Shell(v ToolView, ctx RenderCtx) []string {
+	line := ShellCommandLine(v)
+	failed := v.Status == "error"
+	var head string
+	switch {
+	case IsActive(v.Status) && PermissionPending(v.PartID):
+		head = paintToken(ctx.Profile, "warning", "? "+line)
+	case IsActive(v.Status) && line == "":
+		head = render.SpinnerFrame(ctx.Elapsed) + " Writing command…"
+	case IsActive(v.Status):
+		head = Header(v, ctx) + " " + line
+	case failed:
+		head = paintErr(ctx.Profile, "$ "+line)
+	default:
+		head = "$ " + line
 	}
-	if code, ok := exitCode(v.Metadata); ok {
-		lines = append(lines, fmt.Sprintf("  exit: %d", code))
+	if v.Status == "completed" && str(v.Metadata["status"]) == "running" {
+		head += "  " + paintToken(ctx.Profile, "text-weak", "Background")
 	}
-	return append(lines, tail(v, ctx)...)
+	lines := []string{head}
+	if !(IsActive(v.Status) || failed || ctx.Expanded) {
+		return lines
+	}
+	lines = append(lines, tail(v, ctx)...)
+	if failed {
+		lines = append(lines, "  "+paintErr(ctx.Profile, "Command failed"))
+	}
+	return lines
 }
 
 func exitCode(meta Rec) (int, bool) {
@@ -382,17 +399,23 @@ func exitCode(meta Rec) (int, bool) {
 }
 
 func tail(v ToolView, ctx RenderCtx) []string {
-	out := splitLines(stripANSI(v.Output))
+	out := splitLines(strings.TrimSpace(stripANSI(v.Output)))
 	limit := ClampShellLimit(ctx.ShellLimit)
-	if len(out) <= limit {
-		return indent(out, 2)
+	weak := func(s string) string { return paintToken(ctx.Profile, "text-weak", s) }
+	if ctx.Expanded || len(out) <= limit {
+		return indent(paintAll(out, weak), 2)
 	}
 	hidden := len(out) - limit
-	if ctx.Expanded {
-		return append(indent(out, 2), "  ▲ collapse")
+	lines := []string{"  " + weak(fmt.Sprintf("(%d earlier %s)", hidden, plural(hidden, "line", "lines")))}
+	return append(lines, indent(paintAll(out[hidden:], weak), 2)...)
+}
+
+func paintAll(ls []string, f func(string) string) []string {
+	out := make([]string, len(ls))
+	for i, l := range ls {
+		out[i] = f(l)
 	}
-	lines := []string{fmt.Sprintf("  ▼ expand (%d hidden %s)", hidden, plural(hidden, "line", "lines"))}
-	return append(lines, indent(out[hidden:], 2)...)
+	return out
 }
 
 // Edit renders write, edit and patch: a header and the diff of the change in
@@ -414,11 +437,30 @@ func Edit(v ToolView, ctx RenderCtx) []string {
 	default:
 		head = "← Edit " + path
 	}
+	d := DiffText(v)
+	if add, del := diffCounts(d); add+del > 0 {
+		head += "  " + paintToken(ctx.Profile, "success", fmt.Sprintf("+%d", add)) + " " + paintErr(ctx.Profile, fmt.Sprintf("-%d", del))
+	}
 	lines := []string{head}
-	if d := DiffText(v); d != "" {
+	// As on the Web_App the diff card is closed until the row is opened.
+	if ctx.Expanded && d != "" {
 		lines = append(lines, timeline.RenderDiffWrap(d, ctx.width(), ctx.DiffWrap, ctx.Profile)...)
 	}
 	return lines
+}
+
+// diffCounts is the number of added and removed lines of a unified diff.
+func diffCounts(d string) (add, del int) {
+	for _, l := range strings.Split(d, "\n") {
+		switch {
+		case strings.HasPrefix(l, "+++"), strings.HasPrefix(l, "---"):
+		case strings.HasPrefix(l, "+"):
+			add++
+		case strings.HasPrefix(l, "-"):
+			del++
+		}
+	}
+	return add, del
 }
 
 // DiffText is the unified diff of an edit, write or patch call: the Core's
@@ -467,11 +509,11 @@ func unified(old, new []string) string {
 // Subagent renders subagent and task: the label with agent, description,
 // model and cost, the status, and the child-session action.
 func Subagent(v ToolView, ctx RenderCtx) []string {
-	lines := []string{Header(v, ctx) + "  [" + subagentStatus(v.Status) + "]"}
+	line := Header(v, ctx)
 	if v.ChildSession != "" {
-		lines = append(lines, "  ↗ Open session")
+		line += "  " + paintToken(ctx.Profile, "text-weak", "Open session ↗")
 	}
-	return lines
+	return []string{line}
 }
 
 func subagentStatus(s string) string {

@@ -72,7 +72,9 @@ func TestEachToolRendererInEveryState(t *testing.T) {
 			}
 
 			v = view(t, c.tool, "error", c.input, map[string]any{"error": "boom"})
-			text := strip(Render(v, ctx))
+			ectx := ctx
+			ectx.Expanded = true
+			text := strip(Render(v, ectx))
 			if !strings.HasPrefix(text, "✗ ") || !strings.Contains(strings.SplitN(text, "\n", 2)[0], c.failed) {
 				t.Errorf("failed: card heading wrong in %q", text)
 			}

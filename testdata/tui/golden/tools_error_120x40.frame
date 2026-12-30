@@ -8,20 +8,20 @@ size 120x40
 |          ▌ Run the tools
 |          ▌
 |
-|          ▸ Explored: 1 read (1 call)  1 failed
+|          ▸ Explored: 1 read  1 failed
 |            ✗ Read parser.go
-|              exit status 1: permission denied
-|              input: [filePath=parser.go]
 |          ✗ shell [command=go test ./..., description=Run tests]
-|            exit status 1: permission denied
-|            input: [command=go test ./..., description=Run tests]
 |          ✗ edit [filePath=parser.go, newString=y := 3, oldString=y := 2]
-|            exit status 1: permission denied
-|            input: [filePath=parser.go, newString=y := 3, oldString=y := 2]
-|          ▸ Explored: 1 search (1 call)  1 failed
+|          ▸ Explored: 1 search  1 failed
 |            ✗ Grep "parse" in .
-|              exit status 1: permission denied
-|              input: [path=., pattern=parse]
+|
+|
+|
+|
+|
+|
+|
+|
 |
 |
 |
@@ -56,14 +56,14 @@ size 120x40
 @ 6 10 2 48;2;40;40;40;38;2;255;74;35
 @ 6 12 98 48;2;40;40;40;38;2;255;74;35;38;2;237;237;237
 @ 7 10 100 48;2;40;40;40;38;2;255;74;35
+@ 9 10 18 38;2;112;112;112
+@ 9 30 8 38;2;252;83;58
 @ 10 12 16 38;2;252;83;58
-@ 11 14 32 38;2;252;83;58
-@ 13 10 54 38;2;252;83;58
-@ 14 12 32 38;2;252;83;58
-@ 16 10 63 38;2;252;83;58
-@ 17 12 32 38;2;252;83;58
-@ 20 12 19 38;2;252;83;58
-@ 21 14 32 38;2;252;83;58
+@ 11 10 54 38;2;252;83;58
+@ 12 10 63 38;2;252;83;58
+@ 13 10 20 38;2;112;112;112
+@ 13 32 8 38;2;252;83;58
+@ 14 12 19 38;2;252;83;58
 @ 33 10 100 38;2;35;35;35
 @ 34 10 2 48;2;35;35;35
 @ 34 12 1 48;2;35;35;35;38;2;255;74;35

@@ -12,8 +12,8 @@ import (
 func TestEditRowDiffWrapFollowsContext(t *testing.T) {
 	long := strings.Repeat("0123456789", 8)
 	v := view(t, "edit", "completed", map[string]any{"path": "a.go", "oldString": "old", "newString": long}, nil)
-	off := strip(Render(v, RenderCtx{Width: 50, Profile: plainProfile}))
-	on := strip(Render(v, RenderCtx{Width: 50, Profile: plainProfile, DiffWrap: true}))
+	off := strip(Render(v, RenderCtx{Width: 50, Profile: plainProfile, Expanded: true}))
+	on := strip(Render(v, RenderCtx{Width: 50, Profile: plainProfile, DiffWrap: true, Expanded: true}))
 	if strings.Contains(strings.ReplaceAll(off, "\n", ""), long) || !strings.Contains(off, render.Ellipsis) {
 		t.Fatalf("wrap off must cut the line:\n%s", off)
 	}

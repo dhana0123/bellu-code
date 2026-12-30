@@ -99,7 +99,7 @@ func TestErrorCardKeepsInputAndUsesErrorToken(t *testing.T) {
 	}
 	p := theme.Profile{Theme: th, Mode: "dark", Depth: theme.Truecolor}
 	v := view(t, "read", "error", map[string]any{"filePath": "missing.go"}, map[string]any{"error": "no such file"})
-	lines := Render(v, RenderCtx{Width: 80, Profile: p})
+	lines := Render(v, RenderCtx{Width: 80, Profile: p, Expanded: true})
 	if !strings.Contains(strip(lines), "no such file") {
 		t.Fatal("message missing")
 	}
@@ -116,8 +116,8 @@ func TestGenericSummaryAtMost200(t *testing.T) {
 	if n := len([]rune(InputSummary(v))); n != MaxSummary {
 		t.Fatalf("summary length %d", n)
 	}
-	got := strip(Render(v, RenderCtx{Width: 400, Profile: plainProfile}))
-	if !strings.HasPrefix(got, "✓ mystery [a=xxx") || !strings.Contains(got, "\n  out") {
+	got := strip(Render(v, RenderCtx{Width: 400, Profile: plainProfile, Expanded: true}))
+	if !strings.HasPrefix(got, "✓ mystery [a=xxx") || !strings.Contains(got, "\n    out") {
 		t.Fatalf("got %q", got)
 	}
 }
@@ -135,16 +135,11 @@ func TestShellTruncateExpandCollapse(t *testing.T) {
 	v := shellView(t, 25)
 	c := Render(v, RenderCtx{Width: 80, Profile: plainProfile})
 	s := strip(c)
-	for _, w := range []string{"$ ls", "cwd: /w", "exit: 2", "15 hidden lines", "line25", "line16"} {
-		if !strings.Contains(s, w) {
-			t.Errorf("collapsed missing %q in %q", w, s)
-		}
-	}
-	if strings.Contains(s, "line15") {
-		t.Error("collapsed shows hidden line")
+	if s != "$ cd /w && ls" {
+		t.Errorf("collapsed %q", s)
 	}
 	e := strip(Render(v, RenderCtx{Width: 80, Profile: plainProfile, Expanded: true}))
-	if !strings.Contains(e, "line1\n") || !strings.Contains(e, "collapse") {
+	if !strings.Contains(e, "line1\n") || !strings.Contains(e, "line25") {
 		t.Errorf("expanded: %q", e)
 	}
 	if again := Render(v, RenderCtx{Width: 80, Profile: plainProfile}); strip(again) != s {
@@ -181,7 +176,7 @@ func TestSubagentAndActivate(t *testing.T) {
 	v := view(t, "subagent", "running", map[string]any{"agent": "build", "description": "fix"},
 		map[string]any{"metadata": map[string]any{"session_id": "ses_child"}})
 	s := strip(Render(v, RenderCtx{Width: 80, Profile: plainProfile}))
-	if !strings.Contains(s, "[running]") || !strings.Contains(s, "Open session") {
+	if !strings.Contains(s, "Open session") {
 		t.Fatalf("got %q", s)
 	}
 	if a := Activate(v); a.Kind != ActionOpenSession || a.SessionID != "ses_child" {
@@ -201,8 +196,8 @@ func TestSubagentAndActivate(t *testing.T) {
 
 func TestEditDiffLayoutByWidth(t *testing.T) {
 	v := view(t, "edit", "completed", map[string]any{"path": "a.go", "oldString": "old", "newString": "new"}, nil)
-	narrow := strip(Render(v, RenderCtx{Width: 80, Profile: plainProfile}))
-	wide := strip(Render(v, RenderCtx{Width: 140, Profile: plainProfile}))
+	narrow := strip(Render(v, RenderCtx{Width: 80, Profile: plainProfile, Expanded: true}))
+	wide := strip(Render(v, RenderCtx{Width: 140, Profile: plainProfile, Expanded: true}))
 	for _, s := range []string{narrow, wide} {
 		if !strings.Contains(s, "← Edit a.go") || !strings.Contains(s, "old") || !strings.Contains(s, "new") {
 			t.Fatalf("diff missing: %q", s)
@@ -228,7 +223,7 @@ func TestGroupRowRendersAndReusesBuildRows(t *testing.T) {
 		t.Fatalf("rows: %+v", rows)
 	}
 	c := RenderRow(rows[0], RenderCtx{Width: 100, Profile: plainProfile})
-	if len(c) != 1 || !strings.Contains(c[0], "Explored: 2 reads, 1 search (3 calls)") || !strings.HasPrefix(c[0], "▸") {
+	if len(c) != 1 || !strings.Contains(c[0], "Explored: 2 reads, 1 search") || !strings.HasPrefix(c[0], "▸") {
 		t.Fatalf("collapsed: %q", c)
 	}
 	e := RenderRow(rows[0], RenderCtx{Width: 100, Profile: plainProfile, Expanded: true})

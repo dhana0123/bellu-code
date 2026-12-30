@@ -11,20 +11,20 @@ size 120x40
 |          ▾ Thinking
 |            The loop bound looks off by one.
 |          ✓ bash [command=go test ./internal/parser]
-|            ok
-|          ▾ Explored: 1 search, 1 read (2 calls)
+|            input
+|              input: [command=go test ./internal/parser]
+|            output
+|              ok
+|          ▾ Explored: 1 search, 1 read
 |            ✱ Grep "lastToken" in internal
 |            → Read internal/parser/parser.go
-|          ← Edit internal/parser/parser.go
+|          ← Edit internal/parser/parser.go  +1 -1
 |          @@ -1,1 +1,1 @@
 |          1   -i < n-1
 |            1 +i < n
 |
 |          Fixed: the loop now reads the final token.
 |          ◆ Secure Build · Model One · 21s · 15.0 tok/s
-|
-|
-|
 |
 |
 |
@@ -58,10 +58,15 @@ size 120x40
 @ 7 10 100 48;2;40;40;40;38;2;255;74;35
 @ 9 10 10 38;2;112;112;112
 @ 10 12 32 38;2;112;112;112
-@ 18 14 96 38;2;252;83;58
-@ 19 14 96 38;2;200;255;196
-@ 22 10 14 1;38;2;18;201;5
-@ 22 24 31 38;2;112;112;112
+@ 12 12 5 38;2;112;112;112
+@ 14 12 6 38;2;112;112;112
+@ 16 10 28 38;2;112;112;112
+@ 19 44 2 38;2;18;201;5
+@ 19 47 2 38;2;252;83;58
+@ 21 14 96 38;2;252;83;58
+@ 22 14 96 38;2;200;255;196
+@ 25 10 14 1;38;2;18;201;5
+@ 25 24 31 38;2;112;112;112
 @ 33 10 100 38;2;35;35;35
 @ 34 10 2 48;2;35;35;35
 @ 34 12 1 48;2;35;35;35;38;2;255;74;35

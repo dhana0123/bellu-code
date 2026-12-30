@@ -8,7 +8,7 @@ size 140x40
 |  ▤ BOM                            alt+4  ┃  ▌ Open the parser
 |! Findings                         alt+2  ┃  ▌
 |≡ Customize                        alt+5  ┃
-|                                          ┃  ▸ Explored: 1 read (1 call)
+|                                          ┃  ▸ Explored: 1 read
 |Projects                                  ┃
 |  ▀▀ proj                                 ┃
 |    ■ Fix the parser                    1m┃
@@ -75,6 +75,7 @@ size 140x40
 @ 8 35 5 38;2;80;80;80
 @ 8 42 1 38;2;40;40;40
 @ 9 42 1 38;2;40;40;40
+@ 9 45 18 38;2;112;112;112
 @ 10 0 8 38;2;112;112;112
 @ 10 42 1 38;2;40;40;40
 @ 11 2 1 38;2;101;220;93;48;2;18;201;5

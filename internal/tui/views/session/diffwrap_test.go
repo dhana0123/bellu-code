@@ -24,6 +24,7 @@ func wideEdit(text string) wire.MessageWithParts {
 func TestTimelineToolDiffWrapFollowsToggle(t *testing.T) {
 	long := strings.Repeat("abcdefghij", 12)
 	r := newRig(t, 90, 30, wideEdit(long))
+	r.run(keys.ActToggleTools) // the edit card opens to show its diff
 	sq := func() string {
 		return regexp.MustCompile(`\s+`).ReplaceAllString(r.screen(), "")
 	}
