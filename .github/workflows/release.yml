@@ -288,3 +288,63 @@ jobs:
           if [ -n "$created" ]; then
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
           fi
+  # npm (also serves bun), the Homebrew tap and the AUR package, after the release is public. Each
+  # step is skipped when its secret is not set: NPM_TOKEN, HOMEBREW_TAP_TOKEN (push access to
+  # dhana0123/homebrew-tap), AUR_SSH_KEY (private key of the AUR account).
+  packages:
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Fetch SHA256SUMS and render the packages
+        run: |
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir /tmp
+          python3 packaging/render.py "$VERSION" /tmp/SHA256SUMS /tmp/pkg
+      - name: Publish to npm
+        working-directory: packaging/npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          [ -n "$NODE_AUTH_TOKEN" ] || { echo "NPM_TOKEN not set; skipping npm"; exit 0; }
+          npm version "$VERSION" --no-git-tag-version
+          tag=latest
+          case "$VERSION" in *-*) tag=next ;; esac
+          npm publish --access public --tag "$tag"
+      - name: Update the Homebrew tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          [ -n "$TAP_TOKEN" ] || { echo "HOMEBREW_TAP_TOKEN not set; skipping Homebrew"; exit 0; }
+          case "$VERSION" in *-*) echo "prerelease; Homebrew keeps the last stable"; exit 0 ;; esac
+          git clone "https://x-access-token:$TAP_TOKEN@github.com/dhana0123/homebrew-tap.git" /tmp/tap
+          mkdir -p /tmp/tap/Formula
+          cp /tmp/pkg/homebrew/Formula/bellu.rb /tmp/tap/Formula/bellu.rb
+          cd /tmp/tap
+          git config user.name "bellu-release"
+          git config user.email "release@belluai.com"
+          git add Formula/bellu.rb
+          git diff --cached --quiet || { git commit -m "bellu $VERSION"; git push; }
+      - name: Update the AUR package
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          [ -n "$AUR_SSH_KEY" ] || { echo "AUR_SSH_KEY not set; skipping AUR"; exit 0; }
+          case "$VERSION" in *-*) echo "prerelease; the AUR keeps the last stable"; exit 0 ;; esac
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_KEY" > ~/.ssh/aur && chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519,rsa aur.archlinux.org >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o IdentitiesOnly=yes"
+          git clone ssh://aur@aur.archlinux.org/bellu-code-bin.git /tmp/aur
+          cp /tmp/pkg/aur/PKGBUILD /tmp/pkg/aur/.SRCINFO /tmp/aur/
+          cd /tmp/aur
+          git config user.name "bellu-release"
+          git config user.email "release@belluai.com"
+          git add PKGBUILD .SRCINFO
+          git diff --cached --quiet || { git commit -m "bellu $VERSION"; git push origin HEAD:master; }
