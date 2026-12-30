@@ -142,6 +142,12 @@ func (v *View) timelineClick(env app.Env, m dialogs.Mouse) app.Outcome {
 		return app.Outcome{}
 	}
 	if d, ok := shellDialog(row.Parts[0]); ok {
+		// The shell call's message is selected, so Enter opens it again.
+		for n, msg := range ss.OrderedMessages() {
+			if msg.Meta.ID == row.MessageID {
+				s.selected = n
+			}
+		}
 		return openDialog(d)
 	}
 	return app.Outcome{}
