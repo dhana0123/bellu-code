@@ -1,0 +1,84 @@
+{
+  "name": "plain-chat",
+  "description": "User text, reasoning, answer, finish.",
+  "options": {
+    "grouping": "auto",
+    "verbosity": "medium"
+  },
+  "openCallIds": [],
+  "messages": [
+    {
+      "id": "u1",
+      "role": "user"
+    },
+    {
+      "id": "a1",
+      "role": "assistant",
+      "turn_id": "t1"
+    }
+  ],
+  "parts": {
+    "u1": [
+      {
+        "id": "p-u1",
+        "message_id": "u1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "text",
+        "data": {
+          "text": "hi"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "a1": [
+      {
+        "id": "p-r",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "reasoning",
+        "data": {
+          "text": "think"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p-t",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "text",
+        "data": {
+          "text": "hello"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p-f",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 2,
+        "type": "finish",
+        "data": {
+          "reason": "stop"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p-x",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 3,
+        "type": "mystery",
+        "data": {},
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ]
+  }
+}

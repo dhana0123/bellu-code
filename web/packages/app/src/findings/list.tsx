@@ -15,11 +15,11 @@ import type { Finding, Severity, Status } from "./store";
 
 const STATUS_ICON: Record<Status, (props: { class?: string }) => JSX.Element> = {
   open: (p) => <Circle size={14} class={cn("text-muted-foreground", p.class)} />,
-  in_progress: (p) => <CircleDot size={14} class={cn("text-warning", p.class)} />,
-  accepted_risk: (p) => <CircleAlert size={14} class={cn("text-info", p.class)} />,
+  in_progress: (p) => <CircleDot size={14} class={cn("text-warning-foreground", p.class)} />,
+  accepted_risk: (p) => <CircleAlert size={14} class={cn("text-info-foreground", p.class)} />,
   ignored: (p) => <CircleSlash size={14} class={cn("text-fg-faint", p.class)} />,
-  completed: (p) => <CircleCheck size={14} class={cn("text-success", p.class)} />,
-  resolved: (p) => <CircleCheck size={14} class={cn("text-success", p.class)} />,
+  completed: (p) => <CircleCheck size={14} class={cn("text-success-foreground", p.class)} />,
+  resolved: (p) => <CircleCheck size={14} class={cn("text-success-foreground", p.class)} />,
 };
 
 /** Status icon with the status as its accessible name; unknown statuses get the open circle. */

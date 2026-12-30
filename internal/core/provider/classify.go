@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Ported from OpenCode ai/src/provider-error.ts (QUOTA_CODES, QUOTA_TEXT,
+// Ported from ai/src/provider-error.ts (QUOTA_CODES, QUOTA_TEXT,
 // RATE_LIMIT_TEXT and the order of checks in classifyProviderFailure).
 
 var quotaCodes = map[string]bool{

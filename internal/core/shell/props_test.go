@@ -30,7 +30,7 @@ func writeChunks(o *outFile, s string, chunk int) {
 	}
 }
 
-// Feature: timeline-opencode-followups, Property 5: Output paging reconstructs the stream
+// Feature: timeline-bellu-followups, Property 5: Output paging reconstructs the stream
 // **Validates: Requirements 4.3**
 func TestPropertyOutputPaging(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
@@ -66,7 +66,7 @@ func TestPropertyOutputPaging(t *testing.T) {
 	})
 }
 
-// Feature: timeline-opencode-followups, Property 6: Retention keeps the tail
+// Feature: timeline-bellu-followups, Property 6: Retention keeps the tail
 // **Validates: Requirements 4.4, 4.5**
 func TestPropertyRetentionKeepsTail(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
@@ -105,7 +105,7 @@ func TestPropertyRetentionKeepsTail(t *testing.T) {
 	})
 }
 
-// Feature: timeline-opencode-followups, Property 7: Notification text is bounded and complete
+// Feature: timeline-bellu-followups, Property 7: Notification text is bounded and complete
 // **Validates: Requirements 5.1, 5.4**
 func TestPropertyNoticeText(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {

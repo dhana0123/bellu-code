@@ -30,7 +30,7 @@ const (
 var gptMajor = regexp.MustCompile(`^gpt-(\d+)`)
 
 // Select returns the wire API and the route package for a model of azure, xai
-// or github-copilot. It ports the route choice of OpenCode: Azure and xAI call
+// or github-copilot. It ports the route choice: Azure and xAI call
 // Responses unless the catalog says the model speaks chat completions
 // (RESPONSES_BY_DEFAULT, shape "completions"); Copilot sends GPT-5 and later
 // (except GPT-5 mini), Grok and MAI Code models to Responses and the rest to

@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "activity",
+    "id": "p1"
+  },
+  {
+    "kind": "compaction",
+    "id": "p5"
+  },
+  {
+    "kind": "attachment",
+    "id": "p6"
+  }
+]

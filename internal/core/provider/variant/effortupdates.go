@@ -19,7 +19,7 @@ var (
 	gptIDRe    = regexp.MustCompile(`(?i)(?:^|/)gpt-(\d+)(?:\.\d+)?(?:-|$)`)
 )
 
-// SupportsEffortUpdates ports supportsEffortUpdates of OpenCode for the
+// SupportsEffortUpdates ports supportsEffortUpdates for the
 // model-ID rule of a protocol: Claude Opus 5 and later, Claude 5.1 and later
 // of any family (anthropic-messages), and GPT-6 and later
 // (openai-responses). Any other protocol or model keeps the top-level

@@ -1,0 +1,24 @@
+{
+  "destinations": [
+    {
+      "path": "/",
+      "label": "Home"
+    },
+    {
+      "path": "/security/findings",
+      "label": "Findings"
+    },
+    {
+      "path": "/security/bom",
+      "label": "BOM"
+    },
+    {
+      "path": "/security/scanners",
+      "label": "Scanners"
+    },
+    {
+      "path": "/settings/general",
+      "label": "Settings"
+    }
+  ]
+}

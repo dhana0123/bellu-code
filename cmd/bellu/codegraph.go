@@ -55,7 +55,9 @@ func defaultServerProbe(env cliEnv, server string) (base, password string, err e
 	addr := net.JoinHostPort(dialHost(cfg.Hostname), strconv.Itoa(cfg.Port))
 	conn, derr := net.DialTimeout("tcp", addr, time.Second)
 	if derr != nil {
-		return "", "", nil
+		// Unreachable: no base. The password is still returned for callers
+		// that start their own server.
+		return "", cfg.Password, nil
 	}
 	_ = conn.Close()
 	return "http://" + addr, cfg.Password, nil

@@ -156,7 +156,7 @@ func TestClampForegroundTimeout(t *testing.T) {
 	}
 }
 
-// Feature: timeline-opencode-followups, Property 4: Foreground timeout clamp.
+// Feature: timeline-bellu-followups, Property 4: Foreground timeout clamp.
 //
 // **Validates: Requirements 3.2, 3.5**
 func TestPropertyForegroundTimeoutClamp(t *testing.T) {

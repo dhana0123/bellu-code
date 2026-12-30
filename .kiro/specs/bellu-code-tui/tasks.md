@@ -1,0 +1,801 @@
+# Implementation Plan: Bellu Code TUI
+
+## Overview
+
+Implementation language: Go (the design uses Go throughout). The plan builds the pure, terminal-independent packages first (render, theme, store, timeline, composer, keys, prefs), then the API client and event stream, then the Bubble Tea shell, views and `bellu tui` command, and finishes with parity tooling, golden and integration tests, and CI wiring. The forbidden-term check and the archtest import rule come first so every later file is guarded from the start. Property tests use `pgregory.net/rapid`, one test per design property, tagged `// Feature: bellu-code-tui, Property N: <title>`. The upstream product is referred to only as "the reference TUI" in all code, comments, tests and fixtures.
+
+## Standing Rule for Every Task
+
+The name of the reference TUI (its product name, in any casing, spacing, hyphen or underscore variant) must not appear anywhere in code written for this feature. This applies to every task below and covers source files, identifiers, package and directory names, file names, comments, strings, log messages, configuration keys, environment variables, flags, theme ids, fixtures, golden frames, test names, documentation, commit-visible assets and release files.
+
+- Refer to it only as "the reference TUI" or by function.
+- When adapting an idea or file from another source, rename every identifier and string before committing.
+- A task is not complete until `go run ./tools/tuicheck forbidden --mode=fast` exits 0 for the files it touched (task 2 delivers this command; until then, review the diff by hand against this rule).
+- Requirements: 18.1, 18.9
+
+## Tasks
+
+- [x] 1. Project scaffolding and architecture guard
+  - [x] 1.1 Create package skeleton, dependencies and shared test helper
+    - Create the directories listed in the design's package layout under `internal/tui/` (app, api, wire, store, theme, render, timeline, timeline/tools, composer, keys, views, views/dialogs, views/panels, views/pages, prefs, statefiles, term, termtest, check/forbidden, check/parity, fixtures, parity) plus `tools/tuicheck/` and `cmd/bellu/tui.go` stubs, each with a `doc.go`
+    - Add `charm.land/bubbletea/v2`, `charm.land/lipgloss/v2`, `github.com/charmbracelet/x/ansi`, `github.com/rivo/uniseg`, `github.com/yuin/goldmark`, `github.com/alecthomas/chroma/v2` via `go get`; pin versions in `go.mod`
+    - Add a shared rapid helper that raises the default check count to at least 100
+    - _Requirements: 14.8, 19.1, 19.5, 19.6_
+  - [x] 1.2 Add the archtest import rule for the TUI
+    - Extend `internal/archtest` (reusing its `go/parser` import walker): packages under `internal/tui` and files `cmd/bellu/tui*.go` may import from `internal/core` only `internal/core/httpapi/contract` and `internal/core/event`
+    - Failure message prints the importing package path and the imported package path
+    - Add a fixture package that imports a forbidden core package and a test that expects the failure and both paths in the message
+    - _Requirements: 19.7, 19.8_
+
+- [x] 2. Forbidden-term check command
+  - [x] 2.1 Implement the pattern builder and fast-mode scanner in `internal/tui/check/forbidden`
+    - Build the pattern at run time from two word fragments stored as rune code point slices, joined by `[\s_-]*`, case-insensitive; source and tests must not contain the term literally
+    - Define the TUI_Scope glob list in `scope.go`; match file and directory names as well as content; skip `go.sum` and third-party license notices in vendored directories; include `go.mod`
+    - Bounded worker pool, 64 KiB chunked reads with overlap equal to the longest match window
+    - Report `path:line` per match; collect unreadable targets with name and reason and keep scanning
+    - Add a test that fails if a new `internal/tui/*` directory is not covered by a scope glob, and a self-test that scans the check's own directory with zero matches
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.8, 18.9, 18.12, 18.13_
+  - [x] 2.2 Implement full mode and the `tools/tuicheck` entry point
+    - Full mode adds strings embedded in the compiled `bellu` executable (temp build or `--binary`), the output of `bellu tui --help`, and entries of the release archive (zip and tar.gz) with `entry@offset` reporting
+    - `tools/tuicheck/main.go` with subcommands `forbidden --mode=fast|full` and `parity`
+    - Exit status: 1 if any match, else 2 if any target unreadable, else 0
+    - _Requirements: 18.4, 18.5, 18.6, 18.12_
+  - [x]* 2.3 Write property test for variant detection
+    - **Property 51: The forbidden-term scanner detects every variant**
+    - **Validates: Requirements 18.10, 18.2**
+  - [x]* 2.4 Write property test for no false positives
+    - **Property 52: The forbidden-term scanner has no false positives**
+    - **Validates: Requirements 18.11**
+  - [x]* 2.5 Write property test for exit status and unit tests for scope and timing
+    - **Property 53: Scanner exit status follows the result**
+    - **Validates: Requirements 18.4, 18.5, 18.12**
+    - Unit test the 5,000 file / 100 MB synthetic tree finishes within 30 s in fast mode
+    - _Requirements: 18.13_
+
+- [x] 3. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 4. Render package
+  - [x] 4.1 Implement width, wrap, truncate and layout helpers
+    - `render.Width`, `Truncate`, `Wrap` using `uniseg` grapheme clusters: wide and emoji clusters are 2 cells, combining marks 0
+    - ANSI emit helpers, spinner frames (100 ms), layout rectangle helpers
+    - _Requirements: 14.6_
+  - [x]* 4.2 Write property test for line width bounds
+    - **Property 45: No rendered line exceeds the terminal width**
+    - **Validates: Requirements 14.6**
+
+- [x] 5. Theme package
+  - [x] 5.1 Implement the Bellu theme loader and resolver
+    - Copy `web/packages/ui/src/brand/themes/bellu.json` into `internal/tui/theme/bellu.json` with `//go:embed` and a `go generate` step; add a test comparing bytes with the web file
+    - Resolve `v2Overrides`, `palette`, then `overrides` with `var(--x)` chains and cycle detection; hex `#rgb`, `#rrggbb`, `#rrggbbaa` with alpha composited over `surface-base`
+    - Same Theme_Token names as the Web_App; unit tests for valid file, missing token, invalid JSON
+    - _Requirements: 2.1, 2.2, 2.12, 19.1_
+  - [x] 5.2 Implement depth quantization, mode selection, custom themes and NO_COLOR
+    - `Quantize(rgb, depth)` by minimal squared RGB distance, ties to lower index, using xterm RGB values for 256 and 16 colors
+    - Mode selection: terminal background report, dark default after 1 s, `system` follows the report, mode persisted through the config patch with a "mode was not saved" fallback, apply config changes without restart
+    - Custom theme loading from the themes directory with fallback to Bellu values and error naming the file on unreadable, invalid JSON or invalid hex
+    - NO_COLOR: emit no color SGR; use attributes (SGR 1, 4, 7) and symbols for focus, selection, diff add/delete, errors
+    - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.13_
+  - [x]* 5.3 Write property test for theme resolution
+    - **Property 2: Theme resolution applies overrides over base and resolves every reference**
+    - **Validates: Requirements 2.1, 2.10**
+  - [x]* 5.4 Write property test for quantization
+    - **Property 4: Depth quantization picks the nearest color, ties to the lower index**
+    - **Validates: Requirements 2.8**
+  - [x]* 5.5 Write property test for totality across depths
+    - **Property 5: Theme loading is total across depths**
+    - **Validates: Requirements 19.6, 2.8**
+  - [x]* 5.6 Write property test for invalid custom themes
+    - **Property 6: Invalid custom themes never replace the active theme**
+    - **Validates: Requirements 2.11**
+  - [x]* 5.7 Write property test for NO_COLOR output
+    - **Property 7: NO_COLOR output contains no color escape sequences**
+    - **Validates: Requirements 2.13**
+
+- [x] 6. Wire types, API client and event stream
+  - [x] 6.1 Define wire types
+    - Reuse `internal/core/httpapi/contract` types where present; declare the rest in `internal/tui/wire`
+    - Confirm part-delta field names and message paging against `api/openapi.json` and `internal/core/event/types.go`; ignore unknown fields; preserve unknown part types in `Raw`
+    - _Requirements: 4.15, 19.8_
+  - [x] 6.2 Implement the REST client
+    - All `Client` methods from the design with `context.Context`, `*APIError`, Basic auth as a header, credential never included in errors
+    - Add `openapi_coverage_test.go` that fails when a path the client calls is absent from `api/openapi.json`
+    - _Requirements: 1.4, 1.11, 11.12, 5.2, 5.5, 5.9, 5.10, 8.2, 8.7, 8.8, 8.11, 9.3, 9.9, 9.18, 10.7_
+  - [x] 6.3 Implement the SSE EventStream
+    - Parser for `id`, `event`, `data` (multi-line), comments, `retry`; unknown types delivered as `UnknownEvent`
+    - `NextDelay(failures)` backoff 1 s doubling to a 30 s cap; reset on success; `Last-Event-ID` carrying the last id seen; 60 s silence triggers reconnect
+    - Emit `ConnState` and `EventMsg`
+    - _Requirements: 13.3, 13.4, 13.5, 13.6_
+  - [x]* 6.4 Write property test for backoff
+    - **Property 40: Reconnect backoff doubles to a 30-second cap and resets**
+    - **Validates: Requirements 13.3, 13.4**
+  - [x]* 6.5 Write property test for Last-Event-ID
+    - **Property 41: Reconnect carries the last received event id**
+    - **Validates: Requirements 13.5**
+
+- [x] 7. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 8. Store: state, reducer and pure logic
+  - [x] 8.1 Define State, Msg, Effect and selectors
+    - `State`, `SessionState`, `PromptQueues`, `Toast`, `DialogState`, effect kinds as data
+    - _Requirements: 4.1, 13.1, 19.5_
+  - [x] 8.2 Implement `Reduce` for every Event_Stream event type
+    - Handle `server.connected`, `server.heartbeat`, `server.resync`, `session.created`, `session.deleted`, `session.idle`, `session.error`, `message.updated`, `message.part.updated`, `message.removed`, `permission.requested`, `permission.replied`, `question.asked`, `question.replied`
+    - Delta append in arrival order; full part overwrites delta-built text; per-row dirty marking; resync reload effects; reload retry (3 times at 2 s) with prior Timeline kept on failure
+    - _Requirements: 4.1, 4.4, 4.12, 4.14, 8.1, 8.4, 8.6, 8.10, 13.6, 13.7, 13.9_
+  - [x] 8.3 Implement pure store helpers
+    - Prompt FIFO queue keyed by request id with reload replacement and per-session pending badge
+    - Toast list: max 3, 5 s expiry for non-error, error persists, drop oldest non-error, 200-character truncation for `session.error`
+    - Notification gating by focus state
+    - Agent and recent-model cycling with wrap; effort nearest-level fallback (lower on ties); session title trim and 1 to 200 validation; interrupt two-press logic (2 s); child-session navigation; provider login polling stop rules (2 s interval, 10 min cap); empty-answer rejection; context percentage and status strip
+    - _Requirements: 6.1, 6.2, 6.7, 6.8, 6.14, 8.9, 8.13, 9.5, 9.6, 9.16, 9.17, 9.20, 9.21, 11.5, 11.6, 11.7, 13.1, 13.2, 13.7, 13.8, 13.10_
+  - [x]* 8.4 Write property test for single-row updates
+    - **Property 9: A part update changes only its own row**
+    - **Validates: Requirements 4.1**
+  - [x]* 8.5 Write property test for delta concatenation
+    - **Property 11: Streamed deltas concatenate in arrival order**
+    - **Validates: Requirements 4.4**
+  - [x]* 8.6 Write property test for resync convergence
+    - **Property 14: Resync converges to a fresh load**
+    - **Validates: Requirements 19.5, 4.12, 13.6**
+  - [x]* 8.7 Write property test for prompt queue consistency
+    - **Property 27: Permission and question prompts are consistent with the event history**
+    - **Validates: Requirements 8.1, 8.2, 8.4, 8.10, 8.13**
+  - [x]* 8.8 Write property test for empty question answers
+    - **Property 28: Empty question answers are rejected**
+    - **Validates: Requirements 8.9**
+  - [x]* 8.9 Write property test for toasts
+    - **Property 42: Toasts are bounded and error toasts survive**
+    - **Validates: Requirements 13.7, 13.8**
+  - [x]* 8.10 Write property test for notification gating
+    - **Property 43: Notifications fire only while the terminal is unfocused**
+    - **Validates: Requirements 13.10**
+  - [x]* 8.11 Write property test for agent and model cycling
+    - **Property 20: Agent and recent-model cycling wrap and are stable at one**
+    - **Validates: Requirements 6.1, 6.2, 6.7, 6.8**
+  - [x]* 8.12 Write property test for effort fallback
+    - **Property 22: Effort fallback picks the nearest supported level**
+    - **Validates: Requirements 6.14**
+  - [x]* 8.13 Write property test for title validation
+    - **Property 29: Session titles are validated after trimming**
+    - **Validates: Requirements 9.5, 9.6**
+  - [x]* 8.14 Write property test for interrupt
+    - **Property 30: Interrupt requires a busy session and a second press within 2 seconds**
+    - **Validates: Requirements 9.16, 9.17**
+  - [x]* 8.15 Write property test for child-session navigation
+    - **Property 31: Child-session navigation follows the session tree**
+    - **Validates: Requirements 9.20**
+  - [x]* 8.16 Write property test for provider login polling
+    - **Property 34: Provider login polling stops on the right condition**
+    - **Validates: Requirements 11.5, 11.6, 11.7**
+  - [x]* 8.17 Write unit tests for each reducer event type
+    - One test per Event_Stream event type listed in the Glossary
+    - _Requirements: 19.1_
+
+- [x] 9. Timeline package
+  - [x] 9.1 Implement `BuildRows` and row types
+    - Row kinds user, assistant_text, reasoning, tool, tool_group, diff, error, status, empty, generic; stable IDs and versions; mirrors `web/packages/app/src/session/logic/rows.ts`
+    - Empty-session row; generic row showing the unknown part type name
+    - _Requirements: 4.2, 4.15, 4.16_
+  - [x] 9.2 Implement scrolling, row render cache and virtualization
+    - `ScrollState` with pinned, anchor and new-content indicator; page, half-page, first, last clamped actions
+    - Fenwick-tree prefix sums, LRU render cache (default 400 rows), viewport plus one screen of overscan
+    - Expand state for reasoning, tools, timestamps (default collapsed, timestamps hidden) with expand-all-or-collapse-all toggles
+    - _Requirements: 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.13, 17.5, 17.6_
+  - [x] 9.3 Implement Markdown rendering and syntax highlighting
+    - goldmark AST renderer for headings 1 to 6, emphasis, strong, lists nested to 5 levels, quotes, links, tables, inline code, fenced code
+    - chroma lexers mapped to `syntax-*` tokens for the languages the Web_App highlights; re-parse only the trailing incomplete block while streaming
+    - _Requirements: 4.3, 4.4, 2.12_
+  - [x] 9.4 Implement diff layout
+    - `RenderDiff(diff, width, tokens)`: split at width >= 120, unified below; line numbers; `diffAdd` and `diffDelete` tokens; `+`/`-` markers under NO_COLOR
+    - _Requirements: 7.5, 7.6, 2.12, 2.13_
+  - [x] 9.5 Implement tool renderers, labels and grouping
+    - Registry of the 19 tool names plus generic fallback (input summary at most 200 characters)
+    - Port of `tool-display.ts` and `tool-format.ts` labels (including `todo` shown as `todowrite`); spinner with running label; error card with input kept; shell renderer with line limit 1 to 1000 and expand/collapse; todo markers; subagent name, status and child-session open or notice; grouping of consecutive read, list, glob, grep runs
+    - Recover a panic in a single row renderer into an error row
+    - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14_
+  - [x]* 9.6 Write property test for row order and unknown parts
+    - **Property 10: Row order follows message and part order; unknown parts render generically**
+    - **Validates: Requirements 4.2, 4.15**
+  - [x]* 9.7 Write property test for scrolling
+    - **Property 12: Scrolling keeps its guarantees**
+    - **Validates: Requirements 4.5, 4.6, 4.7**
+  - [x]* 9.8 Write property test for visibility toggles
+    - **Property 13: Visibility toggles are expand-all-or-collapse-all**
+    - **Validates: Requirements 4.8, 4.9, 4.10**
+  - [x]* 9.9 Write property test for diff layout
+    - **Property 24: Diff layout depends only on width and preserves content**
+    - **Validates: Requirements 7.5, 7.6**
+  - [x]* 9.10 Write property test for shell truncation
+    - **Property 25: Shell output truncation and expansion**
+    - **Validates: Requirements 7.7, 7.8**
+  - [x]* 9.11 Write property test for tool grouping
+    - **Property 26: Consecutive same-kind tool calls group correctly**
+    - **Validates: Requirements 7.13**
+  - [x]* 9.12 Write unit tests for each tool renderer
+    - Each of the 19 names plus the generic fallback in pending, running, completed and failed states
+    - _Requirements: 19.1, 7.3, 7.4_
+
+- [x] 10. Composer package
+  - [x] 10.1 Implement the editing buffer
+    - Grapheme-aware buffer up to 100,000 characters, cursor motion by character, word, line, buffer; selection; undo and redo ring of 200 steps with typing coalescing; kill ring and yank; newline insert
+    - _Requirements: 5.1, 5.3_
+  - [x] 10.2 Implement chips, submit rules and slash and mention parsing
+    - Mention, attachment and paste chips as atoms; paste over 5 lines becomes a chip and submit expands it exactly
+    - Submit: whitespace-only without chips sends nothing; `!` prefix runs a shell command; `/name args` parsing; failure keeps text, mentions and chips with the Core reason
+    - Slash and mention popups: shared filter capped at 50 with empty-state row; 50 ms debounced file find with cancellation; close on escape or deletion of the trigger
+    - Upload flow with chip only after success; external editor via `tea.ExecProcess` with unchanged input on unset `EDITOR`, start failure or non-zero exit
+    - _Requirements: 5.2, 5.4, 5.5, 5.6, 5.7, 5.9, 5.10, 5.11, 5.12, 5.16, 5.17, 5.18_
+  - [x] 10.3 Implement history, drafts, queue and status
+    - Prompt history (100 per project) with unchanged input at the ends; per-session drafts saved after a 1 s trailing debounce; queue cap 20 with text kept on rejection; composer status refresh within 1 s
+    - _Requirements: 5.8, 5.13, 5.14, 5.15_
+  - [x]* 10.4 Write property test for edit reversibility
+    - **Property 15: Composer edits are reversible and bounded**
+    - **Validates: Requirements 5.1**
+  - [x]* 10.5 Write property test for submission rules
+    - **Property 16: Submission rules**
+    - **Validates: Requirements 5.2, 5.5, 5.11**
+  - [x]* 10.6 Write property test for list filters
+    - **Property 17: List filters return only matching entries, capped, with an empty state**
+    - **Validates: Requirements 5.4, 5.6, 9.2, 10.4**
+  - [x]* 10.7 Write property test for history and drafts
+    - **Property 18: History navigation and drafts round-trip**
+    - **Validates: Requirements 5.8, 5.13**
+  - [x]* 10.8 Write property test for the prompt queue
+    - **Property 19: The prompt queue holds the first 20 in order**
+    - **Validates: Requirements 5.14**
+  - [x]* 10.9 Write unit tests for the Composer
+    - Insert, delete, cursor movement, undo, redo, kill-and-yank, slash and mention parsing
+    - _Requirements: 19.1_
+
+- [x] 11. Keys package
+  - [x] 11.1 Implement actions, defaults, parsing and resolution
+    - Action registry; one default per required action; leader `ctrl+x`; key sequence parser; user overrides; diagnostics for unparseable, unknown action and per-context conflict (later action keeps default)
+    - Table comparison test against `web/packages/app/src/shell/logic/shortcuts.ts` that fails on an unlisted difference
+    - _Requirements: 12.2, 12.3, 12.4, 12.5, 12.6_
+  - [x] 11.2 Implement the leader state machine, contexts and palette ranking
+    - `Idle` / `Armed(2 s)` with injected clock; cancellation never forwards keys to the Composer; contexts global, home, session, dialog
+    - Fuzzy palette ranking by score; help list uses resolved keys
+    - _Requirements: 12.1, 12.6, 12.7, 12.10_
+  - [x]* 11.3 Write property test for keybinding resolution
+    - **Property 37: Keybinding resolution**
+    - **Validates: Requirements 12.2, 12.3, 12.4, 12.5, 12.6**
+  - [x]* 11.4 Write property test for palette ranking
+    - **Property 36: Palette search ranks matches by score**
+    - **Validates: Requirements 12.1**
+  - [x]* 11.5 Write property test for leader sequences
+    - **Property 39: Leader sequences complete or cancel without leaking keys**
+    - **Validates: Requirements 12.10**
+  - [x]* 11.6 Write unit tests for key resolution
+    - Default, user override, conflict
+    - _Requirements: 19.1_
+
+- [x] 12. Preferences and state files
+  - [x] 12.1 Implement `prefs`
+    - `Parse` and `Marshal` for the `tui` section with the domains in the design; precedence env (`BELLU_TUI_*`), config file, default; warnings for wrong type, out-of-domain values and unknown keys; write through the config patch with a 10 s timeout and "preference was not saved" notice
+    - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.7, 15.8_
+  - [x] 12.2 Implement `statefiles`
+    - History, favorites cache, drafts, sidebar state in the data directory under `tui/`; atomic temp-plus-rename writes; in-memory fallback with one notice when unreadable or unwritable
+    - _Requirements: 15.5, 15.9, 10.2_
+  - [x]* 12.3 Write property test for preference precedence
+    - **Property 46: Preference precedence and validity**
+    - **Validates: Requirements 15.2, 15.3, 15.4, 15.7**
+  - [x]* 12.4 Write property test for preference round-trip
+    - **Property 47: Preferences round-trip**
+    - **Validates: Requirements 15.6**
+
+- [x] 13. Terminal lifecycle and test harness
+  - [x] 13.1 Implement `term`
+    - `Guard` restoring screen, cursor, raw mode, mouse and bracketed paste within 500 ms on normal quit, signals (SIGINT, SIGTERM, SIGHUP, Windows console events) and panics; panic log under the data directory with stderr fallback
+    - tty check helper; size gate (below 60x16 shows only the warning, state retained); clipboard (OSC 52 then `pbcopy`, `wl-copy`, `xclip`, `xsel`, `clip.exe`) with error toast within 1 s; BEL and OSC 9/777 notifications; editor launch
+    - _Requirements: 14.1, 14.3, 14.4, 14.5, 14.7, 14.8, 14.9, 14.10, 12.9, 12.12, 13.10_
+  - [x] 13.2 Implement frame coalescing and the `termtest` harness
+    - 16 ms ticker driven only when dirty; no timers while idle except the liveness check
+    - Headless harness that drives the root model without a PTY and exposes the cell grid with text and styles; golden compare reporting test name, size, and row and column of the first differing cell; `-update` flag; test for the comparer with a seeded one-cell difference
+    - _Requirements: 17.3, 17.4, 19.2, 19.3_
+  - [x]* 13.3 Write property test for redraw cap
+    - **Property 50: Redraw rate is capped at 60 per second**
+    - **Validates: Requirements 17.3**
+  - [x]* 13.4 Write unit tests for the terminal guard
+    - Restore on each exit path with a fake terminal; size gate transitions
+    - _Requirements: 14.1, 14.3, 14.4, 14.9, 14.10_
+
+- [x] 14. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 15. Application shell, views, dialogs, panels and pages
+  - [x] 15.1 Implement the root model and router
+    - Bubble Tea root model delegating to `store.Reduce`; effect runner; route Home, Session, Page; dialog stack where the top dialog receives all keys; key routing through `keys`; mouse enabled or dropped by preference; layout as a pure function of size; resize preserves Composer text, cursor and timeline anchor
+    - _Requirements: 12.7, 12.8, 12.11, 14.2, 14.7, 15.1_
+  - [x] 15.2 Implement the Home_View
+    - Logo, Composer, project path, version, up to 10 recent sessions with relative age and ellipsis truncation, non-wrapping selection, empty and error states with retry, provider-missing notice and action, setup status, session creation on first prompt with failure keeping text, 40x12 minimum layout
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13_
+  - [x] 15.3 Implement the Session_View
+    - Header (title, project, agent, model, context percent), Timeline integration, status strip, loading indicator after 1 s, toasts, inline permission and question prompts, sidebar (hidden under 100 columns, overlay when requested), update banner, pending badges, error and session-switch toasts
+    - Session actions: new, rename, delete with confirmation, fork, revert, redo, compact progress rows, interrupt, export via temp file and rename, message action dialog
+    - _Requirements: 4.11, 4.16, 8.1, 8.2, 8.3, 8.5, 8.6, 8.7, 8.8, 8.9, 8.13, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15, 9.16, 9.17, 9.18, 9.19, 9.20, 9.21, 10.2, 10.3, 13.1, 13.2, 13.3, 13.4, 13.7, 13.8, 13.9, 13.13, 17.7_
+  - [x] 15.4 Implement core dialogs
+    - Command palette, model dialog (Favorites, Recent, others; case-insensitive filter; empty message; effort control; favorite toggle confirmed by Core), agent dialog, session list (title, project, age, busy state; search), theme dialog, status dialog (10 s timeout, per-section errors), help, message actions, confirm, rename
+    - _Requirements: 4.11, 6.3, 6.4, 6.5, 6.6, 6.9, 6.10, 6.11, 6.12, 6.13, 6.15, 9.1, 9.2, 12.1, 12.6, 13.11, 13.12, 2.5_
+  - [x] 15.5 Implement approvals, provider connection and search dialogs
+    - Approvals dialog with permission rule list, create, edit, delete and failure handling
+    - Provider connection dialog with masked credential input, login flows with URL and code, polling, retry, unreachable-Core handling
+    - Search dialog grouping sessions, files, commands, destinations (50 per group, 200 ms update, no-results message)
+    - `Mask` and a shared `redact` function applied to errors, logs and Timeline text
+    - _Requirements: 8.11, 8.12, 10.4, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.12_
+  - [x] 15.6 Implement panels
+    - Changes (added and removed counts, binary marker, diff view, empty message), files, context and token statistics, background tasks, queue, worktrees, schedules, artifacts, terminal panel over the WebSocket endpoint (forward keys and size, detach on close, error handling); escape returns focus to the Composer with content and scroll unchanged
+    - _Requirements: 10.5, 10.6, 10.7, 10.11, 10.12, 5.14_
+  - [x] 15.7 Implement pages
+    - Destinations Home, Session, Projects, Customize, Settings, Security Findings, Security BOM, Security Scanners in Web_App route order, reachable from palette and search
+    - Projects (add, remove with confirmation, switch), Customize (skills, commands, agents, MCP with enable, disable, create, install), Settings pages in Web_App order and labels, config writes showing the Core-returned value with validation errors next to the field, config reload applied within 1 s, security pages with severity mapping and empty messages
+    - Retry action and named error for every failed destination request
+    - _Requirements: 10.1, 10.8, 10.9, 10.10, 10.11, 11.1, 11.9, 11.10, 11.11_
+  - [x]* 15.8 Write property test for layout and the size gate
+    - **Property 44: Layout is a pure function of size, with a size gate**
+    - **Validates: Requirements 14.2, 14.7, 14.9, 14.10, 10.3**
+  - [x]* 15.9 Write property test for dialog key capture and disabled mouse
+    - **Property 38: Dialogs capture keys and disabled mouse is ignored**
+    - **Validates: Requirements 12.7, 12.11**
+  - [x]* 15.10 Write property test for the Home session list
+    - **Property 8: Home session list is the ten most recent, in order, within width**
+    - **Validates: Requirements 3.2, 3.5, 3.9**
+  - [x]* 15.11 Write property test for context usage and header text
+    - **Property 32: Context usage and header text are bounded**
+    - **Validates: Requirements 9.21, 13.1, 13.2**
+  - [x]* 15.12 Write property test for severity mapping
+    - **Property 33: Severity maps to the specified tokens**
+    - **Validates: Requirements 10.9**
+  - [x]* 15.13 Write property test for credential masking
+    - **Property 35: Masked credentials reveal at most four trailing characters**
+    - **Validates: Requirements 11.12**
+  - [x]* 15.14 Write component tests with a fake client and fake clock
+    - Example criteria from the design's test layer 2 (launch notices, Home failure paths, composer failures, model and effort flows, permission and question flows, session actions, panels, pages, settings, status dialog, notifications)
+    - Include Property 21: **Model dialog grouping, filtering and effort listing** (**Validates: Requirements 6.3, 6.4, 6.5, 6.9, 6.10**)
+    - _Requirements: 1.7, 3.3, 3.4, 3.6, 3.7, 3.8, 5.3, 5.7, 5.9, 5.10, 5.12, 5.16, 5.17, 5.18, 6.6, 6.11, 6.12, 6.13, 6.15, 8.3, 8.5, 8.6, 8.7, 8.8, 9.3, 9.4, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15, 9.18, 9.19, 10.5, 10.6, 10.7, 10.8, 10.10, 10.11, 10.12, 13.9, 13.11, 13.12, 13.13, 15.1, 15.5, 15.8, 15.9_
+
+- [x] 16. The `bellu tui` command
+  - [x] 16.1 Implement `cmd/bellu/tui.go`
+    - Register the command and help text (Bellu naming only) in `cmd/bellu/cli.go`
+    - Flags `--url`, `--session`, `--continue`, `--prompt`, `--model`, `--agent`; reject `--session` with `--continue` before connecting; tty check on stdin and stdout with no control sequences on failure
+    - `Launcher` interface implemented with the serve machinery; embedded Core on `127.0.0.1:0` only when no `--url` and the configured address is unreachable; stopped on every exit path; shared 10 s connect deadline and `GET /api/info` before entering the alternate screen
+    - Shared credential helper with Basic auth; 401 prints "authentication failed" without the credential
+    - `--session` lookup (404 exits with the id), `--continue` latest session or Home notice, `--prompt` placed in the Composer without sending, `--model` and `--agent` validation with notice on unknown values
+    - Exit codes 0, 1, 2; signals restore the terminal within 500 ms
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 14.3, 14.5_
+  - [x]* 16.2 Write property test for flag validation
+    - **Property 1: Launch flags are validated before any connection**
+    - **Validates: Requirements 1.3, 1.12**
+  - [x]* 16.3 Write unit tests for the command
+    - Address selection, embedded Core start and stop, connect timeout, 401, unknown session, model and agent
+    - _Requirements: 1.2, 1.9, 1.11, 1.13, 1.14_
+
+- [x] 17. Parity fixtures and parity matrix check
+  - [x] 17.1 Add the web-side fixture generator and commit fixtures
+    - `web/packages/app/test/tui-fixtures.ts` run through `pnpm` writes to `internal/tui/fixtures/`: theme-resolved tokens for both modes, tool labels, row types per fixture session, navigation destinations, settings pages, tool registry keys, highlighted languages
+    - Add a CI-ready regenerate-and-diff script
+    - _Requirements: 2.14, 7.1, 7.14, 10.1, 11.1, 16.7_
+  - [x] 17.2 Implement the Parity_Matrix and checker
+    - `internal/tui/parity/matrix.json` with one row per Reference_TUI capability and per Web_App capability named in Requirements 1 to 15, described by function only
+    - `internal/tui/check/parity`: unique ids, non-empty capability, source in {reference-tui, web-app}, mapping with requirement numbers, test names or an exclusion of 20 to 500 characters; requirement refs resolved against the requirements document; test names resolved with `go test -list`; matrix also scanned by the forbidden-term check
+    - Failure output lists row id and rule (`no-mapping`, `duplicate-id`, `exclusion-length`, `unresolved-requirement:<ref>`, `unresolved-test:<name>`); wire `tuicheck parity`
+    - Add a test that every requirements heading anchor is covered by at least one row
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6_
+  - [x]* 17.3 Write property test for the parity checker
+    - **Property 48: Parity check reports exactly the failing rows**
+    - **Validates: Requirements 16.1, 16.2, 16.3, 16.4, 16.5**
+  - [x]* 17.4 Write property test for row types and destinations
+    - **Property 49: Timeline row types and destinations match the Web_App fixtures**
+    - **Validates: Requirements 16.7, 10.1**
+  - [x]* 17.5 Write property test for truecolor theme parity
+    - **Property 3: Truecolor theme parity with the Web_App**
+    - **Validates: Requirements 2.14**
+  - [x]* 17.6 Write property test for tool labels
+    - **Property 23: Tool labels and generic summaries match the Web_App**
+    - **Validates: Requirements 7.2, 7.14**
+
+- [x] 18. Golden, integration, PTY and performance tests
+  - [x]* 18.1 Add golden-frame tests
+    - Home, Session with each row type (user message, assistant text, reasoning block, tool call, diff, session error row), each tool renderer state, and every dialog at 80x24 and 120x40 with fixed theme, truecolor and fixed timestamps; stored under `testdata/tui/golden/`
+    - _Requirements: 19.1, 19.2, 19.3, 2.2, 2.12_
+  - [x]* 18.2 Add the fake-provider integration test
+    - Start a Core with a fake provider on a free port; drive a prompt, a tool call, a permission request and a question; assert the frame after each step; 60 s timeout naming the step that did not finish
+    - _Requirements: 19.4_
+  - [x]* 18.3 Add PTY and Windows lifecycle tests
+    - `creack/pty` tests for alternate screen enter and restore on quit, SIGINT, SIGTERM, SIGHUP and panic; non-tty exit; resize; embedded Core lifecycle; connect timeout; terminal panel against a fake WebSocket; Windows ConPTY job
+    - _Requirements: 1.2, 1.9, 14.1, 14.2, 14.3, 14.4, 14.5, 14.8, 10.7_
+  - [x]* 18.4 Add performance benchmarks with thresholds
+    - First frame at p95 over 20 runs, 1,000-message open, idle CPU, 5,000-message memory and scroll or typing latency, 50 ms row update on 500 rows, loading indicator after 1 s
+    - _Requirements: 4.13, 17.1, 17.2, 17.4, 17.5, 17.6, 17.7_
+
+- [x] 19. CI wiring and quality gates
+  - [x] 19.1 Wire CI and build entries
+    - In `.github/workflows/ci.yml` run all TUI tests, gofmt, lint, `internal/archtest`, `go run ./tools/tuicheck forbidden --mode=full`, `go run ./tools/tuicheck parity`, and fixture regenerate-and-diff, whenever a TUI scope path changes; mark the job as a required status check
+    - Add a fast-mode forbidden-term target to the `Makefile`, and include the TUI in release archive configuration
+    - _Requirements: 18.7, 19.7, 19.9, 16.3_
+  - [x]* 19.2 Write a test asserting the workflow contents
+    - Fail if the workflow lacks the forbidden-term full-mode step, the parity step, or the required-job marking
+    - _Requirements: 18.7, 19.9_
+  - [x] 19.3 Run format, lint and archtest on the TUI source and fix findings
+    - _Requirements: 19.7_
+
+- [x] 20. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 21. Extended reference TUI parity
+  - [x] 21.1 Add the new actions, default bindings and which-key data in `internal/tui/keys`
+    - Register actions for find, next/previous user message, line scroll, favorite model cycling, tab slots 1-9 (`<leader> N`), tab next/prev/close/reopen, stash push/list, thinking toggle, terminal title, suspend, docs, copy session id and transcript, light/dark toggle, permission fullscreen
+    - Add `Leader.Pending()` returning completions with action names; keep conflict detection and palette/help listing
+    - _Requirements: 20.1, 20.6, 20.8, 20.11, 20.20, 20.21, 20.27, 20.36, 20.38, 20.40_
+  - [x] 21.2 Add Composer keys and the Stash in `internal/tui/composer` and `internal/tui/statefiles`
+    - Redo key, selection keys, buffer start/end, delete word forward, kill to line start, using the existing undo and kill rings
+    - Stash push/pop/delete with a cap of 50, newest first, atomic `stash.json`
+    - _Requirements: 20.22, 20.23, 20.24, 20.25, 20.26, 20.29, 20.31, 20.32_
+  - [x] 21.3 Add find, navigation, thinking mode and fullscreen prompt in `internal/tui/timeline`, `internal/tui/store` and `internal/tui/views`
+    - `timeline.FindMatches` and `timeline.UserAnchors`; Find_Bar with highlight styles and counts; line scroll; Thinking_Mode with `hidden` handled in `BuildRows`; copy session id and transcript; permission prompt fullscreen toggle; Which_Key_Panel overlay
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.6, 20.7, 20.8, 20.9, 20.10, 20.19, 20.20, 20.21, 20.27, 20.28_
+  - [x] 21.4 Add the new dialogs in `internal/tui/views/dialogs` and `internal/tui/render`
+    - Jump-to-message, subagent picker, stash list with delete, error details with copy, image preview with `render.HalfBlock`, model dialog provider shortcut, palette actions for provider connect and MCP list
+    - _Requirements: 20.5, 20.15, 20.16, 20.17, 20.18, 20.30, 20.31, 20.33, 20.34, 20.53, 20.54_
+  - [x] 21.5 Add launch changes in `cmd/bellu/tui.go`
+    - Short aliases `-c`, `-s`, `-p`; positional project directory with validation before connecting; `--print-logs` with held output while the alternate screen is active; resume line printed after terminal restore
+    - _Requirements: 20.46, 20.47, 20.48, 20.49, 20.50, 20.51_
+  - [x] 21.6 Wire tabs, terminal features and routing in `internal/tui/app` and `internal/tui/term`
+    - `Tabs` state with slot activation, next/prev, close and reopen stack; tab strip; terminal title with toggle and restore; suspend with resume redraw and unsupported-platform toast; open documentation; favorite model cycling; light/dark toggle with save-failure handling; missing working directory screen; dispatch of every new action from tasks 21.1 to 21.4
+    - _Requirements: 20.11, 20.12, 20.13, 20.14, 20.35, 20.36, 20.37, 20.38, 20.39, 20.40, 20.41, 20.42, 20.43, 20.44, 20.45, 20.52_
+  - [x]* 21.7 Write property test for find matching
+    - **Property 54: Find matches are complete, ordered and wrap**
+    - **Validates: Requirements 20.1, 20.2, 20.3**
+  - [x]* 21.8 Write property tests for navigation and scrolling
+    - **Property 55: User-message navigation lands on user messages**
+    - **Property 56: Line scroll moves one row and stays clamped**
+    - **Validates: Requirements 20.6, 20.7, 20.8**
+  - [x]* 21.9 Write property test for Thinking_Mode
+    - **Property 57: Thinking_Mode cycles through three states**
+    - **Validates: Requirements 20.19**
+  - [x]* 21.10 Write property test for tab slots
+    - **Property 58: Tab slot mapping and closing**
+    - **Validates: Requirements 20.36, 20.37, 20.39, 20.40**
+  - [x]* 21.11 Write property test for the Stash
+    - **Property 59: Stash round trip and bound**
+    - **Validates: Requirements 20.29, 20.30, 20.31, 20.32**
+  - [x]* 21.12 Write property test for short flags
+    - **Property 60: Short flags equal long flags**
+    - **Validates: Requirements 20.48**
+  - [x]* 21.13 Write property test for the half-block preview
+    - **Property 61: Half-block preview fits its box**
+    - **Validates: Requirements 20.53**
+  - [x]* 21.14 Write unit and golden tests for Requirement 20
+    - Golden frames at 80x24 and 120x40 for the find bar, jump, subagent, stash, error details and image dialogs, tab strip, which-key panel and missing directory screen; unit tests for the resume line, positional directory errors, `--print-logs` ordering, suspend fallback and title restore
+    - _Requirements: 20.4, 20.5, 20.17, 20.20, 20.30, 20.33, 20.35, 20.43, 20.44, 20.46, 20.47, 20.50, 20.51, 20.52, 20.54_
+  - [x] 21.15 Update matrix.json rows from spec-gap exclusions to requirement 20 mappings and regenerate REPORT.md
+    - Map each Requirement 20 capability row (CMD-034, CMD-033, DLG-018, CMD-043, CMD-031, CMD-044, CMD-010, CMD-023, CMD-015, CMD-013, CMD-047, CMD-038, KEY-007, KEY-009, KEY-010, KEY-011, KEY-017, PRM-012, DLG-022, DLG-025, DLG-008, RTE-004, CMD-006, CMD-007, CMD-029, CMD-028, CMD-026, LCH-016, LCH-005, LCH-001, LCH-011, RTE-006, DLG-020) to requirement 20.x and its tests, set status from the code, and clear the `spec-gap` marker
+    - Keep LCH-010 and CMD-012 excluded with the reasons in 20.55
+    - Run `go run ./tools/tuicheck parity --report` and `go run ./tools/tuicheck forbidden --mode=fast`
+    - _Requirements: 16.1, 16.3, 20.55_
+
+- [x] 22. Close partial parity rows
+  - Closes the 52 `partial` rows of `internal/tui/parity/matrix.json` (Requirement 21). Sub-tasks 22.2 to 22.11 own disjoint files and register through the extension points of 22.1, so they run in parallel. Every UI element uses Bellu_Theme tokens (`primary` `#FF4A23`). No sub-task adds a Core endpoint; each Core call uses an operation in `api/openapi.json` or an allowlisted experimental route. The Standing Rule above applies to every file.
+  - [x] 22.1 Add the extension points that let the parity groups work in separate files
+    - Create `prefs/ext.go` (`RegisterExt` with typed getters, env and file round trip as Requirement 15), `keys/ext.go` (`RegisterGroup`), `app/registry.go` (`RegisterHandlers`, `RegisterMsgHandler`, hooked once in `model.go`), `store/ext.go` (`RegisterReducer`), `views/dialogs/registry.go`, `views/panels/registry.go`, `views/routes/registry.go` (new package for Route_Screens), `app/layout_slots.go` (strip, overlay and hit-region slots, hooked once in `layout.go`) and `views/session/sidebar_registry.go` (sidebar sections, hooked once in `sidebar.go`)
+    - Existing behavior and golden frames stay unchanged when no extension is registered
+    - _Requirements: 21.98, 21.162_
+  - [x] 22.2 Tabs and navigation in `internal/tui/app` and `internal/tui/views/routes`
+    - Unread_Marks from `session.idle` and `session.error`, next and previous unread commands, Tab_History with back and forward, strip position `top`, `bottom` or `side`, palette entries; Stats, Diff, not-found and gallery Route_Screens; `GET /api/session/{id}/stats` in `api/stats_ext.go`
+    - Files: `app/tabs_unread.go`, `app/tabs_history.go`, `app/tabstrip_pos.go`, `app/handlers_tabs.go`, `views/routes/{stats,notfound,gallery}.go`, `keys/ext_tabs.go`, `prefs/ext_tabs.go`, `store/ext_tabs.go`
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.9, 21.10, 21.11, 21.12_
+  - [x] 22.3 Terminal panel colors, scrollback, full-screen programs and job tabs in `internal/tui/views/panels`
+    - SGR colors mapped to Bellu_Theme tokens, 2000-line scrollback with indicator, alternate screen with cursor addressing, scroll regions and insert and delete, full-screen key, toggle, select and close keys, several Terminal_Tabs, `Terminals`, `Shells` and `Subagents` tabs, shell kill through `POST /api/shell/{id}/kill` in `api/shell_ext.go`, disconnect line
+    - Files: `views/panels/{screen_sgr,screen_alt,scrollback,terminal_tabs,jobs}.go`, `keys/ext_terminal.go`, `api/shell_ext.go`
+    - _Requirements: 21.17, 21.18, 21.19, 21.20, 21.21, 21.22, 21.23, 21.24, 21.25, 21.26, 21.27, 21.28, 21.29, 21.30_
+  - [x] 22.4 Diff viewer hunks, files and review marks in `internal/tui/views/panels` and `internal/tui/timeline`
+    - File tree with counts, hunk headers, hunk and file jumping, scroll keys, view, tree, single-patch, source and full-screen toggles, `Session` and `Last turn` sources, Review_Marks with count and invalidation, help Dialog; pure `timeline.Hunks` and `timeline.NextHunk`; registered as the `diff` Route_Screen
+    - Files: `views/panels/{diffviewer,difftree}.go`, `timeline/diffnav.go`, `keys/ext_diff.go`
+    - _Requirements: 21.31, 21.32, 21.33, 21.34, 21.35, 21.36, 21.37, 21.38, 21.39, 21.40_
+  - [x] 22.5 Composer and prompt in `internal/tui/composer`, `internal/tui/views/composerui` and `internal/tui/term`
+    - Clear key with undo, queue key, paste key, clipboard image read with upload and chip after success, pending attachments on the Home_View uploaded after the session is created, prompt footer with agent, model, variant and context usage, `tui.paste_summary` and `tui.file_context`
+    - Files: `composer/{clear,pending_attach}.go`, `views/composerui/footer.go`, `term/clipimage.go`, `keys/ext_composer.go`, `prefs/ext_composer.go`
+    - _Requirements: 21.41, 21.42, 21.43, 21.44, 21.45, 21.46, 21.47, 21.48, 21.49, 21.50, 21.58, 21.59_
+  - [x] 22.6 Dialogs in `internal/tui/views/dialogs` and `internal/tui/statefiles`
+    - Open (recent sessions and projects) picker, variant cycle and variant list, session pins in `pins.json`, MCP toggle, skill picker, fork dialog, shell output dialog with polling and copy, export options and result with pure `ExportRender`, workspaces dialog, worktree name dialog with `Slug`, worktree create and remove with force confirmation
+    - Files: `views/dialogs/{open,variant,pins,mcptoggle,skillpicker,fork,shelloutput,exportoptions,exportfmt,workspaces,worktreename,slug}.go`, `statefiles/pins.go`, `api/mcp_ext.go`, `api/worktree_ext.go`, `keys/ext_dialogs.go`
+    - _Requirements: 21.13, 21.14, 21.15, 21.51, 21.52, 21.53, 21.60, 21.61, 21.62, 21.63, 21.64, 21.65, 21.66, 21.67, 21.68, 21.69, 21.70, 21.71, 21.72, 21.73, 21.74, 21.75, 21.76, 21.77, 21.78, 21.79_
+  - [x] 22.7 Timeline in `internal/tui/timeline`, `internal/tui/timeline/tools` and `internal/tui/views/session`
+    - Anchors and go-to-anchor with group expansion, error and request jumps, jump to last user message, reasoning in one muted markdown style, `tui.markdown_source` toggle, todo markers `[✓] [•] [-] [ ]` with colors and strike-through, subagent label with model and cost, back to parent
+    - Files: `timeline/{anchors,source}.go`, `timeline/tools/{label,render}.go` (todo and subagent only), `views/session/{goto_anchor,thinking_style}.go`, `keys/ext_timeline.go`, `prefs/ext_timeline.go`
+    - _Requirements: 21.80, 21.81, 21.82, 21.83, 21.84, 21.85, 21.86, 21.87, 21.88, 21.89_
+  - [x] 22.8 Mouse, keys and the action registry in `internal/tui/render`, `internal/tui/keys` and `internal/tui/app`
+    - Drag selection with copy through `render.SelectionText`, pane focus by click and focus keys, `WheelStep` with `tui.scroll_acceleration`, binding values `none`, `false`, empty list and `{key, event}`, `reference_actions.json` with 252 names and unavailable-action toasts, parity report count check, toast click dismissal
+    - Files: `render/selection.go`, `keys/{binding_disable,wheel,reference_actions}.go`, `parity/reference_actions.json`, `app/{mouse_select,mouse_focus,mouse_toast}.go`, `prefs/ext_mouse.go`
+    - _Requirements: 21.90, 21.91, 21.92, 21.93, 21.94, 21.95, 21.96, 21.97, 21.98, 21.99, 21.100, 21.101_
+  - [x] 22.9 Theme and screens in `internal/tui/theme`, `internal/tui/term`, `internal/tui/views/screens` and `internal/tui/app`
+    - `theme.FromTerminal` with OSC 4, 10 and 11 queries, theme error toast, `theme.ResolveMode` and the lock dialog, Startup_Splash, Error_Screen with copy report, restart and quit, Diagnostics_Screen with copy, Update dialog running `bellu update`, reload-configuration command, toggles for animations, file context, diff wrapping and paste summary
+    - Files: `theme/{terminalpalette,modelock}.go`, `term/palette_query.go`, `views/screens/{splash,crash,diagnostics,update}.go`, `app/{startup,recover,reload,handlers_screens}.go`, `prefs/ext_screens.go`, `keys/ext_screens.go`
+    - _Requirements: 21.102, 21.103, 21.104, 21.105, 21.106, 21.107, 21.108, 21.109, 21.110, 21.111, 21.112, 21.113, 21.114, 21.115, 21.116, 21.117, 21.118, 21.119, 21.120, 21.121, 21.122, 21.123, 21.124_
+  - [x] 22.10 Web pages in `internal/tui/views/pages`, `internal/tui/views/home`, `internal/tui/views/session` and `internal/tui/api`
+    - Findings status change, filters, paging and grouping; BOM tabs for SBOM, AI-BOM and Cloud-BOM; scanner actions (start, cancel, auto-scan, roots); failed-request line with diagnostics; Customize tabs (plugins, rules, hooks, MCP sign-in, skill file edit); Settings labels and the web search and formatters settings; setup `N of 3` from `GET /api/setup/status`; sidebar projects section; add the new experimental routes to the allowlist in `openapi_coverage_test.go`
+    - Files: `views/pages/{findings_status,findings_filter,bom_tabs,scanners_actions,customize_tabs,settings_general}.go`, `views/home/setup.go`, `views/session/sidebar_projects.go`, `api/{pages_ext,setup_ext,skillfile_ext}.go`
+    - _Requirements: 21.125, 21.126, 21.127, 21.128, 21.129, 21.130, 21.131, 21.132, 21.133, 21.134, 21.135, 21.136, 21.137, 21.138, 21.139, 21.140, 21.141, 21.142, 21.143, 21.144, 21.145, 21.146, 21.147, 21.148, 21.149, 21.150, 21.151_
+  - [x] 22.11 Launch, notifications, pending badges and queue management in `cmd/bellu`, `internal/tui/term`, `internal/tui/app` and `internal/tui/views`
+    - Exit version line, attention sounds with embedded Bellu sound files and volume, `tui.attention.when`, window attention title prefix, sound fallback and invalid value report, pending badges on tabs, Home recent list and the Open dialog, MCP sidebar section, Queue_Panel move and cancel through `PATCH` and `DELETE` of the inbox item
+    - Files: `cmd/bellu/tui_exit.go`, `term/{attention_sound.go,sounds/*.wav}`, `app/badges.go`, `views/panels/queue_manage.go`, `views/session/sidebar_mcp.go`, `api/inbox_ext.go`, `prefs/ext_attention.go`
+    - _Requirements: 21.16, 21.54, 21.55, 21.56, 21.57, 21.152, 21.153, 21.154, 21.155, 21.156, 21.157, 21.158, 21.159, 21.160, 21.161_
+  - [x]* 22.12 Write property test for unread navigation and Tab_History
+    - **Property 62: Unread navigation and Tab_History stay valid**
+    - **Validates: Requirements 21.6, 21.8, 21.9, 21.10**
+  - [x]* 22.13 Write property test for Terminal_Screen
+    - **Property 63: Terminal_Screen applies attributes and keeps its bounds**
+    - **Validates: Requirements 21.17, 21.18, 21.20**
+  - [x]* 22.14 Write property test for diff navigation
+    - **Property 64: Diff hunk and file navigation lands on starts**
+    - **Validates: Requirements 21.33, 21.34**
+  - [x]* 22.15 Write property test for review marks
+    - **Property 65: Review marks toggle and invalidate**
+    - **Validates: Requirements 21.38, 21.39**
+  - [x]* 22.16 Write property test for clear and undo
+    - **Property 66: Clear then undo restores the Composer text**
+    - **Validates: Requirements 21.41**
+  - [x]* 22.17 Write property test for variant cycling
+    - **Property 67: Variant cycling returns to the start and stays supported**
+    - **Validates: Requirements 21.51, 21.52, 21.53**
+  - [x]* 22.18 Write property test for queue reorder and cancel
+    - **Property 68: Queue reorder and cancel keep the other items**
+    - **Validates: Requirements 21.55, 21.56**
+  - [x]* 22.19 Write property test for pins
+    - **Property 69: Pins round trip and order**
+    - **Validates: Requirements 21.60, 21.61**
+  - [x]* 22.20 Write property test for the shell output window
+    - **Property 70: Shell output window is a bounded suffix**
+    - **Validates: Requirements 21.70, 21.71**
+  - [x]* 22.21 Write property test for export options
+    - **Property 71: Export content follows the options**
+    - **Validates: Requirements 21.73, 21.74**
+  - [x]* 22.22 Write property test for worktree names
+    - **Property 72: Worktree names are slugs**
+    - **Validates: Requirements 21.77**
+  - [x]* 22.23 Write property test for anchors
+    - **Property 73: Going to an Anchor shows it first**
+    - **Validates: Requirements 21.81, 21.83**
+  - [x]* 22.24 Write property test for markdown source mode
+    - **Property 74: Markdown source mode shows the source**
+    - **Validates: Requirements 21.85, 21.86**
+  - [x]* 22.25 Write property test for text selection
+    - **Property 75: Selected text excludes decoration**
+    - **Validates: Requirements 21.90, 21.91**
+  - [x]* 22.26 Write property test for wheel steps
+    - **Property 76: Wheel steps are bounded and reset**
+    - **Validates: Requirements 21.94, 21.95**
+  - [x]* 22.27 Write property test for disabling binding forms
+    - **Property 77: Disabling binding forms are equivalent**
+    - **Validates: Requirements 21.96, 21.97**
+  - [x]* 22.28 Write property test for the terminal-palette theme
+    - **Property 78: The terminal-palette theme keeps the brand and the contrast**
+    - **Validates: Requirements 21.103, 21.104**
+  - [x]* 22.29 Write property test for findings filters, grouping and paging
+    - **Property 79: Findings filters, grouping and paging are consistent**
+    - **Validates: Requirements 21.126, 21.127, 21.128**
+  - [x]* 22.30 Write property test for the setup count
+    - **Property 80: Setup count equals the finished steps**
+    - **Validates: Requirements 21.147, 21.148**
+  - [x]* 22.31 Write property test for attention gating
+    - **Property 81: Attention follows kind, focus and preferences**
+    - **Validates: Requirements 21.154, 21.155, 21.156**
+  - [x]* 22.32 Write unit and golden tests for tabs, terminal, diff and composer
+    - Golden frames at 80x24 and 120x40 for the tab strip in three positions, Stats, not found, gallery, the terminal panel tabs, the Diff_Viewer with marks, the footer and pending chips; fake-Core tests for stats, shell kill, upload and the queue key
+    - Files: `app/ext21_tabs_test.go`, `views/panels/ext21_terminal_test.go`, `views/panels/ext21_diff_test.go`, `composer/ext21_test.go`
+    - _Requirements: 21.1, 21.4, 21.11, 21.21, 21.25, 21.27, 21.31, 21.38, 21.45, 21.47, 21.49_
+  - [x]* 22.33 Write unit and golden tests for dialogs, timeline, mouse and keys
+    - Golden frames for the Open, Fork, Skills, MCP, Export, Export result, Worktree name and Shell output dialogs; todo and subagent rows; test that every name in `reference_actions.json` is registered; click, drag, focus and toast dismissal; startup report of an invalid `release` binding
+    - Files: `views/dialogs/ext21_test.go`, `timeline/tools/ext21_test.go`, `app/ext21_mouse_test.go`, `keys/ext21_test.go`
+    - _Requirements: 21.13, 21.62, 21.65, 21.67, 21.70, 21.73, 21.76, 21.87, 21.89, 21.92, 21.97, 21.98, 21.101_
+  - [x]* 22.34 Write unit and golden tests for screens, web pages and launch
+    - Golden frames for the Startup_Splash, Error_Screen, Diagnostics_Screen, Update dialog, Customize tabs, BOM tabs, scanners actions, Settings General, the setup line, the projects and MCP sidebar sections; fake-Core tests for finding status, scans, reload and websearch and formatters writes; PTY tests for OSC palette answers, the exit version line, the sound fallback and the alternate-screen program
+    - Files: `views/screens/ext21_test.go`, `views/pages/ext21_test.go`, `views/home/ext21_test.go`, `cmd/bellu/tui_exit_test.go`, `term/ext21_test.go`
+    - _Requirements: 21.102, 21.108, 21.111, 21.114, 21.116, 21.120, 21.125, 21.130, 21.133, 21.138, 21.143, 21.144, 21.147, 21.149, 21.152, 21.157, 21.159_
+  - [x] 22.35 Re-audit all partial rows against the reference TUI, set statuses in matrix.json and regenerate REPORT.md
+    - For each of the 52 rows that were `partial` (RTE-003, RTE-004, RTE-005, RTE-007, CMD-005, CMD-007, CMD-014, CMD-019, CMD-021, CMD-030, CMD-043, CMD-049, KEY-004, KEY-005, KEY-014, KEY-015, KEY-016, KEY-022, DLG-006, DLG-015, DLG-016, DLG-018, DLG-019, DLG-021, DLG-023, TLN-018, PRM-008, PRM-016, PRQ-007, PRQ-009, SBP-003, SBP-008, SBP-009, SBP-010, HFS-005, THM-007, THM-009, WNV-002, WNV-004, WNV-007, WNV-008, WNV-009, WNV-010, WNV-014, WSS-007, WSS-014, WST-001, LCH-016, RTE-013, TLN-023, TLN-025, KEY-025), compare the finished TUI with the reference TUI source (read only) and the Web_App, map the row to its `21.x` criteria and test names, update `notes`, and set `status` to `same` only when the behavior is present and its test passes; leave `partial` with an exact `notes` text where a gap remains
+    - Run `go run ./tools/tuicheck parity --report` to regenerate `REPORT.md`, then `go run ./tools/tuicheck forbidden --mode=fast`, `go vet ./internal/tui/...` and `go test ./internal/tui/... ./cmd/bellu/...`
+    - _Requirements: 16.1, 16.3, 21.162_
+- [x] 23. Build the missing parity rows
+  - Builds the `missing` rows of `internal/tui/parity/matrix.json` that Bellu Code can support (Requirement 22). Task 23.1 adds the shared hooks, then 23.2 to 23.6 (wave 20) and 23.7 to 23.11 (wave 21) own disjoint files and register through the extension points of 22.1 and 23.1, so each wave runs in parallel; the split into two waves only limits how many run at once and lets 23.7 to 23.11 read what 23.2 to 23.6 added. Every UI element uses Bellu_Theme tokens (`primary` `#FF4A23`). No sub-task adds a Core endpoint; each Core call uses an operation in `api/openapi.json`. The rows CMD-046, DLG-030, DLG-033, PRQ-006, CMD-016 and RTE-010 are not built (see the Requirement 22 exclusions), and CMD-024 is already built by 21.106 and 21.107 and is only mapped in 23.37. The Standing Rule above applies to every file.
+  - Shared files: only task 23.1 edits `timeline/rows.go`, `timeline/markdown.go`, `views/session/view.go`, `views/session/panes.go`, `views/session/sidebar.go` and `statefiles/statefiles.go`; only 23.9 edits `keys/keyseq.go`, `keys/leader.go`, `keys/resolve.go`, `keys/ext_diff.go` and `views/panels/diffviewer.go`; only 23.11 edits `views/composerui/controller.go`; only 23.3 edits `timeline/tools/render.go`; only 23.4 edits `views/dialogs/image.go`; only 23.8 edits `app/tabstrip_pos.go`; only 23.7 edits `render/animations.go` and `render/width.go`. `matrix.json` and `REPORT.md` are edited only by 23.37.
+  - [x] 23.1 Add the shared hooks, the path opener and the Path_Menu
+    - Create `timeline/postrows.go` (`RegisterPostRows`), `timeline/md_registry.go` (`RegisterCodeBlockRenderer`, `RegisterInlineHook`, hooked once in `markdown.go`), `views/session/body_registry.go` (`RegisterBodyDecorator`, `RegisterComposerRows`, `RegisterSidebarFooter`, `SidebarWidth(env)` replacing the constant `sidebarWidth` in `Render` and `Panes`, and the call to `store.VisibleTodos` in the sidebar todo section), `statefiles/named.go` (`Named(name)` with `Load` and `Save` over `writeAtomic` and the in-memory fallback), `render/blend.go` (`Blend`, `FadeIn`, `ShimmerIntensity`, `CellSpinner`, final values while animations are off), `term/openpath.go` (`OpenPath` with `xdg-open`, `open`, `explorer`, no shell, 5 s timeout) and `views/dialogs/pathmenu.go` (`PathMenuItems`, `Copy path`, `Reveal folder` where 22.62 allows)
+    - Existing behavior and golden frames stay unchanged when no extension is registered
+    - Files: `timeline/{postrows,md_registry}.go`, `timeline/rows.go`, `timeline/markdown.go`, `views/session/{body_registry,view,panes,sidebar}.go`, `statefiles/{named,statefiles}.go`, `render/blend.go`, `term/openpath.go`, `views/dialogs/pathmenu.go`, `store/ext22_todo_hook.go`
+    - _Requirements: 22.61, 22.62, 22.76_
+  - [x] 23.2 Turn footer, tokens per second and notices in `internal/tui/timeline`
+    - Turn_Footer row from the message tokens, times, `outcome` and tool part count; width rules; `tui.turn_summary`; speed from `Σ tokens / Σ duration` with `tui.tps`; notice rows for `subagent`, `shell`, `codemode`, `goal` and other sources with the click to the child session through `notice.session_id`; `FadeIn` on first appearance; all as post-row passes
+    - The background-tool hint is not built (no Core operation)
+    - Files: `timeline/{turnfooter,tps,notices_ext}.go`, `prefs/ext22_turn.go`, `keys/ext22_turn.go`
+    - _Requirements: 22.21, 22.22, 22.23, 22.24, 22.25, 22.26, 22.27_
+  - [x] 23.3 Tool rows: pending permission, inline images and the code-mode dialog
+    - Mark the earliest matching running tool row for each pending permission request (tool name and target), `?` glyph and `warning` token, clear on reply; up to 3 Half_Block_Previews with `+n more` and `No preview`, `tui.image_preview`; Dialog `execute` with code, output, status, scrolling, copy keys and the action `Show script details`
+    - Registers the click on a codemode row header through `AddHitRegion`
+    - Files: `timeline/tools/{permpending,toolimages}.go`, `timeline/tools/render.go`, `views/dialogs/codemode.go`, `prefs/ext22_tools.go`, `keys/ext22_tools.go`
+    - _Requirements: 22.28, 22.29, 22.37, 22.38, 22.39, 22.40, 22.41_
+  - [x] 23.4 Media gallery and clickable links
+    - Media_Gallery Dialog over `attachment` and `file` parts with preview, `n/m`, wrap, copy and empty state, and the image Dialog extended to `attachment` parts; `DetectLinks`, link underlining through the inline hook, per-row span map, click on URL and session links with the drag and modifier guards, opener fallback toast
+    - Files: `views/dialogs/{gallery,image}.go`, `timeline/links.go`, `app/mouse_links.go`, `keys/ext22_gallery.go`
+    - _Requirements: 22.18, 22.19, 22.20, 22.30, 22.31, 22.32_
+  - [x] 23.5 Inline math, block math and diagrams in `internal/tui/timeline`
+    - `LinearizeMath` parser and symbol table, inline hook for `$..$` and `\(..\)`, code-block renderers for `latex`, `math` and `$$` blocks, `RenderFlow` and `RenderSequence`, limits of 100,000 characters and depth 256, fallback to the code block, last-valid cache while streaming, `tui.markdown_source` shows the source
+    - Files: `timeline/{math_parse,math_inline,math_block,diagram_flow,diagram_seq,mdext}.go`
+    - _Requirements: 22.33, 22.34, 22.35, 22.36_
+  - [x] 23.6 Verbosity, compaction fold, scrollbar and scroll on send
+    - `tui.verbosity` with the cycle action and the Activity_Summary pass; compaction fold state, click and action; `ScrollThumb`, the Scrollbar body decorator with click and drag; `tui.submit_scroll` and its handler; Settings and palette entries
+    - Files: `timeline/{verbosity,activitysummary,compactfold}.go`, `render/scrollbar.go`, `views/session/scrollbar.go`, `app/submit_scroll.go`, `prefs/ext22_view.go`, `keys/ext22_view.go`
+    - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9, 22.10_
+  - [x] 23.7 Sidebar width, sidebar footer and motion
+    - Pane_Handle with hover, drag, clamp, double-click reset and `layout.json`; edge color during the drag; re-clamp on resize; sidebar footer with `ShortenPath`, worktree branch from `GET /api/worktree` and the version, click to the Path_Menu; shimmer on the Startup_Splash and Update Dialog lines, cell spinner and still glyph through `SpinnerFrame`, all off while `tui.animations` is false
+    - Files: `views/session/{sidebar_resize,sidebar_footer}.go`, `app/mouse_resize.go`, `statefiles/layout.go`, `render/{animations,width}.go`, `views/screens/{splash,update}.go`, `prefs/ext22_layout.go`
+    - _Requirements: 22.42, 22.43, 22.44, 22.45, 22.46, 22.47, 22.48, 22.49, 22.50, 22.59, 22.60_
+  - [x] 23.8 App commands and tab settings
+    - `Clear session` (close the tab, Home_View with agent, model and variant kept), `Clear completed todos` and `Show completed todos` as a local filter registered through `store.VisibleTodos` and a post-row pass, the `Debug` Dialog with `DebugRows` and copy, `tui.tabs_mode`, `tui.tabs_scope`, `tui.tabs_indicators` with the strip changes; CMD-024 needs no change
+    - Files: `app/{handlers_cmds22,tabs_settings,tabstrip_pos}.go`, `views/dialogs/debuginfo.go`, `views/session/todo_filter.go`, `store/ext22_todo.go`, `keys/ext22_cmds.go`, `prefs/ext22_tabs.go`
+    - _Requirements: 22.11, 22.12, 22.13, 22.14, 22.15, 22.16, 22.17, 22.70, 22.71, 22.72_
+  - [x] 23.9 Key sequences, composer job tabs and the diff file menu
+    - `KeySeq.Tail`, `ParseSeq` for sequences, `MatchSeq`, pending chords in `Machine` with the 2 s deadline, startup conflict report, which-key continuations, Diff_Viewer `first` bound to `g g`; Composer_Job_Tabs row with `GET /api/session/{id}/background`, `GET /api/shell`, kill and interrupt, running code-mode parts and Terminal_Tabs; Diff_Viewer file menu with mark, copy path and open file
+    - Files: `keys/{seq,seqmatch,ext22_jobs,keyseq,leader,resolve,ext_diff}.go`, `views/composerui/jobtabs.go`, `views/panels/{diffmenu,jobs22,diffviewer}.go`, `api/jobs_ext22.go`
+    - _Requirements: 22.51, 22.52, 22.53, 22.54, 22.55, 22.56, 22.57, 22.58_
+  - [x] 23.10 Workspace actions, working-directory menu and new-session location
+    - Working-directory menu from the header click and the action `Working directory`, `Move session` through the worktree list, the changes Dialog from `GET /api/session/{id}/diff`, `PATCH /api/session/{id}/directory`, the Draft_Move with `POST /api/worktree` and `session_id` and its progress text, `tui.new_session_location` and the follow-up `PATCH` after `POST /api/session`
+    - Files: `views/dialogs/{wschanges,movedraft,workdirmenu}.go`, `app/handlers_workspace22.go`, `prefs/ext22_newloc.go`, `keys/ext22_ws.go`
+    - _Requirements: 22.63, 22.64, 22.65, 22.66, 22.67, 22.68, 22.69_
+  - [x] 23.11 Prompt completion: frecency and directory rows
+    - `frecency.json` store with the 1000-entry cap, `Score` and `Rank` applied to the Composer file completions and the search Dialog, recording on accept and on open, `DirRows` for `@` completion, no external-reference completion
+    - Files: `composer/{frecency,dirs}.go`, `statefiles/frecency.go`, `views/composerui/{rank22,controller}.go`
+    - _Requirements: 22.73, 22.74, 22.75_
+  - [x]* 23.12 Write property test for frecency ranking
+    - **Property 82: Frecency ranking keeps the Core paths and orders by score**
+    - Files: `composer/prop_frecency_test.go`
+    - **Validates: Requirements 22.73, 22.74**
+  - [x]* 23.13 Write property test for link detection
+    - **Property 83: Link detection finds valid addresses only and maps wrapped cells**
+    - Files: `timeline/prop_links_test.go`
+    - **Validates: Requirements 22.30, 22.31, 22.32**
+  - [x]* 23.14 Write property test for verbosity filtering
+    - **Property 84: Verbosity levels filter consistently**
+    - Files: `timeline/prop_verbosity_test.go`
+    - **Validates: Requirements 22.6, 22.7, 22.8**
+  - [x]* 23.15 Write property test for scrollbar geometry
+    - **Property 85: Scrollbar geometry stays inside the track**
+    - Files: `render/prop_scrollbar_test.go`
+    - **Validates: Requirements 22.4, 22.5**
+  - [x]* 23.16 Write property test for sidebar width bounds
+    - **Property 86: Sidebar width stays in bounds and resets**
+    - Files: `views/session/prop_resize_test.go`
+    - **Validates: Requirements 22.47, 22.48, 22.49**
+  - [x]* 23.17 Write property test for key sequences
+    - **Property 87: Key sequences resolve to the bound action or fall back**
+    - Files: `keys/prop_seq_test.go`
+    - **Validates: Requirements 22.56, 22.57, 22.58**
+  - [x]* 23.18 Write property test for math and diagram rendering
+    - **Property 88: Math and diagram rendering is bounded and falls back to the source**
+    - Files: `timeline/prop_math_test.go`
+    - **Validates: Requirements 22.33, 22.34, 22.35, 22.36**
+  - [x]* 23.19 Write property test for tokens per second
+    - **Property 89: Tokens per second is the token sum over the time sum**
+    - Files: `timeline/prop_tps_test.go`
+    - **Validates: Requirements 22.24, 22.25**
+  - [x]* 23.20 Write property test for turn footer
+    - **Property 90: The Turn_Footer follows the turn and the width**
+    - Files: `timeline/prop_turnfooter_test.go`
+    - **Validates: Requirements 22.21, 22.22, 22.23**
+  - [x]* 23.21 Write property test for pending permission link
+    - **Property 91: A pending permission marks at most one running tool row**
+    - Files: `timeline/tools/prop_permpending_test.go`
+    - **Validates: Requirements 22.37, 22.38**
+  - [x]* 23.22 Write property test for path menu
+    - **Property 92: The Path_Menu lists only the actions that can run**
+    - Files: `views/dialogs/prop_pathmenu_test.go`
+    - **Validates: Requirements 22.59, 22.60, 22.61, 22.62**
+  - [x]* 23.23 Write property test for gallery navigation
+    - **Property 93: Gallery navigation stays in range**
+    - Files: `views/dialogs/prop_gallery_test.go`
+    - **Validates: Requirements 22.18, 22.19**
+  - [x]* 23.24 Write property test for shimmer and fade
+    - **Property 94: Shimmer and fade stay in range and stop when animations are off**
+    - Files: `render/prop_blend_test.go`
+    - **Validates: Requirements 22.42, 22.43, 22.44, 22.45**
+  - [x]* 23.25 Write property test for compaction fold
+    - **Property 95: Compaction folding is an involution on foldable rows**
+    - Files: `timeline/prop_compactfold_test.go`
+    - **Validates: Requirements 22.9, 22.10**
+  - [x]* 23.26 Write property test for tab visibility
+    - **Property 96: Tab visibility follows mode, scope and count**
+    - Files: `app/prop_tabsettings_test.go`
+    - **Validates: Requirements 22.70, 22.71, 22.72**
+  - [x]* 23.27 Write property test for todo filter
+    - **Property 97: Hiding completed todos keeps the rest**
+    - Files: `views/session/prop_todoclear_test.go`
+    - **Validates: Requirements 22.13, 22.14**
+  - [x]* 23.28 Write property test for job tab selection
+    - **Property 98: Composer job tab selection is valid**
+    - Files: `views/composerui/prop_jobtabs_test.go`
+    - **Validates: Requirements 22.51, 22.52**
+  - [x]* 23.29 Write property test for sidebar footer
+    - **Property 99: The sidebar footer fits the sidebar**
+    - Files: `views/session/prop_sidebarfooter_test.go`
+    - **Validates: Requirements 22.59, 22.60**
+  - [x]* 23.30 Write property test for new-session location
+    - **Property 100: A new session inherits only a different worktree directory**
+    - Files: `app/prop_newloc_test.go`
+    - **Validates: Requirements 22.68, 22.69**
+  - [x]* 23.31 Write property test for directory completion
+    - **Property 101: Directory completion derives from the Core paths**
+    - Files: `composer/prop_dirs_test.go`
+    - **Validates: Requirements 22.75**
+  - [x]* 23.32 Write unit and golden tests for the Timeline and tool rows
+    - Golden frames at 80x24 and 120x40 for the Turn_Footer at three widths, the notice rows, the tool image row with `+n more`, the pending tool row, the code-mode Dialog, link underlining, math and diagram blocks and their fallbacks; fake-Core tests for the notice click and the permission mark clearing on reply
+    - Files: `timeline/ext22_test.go`, `timeline/tools/ext22_test.go`, `views/dialogs/ext22_codemode_test.go`
+    - _Requirements: 22.21, 22.26, 22.28, 22.30, 22.33, 22.35, 22.37, 22.39, 22.40_
+  - [x]* 23.33 Write unit and golden tests for the session view
+    - Golden frames for the Scrollbar, the Activity_Summary at `low`, `medium` and `high`, the folded compaction, the sidebar with the footer at two widths and two handle positions, the job tabs and the tab strip with the three settings; mouse tests for the handle drag, the double click and the scrollbar drag
+    - Files: `views/session/ext22_test.go`, `app/ext22_mouse_test.go`, `views/composerui/ext22_test.go`
+    - _Requirements: 22.4, 22.6, 22.7, 22.9, 22.46, 22.47, 22.48, 22.51, 22.59, 22.72_
+  - [x]* 23.34 Write unit and golden tests for the dialogs
+    - Golden frames for the Media_Gallery, the Debug Dialog, the Path_Menu with and without `Reveal folder`, the working-directory menu, the changes Dialog and the Draft_Move progress; fake-Core tests for the move, the failure toasts and the opener fallback
+    - Files: `views/dialogs/ext22_test.go`, `app/ext22_workspace_test.go`
+    - _Requirements: 22.15, 22.18, 22.61, 22.62, 22.63, 22.64, 22.65, 22.66, 22.67_
+  - [x]* 23.35 Write unit and golden tests for keys, prompt and app commands
+    - Key sequence tests with an injected clock for `g g`, the timeout and the conflict report; the diff file menu; frecency file round trip and corrupt-file fallback; directory rows; fake-Core tests for `Clear session`, `Clear completed todos`, scroll on send, the inherited directory and the speed setting
+    - Files: `keys/ext22_test.go`, `views/panels/ext22_diffmenu_test.go`, `composer/ext22_test.go`, `app/ext22_cmds_test.go`
+    - _Requirements: 22.2, 22.11, 22.13, 22.25, 22.54, 22.56, 22.57, 22.69, 22.73, 22.75_
+  - [x]* 23.36 Write PTY tests for the pane handle and the opener
+    - PTY test that drags the Pane_Handle with SGR mouse sequences and checks the saved width, and a test of `OpenPath` with a fake opener on `PATH` and with none; run `go run ./tools/tuicheck forbidden --mode=fast` on the new files
+    - Files: `termtest/ext22_resize_test.go`, `term/ext22_openpath_test.go`
+    - _Requirements: 22.47, 22.48, 22.61, 22.62_
+  - [x] 23.37 Re-audit the missing rows against the reference TUI, set statuses in matrix.json and regenerate REPORT.md
+    - Map each built row to its `22.<n>` criteria and test names, update `notes`, clear `gap`, and set `status` to `same` only when the behavior is present and its test passes: CMD-004, CMD-022, CMD-039, CMD-041, CMD-042, CMD-048, CMD-050, CMD-051, KEY-006, KEY-018, KEY-019, KEY-024, SBP-005, SBP-011, HFS-008, DLG-032, DLG-034, RTE-012, RTE-014, LCH-017, PRM-019, PRM-020, TLN-008, TLN-015, TLN-016, TLN-019, TLN-022, TLN-024, TLR-019
+    - Set PRM-005 and DLG-031 to `partial` with the exact `notes` of the Requirement 22 exclusions (directory rows without external references; session moved without its uncommitted changes) and map them to 22.75 and 22.65
+    - Map CMD-024 to `21.106` and `21.107` and its tests (`TestResolveModePref`, `TestLockedAndChoices`, `TestPropLockedModeIgnoresDetection`), set it to `same` and clear the old exclusion text
+    - Keep CMD-046, DLG-030, DLG-033, PRQ-006, CMD-016 and RTE-010 `missing` with an exclusion text that names the checked Core operation (as in the Requirement 22 exclusions) and map them to `22.76`; confirm the exclusion text of CMD-012, PRQ-010, SBP-002, LCH-010, CMD-020, DLG-026, DLG-027, PRM-015, ARC-008, KEY-021, KEY-020, ARC-012, PRM-014, RTE-009, RTE-008 and ARC-003 is unchanged, and for DLG-027 say that the update half is the Update Dialog of 21.116 to 21.119
+    - Every requirement needs a matrix row (`TestRealMatrixCoversEveryRequirement`), so at least one row must reference `22` or a `22.<n>`; every `22.<n>` reference must resolve to a numbered criterion
+    - Run `go run ./tools/tuicheck parity --report` to regenerate `REPORT.md`, then `go run ./tools/tuicheck forbidden --mode=fast`, `go vet ./internal/tui/...` and `go test ./internal/tui/... ./cmd/bellu/...`
+    - _Requirements: 16.1, 16.3, 22.76_
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for a faster MVP
+- Each task references specific requirements for traceability
+- Checkpoints ensure incremental validation
+- Property tests validate the 101 correctness properties from the design (Property 21 is covered in task 15.14; Properties 54 to 61 are in task group 21; Properties 62 to 81 are in task group 22; Properties 82 to 101 are in task group 23)
+- Task group 22 starts with registries (22.1) so that 22.2 to 22.11 touch disjoint files and can run in parallel; each Core call uses an existing operation or an allowlisted experimental route
+- Task group 23 starts with hooks (23.1) so that 23.2 to 23.6 (wave 20) and 23.7 to 23.11 (wave 21) touch disjoint files; the rows it leaves unbuilt are listed in the Requirement 22 exclusions
+- Unit, golden, integration and PTY tests validate examples, edge cases and lifecycle behavior
+- The TUI must not import `internal/core` except the contract and event type packages
+- All code, comments, tests and fixtures refer to the upstream project only as "the reference TUI"
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2", "2.1", "4.1", "5.1", "6.1", "11.1", "12.1", "12.2", "13.1"] },
+    { "id": 2, "tasks": ["2.2", "4.2", "5.2", "6.2", "6.3", "8.1", "9.1", "10.1", "11.2", "12.3", "12.4", "13.2"] },
+    { "id": 3, "tasks": ["2.3", "2.4", "2.5", "5.3", "5.4", "5.5", "5.6", "5.7", "6.4", "6.5", "8.2", "9.2", "9.3", "9.4", "9.5", "10.2", "11.3", "11.4", "11.5", "11.6", "13.3", "13.4"] },
+    { "id": 4, "tasks": ["8.3", "8.4", "8.5", "8.6", "9.6", "9.7", "9.8", "9.9", "9.10", "9.11", "9.12", "10.3", "10.4", "10.5", "10.6", "17.1"] },
+    { "id": 5, "tasks": ["8.7", "8.8", "8.9", "8.10", "8.11", "8.12", "8.13", "8.14", "8.15", "8.16", "8.17", "10.7", "10.8", "10.9", "15.1", "17.5", "17.6"] },
+    { "id": 6, "tasks": ["15.2", "15.3", "15.4", "15.5", "15.6", "15.7", "16.1"] },
+    { "id": 7, "tasks": ["15.8", "15.9", "15.10", "15.11", "15.12", "15.13", "15.14", "16.2", "16.3", "17.4"] },
+    { "id": 8, "tasks": ["17.2", "18.1", "18.2", "18.3", "18.4"] },
+    { "id": 9, "tasks": ["17.3", "19.1"] },
+    { "id": 10, "tasks": ["19.2", "19.3"] },
+    { "id": 11, "tasks": ["21.1", "21.2", "21.3", "21.4", "21.5"] },
+    { "id": 12, "tasks": ["21.6"] },
+    { "id": 13, "tasks": ["21.7", "21.8", "21.9", "21.10", "21.11", "21.12", "21.13", "21.14"] },
+    { "id": 14, "tasks": ["21.15"] },
+    { "id": 15, "tasks": ["22.1"] },
+    { "id": 16, "tasks": ["22.2", "22.3", "22.4", "22.5", "22.6", "22.7", "22.8", "22.9", "22.10", "22.11"] },
+    { "id": 17, "tasks": ["22.12", "22.13", "22.14", "22.15", "22.16", "22.17", "22.18", "22.19", "22.20", "22.21", "22.22", "22.23", "22.24", "22.25", "22.26", "22.27", "22.28", "22.29", "22.30", "22.31", "22.32", "22.33", "22.34"] },
+    { "id": 18, "tasks": ["22.35"] },
+    { "id": 19, "tasks": ["23.1"] },
+    { "id": 20, "tasks": ["23.2", "23.3", "23.4", "23.5", "23.6"] },
+    { "id": 21, "tasks": ["23.7", "23.8", "23.9", "23.10", "23.11"] },
+    { "id": 22, "tasks": ["23.12", "23.13", "23.14", "23.15", "23.16", "23.17", "23.18", "23.19", "23.20", "23.21", "23.22", "23.23", "23.24", "23.25", "23.26", "23.27", "23.28", "23.29", "23.30", "23.31", "23.32", "23.33", "23.34", "23.35", "23.36"] },
+    { "id": 23, "tasks": ["23.37"] }
+  ]
+}
+```

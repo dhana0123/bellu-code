@@ -1,0 +1,154 @@
+{
+  "name": "exploration-groups",
+  "description": "Adjacent exploration tools group when grouping is auto; a write splits them; hidden tool_calls finish is dropped.",
+  "options": {
+    "grouping": "auto",
+    "verbosity": "medium"
+  },
+  "openCallIds": [],
+  "messages": [
+    {
+      "id": "u1",
+      "role": "user"
+    },
+    {
+      "id": "a1",
+      "role": "assistant",
+      "turn_id": "t1"
+    },
+    {
+      "id": "a2",
+      "role": "assistant",
+      "turn_id": "t1"
+    }
+  ],
+  "parts": {
+    "u1": [
+      {
+        "id": "p-u1",
+        "message_id": "u1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "text",
+        "data": {
+          "text": "look"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "a1": [
+      {
+        "id": "p1",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "tool",
+        "data": {
+          "tool": "read",
+          "status": "completed",
+          "input": {
+            "path": "a.go"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p1"
+      },
+      {
+        "id": "p2",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "tool",
+        "data": {
+          "tool": "grep",
+          "status": "completed",
+          "input": {
+            "pattern": "x"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p2"
+      },
+      {
+        "id": "pf1",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 2,
+        "type": "finish",
+        "data": {
+          "reason": "tool_calls"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "a2": [
+      {
+        "id": "p3",
+        "message_id": "a2",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "tool",
+        "data": {
+          "tool": "glob",
+          "status": "completed",
+          "input": {
+            "pattern": "*.go"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p3"
+      },
+      {
+        "id": "p4",
+        "message_id": "a2",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "tool",
+        "data": {
+          "tool": "write",
+          "status": "completed",
+          "input": {
+            "path": "b.go"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p4"
+      },
+      {
+        "id": "p5",
+        "message_id": "a2",
+        "session_id": "s",
+        "ordinal": 2,
+        "type": "tool",
+        "data": {
+          "tool": "read",
+          "status": "completed",
+          "input": {
+            "path": "b.go"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p5"
+      },
+      {
+        "id": "p6",
+        "message_id": "a2",
+        "session_id": "s",
+        "ordinal": 3,
+        "type": "text",
+        "data": {
+          "text": "done"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ]
+  }
+}

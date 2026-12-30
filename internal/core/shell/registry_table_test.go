@@ -424,7 +424,7 @@ func TestTimeoutNotifiesAborted(t *testing.T) {
 	}
 }
 
-// Feature: timeline-opencode-followups, Property 8: Notify at most once
+// Feature: timeline-bellu-followups, Property 8: Notify at most once
 // **Validates: Requirements 5.1, 5.2, 5.3, 5.6**
 func TestPropertyNotifyAtMostOnce(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {

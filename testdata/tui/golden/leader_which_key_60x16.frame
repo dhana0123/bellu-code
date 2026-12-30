@@ -1,0 +1,27 @@
+size 60x16
+|▎ ○ Fix the parser  ×
+|━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────
+|
+|┌─ Leader: press a key ────────────────────────────────────┐
+|│ *    Open project  g      Jump to msg   s  Status        │
+|│ 0-9  Go to tab     i      View media    t  Terminal      │
+|│ :    Add session   l      Sessions      u  Undo          │
+|│ \    Previous row  left   Session pane  up Terminal off  │
+|│ a    Switch agent  m      Switch model  w  Close tab     │
+|│ b    Sidebar       n      New session   x  Export        │
+|│ c    Compact       q      Exit          y  Copy reply    │
+|│ down Terminals     r      Redo          |  Next row      │
+|│ e    Open editor   return Queue prompt                   │
+|│ f    Find          right  Right pane                     │
+|└──────────────────────────────────────────────────────────┘
+|
+@ 0 0 1 48;2;35;35;35;38;2;255;74;35
+@ 0 1 1 48;2;35;35;35
+@ 0 2 1 48;2;35;35;35;1;38;2;112;112;112
+@ 0 3 1 48;2;35;35;35
+@ 0 4 14 48;2;35;35;35;38;2;237;237;237
+@ 0 18 2 48;2;35;35;35;22
+@ 0 20 1 48;2;35;35;35;22;38;2;112;112;112
+@ 0 21 2 48;2;35;35;35
+@ 1 0 23 38;2;255;74;35
+@ 1 23 37 38;2;40;40;40

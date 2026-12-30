@@ -1,6 +1,6 @@
 package google
 
-// Port of OpenCode ai/src/protocols/utils/gemini-json-schema.ts.
+// Port of ai/src/protocols/utils/gemini-json-schema.ts.
 //
 // Gemini's parametersJsonSchema accepts standard JSON Schema but rejects a few
 // shapes that published tool schemas commonly contain. Only those are rewritten.

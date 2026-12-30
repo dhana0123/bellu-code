@@ -81,7 +81,7 @@ func validIDFor(f idFamily, id string) bool {
 	return true
 }
 
-// mistralHash is the two-seed FNV-style hash of OpenCode's mistral-tool-id.ts,
+// mistralHash is the two-seed FNV-style hash of the mistral-tool-id.ts,
 // producing 9 base-36 characters.
 func mistralHash(value string) string {
 	units := utf16.Encode([]rune(value))

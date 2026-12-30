@@ -8,24 +8,24 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/config"
 )
 
-// Each embedded Family_Prompt is the OpenCode file with only the tool
+// Each embedded Family_Prompt is the Bellu file with only the tool
 // guidance slot dropped.
 func TestFamilyPromptFiles(t *testing.T) {
-	const ref = "/home/ubuntu/opencode-ref/packages/core/src/plugin/system-prompt/"
+	const ref = "/home/ubuntu/bellu-ref/packages/core/src/plugin/system-prompt/"
 	for _, n := range []string{"anthropic", "gpt", "gpt-6.2", "gpt-astra", "gpt-astra-6.3", "kimi", "meta", "meta-ember", "trinity"} {
 		b, err := familyFS.ReadFile("prompts/family/" + n + ".txt")
 		if err != nil || len(b) == 0 {
 			t.Fatalf("%s: %v", n, err)
 		}
 		got := familyText(n)
-		if strings.Contains(got, "OPENCODE_TOOL_GUIDANCE") {
+		if strings.Contains(got, "BELLU_TOOL_GUIDANCE") {
 			t.Errorf("%s: slot not dropped", n)
 		}
 		if want, err := os.ReadFile(ref + n + ".txt"); err == nil && string(want) != string(b) {
-			t.Errorf("%s differs from the OpenCode file", n)
+			t.Errorf("%s differs from the Bellu file", n)
 		}
 	}
-	if got := renderFamily("a\n${OPENCODE_TOOL_GUIDANCE}\n\nb"); got != "a\n\nb" {
+	if got := renderFamily("a\n${BELLU_TOOL_GUIDANCE}\n\nb"); got != "a\n\nb" {
 		t.Fatalf("render = %q", got)
 	}
 }

@@ -1,0 +1,14 @@
+{
+  "name": "@belluai/cli",
+  "version": "0.0.0",
+  "description": "Bellu Code: an AI coding agent with security intelligence, in your terminal.",
+  "homepage": "https://code.belluai.com",
+  "repository": { "type": "git", "url": "git+https://github.com/dhana0123/bellu-code.git" },
+  "license": "MIT",
+  "bin": { "bellu": "bin/bellu.js" },
+  "scripts": { "postinstall": "node install.js" },
+  "files": ["bin/bellu.js", "install.js", "README.md"],
+  "os": ["darwin", "linux", "win32"],
+  "cpu": ["x64", "arm64"],
+  "engines": { "node": ">=18" }
+}

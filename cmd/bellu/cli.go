@@ -45,6 +45,7 @@ type helpLine struct{ usage, summary string }
 var helpLines = []helpLine{
 	{"serve [--hostname HOST] [--port PORT]", "Start the Bellu Code server and the web app"},
 	{"open [--hostname HOST] [--port PORT]", "Open the web app of the running server in the default browser"},
+	{"tui [--url URL] [--session ID | --continue] [--prompt TEXT] [--model P/M] [--agent NAME]", "Open the Bellu Code terminal interface"},
 	{"code-graph build [flags] REPO", "Build the code graph of a repository checkout into Bellu_Graph"},
 	{"update check", "Check whether a newer version is available"},
 	{"update install", "Download, verify and install the newest version"},
@@ -60,6 +61,7 @@ var helpLines = []helpLine{
 var commands = []command{
 	{"serve", func(a []string, e cliEnv) error { return serve(a, e.stdout) }},
 	{"open", openCommand},
+	{"tui", tuiCommand},
 	{"code-graph", codeGraphCommand},
 	{"update", updateCommand},
 	{"intel", intelCommand},
@@ -112,6 +114,8 @@ func runCLI(args []string, env cliEnv) int {
 		switch {
 		case err == nil:
 			return exitOK
+		case errors.Is(err, errSilent):
+			return exitFailure
 		case errors.As(err, &ue):
 			return failUsage(env, ue.msg)
 		default:

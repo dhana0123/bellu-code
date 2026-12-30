@@ -50,9 +50,9 @@ func (g goldenModel) info() (provider.ModelInfo, []provider.Support) {
 	return m, supports
 }
 
-// Feature: adaptive-model-layer, Property 14: Variant tables match OpenCode
+// Feature: adaptive-model-layer, Property 14: Variant tables match Bellu
 // **Validates: Requirements 4.5, 4.6, 4.9, 4.11, 4.14, 4.15, 12.1, 12.2, 12.3**
-func TestResolveMatchesOpenCode(t *testing.T) {
+func TestResolveMatchesBellu(t *testing.T) {
 	raw, err := os.ReadFile("testdata/opencode_variants.json")
 	if err != nil {
 		t.Fatal(err)

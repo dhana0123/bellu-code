@@ -15,7 +15,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/session"
 )
 
-// Feature: opencode-parity-gaps, Property 6: Empty-response streak
+// Feature: bellu-parity-gaps, Property 6: Empty-response streak
 //
 // For any sequence of turns (empty stop, non-empty text, tool call), the
 // turn fails with the empty-response error iff the model returns
@@ -23,7 +23,7 @@ import (
 // number of model calls matches the oracle.
 //
 // **Validates: Requirements 5.1, 5.2, 5.3**
-func TestOpencodeParityProperty6EmptyStreak(t *testing.T) {
+func TestBelluParityProperty6EmptyStreak(t *testing.T) {
 	tt := t
 	rapid.Check(t, func(t *rapid.T) {
 		// 0 = empty stop, 1 = non-empty text, 2 = tool call (unknown tool,
@@ -85,10 +85,10 @@ func TestOpencodeParityProperty6EmptyStreak(t *testing.T) {
 	})
 }
 
-// Feature: opencode-parity-gaps, Property 14: Media recovery is bounded and non-destructive
+// Feature: bellu-parity-gaps, Property 14: Media recovery is bounded and non-destructive
 //
 // **Validates: Requirements 13.1, 13.2, 13.3, 13.4**
-func TestOpencodeParityProperty14MediaRecovery(t *testing.T) {
+func TestBelluParityProperty14MediaRecovery(t *testing.T) {
 	tt := t
 	rapid.Check(t, func(t *rapid.T) {
 		n := rapid.IntRange(0, 10).Draw(t, "images")
@@ -153,13 +153,13 @@ func TestOpencodeParityProperty14MediaRecovery(t *testing.T) {
 // MaxRecov is the recovery bound under test.
 func MaxRecov() int { return agent.MaxMediaRecoveries }
 
-// Feature: opencode-parity-gaps, Property 14: Media recovery is bounded and non-destructive
+// Feature: bellu-parity-gaps, Property 14: Media recovery is bounded and non-destructive
 //
 // ShrinkMedia and LimitMedia copy, never touch their input, never add
 // images, and add one note per removed image.
 //
 // **Validates: Requirements 13.1, 13.2, 13.3, 13.4**
-func TestOpencodeParityProperty14MediaRecoveryPure(t *testing.T) {
+func TestBelluParityProperty14MediaRecoveryPure(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		nMsgs := rapid.IntRange(0, 5).Draw(t, "messages")
 		var msgs []provider.Message

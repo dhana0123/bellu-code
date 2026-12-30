@@ -35,7 +35,7 @@ const (
 )
 
 const (
-	// DisplayLimit caps the output file (OpenCode SHELL_DISPLAY_LIMIT).
+	// DisplayLimit caps the output file.
 	DisplayLimit = 1 << 20
 	// ReadLimit caps one Output call.
 	ReadLimit = 256 << 10

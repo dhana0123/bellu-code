@@ -272,7 +272,7 @@ export function Composer(props: {
         }}
         suggest={suggestWithPicks}
       />
-      <div class="flex min-w-0 flex-wrap items-center gap-1 px-1">
+      <div class="flex min-w-0 flex-nowrap items-center overflow-hidden gap-1 px-1">
         <LocationChip state={location} />
         <WorktreeButton wt={worktree} />
         <For each={status()}>

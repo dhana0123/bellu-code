@@ -9,7 +9,7 @@ var Version = "dev"
 // UserAgent returns the Bellu User-Agent value.
 func UserAgent() string { return "bellu/" + Version }
 
-// userAgentProviders are the providers where OpenCode sends a User-Agent on
+// userAgentProviders are the providers where a User-Agent is sent on
 // model requests. Copilot sets its own and is not listed.
 var userAgentProviders = map[string]bool{"openrouter": true, "azure": true}
 

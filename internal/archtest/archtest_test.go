@@ -72,6 +72,8 @@ var httpAllowed = map[string]string{
 	"internal/core/tool":                  "rebuilt core: web fetch tool",
 	"internal/core/websearch":             "rebuilt core: web search backends",
 	"internal/selfupdate":                 "rebuilt core: update check and download",
+	// The terminal UI's REST client for the local Core.
+	"internal/tui/api": "terminal UI: REST client for the local Core",
 	// Dev tool, not shipped: the parity browser harness probes the running
 	// local app over HTTP.
 	"tools/parity": "dev tool: parity harness HTTP probe of the local app",

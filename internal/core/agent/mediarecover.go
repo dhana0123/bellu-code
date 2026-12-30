@@ -6,8 +6,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 )
 
-// MaxMediaRecoveries is the number of media recoveries one turn may use
-// (OpenCode runner/llm.ts MAX_MEDIA_RECOVERIES).
+// MaxMediaRecoveries is the number of media recoveries one turn may use.
 const MaxMediaRecoveries = 4
 
 // CountMedia returns the number of images in msgs: user images and tool

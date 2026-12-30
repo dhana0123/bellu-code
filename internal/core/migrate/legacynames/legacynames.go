@@ -1,5 +1,5 @@
 // Package legacynames is the only Go package that may spell names from the
-// upstream OpenCode fork. Everything else builds them from this package.
+// upstream fork. Everything else builds them from this package.
 package legacynames
 
 import "sort"

@@ -1,4 +1,4 @@
-// Package variant ports variant.ts of OpenCode: it resolves the reasoning
+// Package variant ports variant.ts: it resolves the reasoning
 // variants a model offers and selects one for an effort.
 package variant
 

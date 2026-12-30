@@ -1,0 +1,23 @@
+{
+  "keys": [
+    "artifact",
+    "codemode",
+    "edit",
+    "glob",
+    "grep",
+    "list",
+    "patch",
+    "question",
+    "read",
+    "schedule",
+    "shell",
+    "skill",
+    "subagent",
+    "task",
+    "todo",
+    "webfetch",
+    "websearch",
+    "worktree",
+    "write"
+  ]
+}

@@ -7,7 +7,7 @@ import { describeError } from "../shell/errors";
 import { isMissing, locationLabel, locationTooltip } from "./logic/location";
 
 const CHIP =
-  "inline-flex h-6 max-w-64 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-6 min-w-0 max-w-64 items-center gap-1 rounded-md px-1.5 text-[12px] leading-4 text-muted-foreground transition-colors duration-120 hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ITEM = "flex items-center gap-2 text-[12px] leading-4";
 
 /**

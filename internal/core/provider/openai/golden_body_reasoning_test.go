@@ -14,7 +14,7 @@ import (
 var update = flag.Bool("update", false, "rewrite testdata/golden_body_<protocol>_<model>.json")
 
 // goldenVariantModel returns the ModelInfo and supports of the named entry of
-// the OpenCode Variant.resolve table.
+// the Bellu Variant.resolve table.
 func goldenVariantModel(t *testing.T, name string) (provider.ModelInfo, []provider.Support) {
 	t.Helper()
 	raw, err := os.ReadFile("../variant/testdata/opencode_variants.json")
@@ -102,7 +102,7 @@ func checkReasoningGolden(t *testing.T, protocol, model string, body any) {
 }
 
 // TestGoldenBodyReasoning pins the request body of reasoning models built
-// from the OpenCode variant table, for one effort each.
+// from the Bellu variant table, for one effort each.
 //
 // **Validates: Requirements 4.5, 4.6, 4.9, 4.11, 4.14, 4.15, 9.4, 12.1, 12.2, 12.3**
 func TestGoldenBodyReasoning(t *testing.T) {

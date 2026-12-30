@@ -371,7 +371,7 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		req.ToolChoice = provider.ToolChoiceNone
 		req.Messages = append(req.Messages, provider.Message{Role: provider.RoleAssistant, Text: textWrapUp})
 	}
-	// OpenCode keeps the turn's reasoning setting on the last step (Req 14).
+	// The turn's reasoning setting is kept on the last step (Req 14).
 	// The one exception is the Anthropic family: the wrap-up message is an
 	// assistant-role message, and Anthropic rejects a request that ends with
 	// an assistant prefill while thinking is on (D6). Only there the
@@ -389,7 +389,7 @@ func (t *turn) step(providerID, model string, policy *RetryPolicy, canOverflow, 
 		// Main turns send the Output_Limit. No measured count is kept, so
 		// the whole request is estimated. OpenAI gets none: its Responses
 		// API counts a requested limit against rate limits and the ChatGPT
-		// backend rejects it, and OpenCode omits it for the same reasons.
+		// backend rejects it.
 		req.MaxOut = OutputLimitFor(t.in.ContextLimit, t.in.OutputLimit, 0, requestTokens(req), windowHeadroom)
 	}
 	if err := d.Store.AppendMessage(bg, session.Message{

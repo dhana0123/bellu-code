@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "tool",
+    "id": "p1"
+  },
+  {
+    "kind": "tool",
+    "id": "p2"
+  },
+  {
+    "kind": "tool",
+    "id": "p3"
+  }
+]

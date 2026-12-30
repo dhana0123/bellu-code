@@ -1,0 +1,86 @@
+name: tui
+# Terminal UI quality gates (spec bellu-code-tui, requirements 16.3, 18.7, 19.7, 19.9).
+#
+# REQUIRED STATUS CHECK: mark the job named "tui" (check run "tui / tui") as required in
+# Settings > Branches > branch protection (or a ruleset) for the default branch. Branch protection
+# cannot be set from YAML.
+#
+# The workflow always triggers and the job always reports, so the required check never stays
+# pending. A first step compares the change against the TUI scope paths and skips the heavy steps
+# when none changed. Keep the scope list below in sync with internal/tui/check/forbidden/scope.go.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  tui:
+    name: tui
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+      - name: Detect TUI scope changes
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base=""
+          if [ "$EVENT" = "pull_request" ]; then base="$BASE_SHA"; elif [ "$EVENT" = "push" ]; then base="$BEFORE_SHA"; fi
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "no usable base; running"; exit 0
+          fi
+          changed="$(git diff --name-only "$base" "$HEAD_SHA" | grep -E '^(internal/tui/|cmd/bellu/tui[^/]*\.go$|cmd/bellu/embedded_core\.go$|tools/tuicheck/|web/packages/app/test/tui-fixtures\.ts$|\.kiro/specs/bellu-code-tui/|scripts/tui-fixtures-check\.sh$|\.github/workflows/tui\.yml$|go\.(mod|sum)$)' || true)"
+          if [ -n "$changed" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; echo "$changed"; else echo "run=false" >> "$GITHUB_OUTPUT"; echo "no TUI scope paths changed; skipping"; fi
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: corepack enable
+      - name: Install web dependencies
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      # Lint follows the repository convention: gofmt and go vet (there is no golangci config).
+      - name: gofmt
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          out="$(gofmt -l internal/tui cmd/bellu tools/tuicheck)"
+          if [ -n "$out" ]; then echo "gofmt needed:"; echo "$out"; exit 1; fi
+      - name: go vet
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: go vet ./internal/tui/... ./cmd/bellu/... ./tools/tuicheck/...
+      - name: Test
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: go test ./internal/tui/... ./cmd/bellu/...
+      - name: Import rule (archtest)
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: go test ./internal/archtest/... -run TUI
+      - name: Forbidden-term check (full)
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: go run ./tools/tuicheck forbidden --mode=full
+      - name: Feature parity check
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: go run ./tools/tuicheck parity
+      # Regenerates the fixtures from the web code and fails on any difference.
+      - name: Fixture regenerate-and-diff
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: scripts/tui-fixtures-check.sh

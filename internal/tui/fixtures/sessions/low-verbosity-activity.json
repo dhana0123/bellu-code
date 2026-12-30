@@ -1,0 +1,159 @@
+{
+  "name": "low-verbosity-activity",
+  "description": "Low verbosity folds tools, thoughts and notices into activity rows; text and finish stay standalone; question stays standalone.",
+  "options": {
+    "grouping": "auto",
+    "verbosity": "low"
+  },
+  "openCallIds": [],
+  "messages": [
+    {
+      "id": "u1",
+      "role": "user"
+    },
+    {
+      "id": "a1",
+      "role": "assistant",
+      "turn_id": "t1"
+    }
+  ],
+  "parts": {
+    "u1": [
+      {
+        "id": "p-u1",
+        "message_id": "u1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "text",
+        "data": {
+          "text": "go"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ],
+    "a1": [
+      {
+        "id": "p1",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 0,
+        "type": "reasoning",
+        "data": {
+          "text": "plan"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p2",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 1,
+        "type": "tool",
+        "data": {
+          "tool": "read",
+          "status": "completed",
+          "input": {
+            "path": "a"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p2"
+      },
+      {
+        "id": "p3",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 2,
+        "type": "tool",
+        "data": {
+          "tool": "shell",
+          "status": "completed",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p3"
+      },
+      {
+        "id": "p4",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 3,
+        "type": "notice",
+        "data": {
+          "level": "info",
+          "text": "n"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p5",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 4,
+        "type": "tool",
+        "data": {
+          "tool": "question",
+          "status": "running",
+          "input": {
+            "questions": [
+              {
+                "q": "?"
+              }
+            ]
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p5"
+      },
+      {
+        "id": "p6",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 5,
+        "type": "tool",
+        "data": {
+          "tool": "edit",
+          "status": "completed",
+          "input": {
+            "path": "a"
+          }
+        },
+        "time_created": 0,
+        "time_updated": 0,
+        "call_id": "c-p6"
+      },
+      {
+        "id": "p7",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 6,
+        "type": "text",
+        "data": {
+          "text": "ok"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      },
+      {
+        "id": "p8",
+        "message_id": "a1",
+        "session_id": "s",
+        "ordinal": 7,
+        "type": "finish",
+        "data": {
+          "reason": "stop"
+        },
+        "time_created": 0,
+        "time_updated": 0
+      }
+    ]
+  }
+}

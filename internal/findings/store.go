@@ -621,7 +621,10 @@ func allowed(from, to Status) bool {
 	switch from {
 	case StatusOpen, StatusInProgress:
 		return to != from && to != StatusResolved
-	case StatusIgnored, StatusAcceptedRisk, StatusCompleted:
+	case StatusIgnored:
+		// An ignored finding can be completed directly, without reopening it first.
+		return to == StatusOpen || to == StatusCompleted
+	case StatusAcceptedRisk, StatusCompleted:
 		return to == StatusOpen
 	}
 	return false

@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "exploration",
+    "id": "p1"
+  },
+  {
+    "kind": "text",
+    "id": "p3"
+  },
+  {
+    "kind": "tool",
+    "id": "p4"
+  },
+  {
+    "kind": "text",
+    "id": "p5"
+  }
+]
