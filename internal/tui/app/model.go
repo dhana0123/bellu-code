@@ -675,6 +675,9 @@ func (m *Model) key(q *queue, k dialogs.Key) {
 			return
 		}
 	}
+	if m.composerClipboardKey(q, k) {
+		return
+	}
 	r := m.mach.Handle(m.routeContext(), k.Chord)
 	switch r.Outcome {
 	case keys.Run:

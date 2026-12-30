@@ -524,6 +524,13 @@ func (v *View) composerRows(env app.Env, cw, budget int) []string {
 	}
 	var rows []string
 	avail := max(cw-2, 1)
+	if ss, se, ok := in.DisplaySelection(); ok {
+		offs := composerui.LineOffsets(strings.Split(text, "\n"))
+		for i, l := range lines {
+			rows = append(rows, paint(env, nc, "primary", "▎")+" "+composerui.SelectedLine(l, offs[start+i], ss, se, avail))
+		}
+		return rows
+	}
 	for i, l := range lines {
 		prefix := paint(env, nc, "primary", "▎") + " "
 		rs := []rune(l)

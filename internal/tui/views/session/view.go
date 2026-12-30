@@ -79,12 +79,12 @@ type sessState struct {
 // app.MouseView.
 type View struct {
 	homeSide bool // the sidebar is shown beside the Home view
-	deps   Deps
-	prof   theme.Profile
-	files  *statefiles.Store
-	per    map[string]*sessState
-	hist   map[string]*composer.History
-	prompt promptUI
+	deps     Deps
+	prof     theme.Profile
+	files    *statefiles.Store
+	per      map[string]*sessState
+	hist     map[string]*composer.History
+	prompt   promptUI
 	// permFull shows the permission prompt across the whole area (Requirement 20.27).
 	permFull bool
 	overlay  bool // the side pane of an area of 120 columns or less
@@ -532,7 +532,13 @@ func (v *View) composerLines(env app.Env, id string, w int) []string {
 	} else {
 		line, col := in.DisplayCursor()
 		lines := strings.Split(text, "\n")
+		ss, se, sel := in.DisplaySelection()
+		offs := composerui.LineOffsets(lines)
 		for i, l := range lines {
+			if sel {
+				lines[i] = dim(composerui.SelectedLine(l, offs[i], ss, se, tw))
+				continue
+			}
 			if i == line {
 				g := []rune(l)
 				col = min(col, len(g))
