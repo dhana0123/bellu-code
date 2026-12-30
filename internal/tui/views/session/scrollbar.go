@@ -261,8 +261,19 @@ func rowClick(m *app.Model, env app.Env, _ app.Layout, ev dialogs.Mouse) (app.Ou
 		return app.Outcome{}, false
 	}
 	row := s.rows[i]
+	if row.Kind == timeline.RowTool && len(row.Parts) > 0 {
+		if _, isShell := shellDialog(row.Parts[0]); isShell {
+			return app.Outcome{}, false // a shell row opens its output dialog
+		}
+	}
 	switch {
-	case row.Kind == timeline.RowActivity:
+	case row.Kind == timeline.RowActivity, row.Kind == timeline.RowReasoning,
+		row.Kind == timeline.RowToolGroup, row.Kind == timeline.RowTool:
+		// As on the Web_App a click opens or closes Thinking, an Explored
+		// group or a tool card, in place.
+		if ev.Release {
+			return app.Outcome{}, true
+		}
 		s.expand = timeline.ToggleRow(s.expand, row)
 	case timeline.Foldable(row):
 		timeline.SetFolds(id, timeline.ToggleFold(timeline.FoldsOf(id), row))

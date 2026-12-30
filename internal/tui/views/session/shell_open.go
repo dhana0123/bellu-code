@@ -114,11 +114,6 @@ func (v *View) timelineClick(env app.Env, m dialogs.Mouse) app.Outcome {
 	if ss == nil {
 		return app.Outcome{}
 	}
-	for n, msg := range ss.OrderedMessages() {
-		if msg.Meta.ID == row.MessageID {
-			s.selected = n
-		}
-	}
 	// A subagent notice row opens the child session on the release of a click
 	// (Requirement 22.27), so a drag that starts on it only selects text.
 	if sid, ok := timeline.NoticeTarget(row); ok {
