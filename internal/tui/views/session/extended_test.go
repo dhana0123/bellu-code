@@ -99,19 +99,19 @@ func TestHighlightLineMarksCurrentMatchDistinctly(t *testing.T) {
 func TestNextAndPreviousUserMessage(t *testing.T) {
 	r := newRig(t, 100, 20, manyLines(60)...)
 	r.h.Send(tea.KeyPressMsg{Code: tea.KeyHome})
-	if !strings.Contains(r.rows()[1], "line 1") {
-		t.Fatalf("top: %q", r.rows()[1])
+	if !strings.Contains(r.rows()[3], "line 1") {
+		t.Fatalf("top: %q", r.rows()[3])
 	}
 	r.chord(']', tea.ModSuper|tea.ModAlt)
-	if got := r.rows()[1]; !strings.Contains(got, "line 3") || !strings.Contains(got, "▌") {
+	if got := r.rows()[3]; !strings.Contains(got, "line 3") || !strings.Contains(got, "▌") {
 		t.Fatalf("next user message at top: %q", got)
 	}
 	r.chord('[', tea.ModSuper|tea.ModAlt)
-	if got := r.rows()[1]; !strings.Contains(got, "line 1") {
+	if got := r.rows()[3]; !strings.Contains(got, "line 1") {
 		t.Fatalf("previous user message at top: %q", got)
 	}
 	r.chord('[', tea.ModSuper|tea.ModAlt) // none before: unchanged
-	if got := r.rows()[1]; !strings.Contains(got, "line 1") {
+	if got := r.rows()[3]; !strings.Contains(got, "line 1") {
 		t.Fatalf("no previous user message moved the Timeline: %q", got)
 	}
 }
@@ -122,20 +122,20 @@ func TestLineScrollMovesOneRow(t *testing.T) {
 	// The user message has a blank line under it: one line down shows that
 	// blank line at the top, a second one the reply.
 	r.chord('e', tea.ModCtrl|tea.ModAlt)
-	if got := r.rows()[1]; strings.Contains(got, "line 1") {
+	if got := r.rows()[3]; strings.Contains(got, "line 1") {
 		t.Fatalf("line down: %q", got)
 	}
 	r.chord('e', tea.ModCtrl|tea.ModAlt)
-	if got := r.rows()[1]; !strings.Contains(got, "line 2") {
+	if got := r.rows()[3]; !strings.Contains(got, "line 2") {
 		t.Fatalf("line down: %q", got)
 	}
 	r.chord('y', tea.ModCtrl|tea.ModAlt)
 	r.chord('y', tea.ModCtrl|tea.ModAlt)
-	if got := r.rows()[1]; !strings.Contains(got, "line 1") {
+	if got := r.rows()[3]; !strings.Contains(got, "line 1") {
 		t.Fatalf("line up: %q", got)
 	}
 	r.chord('y', tea.ModCtrl|tea.ModAlt) // already at the top
-	if got := r.rows()[1]; !strings.Contains(got, "line 1") {
+	if got := r.rows()[3]; !strings.Contains(got, "line 1") {
 		t.Fatalf("clamp: %q", got)
 	}
 }

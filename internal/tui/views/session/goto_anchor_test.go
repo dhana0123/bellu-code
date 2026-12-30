@@ -107,8 +107,8 @@ func TestPendingAnchorAppliesWhenRowsAppear(t *testing.T) {
 	if s.jumpAnchor != "" {
 		t.Fatalf("pending anchor not applied: %q", s.jumpAnchor)
 	}
-	if !strings.Contains(r.rows()[1], "line 3") {
-		t.Fatalf("anchor row not first: %q", r.rows()[1])
+	if !strings.Contains(r.rows()[3], "line 3") {
+		t.Fatalf("anchor row not first: %q", r.rows()[3])
 	}
 }
 

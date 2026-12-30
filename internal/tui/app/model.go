@@ -867,8 +867,11 @@ func (m *Model) mouse(q *queue, ev dialogs.Mouse) {
 	if !m.insetMouse(lay, &ev) {
 		return
 	}
-	if m.tabStripShown() {
-		if ev.Y == 0 {
+	if sh := m.stripH(lay); sh > 0 {
+		if ev.Y < sh {
+			if ev.Y != 0 {
+				return
+			}
 			// A click on a tab of the strip switches to its session.
 			if !ev.Release && ev.Wheel == 0 {
 				_, spans := TabStripSpans(m.tabs, m.st, lay.Body.W)
@@ -886,7 +889,7 @@ func (m *Model) mouse(q *queue, ev dialogs.Mouse) {
 			}
 			return
 		}
-		ev.Y--
+		ev.Y -= sh
 	}
 	// The Home sidebar takes the cells on the left; the view gets the rest.
 	if sw := m.homeSidebarW(lay.Body.W); sw > 0 {
@@ -978,9 +981,13 @@ func (m *Model) routeRows(w, h int) []string {
 	render := func(w, h int) []string {
 		return m.withHomeSidebar(w, h, func(w, h int) []string { return m.reg.view(m.st.Route).Render(m.env(), w, h) })
 	}
-	if m.tabStripShown() && h > 1 {
-		body := normalize(render(w, h-1), w, h-1)
-		return append([]string{normalize([]string{TabStrip(m.tabs, m.st, w)}, w, 1)[0]}, body...)
+	if sh := m.tabStripH(h); sh > 0 {
+		head := []string{TabStrip(m.tabs, m.st, w)}
+		if sh == 3 {
+			head = append(head, m.tabUnderline(w), "")
+		}
+		body := normalize(render(w, h-sh), w, h-sh)
+		return append(normalize(head, w, sh), body...)
 	}
 	return normalize(render(w, h), w, h)
 }

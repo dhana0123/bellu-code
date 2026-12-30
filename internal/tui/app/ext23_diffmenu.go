@@ -65,11 +65,11 @@ func diffMenuMouse(m *Model, _ Env, msg any) (Outcome, bool) {
 	if !m.insetMouse(lay, &ev) {
 		return Outcome{}, true
 	}
-	if m.tabStripShown() {
-		if ev.Y == 0 {
+	if sh := m.stripH(lay); sh > 0 {
+		if ev.Y < sh {
 			return Outcome{}, true
 		}
-		ev.Y--
+		ev.Y -= sh
 	}
 	return Outcome{Msgs: []any{panels.DiffMenuPointer{X: ev.X, Y: ev.Y}}}, true
 }

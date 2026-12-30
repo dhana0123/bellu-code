@@ -152,11 +152,11 @@ func (m *Model) clickRelease(x, y int) (Outcome, bool) {
 	if !m.insetMouse(lay, &ev) {
 		return Outcome{}, false
 	}
-	if m.tabStripShown() {
-		if ev.Y == 0 {
+	if sh := m.stripH(lay); sh > 0 {
+		if ev.Y < sh {
 			return Outcome{}, false
 		}
-		ev.Y--
+		ev.Y -= sh
 	}
 	out := mv.Mouse(m.env(), ev)
 	return out, len(out.Msgs) > 0 || len(out.Effects) > 0

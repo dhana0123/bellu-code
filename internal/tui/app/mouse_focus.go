@@ -61,9 +61,7 @@ type screenPane struct {
 func (m *Model) routeOrigin(lay Layout) (x, y int) {
 	_, in := m.placeStrips(lay.Body.W, lay.Body.H)
 	x, y = lay.Body.X+in.X, lay.Body.Y+in.Y
-	if m.tabStripShown() {
-		y++
-	}
+	y += m.stripH(lay)
 	return x, y
 }
 
@@ -76,9 +74,7 @@ func (m *Model) screenPanes(lay Layout) []screenPane {
 	_, in := m.placeStrips(lay.Body.W, lay.Body.H)
 	ox, oy := m.routeOrigin(lay)
 	h := in.H
-	if m.tabStripShown() {
-		h--
-	}
+	h -= m.stripH(lay)
 	if in.W <= 0 || h <= 0 {
 		return nil
 	}

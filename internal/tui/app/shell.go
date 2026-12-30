@@ -103,6 +103,45 @@ func (m *Model) tabStripShown() bool {
 	return m.st.Route.Kind == store.RouteSession && tabsEnough(m.st.Prefs, len(m.tabs.Items)) && m.tabsAtTop() && !m.fullBody()
 }
 
+// tabStripH is the number of rows the Session_Tab strip takes in a route area
+// h rows tall: the tabs, the underline and a blank margin row, or the tabs
+// alone on a short screen. It is 0 while the strip is hidden.
+func (m *Model) tabStripH(h int) int {
+	switch {
+	case !m.tabStripShown() || h <= 1:
+		return 0
+	case h >= 12:
+		return 3
+	}
+	return 1
+}
+
+// stripH is tabStripH for the route area of lay.
+func (m *Model) stripH(lay Layout) int {
+	_, in := m.placeStrips(lay.Body.W, lay.Body.H)
+	return m.tabStripH(in.H)
+}
+
+// tabUnderline is the row under the tabs: a weak rule with the active tab
+// underlined in the primary color.
+func (m *Model) tabUnderline(w int) string {
+	_, spans := TabStripSpans(m.tabs, m.st, w)
+	active := scopedTabs(m.tabs, m.st).Active
+	th := m.st.Theme.Colors
+	var b strings.Builder
+	x := 0
+	for _, sp := range spans {
+		if sp.Index != active {
+			continue
+		}
+		b.WriteString(PaintIn(th, "border-weak-base", strings.Repeat("─", max(sp.X0, 0))))
+		b.WriteString(PaintIn(th, "primary", strings.Repeat("━", max(sp.X1-sp.X0, 0))))
+		x = sp.X1
+	}
+	b.WriteString(PaintIn(th, "border-weak-base", strings.Repeat("─", max(w-x, 0))))
+	return b.String()
+}
+
 func (m *Model) openTab(q *queue, id string) {
 	m.navigate(q, store.Route{Kind: store.RouteSession, SessionID: id})
 }
