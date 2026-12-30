@@ -16,6 +16,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Show-Banner prints the Bellu Code logo: "bellu" in gray, "code" in orange.
+function Show-Banner([string]$Version) {
+  Write-Host ''
+  Write-Host -NoNewline '  █           █ █      ' -ForegroundColor DarkGray
+  Write-Host '                   █      ' -ForegroundColor DarkYellow
+  Write-Host -NoNewline '  █▀▀▀█ █▀▀▀█ █ █ █   █' -ForegroundColor DarkGray
+  Write-Host '   █▀▀▀▀ █▀▀▀█ █▀▀▀█ █▀▀▀█' -ForegroundColor DarkYellow
+  Write-Host -NoNewline '  █   █ █▀▀▀▀ █ █ █   █' -ForegroundColor DarkGray
+  Write-Host '   █     █   █ █   █ █▀▀▀▀' -ForegroundColor DarkYellow
+  Write-Host -NoNewline '  █▄▄▄█ █▄▄▄▄ █ █ █▄▄▄█' -ForegroundColor DarkGray
+  Write-Host '   █▄▄▄▄ █▄▄▄█ █▄▄▄█ █▄▄▄▄' -ForegroundColor DarkYellow
+  Write-Host ''
+  Write-Host "  Bellu Code $Version is installed."
+  Write-Host '  Type bellu in a project folder to get started.'
+  Write-Host ''
+}
 $ProgressPreference = 'SilentlyContinue'
 
 function Fail([string]$Message) {
@@ -98,7 +114,7 @@ try {
       Write-Host "Added $installDir to your user PATH. Open a new terminal to use it."
     }
   }
-  Write-Host "`nRun: bellu serve"
+  Show-Banner $Version
 }
 finally {
   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue

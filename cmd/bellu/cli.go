@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"github.com/dhana0123/bellu-code/internal/tui/term"
 	"io"
 	"os"
 	"strings"
@@ -21,6 +22,9 @@ type cliEnv struct {
 	stdout io.Writer
 	stderr io.Writer
 	getenv func(string) string
+	// interactive reports whether stdin and stdout are terminals. With no
+	// command, an interactive run opens the terminal UI; nil means no.
+	interactive func() bool
 }
 
 // usageError marks a command line the user got wrong. The dispatcher prints
@@ -81,7 +85,7 @@ func cveRunCommand(args []string, _ cliEnv) error {
 // helpText returns the help output.
 func helpText() string {
 	var b strings.Builder
-	b.WriteString("Bellu Code\n\nUsage: bellu <command> [flags]\n\nCommands:\n")
+	b.WriteString("Bellu Code\n\nUsage: bellu [command] [flags]\n\nRun bellu with no command to open the terminal UI.\n\nCommands:\n")
 	w := 0
 	for _, l := range helpLines {
 		w = max(w, len(l.usage))
@@ -95,7 +99,10 @@ func helpText() string {
 // runCLI dispatches one command line and returns the process exit code.
 func runCLI(args []string, env cliEnv) int {
 	if len(args) == 0 {
-		return failUsage(env, "missing command")
+		if env.interactive == nil || !env.interactive() {
+			return failUsage(env, "missing command")
+		}
+		args = []string{"tui"} // `bellu` alone opens the terminal UI
 	}
 	name := args[0]
 	switch name {
@@ -135,5 +142,6 @@ func failUsage(env cliEnv, msg string) int {
 }
 
 func processEnv() cliEnv {
-	return cliEnv{stdout: os.Stdout, stderr: os.Stderr, getenv: os.Getenv}
+	return cliEnv{stdout: os.Stdout, stderr: os.Stderr, getenv: os.Getenv,
+		interactive: func() bool { return term.IsTerminal(os.Stdin) && term.IsTerminal(os.Stdout) }}
 }
