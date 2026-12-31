@@ -48,3 +48,13 @@ jobs:
           & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
             -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:reply,text:tell me more,key:enter,wait:8s,screen:long-reply,ctrl+s,wait:2s,screen:sidebar-closed" `
             -- "$env:RUNNER_TEMP\bellu.exe"
+      - name: Session with a reply (fake provider), sidebar open
+        env:
+          BELLU_PARITY_PROVIDER: fake
+        run: |
+          $fx = "$env:RUNNER_TEMP\reply.json"
+          '{"turns":[{"parts":[{"type":"text","text":"Hi! I''m Bellu Code, your coding assistant. How can I help you today?"},{"type":"usage","input_tokens":10,"output_tokens":20},{"type":"finish","reason":"stop"}]}]}' | Set-Content $fx
+          $env:BELLU_PARITY_PROVIDER_SCRIPT = $fx
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
+            -steps "text:hi,wait:1s,key:enter,wait:8s,screen:reply,ctrl+s,wait:2s,screen:reply-sidebar" `
+            -- "$env:RUNNER_TEMP\bellu.exe"
