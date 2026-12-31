@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // allowed is the only set of git subcommands the store runs. None of them
@@ -95,6 +97,7 @@ func (g *git) run(ctx context.Context, stdin []byte, args ...string) ([]byte, er
 	}
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
+	proc.Hide(cmd)
 	if err := cmd.Run(); err != nil {
 		return out.Bytes(), fmt.Errorf("snapshot: git %s: %v: %s", args[0], err, strings.TrimSpace(errb.String()))
 	}

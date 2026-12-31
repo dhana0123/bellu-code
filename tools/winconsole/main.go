@@ -6,6 +6,9 @@
 //
 //	winconsole -cols 130 -rows 34 -wait 15s -steps "ctrl+s,wait:2s,text:hello,wait:2s" -- bellu.exe
 //
+// The step "ifnot:<text>:<step>" runs <step> only when <text> is not on the
+// screen, for example "ifnot:┃:ctrl+s" opens the sidebar only when it is closed.
+//
 // Each screen is printed between "=== screen <name>" and "=== end" lines. A
 // second block lists the cells whose character is not plain ASCII, with the
 // console attribute, so wide or missing glyphs can be spotted.
@@ -68,7 +71,7 @@ func main() {
 	cols := flag.Int("cols", 130, "console columns")
 	rows := flag.Int("rows", 34, "console rows")
 	wait := flag.Duration("wait", 15*time.Second, "time to wait before the first screen")
-	steps := flag.String("steps", "", "comma separated steps: wait:<dur>, text:<text>, key:<name>, ctrl+<letter>, resize:<cols>x<rows>, screen:<name>")
+	steps := flag.String("steps", "", "comma separated steps: wait:<dur>, text:<text>, key:<name>, ctrl+<letter>, resize:<cols>x<rows>, screen:<name>, ifnot:<text>:<step>")
 	dir := flag.String("dir", "", "working directory of the program")
 	flag.Parse()
 	if flag.NArg() == 0 {
@@ -115,46 +118,57 @@ func main() {
 	time.Sleep(*wait)
 	screen(out, "start")
 	for _, s := range strings.Split(*steps, ",") {
-		s = strings.TrimSpace(s)
-		switch {
-		case s == "":
-		case strings.HasPrefix(s, "wait:"):
-			d, err := time.ParseDuration(strings.TrimPrefix(s, "wait:"))
-			if err != nil {
-				fail("bad step %q", s)
-			}
-			time.Sleep(d)
-		case strings.HasPrefix(s, "text:"):
-			for _, r := range strings.TrimPrefix(s, "text:") {
-				sendKey(in, uint16(r), vkFor(r), 0)
-			}
-		case strings.HasPrefix(s, "ctrl+"):
-			c := strings.ToUpper(strings.TrimPrefix(s, "ctrl+"))
-			if len(c) != 1 {
-				fail("bad step %q", s)
-			}
-			sendKey(in, uint16(c[0]-'A'+1), uint16(c[0]), leftCtrlPressed)
-		case s == "key:enter":
-			sendKey(in, '\r', 0x0D, 0)
-		case s == "key:esc":
-			sendKey(in, 0x1B, 0x1B, 0)
-		case s == "key:tab":
-			sendKey(in, '\t', 0x09, 0)
-		case s == "key:down":
-			sendKey(in, 0, 0x28, 0)
-		case s == "key:up":
-			sendKey(in, 0, 0x26, 0)
-		case strings.HasPrefix(s, "resize:"):
-			var c, r int
-			if _, err := fmt.Sscanf(strings.TrimPrefix(s, "resize:"), "%dx%d", &c, &r); err != nil {
-				fail("bad step %q", s)
-			}
-			resize(out, c, r)
-		case strings.HasPrefix(s, "screen:"):
-			screen(out, strings.TrimPrefix(s, "screen:"))
-		default:
-			fail("unknown step %q", s)
+		step(in, out, strings.TrimSpace(s))
+	}
+}
+
+func step(in, out windows.Handle, s string) {
+	switch {
+	case s == "":
+	case strings.HasPrefix(s, "wait:"):
+		d, err := time.ParseDuration(strings.TrimPrefix(s, "wait:"))
+		if err != nil {
+			fail("bad step %q", s)
 		}
+		time.Sleep(d)
+	case strings.HasPrefix(s, "text:"):
+		for _, r := range strings.TrimPrefix(s, "text:") {
+			sendKey(in, uint16(r), vkFor(r), 0)
+		}
+	case strings.HasPrefix(s, "ctrl+"):
+		c := strings.ToUpper(strings.TrimPrefix(s, "ctrl+"))
+		if len(c) != 1 {
+			fail("bad step %q", s)
+		}
+		sendKey(in, uint16(c[0]-'A'+1), uint16(c[0]), leftCtrlPressed)
+	case s == "key:enter":
+		sendKey(in, '\r', 0x0D, 0)
+	case s == "key:esc":
+		sendKey(in, 0x1B, 0x1B, 0)
+	case s == "key:tab":
+		sendKey(in, '\t', 0x09, 0)
+	case s == "key:down":
+		sendKey(in, 0, 0x28, 0)
+	case s == "key:up":
+		sendKey(in, 0, 0x26, 0)
+	case strings.HasPrefix(s, "resize:"):
+		var c, r int
+		if _, err := fmt.Sscanf(strings.TrimPrefix(s, "resize:"), "%dx%d", &c, &r); err != nil {
+			fail("bad step %q", s)
+		}
+		resize(out, c, r)
+	case strings.HasPrefix(s, "screen:"):
+		screen(out, strings.TrimPrefix(s, "screen:"))
+	case strings.HasPrefix(s, "ifnot:"):
+		text, next, ok := strings.Cut(strings.TrimPrefix(s, "ifnot:"), ":")
+		if !ok || text == "" {
+			fail("bad step %q", s)
+		}
+		if !strings.Contains(strings.Join(readScreen(out), "\n"), text) {
+			step(in, out, next)
+		}
+	default:
+		fail("unknown step %q", s)
 	}
 }
 
@@ -206,7 +220,8 @@ func sendKey(h windows.Handle, ch, vk uint16, mods uint32) {
 	time.Sleep(60 * time.Millisecond)
 }
 
-func screen(h windows.Handle, name string) {
+// readScreen returns the visible rows of the console, trailing spaces trimmed.
+func readScreen(h windows.Handle) []string {
 	var info windows.ConsoleScreenBufferInfo
 	if err := windows.GetConsoleScreenBufferInfo(h, &info); err != nil {
 		fail("GetConsoleScreenBufferInfo: %v", err)
@@ -219,18 +234,31 @@ func screen(h windows.Handle, name string) {
 	if err := call(pReadConsoleOutputW, uintptr(h), uintptr(unsafe.Pointer(&buf[0])), size, 0, uintptr(unsafe.Pointer(&region))); err != nil {
 		fail("%v", err)
 	}
-	fmt.Printf("=== screen %s (%dx%d)\n", name, w, ht)
+	rows := make([]string, ht)
 	for y := 0; y < ht; y++ {
 		var b strings.Builder
 		for x := 0; x < w; x++ {
-			c := buf[y*w+x]
-			r := rune(c.Char)
+			r := rune(buf[y*w+x].Char)
 			if r == 0 {
 				r = ' '
 			}
 			b.WriteRune(r)
 		}
-		fmt.Printf("%02d|%s|\n", y, strings.TrimRight(b.String(), " "))
+		rows[y] = strings.TrimRight(b.String(), " ")
+	}
+	return rows
+}
+
+func screen(h windows.Handle, name string) {
+	var info windows.ConsoleScreenBufferInfo
+	if err := windows.GetConsoleScreenBufferInfo(h, &info); err != nil {
+		fail("GetConsoleScreenBufferInfo: %v", err)
+	}
+	w := int(info.Window.Right-info.Window.Left) + 1
+	rows := readScreen(h)
+	fmt.Printf("=== screen %s (%dx%d)\n", name, w, len(rows))
+	for y, r := range rows {
+		fmt.Printf("%02d|%s|\n", y, r)
 	}
 	fmt.Println("=== end")
 }

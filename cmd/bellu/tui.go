@@ -99,6 +99,8 @@ type tuiLaunch struct {
 	Themes  *tuiThemes
 	DataDir string
 	Stop    func()
+	// Embedded is true when the TUI started the embedded Core itself.
+	Embedded bool
 }
 
 // tuiRuntime holds the replaceable parts of the command, so tests run it
@@ -375,7 +377,8 @@ func connectTUI(root context.Context, f tuiFlags, env cliEnv) (l tuiLaunch, err 
 		return l, err
 	}
 	stop := func() {}
-	if f.URL == "" && base == "" {
+	embedded := f.URL == "" && base == ""
+	if embedded {
 		addr, stopCore, serr := tui.launcher.Start(ctx)
 		if serr != nil {
 			return l, fmt.Errorf("cannot start the embedded server: %w", serr)
@@ -396,7 +399,7 @@ func connectTUI(root context.Context, f tuiFlags, env cliEnv) (l tuiLaunch, err 
 		return l, err
 	}
 
-	l = tuiLaunch{CoreVersion: info.Version, Env: env, Base: base, Password: password, Client: client, Stop: stop, Prompt: f.Prompt}
+	l = tuiLaunch{CoreVersion: info.Version, Env: env, Base: base, Password: password, Client: client, Stop: stop, Prompt: f.Prompt, Embedded: embedded}
 	now := time.Now().UnixMilli()
 	toast := func(level store.ToastLevel, text string) {
 		l.Start = append(l.Start, store.ToastShown{Level: level, Text: text, At: now})
@@ -631,6 +634,9 @@ func runTUIProgram(ctx context.Context, l tuiLaunch) int {
 		Prompt:   l.Prompt,
 		Init:     lastUsedInit(l.Files, l.Init),
 		Themes:   l.Themes.Lookup,
+		// conhost keeps stray console writes of the embedded Core until a
+		// full repaint, so one follows each tool or scan completion.
+		RepaintAfterTools: runtime.GOOS == "windows" && l.Embedded,
 		// The agent and model last picked start the next run, so a new
 		// session uses them rather than the Core default.
 		OnLastUsed: func(u app.LastUsed) {

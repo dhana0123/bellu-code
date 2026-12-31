@@ -1,0 +1,153 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "Unfixed code: 20 failures over 10 markers (5 rapid checks). Both writers leak, e.g. early log.New(os.Stderr) \"LEAK-LOGGER-09f12ot043dy\" and syscall.Write(2) \"LEAK-FD2-09f12ot043dy\" are missing from tui-core.log and appear on the console stderr. Cause: Start only reassigns the os.Stderr variable, so fd 2 and loggers that captured the *os.File earlier still point at the console.",
+      "lastRunTimestamp": 1798713353580
+    },
+    "2. Write preservation property tests (BEFORE the fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1798713467049
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713206192
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713246302
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713371093
+      }
+    ],
+    "2. Write preservation property tests (BEFORE the fix)": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713210363
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713373024
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713481263
+      }
+    ],
+    "3. Redirect stderr at the OS level in embedded mode": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713215131
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713491062
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713971520
+      }
+    ],
+    "4. Add the `internal/proc.Hide` helper": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713220967
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713982474
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798714074232
+      }
+    ],
+    "5. Apply `proc.Hide` at the child-process call sites": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713224629
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798714090479
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798714352615
+      }
+    ],
+    "6. Add one full repaint after tool or scan completion (embedded Windows only)": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713228112
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798714362778
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798715191277
+      }
+    ],
+    "7. Extend the Windows console integration test": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713231481
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798715192708
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798715224480
+      }
+    ],
+    "8. Checkpoint: build, vet, and test": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713234978
+      },
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798715220536
+      }
+    ],
+    "9. Build `dist/bellu-test.exe` for manual testing": [
+      {
+        "executionId": "e322bcf2-d385-4a37-a481-b1c57d8c22d4",
+        "chatSessionId": "sess_d3b2c494-c601-484d-9cf2-744db529961a",
+        "timestamp": 1798713238433
+      }
+    ]
+  }
+}

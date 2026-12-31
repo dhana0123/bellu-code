@@ -21,6 +21,7 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/core/hook"
 	"github.com/dhana0123/bellu-code/internal/core/shell"
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 const (
@@ -206,6 +207,7 @@ func (s *Shell) Run(ctx context.Context, call Call) (Result, error) {
 	shell.ConfigureProcess(cmd)
 	// Descendants that keep the pipe open must not hold Wait forever.
 	cmd.WaitDelay = shellKillGrace + time.Second
+	proc.Hide(cmd)
 	if err := cmd.Start(); err != nil {
 		return ErrorResult("Unable to execute command: %v", err), nil
 	}

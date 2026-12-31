@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // Probe is what built-in detection uses to look at the machine. Tests set
@@ -44,6 +46,7 @@ func (p Probe) output(dir string, argv []string) ([]byte, bool) {
 			defer cancel()
 			cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 			cmd.Dir = dir
+			proc.Hide(cmd)
 			return cmd.Output()
 		}
 	}

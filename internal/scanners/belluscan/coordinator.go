@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dhana0123/bellu-code/internal/proc"
 	"github.com/dhana0123/bellu-code/internal/redact"
 	"github.com/dhana0123/bellu-code/internal/scanners"
 	"github.com/dhana0123/bellu-code/internal/scanners/sandbox"
@@ -264,6 +265,7 @@ func (c *Coordinator) Version() (tool, rulePack string, ok bool) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "--version")
 	cmd.Env = sandbox.SystemEnv(nil)
+	proc.Hide(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", "", false
@@ -524,6 +526,7 @@ func (c *Coordinator) run(ctx context.Context, root string, opts ScanOptions) (*
 		defer progressW.Close()
 		defer progressR.Close()
 	}
+	proc.Hide(cmd)
 	if err := cmd.Start(); err != nil {
 		reason := ReasonScannerError
 		if isolate {
@@ -711,6 +714,7 @@ func (c *Coordinator) progressMode(bin string) int {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "scan", "--help")
 	cmd.Env = sandbox.SystemEnv(nil)
+	proc.Hide(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return progressNone // not cached: the binary may be fixed later

@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"sync"
 	"time"
+
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 var (
@@ -36,7 +38,9 @@ func probeSeatbelt(execPath string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, execPath, "-p", prof, "/usr/bin/true").CombinedOutput()
+	cmd := exec.CommandContext(ctx, execPath, "-p", prof, "/usr/bin/true")
+	proc.Hide(cmd)
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		msg := string(out)
 		if len(msg) > 200 {

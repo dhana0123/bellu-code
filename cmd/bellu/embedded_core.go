@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -61,9 +63,17 @@ func (embeddedCore) Start(ctx context.Context) (string, func(), error) {
 	if dd, err := config.DataDir(); err == nil {
 		if err := os.MkdirAll(dd, 0o700); err == nil {
 			if f, err := os.OpenFile(filepath.Join(dd, "tui-core.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600); err == nil {
-				prev := os.Stderr
-				os.Stderr = f
-				restoreStderr = func() { os.Stderr = prev; _ = f.Close() }
+				restoreFd := redirectStderr(f)
+				prevLog := log.Writer()
+				prevSlog := slog.Default()
+				log.SetOutput(f)
+				slog.SetDefault(slog.New(slog.NewTextHandler(f, nil)))
+				restoreStderr = func() {
+					slog.SetDefault(prevSlog)
+					log.SetOutput(prevLog)
+					restoreFd()
+					_ = f.Close()
+				}
 			}
 		}
 	}

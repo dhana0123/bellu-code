@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 var (
@@ -62,6 +64,7 @@ func (m *Manager) git(ctx context.Context, dir string, args ...string) (string, 
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
+	proc.Hide(cmd)
 	if err := cmd.Run(); err != nil {
 		msg := strings.TrimSpace(errb.String())
 		if msg == "" {

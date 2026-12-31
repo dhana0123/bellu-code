@@ -74,6 +74,10 @@ type Options struct {
 	Themes func(name string) *theme.Theme
 	// GOOS names the platform for the suspend command; empty uses runtime.GOOS.
 	GOOS string
+	// RepaintAfterTools forces one full repaint when a tool part completes or
+	// a scan finishes. The launcher sets it on Windows when the TUI started
+	// the embedded Core (Requirements 2.5, 3.8).
+	RepaintAfterTools bool
 }
 
 // Internal messages.
@@ -107,6 +111,8 @@ type command struct {
 	raw string
 	// suspend stops the process with SIGTSTP (Bubble Tea restores the terminal).
 	suspend bool
+	// clear forces a full repaint (tea.ClearScreen).
+	clear bool
 }
 
 // Model is the Bubble Tea root model. It owns no business state: everything
@@ -150,6 +156,8 @@ type Model struct {
 	// scr holds the splash, the Error_Screen and the other screens of task 22.9
 	// (startup.go).
 	scr *screensState
+	// repaint decides the full repaints after tool or scan completion.
+	repaint repaintGuard
 }
 
 var _ tea.Model = (*Model)(nil)
@@ -198,6 +206,7 @@ func New(opts Options) *Model {
 		diags:      diags,
 		tabs:       NewTabs(),
 		goos:       opts.GOOS,
+		repaint:    repaintGuard{enabled: opts.RepaintAfterTools},
 	}
 	if m.goos == "" {
 		m.goos = runtime.GOOS
@@ -323,6 +332,8 @@ func (m *Model) toTea(cmds []command) tea.Cmd {
 			out = append(out, tea.Raw(c.raw))
 		case c.quit:
 			out = append(out, tea.Quit)
+		case c.clear:
+			out = append(out, tea.ClearScreen)
 		}
 	}
 	return tea.Batch(out...)
@@ -410,6 +421,9 @@ func (m *Model) drain(q *queue) []command {
 			q.msgs = append(q.msgs, nv.v)
 			continue
 		case api.EventMsg:
+			if m.repaint.needRepaint(nv) {
+				q.cmds = append(q.cmds, command{clear: true})
+			}
 			// A heartbeat must not cost a frame (Requirement 17.4).
 			if sm, ok := store.FromAPI(next, m.nowMS()); ok {
 				if _, hb := sm.(store.ServerHeartbeat); hb {

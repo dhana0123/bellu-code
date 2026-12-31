@@ -18,6 +18,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // InstallTimeout bounds each download.
@@ -231,7 +233,9 @@ func replace(dir string, files map[string]string, main string, verify func(strin
 func runVersion(binary string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, binary, "version").Output()
+	cmd := exec.CommandContext(ctx, binary, "version")
+	proc.Hide(cmd)
+	out, err := cmd.Output()
 	return string(out), err
 }
 

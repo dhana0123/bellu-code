@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/dhana0123/bellu-code/internal/core/config"
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // DefaultTimeout bounds one formatter run.
@@ -107,7 +108,7 @@ func (r *Runner) run(ctx context.Context, f Formatter, argv []string, path strin
 	groupKill(cmd)
 	// A child that keeps the output pipe open must not hold Wait forever.
 	cmd.WaitDelay = time.Second
-
+	proc.Hide(cmd)
 	err := cmd.Run()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return errors.New("timed out after " + timeout.String())

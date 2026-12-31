@@ -20,6 +20,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/provider"
 	"github.com/dhana0123/bellu-code/internal/core/skill"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
+	childproc "github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // Plugin states.
@@ -328,6 +329,7 @@ func (m *Manager) runOnce(ctx context.Context, p *proc) error {
 	p.stderr = &tail{}
 	cmd.Stderr = p.stderr
 	groupKill(cmd)
+	childproc.Hide(cmd)
 	err = cmd.Start()
 	_ = stdoutW.Close()
 	if err != nil {

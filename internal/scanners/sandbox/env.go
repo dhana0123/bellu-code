@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // envGOOS is the platform BuildEnv targets; tests change it.
@@ -200,6 +202,7 @@ func Command(p Params, isolateNet bool) (*exec.Cmd, []string, error) {
 	var warns []string
 	cmd.Env, warns = BuildEnv(p)
 	setProcAttrs(cmd, isolateNet)
+	proc.Hide(cmd)
 	return cmd, warns, nil
 }
 

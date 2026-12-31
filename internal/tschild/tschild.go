@@ -27,6 +27,7 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/core/migrate/legacynames"
 	"github.com/dhana0123/bellu-code/internal/logx"
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // State is the supervisor lifecycle state.
@@ -262,6 +263,7 @@ func (s *Supervisor) runOnce(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	proc.Hide(cmd)
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start ts child: %w", err)
 	}

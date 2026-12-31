@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // ProcessConfig describes the retrieval subprocess.
@@ -48,6 +50,7 @@ func Start(ctx context.Context, cfg ProcessConfig) (*Process, error) {
 		"BELLU_DB=" + cfg.BelluDB,
 		"BELLU_GRAPH_DB=" + cfg.GraphDB,
 	}
+	proc.Hide(cmd)
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("retrieval: start: %w", err)
 	}

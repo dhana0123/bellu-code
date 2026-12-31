@@ -21,6 +21,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/core/config"
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/tool"
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // Server states.
@@ -451,6 +452,7 @@ func defaultTransport(dir, name string, oauth *OAuth, cfg config.MCPServer) (sdk
 		for k, v := range cfg.Env {
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}
+		proc.Hide(cmd)
 		return &sdk.CommandTransport{Command: cmd}, nil
 	case "remote":
 		var next http.RoundTripper = http.DefaultTransport

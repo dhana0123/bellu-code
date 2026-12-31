@@ -23,6 +23,7 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/core/event"
 	"github.com/dhana0123/bellu-code/internal/core/session"
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // Status is the lifecycle state of a background shell.
@@ -216,6 +217,7 @@ func (r *Registry) Start(_ context.Context, spec Spec) (Info, error) {
 	cmd.Stderr = e.out
 	ConfigureProcess(cmd)
 	cmd.WaitDelay = KillGrace + time.Second
+	proc.Hide(cmd)
 	if err := cmd.Start(); err != nil {
 		cancel()
 		r.discard(e)

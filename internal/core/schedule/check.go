@@ -15,6 +15,7 @@ import (
 
 	"github.com/dhana0123/bellu-code/internal/core/codemode"
 	"github.com/dhana0123/bellu-code/internal/core/session"
+	"github.com/dhana0123/bellu-code/internal/proc"
 )
 
 // Limits of one condition check.
@@ -120,6 +121,7 @@ func ShellCheck(ctx context.Context, dir string, c *session.ScheduleCondition, p
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	groupKill(cmd)
 	cmd.WaitDelay = time.Second
+	proc.Hide(cmd)
 	err := cmd.Run()
 	if ctx.Err() == context.DeadlineExceeded {
 		return CheckResult{}, fmt.Errorf("the check command ran longer than %s", ShellTimeout)
