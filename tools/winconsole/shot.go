@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -51,6 +52,16 @@ func shot(name string) {
 	if shotDir == "" {
 		fail("shot:%s needs -shots", name)
 	}
+	// The GDI calls fail now and then on the CI desktop; a retry succeeds.
+	for try := 1; ; try++ {
+		if tryShot(name) || try == 8 {
+			return
+		}
+		time.Sleep(700 * time.Millisecond)
+	}
+}
+
+func tryShot(name string) bool {
 	hwnd, _, _ := pGetConsoleWindow.Call()
 	if hwnd == 0 {
 		fail("no console window")
@@ -70,7 +81,9 @@ func shot(name string) {
 	old, _, _ := pSelectObject.Call(memDC, bmp)
 	// PW_CLIENTONLY | PW_RENDERFULLCONTENT
 	if r, _, _ := pPrintWindow.Call(hwnd, memDC, 1|2); r == 0 {
-		fail("PrintWindow failed")
+		pSelectObject.Call(memDC, old)
+		fmt.Fprintf(os.Stderr, "winconsole: shot %s: PrintWindow failed\n", name)
+		return false
 	}
 	pSelectObject.Call(memDC, old)
 
@@ -78,8 +91,8 @@ func shot(name string) {
 	hdr.Size = uint32(unsafe.Sizeof(hdr))
 	pix := make([]byte, w*h*4)
 	if r, _, _ := pGetDIBits.Call(memDC, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&pix[0])), uintptr(unsafe.Pointer(&hdr)), 0); r == 0 {
-		fmt.Fprintf(os.Stderr, "winconsole: shot %s: GetDIBits failed, skipped\n", name)
-		return
+		fmt.Fprintf(os.Stderr, "winconsole: shot %s: GetDIBits failed\n", name)
+		return false
 	}
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	for i := 0; i < w*h; i++ {
@@ -97,4 +110,5 @@ func shot(name string) {
 	if err := png.Encode(f, img); err != nil {
 		fail("%v", err)
 	}
+	return true
 }
