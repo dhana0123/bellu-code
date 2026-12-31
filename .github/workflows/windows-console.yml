@@ -53,9 +53,14 @@ jobs:
           $fx = @{ turns = @(@{ parts = @(@{ type = 'reasoning'; text = $think }, @{ type = 'text'; text = $reply }, @{ type = 'finish'; reason = 'stop' }) }) } | ConvertTo-Json -Depth 6
           Set-Content "$env:RUNNER_TEMP\reply.json" $fx
           # Embedded scenario: reasoning and a shell call that writes to stdout and stderr, then a reply.
+          # The background title request shares the fake provider and races the turn for the first
+          # scripted reply, so the tool-call turn appears twice: whichever request comes first, the
+          # session turn still gets the reasoning and the shell call.
           $cmd = 'cmd /c "echo LEAK-OUT & echo LEAK-ERR 1>&2"'
+          $call = @{ parts = @(@{ type = 'reasoning'; text = $think }, @{ type = 'tool_call'; id = 'call_1'; name = 'shell'; arguments = @{ command = $cmd } }, @{ type = 'finish'; reason = 'tool_calls' }) }
           $fx = @{ turns = @(
-            @{ parts = @(@{ type = 'reasoning'; text = $think }, @{ type = 'tool_call'; id = 'call_1'; name = 'shell'; arguments = @{ command = $cmd } }, @{ type = 'finish'; reason = 'tool_calls' }) },
+            $call,
+            $call,
             @{ parts = @(@{ type = 'text'; text = 'The command ran.' }, @{ type = 'finish'; reason = 'stop' }) }
           ) } | ConvertTo-Json -Depth 8
           Set-Content "$env:RUNNER_TEMP\shell.json" $fx
