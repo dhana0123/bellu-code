@@ -23,3 +23,17 @@ func TestTUIDepthWithoutTERM(t *testing.T) {
 		t.Fatalf("COLORTERM=truecolor gives %v", d)
 	}
 }
+
+// On Windows with no TERM the renderer is given an xterm terminal type; a set
+// TERM and other systems are left alone.
+func TestProgramOptionsSetTERMOnlyOnWindowsWithoutTERM(t *testing.T) {
+	if n := len(programOptions("windows", []string{"PATH=x"})); n != 1 {
+		t.Fatalf("windows without TERM: %d options", n)
+	}
+	if n := len(programOptions("windows", []string{"TERM=xterm-kitty"})); n != 0 {
+		t.Fatalf("windows with TERM: %d options", n)
+	}
+	if n := len(programOptions("linux", []string{"PATH=x"})); n != 0 {
+		t.Fatalf("linux: %d options", n)
+	}
+}

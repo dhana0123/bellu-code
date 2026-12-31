@@ -643,7 +643,7 @@ func runTUIProgram(ctx context.Context, l tuiLaunch) int {
 		l.Logs.Hold()
 	}
 	code := guard.Run(func() int {
-		if _, err := tea.NewProgram(m).Run(); err != nil {
+		if _, err := tea.NewProgram(m, programOptions(runtime.GOOS, os.Environ())...).Run(); err != nil {
 			fmt.Fprintln(l.Env.stderr, "error:", err)
 			return exitFailure
 		}
@@ -700,6 +700,24 @@ func tuiProfile(l tuiLaunch, getenv func(string) string) theme.Profile {
 		p.Theme = l.Theme.Theme()
 	}
 	return p
+}
+
+// programOptions are the Bubble Tea options of the run. Windows consoles set
+// no TERM, and the renderer then knows no absolute cursor moves (CHA, VPA,
+// ECH): it walks the cursor with relative steps, and one step the console
+// handles differently shifts the rest of the line, which drew rows at the
+// left edge in cmd.exe. Windows 10 consoles and Windows Terminal handle the
+// xterm sequences, so the renderer is told it runs in one.
+func programOptions(goos string, environ []string) []tea.ProgramOption {
+	if goos != "windows" {
+		return nil
+	}
+	for _, kv := range environ {
+		if strings.HasPrefix(kv, "TERM=") && len(kv) > len("TERM=") {
+			return nil
+		}
+	}
+	return []tea.ProgramOption{tea.WithEnvironment(append(append([]string(nil), environ...), "TERM=xterm-256color"))}
 }
 
 // tuiDepth picks the color depth from COLORTERM and TERM.
