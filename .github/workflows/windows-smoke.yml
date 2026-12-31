@@ -1,0 +1,109 @@
+name: windows-smoke
+# Checks Bellu Code on a real Windows machine: the published npm package, and the
+# silent-port fix (a port that accepts connections but never answers, such as an
+# SSH tunnel whose far end is down, must not stop `bellu` from starting its own server).
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/bellu-tui]
+    paths:
+      - "cmd/bellu/**"
+      - ".github/workflows/windows-smoke.yml"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Helpers
+        run: |
+          @'
+          function Invoke-Timed([string]$Exe, [string[]]$ArgList, [int]$Seconds, [string]$Dir = $PWD) {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $p = Start-Process -FilePath $Exe -ArgumentList $ArgList -WorkingDirectory $Dir -NoNewWindow -PassThru `
+              -RedirectStandardOutput "$env:RUNNER_TEMP\out.txt" -RedirectStandardError "$env:RUNNER_TEMP\err.txt"
+            $done = $p.WaitForExit($Seconds * 1000)
+            if (-not $done) { $p.Kill($true) }
+            $sw.Stop()
+            $out = (Get-Content "$env:RUNNER_TEMP\out.txt", "$env:RUNNER_TEMP\err.txt" -Raw -ErrorAction SilentlyContinue) -join ''
+            [pscustomobject]@{ Done = $done; Exit = $(if ($done) { $p.ExitCode } else { 'killed' }); Seconds = [math]::Round($sw.Elapsed.TotalSeconds, 1); Output = $out.Trim() }
+          }
+          function Start-SilentPort([int]$Port) {
+            # Accepts connections on 127.0.0.1:$Port and never answers, like a dead SSH tunnel.
+            Start-Job -ArgumentList $Port {
+              param($Port)
+              $l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
+              $l.Start(); $held = @()
+              while ($true) { $held += $l.AcceptTcpClient() }
+            } | Out-Null
+            for ($i = 0; $i -lt 50; $i++) {
+              try { $c = [System.Net.Sockets.TcpClient]::new('127.0.0.1', $Port); $c.Close(); return } catch { Start-Sleep -Milliseconds 200 }
+            }
+            throw "silent listener did not start on $Port"
+          }
+          '@ | Set-Content "$env:RUNNER_TEMP\helpers.ps1"
+
+      - name: "npm: install @belluai/cli with default settings"
+        run: |
+          npm install -g @belluai/cli 2>&1 | Out-String | Write-Host
+          $shim = (Get-Command bellu).Source
+          Write-Host "bellu -> $shim"
+          bellu version
+          $pkg = Join-Path (npm root -g) '@belluai\cli\node_modules\@belluai\cli-windows-x64\bin'
+          Get-ChildItem $pkg | Format-Table Name, Length | Out-String | Write-Host
+          & (Join-Path $pkg 'bellu-scan.exe') --version
+
+      - name: "npm 0.0.57: bellu serve and the web app"
+        run: |
+          . "$env:RUNNER_TEMP\helpers.ps1"
+          $proj = New-Item -ItemType Directory "$env:RUNNER_TEMP\proj" -Force
+          $shim = (Get-Command bellu).Source
+          $p = Start-Process -FilePath $shim -ArgumentList 'serve', '--port', '4510' -WorkingDirectory $proj -NoNewWindow -PassThru `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\serve.out" -RedirectStandardError "$env:RUNNER_TEMP\serve.err"
+          $ok = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:4510/api/info; $ok = $true; break } catch { Start-Sleep 1 }
+          }
+          if (-not $ok) { Get-Content "$env:RUNNER_TEMP\serve.out", "$env:RUNNER_TEMP\serve.err"; throw 'bellu serve did not answer' }
+          Write-Host "GET /api/info -> $($r.StatusCode) $($r.Content)"
+          $home_ = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://127.0.0.1:4510/
+          Write-Host "GET / -> $($home_.StatusCode) $([regex]::Match($home_.Content, '<title>[^<]*</title>').Value)"
+          $r = Invoke-Timed $shim @('intel', 'status', '--server', 'http://127.0.0.1:4510') 30 $proj
+          Write-Host "bellu intel status -> exit $($r.Exit): $($r.Output)"
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process bellu -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - name: "npm 0.0.57: what a silent port 4096 does (the reported bug)"
+        run: |
+          . "$env:RUNNER_TEMP\helpers.ps1"
+          Start-SilentPort 4096
+          $shim = (Get-Command bellu).Source
+          $r = Invoke-Timed $shim @('intel', 'status') 40
+          Write-Host "0.0.57 bellu intel status with a silent 4096 -> exit $($r.Exit) after $($r.Seconds)s: $($r.Output)"
+          Get-Job | Stop-Job; Get-Job | Remove-Job
+
+      - name: "fix: Go tests on Windows (probe + the exact connect path of bellu)"
+        run: go test ./cmd/bellu -run 'BelluAnswers|ConfiguredPortIsSilent' -count=1 -v
+
+      - name: "fix: bellu.exe with a silent port 4096"
+        run: |
+          . "$env:RUNNER_TEMP\helpers.ps1"
+          go build -o "$env:RUNNER_TEMP\bellu.exe" ./cmd/bellu
+          Start-SilentPort 4096
+          $r = Invoke-Timed "$env:RUNNER_TEMP\bellu.exe" @('intel', 'status') 40
+          Write-Host "fixed bellu intel status with a silent 4096 -> exit $($r.Exit) after $($r.Seconds)s: $($r.Output)"
+          if (-not $r.Done) { throw 'the fixed build still hangs on a silent port' }
+          if ($r.Output -notmatch 'no Bellu server is reachable') { throw "unexpected output: $($r.Output)" }
+          Get-Job | Stop-Job; Get-Job | Remove-Job

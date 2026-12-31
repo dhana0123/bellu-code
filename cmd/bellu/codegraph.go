@@ -53,14 +53,48 @@ func defaultServerProbe(env cliEnv, server string) (base, password string, err e
 		return strings.TrimRight(server, "/"), cfg.Password, nil
 	}
 	addr := net.JoinHostPort(dialHost(cfg.Hostname), strconv.Itoa(cfg.Port))
-	conn, derr := net.DialTimeout("tcp", addr, time.Second)
-	if derr != nil {
-		// Unreachable: no base. The password is still returned for callers
-		// that start their own server.
+	if !belluAnswers("http://" + addr) {
+		// Nothing answers there as a Bellu server: no base. The password is
+		// still returned for callers that start their own server.
 		return "", cfg.Password, nil
 	}
-	_ = conn.Close()
 	return "http://" + addr, cfg.Password, nil
+}
+
+// probeTimeout bounds the check that a Bellu server answers on the listen
+// address.
+const probeTimeout = 2 * time.Second
+
+// belluAnswers reports whether a Bellu server answers GET /api/info at base. An
+// open port is not enough: an SSH tunnel whose far end is down, or another
+// program, accepts the connection and never answers, and the caller would wait
+// on it instead of starting its own server. A 401 is a Bellu server that wants
+// the password, so it counts.
+func belluAnswers(base string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/info", nil)
+	if err != nil {
+		return false
+	}
+	res, err := (&http.Client{Timeout: probeTimeout}).Do(req)
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	if res.StatusCode == http.StatusUnauthorized {
+		return true
+	}
+	if res.StatusCode != http.StatusOK {
+		return false
+	}
+	var info struct {
+		Version string `json:"version"`
+	}
+	if json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&info) != nil {
+		return false
+	}
+	return true
 }
 
 func defaultLocalBuild(ctx context.Context, root string) (codegraph.BuildReport, error) {
