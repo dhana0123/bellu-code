@@ -1,0 +1,60 @@
+name: windows-scan-console
+# Runs the embedded TUI in a real Windows console with bellu-scan.exe next to bellu.exe (as the npm
+# package ships it) on a project that gets scanned, and prints the screen after the scan and a reply.
+# Variants: published v0.0.60, this build, and this build with the full repaint turned off.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/bellu-tui]
+    paths: [".github/workflows/windows-scan-console.yml", "cmd/bellu/tui.go"]
+permissions:
+  contents: read
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [v0060, build, build-norepaint]
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BELLU_PARITY_PROVIDER: fake
+      BELLU_PARITY_SEED_DIR: ${{ github.workspace }}\testdata\fixtures\seed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $bin = New-Item -ItemType Directory "$env:RUNNER_TEMP\bin" -Force
+          gh release download v0.0.60 --repo $env:GITHUB_REPOSITORY --pattern 'bellu-0.0.60-windows-x64.zip' --dir "$env:RUNNER_TEMP"
+          Expand-Archive "$env:RUNNER_TEMP\bellu-0.0.60-windows-x64.zip" "$bin"
+          if ('${{ matrix.variant }}' -ne 'v0060') { go build -o "$bin\bellu.exe" ./cmd/bellu }
+          go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
+          Get-ChildItem $bin | Format-Table Name, Length | Out-String | Write-Host
+          # A project with real source files, so the background scan has work to do.
+          $proj = "$env:RUNNER_TEMP\proj"
+          Copy-Item -Recurse internal\core "$proj"
+          git init -q $proj; git -C $proj add -A; git -C $proj -c user.email=t@t -c user.name=t commit -qm init
+          $think = "I'm keeping this reply short since the user just said hi. I'll offer to help with what they need and mention planning mode, without calling any tools."
+          $reply = "Hi. I'm in planning mode: I read the project and write a plan you can approve, without changing any files. What would you like planned?"
+          $t = @{ parts = @(@{ type = 'reasoning'; text = $think }, @{ type = 'text'; text = $reply }, @{ type = 'finish'; reason = 'stop' }) }
+          @{ turns = @($t, $t, $t, $t) } | ConvertTo-Json -Depth 6 | Set-Content "$env:RUNNER_TEMP\reply.json"
+      - name: Run
+        run: |
+          if ('${{ matrix.variant }}' -eq 'build-norepaint') { $env:BELLU_TUI_NO_REPAINT = '1' }
+          $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\reply.json"
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 120 -rows 32 -wait 25s -dir "$env:RUNNER_TEMP\proj" `
+            -steps "screen:after-start,text:hi,key:enter,wait:10s,screen:after-reply,wait:40s,screen:after-scan,text:hello,key:enter,wait:10s,screen:after-second-reply" `
+            -- "$env:RUNNER_TEMP\bin\bellu.exe" | Tee-Object -FilePath "$env:RUNNER_TEMP\screens.txt"
+      - name: Server log
+        if: always()
+        run: |
+          $log = Get-ChildItem -Recurse -Filter tui-core.log "$env:LOCALAPPDATA", "$env:APPDATA", "$env:USERPROFILE" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) { Write-Host "== $($log.FullName)"; Get-Content $log.FullName -Tail 40 }

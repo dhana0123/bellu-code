@@ -636,7 +636,7 @@ func runTUIProgram(ctx context.Context, l tuiLaunch) int {
 		Themes:   l.Themes.Lookup,
 		// conhost keeps stray console writes of the embedded Core until a
 		// full repaint, so one follows each tool or scan completion.
-		RepaintAfterTools: runtime.GOOS == "windows" && l.Embedded,
+		RepaintAfterTools: runtime.GOOS == "windows" && l.Embedded && os.Getenv("BELLU_TUI_NO_REPAINT") == "",
 		// The agent and model last picked start the next run, so a new
 		// session uses them rather than the Core default.
 		OnLastUsed: func(u app.LastUsed) {
