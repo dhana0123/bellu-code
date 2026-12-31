@@ -1,0 +1,57 @@
+name: windows-shots
+# Runs the embedded TUI in a real cmd.exe console (conhost) at the size of a user's window, with
+# bellu-scan.exe next to bellu.exe as the npm package ships it, and saves PNG screenshots of the
+# console window: Home, after a reply, with the sidebar open, after the scan, after a second reply.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/bellu-tui]
+    paths: [".github/workflows/windows-shots.yml", "tools/winconsole/**", "third_party/bubbletea/**", "cmd/bellu/tui*.go"]
+permissions:
+  contents: read
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [v0060, build]
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BELLU_PARITY_PROVIDER: fake
+      BELLU_PARITY_SEED_DIR: ${{ github.workspace }}\testdata\fixtures\seed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $bin = New-Item -ItemType Directory "$env:RUNNER_TEMP\bin" -Force
+          gh release download v0.0.60 --repo $env:GITHUB_REPOSITORY --pattern 'bellu-0.0.60-windows-x64.zip' --dir "$env:RUNNER_TEMP"
+          Expand-Archive "$env:RUNNER_TEMP\bellu-0.0.60-windows-x64.zip" "$bin"
+          if ('${{ matrix.variant }}' -ne 'v0060') { go build -o "$bin\bellu.exe" ./cmd/bellu }
+          go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
+          $proj = "$env:RUNNER_TEMP\proj"
+          Copy-Item -Recurse internal\core "$proj"
+          git init -q $proj; git -C $proj add -A; git -C $proj -c user.email=t@t -c user.name=t commit -qm init
+          $think = "The user just greeted me, so I'll reply briefly and offer help. No tools are needed here."
+          $reply = "Hi. I'm Bellu Code in planning mode. I can read the project, check its security findings and dependencies, and write a plan for a change. I won't edit files or run commands."
+          $t = @{ parts = @(@{ type = 'reasoning'; text = $think }, @{ type = 'text'; text = $reply }, @{ type = 'finish'; reason = 'stop' }) }
+          @{ turns = @($t, $t, $t, $t) } | ConvertTo-Json -Depth 6 | Set-Content "$env:RUNNER_TEMP\reply.json"
+      - name: Run
+        run: |
+          $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\reply.json"
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 156 -rows 41 -wait 25s -dir "$env:RUNNER_TEMP\proj" -shots "$env:RUNNER_TEMP\shots" `
+            -steps "shot:1-home,text:hi,key:enter,wait:10s,shot:2-reply,screen:reply,ctrl+s,wait:2s,shot:3-sidebar,screen:sidebar,wait:40s,shot:4-after-scan,text:hello,key:enter,wait:10s,shot:5-second-reply,screen:second" `
+            -- "$env:RUNNER_TEMP\bin\bellu.exe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.variant }}
+          path: ${{ runner.temp }}\shots

@@ -73,6 +73,7 @@ func main() {
 	wait := flag.Duration("wait", 15*time.Second, "time to wait before the first screen")
 	steps := flag.String("steps", "", "comma separated steps: wait:<dur>, text:<text>, key:<name>, ctrl+<letter>, resize:<cols>x<rows>, screen:<name>, ifnot:<text>:<step>")
 	dir := flag.String("dir", "", "working directory of the program")
+	flag.StringVar(&shotDir, "shots", "", "folder for the PNG screenshots of the step shot:<name>; the console window is shown when set")
 	flag.Parse()
 	if flag.NArg() == 0 {
 		fmt.Fprintln(os.Stderr, "usage: winconsole [flags] -- program [args]")
@@ -87,6 +88,9 @@ func main() {
 	si.Flags = startfUseCountChars | windows.STARTF_USESHOWWINDOW
 	si.XCountChars, si.YCountChars = uint32(*cols), uint32(*rows)
 	si.ShowWindow = windows.SW_SHOWMINNOACTIVE
+	if shotDir != "" {
+		si.ShowWindow = windows.SW_SHOWNORMAL
+	}
 	pi := &windows.ProcessInformation{}
 	cl, _ := windows.UTF16PtrFromString(cmdline)
 	var wd *uint16
@@ -159,6 +163,8 @@ func step(in, out windows.Handle, s string) {
 		resize(out, c, r)
 	case strings.HasPrefix(s, "screen:"):
 		screen(out, strings.TrimPrefix(s, "screen:"))
+	case strings.HasPrefix(s, "shot:"):
+		shot(strings.TrimPrefix(s, "shot:"))
 	case strings.HasPrefix(s, "ifnot:"):
 		text, next, ok := strings.Cut(strings.TrimPrefix(s, "ifnot:"), ":")
 		if !ok || text == "" {
