@@ -15,7 +15,8 @@ import (
 var consoleRanges = [][2]rune{
 	{0x00A0, 0x017F}, // Latin-1 and Latin Extended-A
 	{0x0391, 0x03C9}, // Greek
-	{0x2010, 0x2027}, // dashes, quotes, bullet, ellipsis
+	{0x2010, 0x2022}, // dashes, quotes, bullet
+	{0x2024, 0x2027}, // ellipsis (U+2023 ‣ is drawn as a box)
 	{0x2030, 0x203A},
 	{0x2070, 0x208E}, // superscript and subscript digits
 	{0x2090, 0x2093},
