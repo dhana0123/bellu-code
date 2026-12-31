@@ -12,10 +12,15 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/dhana0123/bellu-code/internal/tui/render"
 )
+
+var safe bool
 
 var (
 	g32               = windows.NewLazySystemDLL("gdi32.dll")
@@ -28,6 +33,7 @@ var (
 func main() {
 	font := flag.String("font", "Consolas", "font face name")
 	page := flag.Bool("page", false, "print every character as a colored cell the way the TUI writes it, then wait")
+	flag.BoolVar(&safe, "safe", false, "with -page, print each character as the TUI does in the Windows console (render.ConsoleSafe)")
 	flag.Parse()
 	if *page {
 		printPage(flag.Arg(0))
@@ -106,12 +112,16 @@ func printPage(path string) {
 	_ = windows.SetConsoleMode(out, mode|windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING)
 	var b []byte
 	for i, r := range runes {
-		b = fmt.Appendf(b, "%04X \x1b[38;5;202;48;5;235m%c\x1b[m  ", r, r)
+		c := string(r)
+		if safe {
+			c = render.ConsoleSafe(c)
+		}
+		b = fmt.Appendf(b, "%04X \x1b[38;5;202;48;5;235m%s\x1b[m  ", r, c)
 		if i%12 == 11 {
 			b = append(b, '\n')
 		}
 	}
 	b = append(b, '\n')
 	_, _ = os.Stdout.Write(b)
-	select {}
+	time.Sleep(time.Hour)
 }

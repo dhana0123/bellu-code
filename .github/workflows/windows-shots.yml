@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/bellu-tui]
-    paths: [".github/workflows/windows-shots.yml", "tools/winconsole/**", "tools/glyphcheck/**", "third_party/bubbletea/**", "cmd/bellu/tui*.go"]
+    paths: [".github/workflows/windows-shots.yml", "tools/winconsole/**", "tools/glyphcheck/**", "third_party/bubbletea/**", "cmd/bellu/tui*.go", "internal/tui/render/conglyphs.go"]
 permissions:
   contents: read
 jobs:
@@ -33,8 +33,10 @@ jobs:
           # (UTF-8 + VT colors) and screenshotted: an empty box means conhost cannot draw it.
           Add-Content -Encoding utf8 "$env:RUNNER_TEMP\runes.txt" '►◄▲▼♦■□▪▫●○•·≡√×‹›«»↑↓←→↔↕└┘│|▌▐▄▀░▒▓∙◦¤§¶†‡+'
           go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
-          & "$env:RUNNER_TEMP\winconsole.exe" -cols 140 -rows 40 -wait 4s -shots "$env:RUNNER_TEMP\shots" -steps "shot:glyphs,screen:glyphs" `
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 140 -rows 40 -wait 4s -shots "$env:RUNNER_TEMP\shots" -steps "shot:glyphs-raw" `
             -- "$env:RUNNER_TEMP\glyphcheck.exe" -page "$env:RUNNER_TEMP\runes.txt"
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 140 -rows 40 -wait 4s -shots "$env:RUNNER_TEMP\shots" -steps "shot:glyphs-safe" `
+            -- "$env:RUNNER_TEMP\glyphcheck.exe" -page -safe "$env:RUNNER_TEMP\runes.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: glyphs

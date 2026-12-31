@@ -78,6 +78,10 @@ type Options struct {
 	// a scan finishes. The launcher sets it on Windows when the TUI started
 	// the embedded Core (Requirements 2.5, 3.8).
 	RepaintAfterTools bool
+	// ConsoleGlyphs replaces the characters the classic Windows console
+	// draws as empty boxes (render.ConsoleSafe). The launcher sets it in
+	// cmd.exe and PowerShell consoles, not in Windows Terminal.
+	ConsoleGlyphs bool
 }
 
 // Internal messages.
@@ -158,6 +162,8 @@ type Model struct {
 	scr *screensState
 	// repaint decides the full repaints after tool or scan completion.
 	repaint repaintGuard
+	// conGlyphs swaps characters the Windows console cannot draw (Options.ConsoleGlyphs).
+	conGlyphs bool
 }
 
 var _ tea.Model = (*Model)(nil)
@@ -207,6 +213,7 @@ func New(opts Options) *Model {
 		tabs:       NewTabs(),
 		goos:       opts.GOOS,
 		repaint:    repaintGuard{enabled: opts.RepaintAfterTools},
+		conGlyphs:  opts.ConsoleGlyphs,
 	}
 	if m.goos == "" {
 		m.goos = runtime.GOOS
@@ -277,7 +284,11 @@ func (m *Model) View() tea.View {
 	if m.frame == "" && !m.co.Dirty() {
 		m.frame = m.safeRender()
 	}
-	v := tea.NewView(m.frame)
+	frame := m.frame
+	if m.conGlyphs {
+		frame = render.ConsoleSafe(frame)
+	}
+	v := tea.NewView(frame)
 	v.AltScreen = true
 	v.ReportFocus = true
 	if m.st.Prefs.Mouse {

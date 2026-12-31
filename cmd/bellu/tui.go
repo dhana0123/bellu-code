@@ -26,6 +26,7 @@ import (
 	"github.com/dhana0123/bellu-code/internal/tui/api"
 	"github.com/dhana0123/bellu-code/internal/tui/app"
 	"github.com/dhana0123/bellu-code/internal/tui/prefs"
+	"github.com/dhana0123/bellu-code/internal/tui/render"
 	"github.com/dhana0123/bellu-code/internal/tui/statefiles"
 	"github.com/dhana0123/bellu-code/internal/tui/store"
 	"github.com/dhana0123/bellu-code/internal/tui/term"
@@ -637,6 +638,8 @@ func runTUIProgram(ctx context.Context, l tuiLaunch) int {
 		// conhost keeps stray console writes of the embedded Core until a
 		// full repaint, so one follows each tool or scan completion.
 		RepaintAfterTools: runtime.GOOS == "windows" && l.Embedded && os.Getenv("BELLU_TUI_NO_REPAINT") == "",
+		// The classic Windows console draws an empty box for many icons.
+		ConsoleGlyphs: render.ConsoleGlyphsNeeded(runtime.GOOS, os.Getenv),
 		// The agent and model last picked start the next run, so a new
 		// session uses them rather than the Core default.
 		OnLastUsed: func(u app.LastUsed) {
