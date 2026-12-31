@@ -35,13 +35,14 @@ jobs:
           $set = [System.Collections.Generic.SortedSet[int]]::new()
           foreach ($c in $text.ToCharArray()) { $i = [int]$c; if ($i -gt 127 -and ($i -lt 0xD800 -or $i -gt 0xDFFF)) { [void]$set.Add($i) } }
           $cells = foreach ($i in $set) { '{0:X4} {1}  ' -f $i, [char]$i }
-          $lines = for ($k = 0; $k -lt $cells.Count; $k += 17) { -join $cells[$k..([Math]::Min($k + 16, $cells.Count - 1))] }
+          $lines = for ($k = 0; $k -lt $cells.Count; $k += 12) { -join $cells[$k..([Math]::Min($k + 11, $cells.Count - 1))] }
           $page = "$env:RUNNER_TEMP\page.txt"
-          [IO.File]::WriteAllLines($page, $lines, [Text.UTF8Encoding]::new($false))
+          # UTF-16 with a BOM: cmd's type prints it as Unicode whatever the code page.
+          [IO.File]::WriteAllLines($page, $lines, [Text.UnicodeEncoding]::new($false, $true))
           Write-Host "$($set.Count) characters, $($lines.Count) lines"
           go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
           & "$env:RUNNER_TEMP\winconsole.exe" -cols 156 -rows ($lines.Count + 3) -wait 4s -shots "$env:RUNNER_TEMP\shots" -steps "shot:glyphs" `
-            -- cmd.exe /c "chcp 65001 >nul & type $page & pause >nul"
+            -- cmd.exe /c "type $page & pause >nul"
       - uses: actions/upload-artifact@v4
         with:
           name: glyphs
