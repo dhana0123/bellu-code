@@ -1,12 +1,15 @@
 name: windows-console
 # Runs the terminal UI in a real Windows console (conhost, as cmd.exe uses) and
-# prints what the console shows after each step, to check the layout on Windows.
+# prints what the console shows after each step. It builds bellu twice, with
+# the upstream Bubble Tea and with the patched copy in third_party/bubbletea,
+# so the two can be compared.
 on:
   workflow_dispatch:
   push:
     branches: [feat/bellu-tui]
     paths:
       - "tools/winconsole/**"
+      - "third_party/bubbletea/**"
       - "internal/tui/**"
       - "cmd/bellu/tui*.go"
       - ".github/workflows/windows-console.yml"
@@ -14,49 +17,49 @@ permissions:
   contents: read
 jobs:
   console:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: pwsh
+    env:
+      BELLU_PARITY_PROVIDER: fake
+      BELLU_PARITY_SEED_DIR: ${{ github.workspace }}\testdata\fixtures\seed
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
-      - name: Build
+      - name: Build (patched and upstream Bubble Tea)
         run: |
           go build -o "$env:RUNNER_TEMP\bellu.exe" ./cmd/bellu
+          (Get-Content go.mod) | Where-Object { $_ -notmatch '^replace charm.land/bubbletea' } | Set-Content go.upstream.mod
+          Copy-Item go.sum go.upstream.sum
+          $env:GOFLAGS = '-mod=mod'
+          go build -modfile=go.upstream.mod -o "$env:RUNNER_TEMP\bellu-upstream.exe" ./cmd/bellu
+          Remove-Item env:GOFLAGS
           go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
+          go test ./cmd/bellu -run TUIDepth -count=1 -v
+          $long = 'Hi! I''m Bellu Code, your coding assistant. How can I help you today? I can read the project, explain code, fix bugs and scan for security issues.'
+          $fx = @{ turns = @(
+            @{ parts = @(@{ type = 'text'; text = $long }, @{ type = 'finish'; reason = 'stop' }) },
+            @{ parts = @(@{ type = 'text'; text = 'Second answer with a few more words so the line wraps across the timeline.' }, @{ type = 'finish'; reason = 'stop' }) }
+          ) } | ConvertTo-Json -Depth 6
+          Set-Content "$env:RUNNER_TEMP\reply.json" $fx
           New-Item -ItemType Directory "$env:RUNNER_TEMP\proj" -Force | Out-Null
-          Set-Content "$env:RUNNER_TEMP\proj\README.md" "test project"
-      - name: Home, sidebar, composer and palette
+      - name: Upstream Bubble Tea
         run: |
-          & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
-            -steps "screen:home,ctrl+s,wait:2s,screen:sidebar,text:hello there,wait:2s,screen:typed,ctrl+p,wait:2s,screen:palette,key:esc,wait:1s,screen:after-esc" `
-            -- "$env:RUNNER_TEMP\bellu.exe"
-      - name: Session with a reply, sidebar open
-        env:
-          BELLU_PARITY_PROVIDER: fake
-          BELLU_PARITY_SEED_DIR: ${{ github.workspace }}\testdata\fixtures\seed
+          $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\reply.json"
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 110 -rows 30 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
+            -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:upstream-reply,resize:140x34,wait:3s,text:more,key:enter,wait:8s,screen:upstream-after-resize" `
+            -- "$env:RUNNER_TEMP\bellu-upstream.exe"
+      - name: Patched Bubble Tea
         run: |
-          $reply = "Hi! I'm Bellu Code, your coding assistant. How can I help you today?"
-          $long = ("This is a longer answer that wraps over several lines so the timeline has to break it into rows. " * 4).Trim()
-          $turn = @{ parts = @(@{ type = "text"; text = $reply }, @{ type = "finish" }) }
-          $turn2 = @{ parts = @(@{ type = "text"; text = $long }, @{ type = "finish" }) }
-          @{ turns = @($turn, $turn, $turn2, $turn2, $turn2, $turn2) } | ConvertTo-Json -Depth 6 | Set-Content "$env:RUNNER_TEMP\script.json"
-          $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\script.json"
-          & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
-            -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:reply,text:tell me more,key:enter,wait:8s,screen:long-reply,ctrl+s,wait:2s,screen:sidebar-closed" `
-            -- "$env:RUNNER_TEMP\bellu.exe"
-      - name: Session with a reply (fake provider), sidebar open
-        env:
-          BELLU_PARITY_PROVIDER: fake
-          BELLU_PARITY_SEED_DIR: ${{ github.workspace }}\testdata\fixtures\seed
-        run: |
-          $fx = "$env:RUNNER_TEMP\reply.json"
-          '{"turns":[{"parts":[{"type":"text","text":"Hi! I''m Bellu Code, your coding assistant. How can I help you today?"},{"type":"usage","input_tokens":10,"output_tokens":20},{"type":"finish","reason":"stop"}]}]}' | Set-Content $fx
-          $env:BELLU_PARITY_PROVIDER_SCRIPT = $fx
-          & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
-            -steps "text:hi,wait:1s,key:enter,wait:8s,screen:reply,ctrl+s,wait:2s,screen:reply-sidebar" `
+          $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\reply.json"
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 110 -rows 30 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
+            -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:patched-reply,resize:140x34,wait:3s,text:more,key:enter,wait:8s,screen:patched-after-resize" `
             -- "$env:RUNNER_TEMP\bellu.exe"

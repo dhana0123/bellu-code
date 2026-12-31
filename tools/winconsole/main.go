@@ -68,7 +68,7 @@ func main() {
 	cols := flag.Int("cols", 130, "console columns")
 	rows := flag.Int("rows", 34, "console rows")
 	wait := flag.Duration("wait", 15*time.Second, "time to wait before the first screen")
-	steps := flag.String("steps", "", "comma separated steps: wait:<dur>, text:<text>, key:<name>, ctrl+<letter>, screen:<name>")
+	steps := flag.String("steps", "", "comma separated steps: wait:<dur>, text:<text>, key:<name>, ctrl+<letter>, resize:<cols>x<rows>, screen:<name>")
 	dir := flag.String("dir", "", "working directory of the program")
 	flag.Parse()
 	if flag.NArg() == 0 {
@@ -144,6 +144,12 @@ func main() {
 			sendKey(in, 0, 0x28, 0)
 		case s == "key:up":
 			sendKey(in, 0, 0x26, 0)
+		case strings.HasPrefix(s, "resize:"):
+			var c, r int
+			if _, err := fmt.Sscanf(strings.TrimPrefix(s, "resize:"), "%dx%d", &c, &r); err != nil {
+				fail("bad step %q", s)
+			}
+			resize(out, c, r)
 		case strings.HasPrefix(s, "screen:"):
 			screen(out, strings.TrimPrefix(s, "screen:"))
 		default:

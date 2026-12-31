@@ -187,3 +187,6 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 )
+
+// Windows rendering fix; see third_party/bubbletea/BELLU_PATCH.md.
+replace charm.land/bubbletea/v2 v2.4.1 => ./third_party/bubbletea

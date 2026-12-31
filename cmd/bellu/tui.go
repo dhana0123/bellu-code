@@ -709,6 +709,10 @@ func tuiDepth(getenv func(string) string) theme.Depth {
 		return theme.Truecolor
 	}
 	t := getenv("TERM")
+	if t == "" && runtime.GOOS == "windows" {
+		// Windows consoles set no TERM; since Windows 10 they draw 24-bit color.
+		return theme.Truecolor
+	}
 	switch {
 	case strings.Contains(t, "256color"):
 		return theme.Color256
