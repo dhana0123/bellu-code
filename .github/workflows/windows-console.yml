@@ -38,6 +38,7 @@ jobs:
       - name: Session with a reply, sidebar open
         env:
           BELLU_PARITY_PROVIDER: fake
+          BELLU_PARITY_SEED_DIR: ${{ github.workspace }}\testdata\fixtures\seed
         run: |
           $reply = "Hi! I'm Bellu Code, your coding assistant. How can I help you today?"
           $long = ("This is a longer answer that wraps over several lines so the timeline has to break it into rows. " * 4).Trim()
@@ -51,6 +52,7 @@ jobs:
       - name: Session with a reply (fake provider), sidebar open
         env:
           BELLU_PARITY_PROVIDER: fake
+          BELLU_PARITY_SEED_DIR: ${{ github.workspace }}\testdata\fixtures\seed
         run: |
           $fx = "$env:RUNNER_TEMP\reply.json"
           '{"turns":[{"parts":[{"type":"text","text":"Hi! I''m Bellu Code, your coding assistant. How can I help you today?"},{"type":"usage","input_tokens":10,"output_tokens":20},{"type":"finish","reason":"stop"}]}]}' | Set-Content $fx
