@@ -58,7 +58,7 @@ jobs:
       - name: "npm: install @belluai/cli with default settings"
         run: |
           npm install -g @belluai/cli 2>&1 | Out-String | Write-Host
-          $shim = (Get-Command bellu).Source
+          $shim = (Get-Command bellu.cmd).Source
           Write-Host "bellu -> $shim"
           bellu version
           $pkg = Join-Path (npm root -g) '@belluai\cli\node_modules\@belluai\cli-windows-x64\bin'
@@ -69,7 +69,7 @@ jobs:
         run: |
           . "$env:RUNNER_TEMP\helpers.ps1"
           $proj = New-Item -ItemType Directory "$env:RUNNER_TEMP\proj" -Force
-          $shim = (Get-Command bellu).Source
+          $shim = (Get-Command bellu.cmd).Source
           $p = Start-Process -FilePath $shim -ArgumentList 'serve', '--port', '4510' -WorkingDirectory $proj -NoNewWindow -PassThru `
             -RedirectStandardOutput "$env:RUNNER_TEMP\serve.out" -RedirectStandardError "$env:RUNNER_TEMP\serve.err"
           $ok = $false
@@ -83,13 +83,13 @@ jobs:
           $r = Invoke-Timed $shim @('intel', 'status', '--server', 'http://127.0.0.1:4510') 30 $proj
           Write-Host "bellu intel status -> exit $($r.Exit): $($r.Output)"
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          Get-Process bellu -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process bellu, node -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: "npm 0.0.57: what a silent port 4096 does (the reported bug)"
         run: |
           . "$env:RUNNER_TEMP\helpers.ps1"
           Start-SilentPort 4096
-          $shim = (Get-Command bellu).Source
+          $shim = (Get-Command bellu.cmd).Source
           $r = Invoke-Timed $shim @('intel', 'status') 40
           Write-Host "0.0.57 bellu intel status with a silent 4096 -> exit $($r.Exit) after $($r.Seconds)s: $($r.Output)"
           Get-Job | Stop-Job; Get-Job | Remove-Job
