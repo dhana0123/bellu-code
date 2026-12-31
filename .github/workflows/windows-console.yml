@@ -1,0 +1,37 @@
+name: windows-console
+# Runs the terminal UI in a real Windows console (conhost, as cmd.exe uses) and
+# prints what the console shows after each step, to check the layout on Windows.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/bellu-tui]
+    paths:
+      - "tools/winconsole/**"
+      - "internal/tui/**"
+      - "cmd/bellu/tui*.go"
+      - ".github/workflows/windows-console.yml"
+permissions:
+  contents: read
+jobs:
+  console:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build
+        run: |
+          go build -o "$env:RUNNER_TEMP\bellu.exe" ./cmd/bellu
+          go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\proj" -Force | Out-Null
+          Set-Content "$env:RUNNER_TEMP\proj\README.md" "test project"
+      - name: Home, sidebar, composer and palette
+        run: |
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
+            -steps "screen:home,ctrl+s,wait:2s,screen:sidebar,text:hello there,wait:2s,screen:typed,ctrl+p,wait:2s,screen:palette,key:esc,wait:1s,screen:after-esc" `
+            -- "$env:RUNNER_TEMP\bellu.exe"
