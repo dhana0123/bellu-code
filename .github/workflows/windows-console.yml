@@ -35,3 +35,16 @@ jobs:
           & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
             -steps "screen:home,ctrl+s,wait:2s,screen:sidebar,text:hello there,wait:2s,screen:typed,ctrl+p,wait:2s,screen:palette,key:esc,wait:1s,screen:after-esc" `
             -- "$env:RUNNER_TEMP\bellu.exe"
+      - name: Session with a reply, sidebar open
+        env:
+          BELLU_PARITY_PROVIDER: fake
+        run: |
+          $reply = "Hi! I'm Bellu Code, your coding assistant. How can I help you today?"
+          $long = ("This is a longer answer that wraps over several lines so the timeline has to break it into rows. " * 4).Trim()
+          $turn = @{ parts = @(@{ type = "text"; text = $reply }, @{ type = "finish" }) }
+          $turn2 = @{ parts = @(@{ type = "text"; text = $long }, @{ type = "finish" }) }
+          @{ turns = @($turn, $turn, $turn2, $turn2, $turn2, $turn2) } | ConvertTo-Json -Depth 6 | Set-Content "$env:RUNNER_TEMP\script.json"
+          $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\script.json"
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 130 -rows 34 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
+            -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:reply,text:tell me more,key:enter,wait:8s,screen:long-reply,ctrl+s,wait:2s,screen:sidebar-closed" `
+            -- "$env:RUNNER_TEMP\bellu.exe"
