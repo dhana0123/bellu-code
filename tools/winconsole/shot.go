@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"image/png"
 	"os"
@@ -77,7 +78,8 @@ func shot(name string) {
 	hdr.Size = uint32(unsafe.Sizeof(hdr))
 	pix := make([]byte, w*h*4)
 	if r, _, _ := pGetDIBits.Call(memDC, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&pix[0])), uintptr(unsafe.Pointer(&hdr)), 0); r == 0 {
-		fail("GetDIBits failed")
+		fmt.Fprintf(os.Stderr, "winconsole: shot %s: GetDIBits failed, skipped\n", name)
+		return
 	}
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	for i := 0; i < w*h; i++ {

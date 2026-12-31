@@ -6,10 +6,27 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/bellu-tui]
-    paths: [".github/workflows/windows-shots.yml", "tools/winconsole/**", "third_party/bubbletea/**", "cmd/bellu/tui*.go"]
+    paths: [".github/workflows/windows-shots.yml", "tools/winconsole/**", "tools/glyphcheck/**", "third_party/bubbletea/**", "cmd/bellu/tui*.go"]
 permissions:
   contents: read
 jobs:
+  glyphs:
+    # Lists the TUI characters that the default cmd.exe fonts cannot draw (shown as empty boxes).
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Check
+        run: |
+          go build -o "$env:RUNNER_TEMP\glyphcheck.exe" ./tools/glyphcheck
+          Get-ChildItem -Recurse internal\tui, cmd\bellu -Filter *.go | Where-Object { $_.Name -notlike '*_test.go' } | Get-Content -Raw -Encoding utf8 | Set-Content -Encoding utf8 "$env:RUNNER_TEMP\runes.txt"
+          foreach ($f in 'Consolas', 'Lucida Console', 'Cascadia Mono') { Write-Host "== $f"; & "$env:RUNNER_TEMP\glyphcheck.exe" -font $f "$env:RUNNER_TEMP\runes.txt" }
   shots:
     strategy:
       fail-fast: false
