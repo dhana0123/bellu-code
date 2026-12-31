@@ -648,8 +648,14 @@ func runTUIProgram(ctx context.Context, l tuiLaunch) int {
 	if l.Logs != nil {
 		l.Logs.Hold()
 	}
+	opts := programOptions(runtime.GOOS, os.Environ())
+	traceOut, stopTrace := startTrace(l.DataDir)
+	defer stopTrace()
+	if traceOut != nil {
+		opts = append(opts, tea.WithOutput(traceOut))
+	}
 	code := guard.Run(func() int {
-		if _, err := tea.NewProgram(m, programOptions(runtime.GOOS, os.Environ())...).Run(); err != nil {
+		if _, err := tea.NewProgram(m, opts...).Run(); err != nil {
 			fmt.Fprintln(l.Env.stderr, "error:", err)
 			return exitFailure
 		}
