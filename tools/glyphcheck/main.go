@@ -27,7 +27,12 @@ var (
 
 func main() {
 	font := flag.String("font", "Consolas", "font face name")
+	page := flag.Bool("page", false, "print every character as a colored cell the way the TUI writes it, then wait")
 	flag.Parse()
+	if *page {
+		printPage(flag.Arg(0))
+		return
+	}
 	data, err := os.ReadFile(flag.Arg(0))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -73,4 +78,40 @@ func main() {
 		}
 	}
 	fmt.Printf("checked %d characters, %d missing in %s\n", len(runes), missing, *font)
+}
+
+// printPage writes each non-ASCII character of the file as "XXXX c" with the
+// character in a 256-color foreground on a gray background, through the same
+// path as the TUI (UTF-8 with VT sequences on os.Stdout), 12 cells a row.
+func printPage(path string) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	set := map[rune]bool{}
+	for _, r := range string(data) {
+		if r > 0x7f && r < 0x10000 && r != 0xFEFF && r != 0xFFFD {
+			set[r] = true
+		}
+	}
+	runes := make([]rune, 0, len(set))
+	for r := range set {
+		runes = append(runes, r)
+	}
+	sort.Slice(runes, func(i, j int) bool { return runes[i] < runes[j] })
+	out := windows.Handle(os.Stdout.Fd())
+	var mode uint32
+	_ = windows.GetConsoleMode(out, &mode)
+	_ = windows.SetConsoleMode(out, mode|windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING)
+	var b []byte
+	for i, r := range runes {
+		b = fmt.Appendf(b, "%04X \x1b[38;5;202;48;5;235m%c\x1b[m  ", r, r)
+		if i%12 == 11 {
+			b = append(b, '\n')
+		}
+	}
+	b = append(b, '\n')
+	_, _ = os.Stdout.Write(b)
+	select {}
 }

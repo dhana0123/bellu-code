@@ -29,20 +29,12 @@ jobs:
           foreach ($f in 'Consolas', 'Lucida Console', 'Cascadia Mono') { Write-Host "== $f"; & "$env:RUNNER_TEMP\glyphcheck.exe" -font $f "$env:RUNNER_TEMP\runes.txt" }
       - name: Glyph page
         run: |
-          # Every non-ASCII character of the TUI plus the fallback candidates, as "XXXX c" cells,
-          # printed by cmd.exe and screenshotted: an empty box means conhost cannot draw it.
-          $text = (Get-Content -Raw -Encoding utf8 "$env:RUNNER_TEMP\runes.txt") + '►◄▲▼♦■□▪▫●○•·≡√×‹›«»↑↓←→↔↕└┘│|▌▐▄▀░▒▓∙◦¤§¶†‡'
-          $set = [System.Collections.Generic.SortedSet[int]]::new()
-          foreach ($c in $text.ToCharArray()) { $i = [int]$c; if ($i -gt 127 -and ($i -lt 0xD800 -or $i -gt 0xDFFF)) { [void]$set.Add($i) } }
-          $cells = foreach ($i in $set) { '{0:X4} {1}  ' -f $i, [char]$i }
-          $lines = for ($k = 0; $k -lt $cells.Count; $k += 12) { -join $cells[$k..([Math]::Min($k + 11, $cells.Count - 1))] }
-          $page = "$env:RUNNER_TEMP\page.txt"
-          # UTF-16 with a BOM: cmd's type prints it as Unicode whatever the code page.
-          [IO.File]::WriteAllLines($page, $lines, [Text.UnicodeEncoding]::new($false, $true))
-          Write-Host "$($set.Count) characters, $($lines.Count) lines"
+          # Every non-ASCII TUI character plus fallback candidates, written like the TUI writes
+          # (UTF-8 + VT colors) and screenshotted: an empty box means conhost cannot draw it.
+          Add-Content -Encoding utf8 "$env:RUNNER_TEMP\runes.txt" '►◄▲▼♦■□▪▫●○•·≡√×‹›«»↑↓←→↔↕└┘│|▌▐▄▀░▒▓∙◦¤§¶†‡+'
           go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
-          & "$env:RUNNER_TEMP\winconsole.exe" -cols 156 -rows ($lines.Count + 3) -wait 4s -shots "$env:RUNNER_TEMP\shots" -steps "shot:glyphs" `
-            -- cmd.exe /c "type $page & pause >nul"
+          & "$env:RUNNER_TEMP\winconsole.exe" -cols 140 -rows 40 -wait 4s -shots "$env:RUNNER_TEMP\shots" -steps "shot:glyphs,screen:glyphs" `
+            -- "$env:RUNNER_TEMP\glyphcheck.exe" -page "$env:RUNNER_TEMP\runes.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: glyphs
