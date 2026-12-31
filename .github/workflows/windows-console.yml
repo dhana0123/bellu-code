@@ -40,7 +40,8 @@ jobs:
           (Get-Content go.mod) | Where-Object { $_ -notmatch '^replace charm.land/bubbletea' } | Set-Content go.upstream.mod
           Copy-Item go.sum go.upstream.sum
           $env:GOFLAGS = '-mod=mod'
-          go build -modfile=go.upstream.mod -o "$env:RUNNER_TEMP\bellu-upstream.exe" ./cmd/bellu
+          go build "-modfile=go.upstream.mod" -o "$env:RUNNER_TEMP\bellu-upstream.exe" ./cmd/bellu
+          if (-not (Test-Path "$env:RUNNER_TEMP\bellu-upstream.exe")) { throw "upstream build failed" }
           Remove-Item env:GOFLAGS
           go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
           go test ./cmd/bellu -run TUIDepth -count=1 -v
