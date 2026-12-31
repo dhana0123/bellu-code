@@ -47,14 +47,14 @@
   - Assert the sidebar border is in a single column, "Thinking" is right of the border, and no leaked text is in the screen buffer. The existing scenarios must still pass.
   - _Requirements: 2.6, 3.10_
 
-- [-] 8. Checkpoint: build, vet, and test
+- [x] 8. Checkpoint: build, vet, and test
   - **Property 1: Expected Behavior**: re-run the task 1 test, which must PASS now
   - **Property 2: Preservation**: re-run the task 2 tests, which must still PASS
   - Run `go build ./... && go vet ./...` for `GOOS=linux` and `GOOS=windows`, then run the tests for `cmd/bellu`, `internal/proc`, `internal/tui/app`, and the changed call-site packages
   - Ask the user if questions arise
   - _Requirements: 2.1–2.6, 3.1–3.10_
 
-- [~] 9. Build `dist/bellu-test.exe` for manual testing
+- [x] 9. Build `dist/bellu-test.exe` for manual testing
   - `GOOS=windows GOARCH=amd64 go build -o dist/bellu-test.exe ./cmd/bellu`
   - Give the user the scp command to copy it to their Windows PC, and wait for their check before any release
   - _Requirements: 2.6, 3.2_
