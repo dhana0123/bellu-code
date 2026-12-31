@@ -63,4 +63,10 @@ jobs:
           $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\reply.json"
           & "$env:RUNNER_TEMP\winconsole.exe" -cols 110 -rows 30 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
             -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:patched-reply,resize:140x34,wait:3s,text:more,key:enter,wait:8s,screen:patched-after-resize" `
-            -- "$env:RUNNER_TEMP\bellu.exe"
+            -- "$env:RUNNER_TEMP\bellu.exe" | Tee-Object -FilePath "$env:RUNNER_TEMP\patched.txt"
+          # After the console buffer grows past the window, the layout must still fit the window:
+          # the composer chip row and the key hints stay whole on the last rows.
+          $after = (Get-Content "$env:RUNNER_TEMP\patched.txt" -Raw) -split '=== screen patched-after-resize' | Select-Object -Last 1
+          foreach ($want in @('Default ▴', 'ctrl+p  commands', 'Secure Build ▴')) {
+            if ($after -notmatch [regex]::Escape($want)) { throw "after resize the screen lacks '$want'" }
+          }

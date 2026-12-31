@@ -40,6 +40,8 @@ func (p *Program) translateInputEvent(e uv.Event) Msg {
 	case uv.PasteEndEvent:
 		return PasteEndMsg(e)
 	case uv.WindowSizeEvent:
+		// Bellu Code patch (BELLU_PATCH.md): the visible window size on Windows.
+		e.Width, e.Height = p.visibleWindowSize(e.Width, e.Height)
 		return WindowSizeMsg(e)
 	case uv.CapabilityEvent:
 		return CapabilityMsg(e)
