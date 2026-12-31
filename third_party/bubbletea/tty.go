@@ -297,6 +297,7 @@ func (p *Program) checkResize() {
 	}
 
 	w, h = p.fallbackDimensions(w, h)
+	w = drawWidth(w) // Bellu Code patch (BELLU_PATCH.md)
 
 	p.width, p.height = w, h
 	p.Send(WindowSizeMsg{Width: w, Height: h})

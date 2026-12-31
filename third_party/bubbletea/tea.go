@@ -1301,6 +1301,7 @@ func (p *Program) Run() (returnModel Model, returnErr error) {
 		}
 
 		width, height = p.fallbackDimensions(w, h)
+		width = drawWidth(width) // Bellu Code patch (BELLU_PATCH.md)
 	} else if !ttySupported {
 		// WebAssembly has no terminal to query, so fall back to
 		// COLUMNS/LINES or the defaults. Elsewhere non-TTY output keeps 0x0.

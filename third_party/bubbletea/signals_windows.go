@@ -51,7 +51,19 @@ func (p *Program) visibleWindowSize(w, h int) (int, int) {
 		return w, h
 	}
 	if vw, vh, err := term.GetSize(p.ttyOutput.Fd()); err == nil && vw > 0 && vh > 0 {
-		return vw, vh
+		return drawWidth(vw), vh
 	}
-	return w, h
+	return drawWidth(w), h
+}
+
+// drawWidth leaves the last console column empty. Windows consoles move the
+// cursor to the next line as soon as a character is written in the last
+// column, while the renderer expects it to stay there until the next
+// character; its next cursor move then lands on the wrong row and column and
+// whole lines are drawn shifted to the left edge.
+func drawWidth(w int) int {
+	if w > 1 {
+		return w - 1
+	}
+	return w
 }

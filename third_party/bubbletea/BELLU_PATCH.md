@@ -13,5 +13,10 @@ Changes, all for Windows, where the classic console of cmd.exe (conhost) drew th
    sideways. The window size is also polled every 250 ms, since a window resize that leaves the
    buffer alone sends no event.
 
+3. `tea.go`, `tty.go`, `signals_windows.go` (`drawWidth`): the last console column stays empty on
+   Windows. The console moves the cursor to the next line as soon as the last column is written,
+   the renderer expects it to stay; its next relative move then landed on the wrong row and
+   column, and rows (the collapsed Thinking row, the sidebar border) were drawn at the left edge.
+
 To update: copy the new upstream version over this folder (no `_test.go` files), re-apply these
 changes (search for "Bellu Code patch"), and update the version in the `replace` line.

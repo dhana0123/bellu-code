@@ -45,10 +45,11 @@ jobs:
           Remove-Item env:GOFLAGS
           go build -o "$env:RUNNER_TEMP\winconsole.exe" ./tools/winconsole
           go test ./cmd/bellu -run TUIDepth -count=1 -v
-          $long = 'Hi! I''m Bellu Code, your coding assistant. How can I help you today? I can read the project, explain code, fix bugs and scan for security issues.'
+          $think = 'I''m keeping this reply short since the user just said hi. I''ll offer to help with what they want planned, and mention the finding ids and the files I can read.'
+          $long = 'Hi. I''m in planning mode: I read the project and write a plan you can approve, without changing any files. What would you like planned?'
           $fx = @{ turns = @(
-            @{ parts = @(@{ type = 'text'; text = $long }, @{ type = 'finish'; reason = 'stop' }) },
-            @{ parts = @(@{ type = 'text'; text = 'Second answer with a few more words so the line wraps across the timeline.' }, @{ type = 'finish'; reason = 'stop' }) }
+            @{ parts = @(@{ type = 'reasoning'; text = $think }, @{ type = 'text'; text = $long }, @{ type = 'finish'; reason = 'stop' }) },
+            @{ parts = @(@{ type = 'reasoning'; text = $think }, @{ type = 'text'; text = 'Second answer with a few more words so the line wraps across the timeline.' }, @{ type = 'finish'; reason = 'stop' }) }
           ) } | ConvertTo-Json -Depth 6
           Set-Content "$env:RUNNER_TEMP\reply.json" $fx
           New-Item -ItemType Directory "$env:RUNNER_TEMP\proj" -Force | Out-Null
@@ -57,13 +58,21 @@ jobs:
           $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\reply.json"
           & "$env:RUNNER_TEMP\winconsole.exe" -cols 110 -rows 30 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
             -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:upstream-reply,resize:140x34,wait:3s,text:more,key:enter,wait:8s,screen:upstream-after-resize" `
-            -- "$env:RUNNER_TEMP\bellu-upstream.exe"
+            -- "$env:RUNNER_TEMP\bellu-upstream.exe" | Tee-Object -FilePath "$env:RUNNER_TEMP\upstream.txt"
+          $txt = Get-Content "$env:RUNNER_TEMP\upstream.txt"
+          $bad = $txt | Where-Object { $_ -match '^\d\d\|' -and $_ -match 'Thinking' -and $_ -notmatch '┃\s+▸ Thinking' }
+          if ($bad) { Write-Host "BROKEN (upstream): $($bad -join ' / ')"; $env:BROKEN = '1' } else { Write-Host "OK (upstream): the Thinking row is right of the sidebar" }
+
       - name: Patched Bubble Tea
         run: |
           $env:BELLU_PARITY_PROVIDER_SCRIPT = "$env:RUNNER_TEMP\reply.json"
           & "$env:RUNNER_TEMP\winconsole.exe" -cols 110 -rows 30 -wait 20s -dir "$env:RUNNER_TEMP\proj" `
             -steps "ctrl+s,wait:2s,text:hi,key:enter,wait:8s,screen:patched-reply,resize:140x34,wait:3s,text:more,key:enter,wait:8s,screen:patched-after-resize" `
             -- "$env:RUNNER_TEMP\bellu.exe" | Tee-Object -FilePath "$env:RUNNER_TEMP\patched.txt"
+          $txt = Get-Content "$env:RUNNER_TEMP\patched.txt"
+          $bad = $txt | Where-Object { $_ -match '^\d\d\|' -and $_ -match 'Thinking' -and $_ -notmatch '┃\s+▸ Thinking' }
+          if ($bad) { Write-Host "BROKEN (patched): $($bad -join ' / ')"; $env:BROKEN = '1' } else { Write-Host "OK (patched): the Thinking row is right of the sidebar" }
+          if ($bad) { throw 'the patched build draws the Thinking row in the wrong place' }
           # After the console buffer grows past the window, the layout must still fit the window:
           # the composer chip row and the key hints stay whole on the last rows.
           $after = (Get-Content "$env:RUNNER_TEMP\patched.txt" -Raw) -split '=== screen patched-after-resize' | Select-Object -Last 1
