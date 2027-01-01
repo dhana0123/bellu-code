@@ -96,6 +96,34 @@ Bellu Code ships with built-in agents. Pick one in a session, or let the default
 - **Prioritize risk.** Link findings to global vulnerability and threat intelligence to see which ones matter most.
 - **Fix with AI.** Generate fixes for security issues and check that they hold.
 
+## More about Bellu
+### Bellu Scan
+[bellu-scan](bellu-scan) is a fast, local code security scanner written in Rust. You point it at a folder and get one
+report. It powers the Scanners and Findings pages in the app.
+- **Secrets.** Finds exposed API keys and tokens, including encoded ones, and can scan git history. Reports show only a redacted value, never the secret. Optional live checks tell you whether a key is still active.
+- **Dependencies (SBOM).** Reads lockfiles and manifests for npm, pnpm, yarn, pip, Poetry, Go, Cargo, Maven, Gradle, Composer, Bundler, NuGet and more. Exports CycloneDX and SPDX.
+- **Known vulnerabilities.** Matches your packages against the Bellu Security Knowledge Graph, with OSV as a fallback. Only package identifiers are sent, never your code. Severity uses CVSS, and packages on the CISA KEV list are raised to at least high.
+- **Infrastructure as code.** Checks Dockerfile, Kubernetes, Terraform, CloudFormation, Helm and Kustomize. Rules map to CIS, NIST 800-53, PCI-DSS and SOC 2, and a compliance view shows pass or fail per control.
+- **Code vulnerabilities (SAST).** Tracks untrusted input to dangerous calls, including across files. Covers JS/TS, Python, Go, Java, PHP, Ruby, C#, Kotlin, Rust, C and C++, with models for Express, Django, Flask, FastAPI, Spring, Rails and ASP.NET.
+- **Cryptography.** Flags weak algorithms and key sizes, and lists what needs to change for post-quantum readiness.
+- **AI usage.** Finds AI SDK and model use, prompt-injection risks, risky MCP and agent settings, and unsafe model files.
+- **Licenses.** Reports the licenses of your dependencies.
+- **Built for CI and daily use.** Scan only changed or staged files, set a baseline, suppress findings inline, and fail a build at the severity you choose. Output formats are JSON, SARIF and table.
+### Bellu Security Knowledge Graph
+The [Bellu Security Knowledge Graph](https://code.belluai.com/security-intelligence-graph) (BSKG) is a graph of
+vulnerability intelligence. It links weaknesses, CVEs, advisories, affected packages, fix commits, exploits and
+attacks, so one lookup answers "is this affected, how is it attacked, and how do I fix it".
+- **Many sources, one graph.** Combines MITRE CWE, NVD, OSV, GitHub advisories, CISA KEV, EPSS and Exploit-DB metadata. CAPEC, ATT&CK and ATLAS links are planned.
+- **Risk signals.** Each vulnerability carries CVSS, EPSS exploit likelihood and KEV status, so you can fix what matters first.
+- **Fix guidance.** Advisories point to fixed versions and fix commits.
+- **Used by the agent.** The `seek` agent queries it before you write or review security-sensitive code.
+- **Used by the scanner.** Findings from bellu-scan link to the advisories and threat intelligence behind them.
+- **REST API.** Look up advisories in batches with an API key. You can also self-host it.
+### Coming soon
+- **Cloud sources and attack paths.** Connect cloud accounts, map how resources relate, and trace the paths an attacker could follow between them.
+- **Offensive AI agents.** Agents that test your own systems the way an attacker would.
+- **Unified knowledge graph.** One graph that joins code, dependencies, cloud resources and threat intelligence.
+These features are not available yet, and the details may change before release.
 ## Configuration
 
 Bellu reads settings from `~/.config/bellu/bellu.json`, from `bellu.json` or `.bellu/bellu.json` in your project, and
