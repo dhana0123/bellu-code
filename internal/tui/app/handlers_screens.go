@@ -135,6 +135,8 @@ func screensMessage(m *Model, _ Env, msg any) (Outcome, bool) {
 			return Outcome{Msgs: q.msgs}, true
 		}
 		return Outcome{Effects: m.splashTimer(v.Tag)}, true
+	case bgUpdateResult:
+		return Outcome{Effects: m.updateResult(v)}, true
 	case store.SessionsLoaded:
 		sc.later(m.firstData()...)
 		return Outcome{}, false
@@ -217,6 +219,9 @@ func screensMessage(m *Model, _ Env, msg any) (Outcome, bool) {
 		}
 		return Outcome{}, false
 	case updateSkipPick:
+		if m.st.Update != nil {
+			rememberSkipped(m.st.Update.Version)
+		}
 		updateSkipped.Store(true)
 		m.st.Update = nil
 		return Outcome{}, true
@@ -482,6 +487,8 @@ func (m *Model) screenEffect(e store.Effect) (func() []any, bool) {
 		}, true
 	case screens.EffReload:
 		return func() []any { return sc.loadConfig(ctx) }, true
+	case effUpdateBG:
+		return func() []any { return sc.updateBackground(ctx) }, true
 	case screens.EffUpdateCheck:
 		return func() []any { return sc.updateCheck(ctx) }, true
 	case screens.EffUpdateStart:

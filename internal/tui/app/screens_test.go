@@ -41,8 +41,8 @@ type scrSeams struct {
 func newSeams(t *testing.T) *scrSeams {
 	t.Helper()
 	s := &scrSeams{}
-	oldTTY, oldExec, oldSleep, oldCopy, oldVer, oldSpin := screensTTY, screensExec, screensSleep, screensCopy, InstalledVersion, screensSpin
-	screensSpin = false
+	oldTTY, oldExec, oldSleep, oldCopy, oldVer, oldSpin, oldAuto := screensTTY, screensExec, screensSleep, screensCopy, InstalledVersion, screensSpin, screensAutoUpdate
+	screensSpin, screensAutoUpdate = false, false
 	screensTTY = func() bool { return s.tty }
 	screensSleep = func(_ context.Context, d time.Duration) error { s.sleeps = append(s.sleeps, d); return nil }
 	screensCopy = func(_ term.ClipboardEnv, text string) (string, error) {
@@ -60,7 +60,7 @@ func newSeams(t *testing.T) *scrSeams {
 		return s.proc(args), nil
 	}
 	t.Cleanup(func() {
-		screensTTY, screensExec, screensSleep, screensCopy, InstalledVersion, screensSpin = oldTTY, oldExec, oldSleep, oldCopy, oldVer, oldSpin
+		screensTTY, screensExec, screensSleep, screensCopy, InstalledVersion, screensSpin, screensAutoUpdate = oldTTY, oldExec, oldSleep, oldCopy, oldVer, oldSpin, oldAuto
 		updateSkipped.Store(false)
 		render.SetAnimations(true)
 	})

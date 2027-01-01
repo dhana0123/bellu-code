@@ -47,6 +47,9 @@ var (
 	// screensSpin keeps a timer running that advances the splash spinner. A test
 	// that runs timers at once turns it off, or the timer would never end.
 	screensSpin = true
+	// screensAutoUpdate starts the background update check. A test that runs
+	// timers at once turns it off, or the check would repeat without end.
+	screensAutoUpdate = true
 )
 
 // Timer tags.
@@ -140,6 +143,9 @@ func (m *Model) screenStart() []command {
 	if strings.EqualFold(m.st.Prefs.Theme, theme.TerminalThemeName) {
 		cmds = append(cmds, m.beginPalette()...)
 	}
+	if screensAutoUpdate && !autoUpdateDisabled(m.getenv) {
+		cmds = append(cmds, m.effects(timerEffect(tagUpdateCheck, updateFirstCheck))...)
+	}
 	return cmds
 }
 
@@ -186,6 +192,8 @@ func (m *Model) splashTimer(tag string) []store.Effect {
 		}
 	case tagSplashHide:
 		sc.splash.Expire(m.now())
+	case tagUpdateCheck:
+		return []store.Effect{store.NewEffect(effUpdateBG)}
 	case tagRetryCheck:
 		if !sc.splash.DataSeen() {
 			sc.splash.SetError("The Core cannot be reached.")
